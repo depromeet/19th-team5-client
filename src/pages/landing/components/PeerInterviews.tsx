@@ -17,7 +17,7 @@ export function PeerInterviews() {
         </div>
         <img
           className={styles.fluidImage}
-          src='/images/landing/role-pair.webp'
+          src='/images/landing/rolePair.webp'
           width={600}
           height={440}
           alt='면접자 차분한 수달의 방문증과 면접관 단단한 곰의 사원증'

@@ -3,25 +3,25 @@ import { fontFamily, fontWeight } from '@/styles/token';
 
 globalFontFace('Pretendard', [
   {
-    src: "url('/fonts/Pretendard-Regular.woff2') format('woff2')",
+    src: "url('/fonts/pretendardRegular.woff2') format('woff2')",
     fontWeight: fontWeight.regular,
     fontStyle: 'normal',
     fontDisplay: 'swap',
   },
   {
-    src: "url('/fonts/Pretendard-Medium.woff2') format('woff2')",
+    src: "url('/fonts/pretendardMedium.woff2') format('woff2')",
     fontWeight: fontWeight.medium,
     fontStyle: 'normal',
     fontDisplay: 'swap',
   },
   {
-    src: "url('/fonts/Pretendard-SemiBold.woff2') format('woff2')",
+    src: "url('/fonts/pretendardSemiBold.woff2') format('woff2')",
     fontWeight: fontWeight.semibold,
     fontStyle: 'normal',
     fontDisplay: 'swap',
   },
   {
-    src: "url('/fonts/Pretendard-Bold.woff2') format('woff2')",
+    src: "url('/fonts/pretendardBold.woff2') format('woff2')",
     fontWeight: fontWeight.bold,
     fontStyle: 'normal',
     fontDisplay: 'swap',

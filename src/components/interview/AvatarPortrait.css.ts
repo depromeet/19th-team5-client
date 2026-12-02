@@ -12,7 +12,7 @@ export const portrait = recipe({
     overflow: 'hidden',
     borderRadius: radius.full,
     backgroundColor: color.neutral[0],
-    backgroundImage: "url('/images/avatar-sheet.png')",
+    backgroundImage: "url('/images/avatarSheet.png')",
     backgroundRepeat: 'no-repeat',
   },
   variants: {

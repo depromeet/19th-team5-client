@@ -3,7 +3,7 @@ import type { Npc, NpcQuestion } from '@/types/waiting-room/npc';
 export const npc = {
   name: '김대리',
   greeting: '많이 긴장되시죠? 제가 기다리는 동안 연습을 도와드릴게요',
-  profileImageUrl: '/images/kim-daeri-profile.png',
+  profileImageUrl: '/images/kimDaeriProfile.png',
   category: '인성 질문',
   tips: [
     '결론(나는 어떤 사람)부터 말하기',

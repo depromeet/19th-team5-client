@@ -156,9 +156,7 @@ export function ResumeEditorPage() {
         <aside className={s.sidebar} aria-label='이력서 작성 현황'>
           <div className={s.sideCard}>
             <div className={s.profile}>
-              <Avatar
-                imageUrl={`/images/signup/${avatar.avatar}-profile.png`}
-              />
+              <Avatar imageUrl={`/images/signup/${avatar.avatar}Profile.png`} />
               {avatar.nickname}
             </div>
             <fieldset className={s.radios}>

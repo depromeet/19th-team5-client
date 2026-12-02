@@ -14,7 +14,7 @@ export function RolePasses() {
           <figure className={styles.pass}>
             <img
               className={styles.passImage}
-              src='/images/landing/visitor-pass.webp'
+              src='/images/landing/visitorPass.webp'
               width={220}
               height={300}
               loading='lazy'
@@ -25,7 +25,7 @@ export function RolePasses() {
           <figure className={styles.pass}>
             <img
               className={styles.passImage}
-              src='/images/landing/staff-pass.webp'
+              src='/images/landing/staffPass.webp'
               width={220}
               height={300}
               loading='lazy'

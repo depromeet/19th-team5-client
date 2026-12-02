@@ -14,7 +14,7 @@ export function ResultSummary({
       <section className={styles.card}>
         <img
           className={resultStyles.envelope}
-          src='/images/interview-result-envelope.svg'
+          src='/images/interviewResultEnvelope.svg'
           alt=''
         />
         <div className={resultStyles.sectionHeading}>

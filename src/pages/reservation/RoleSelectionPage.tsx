@@ -32,8 +32,8 @@ type RoleDialog =
 type RoleSelectionProps = { room: InterviewRoom; bookedRole?: InterviewRole };
 
 const portraits = {
-  interviewee: '/images/signup/boy-profile.png',
-  interviewer: '/images/kim-daeri-profile.png',
+  interviewee: '/images/signup/boyProfile.png',
+  interviewer: '/images/kimDaeriProfile.png',
 };
 const roles: InterviewRole[] = ['interviewee', 'interviewer'];
 const roleDirections = { interviewee: '면접자로', interviewer: '면접관으로' };

@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 test('3D 텍스처를 기다리는 동안 발급된 방문증을 보여주고 준비되면 전환한다', async ({
   page,
 }) => {
-  const texture = '**/images/signup/pass-strap.svg';
+  const texture = '**/images/signup/passStrap.svg';
   const request = page.waitForRequest(texture);
   let resumeTexture: (() => void) | undefined;
   const gate = new Promise<void>((resolve) => {

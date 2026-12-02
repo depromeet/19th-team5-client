@@ -80,7 +80,7 @@ import { IconBellLine } from '@karrotmarket/react-monochrome-icon';
 <IconBellLine size={20} role='img' aria-label='알림' />;
 ```
 
-프로젝트 SVG 아이콘은 `src/assets/icons/`에 케밥 케이스 파일명으로 저장합니다. `index.ts`에서 SVGR의 `?react`로 불러와 `IconIdMini`처럼 PascalCase 이름으로 내보내고, 사용하는 컴포넌트에서는 `@/assets/icons`에서 가져옵니다.
+프로젝트 SVG 아이콘은 `src/assets/icons/`에 camelCase 파일명으로 저장합니다. `index.ts`에서 SVGR의 `?react`로 불러와 `IconIdMini`처럼 PascalCase 이름으로 내보내고, 사용하는 컴포넌트에서는 `@/assets/icons`에서 가져옵니다.
 
 ## 디자인 토큰
 

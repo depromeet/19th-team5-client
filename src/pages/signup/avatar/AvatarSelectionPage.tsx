@@ -131,7 +131,7 @@ export function AvatarSelectionPage() {
               />
               <img
                 className={styles.portrait}
-                src={`/images/signup/${avatar}-portrait.png`}
+                src={`/images/signup/${avatar}Portrait.png`}
                 alt=''
               />
             </label>

@@ -47,7 +47,7 @@ export function PassPreview({
           kind: 'visitor',
           size: 'L',
           name: nickname,
-          portraitUrl: `/images/signup/${avatar}-portrait.png`,
+          portraitUrl: `/images/signup/${avatar}Portrait.png`,
           issuedAt,
           interviews: progress.interviewCount,
           levelLabel,
@@ -69,7 +69,7 @@ export function PassPreview({
                   frontImage={artwork.front}
                   backImage={artwork.back}
                   fallback={fallback}
-                  strapImage='/images/signup/pass-strap.svg'
+                  strapImage='/images/signup/passStrap.svg'
                   strapColor={color.primary[500]}
                   cardColor={color.primary[900]}
                   aspectRatio={layout.width / layout.height}

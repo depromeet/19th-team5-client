@@ -251,7 +251,7 @@ export const resumeSample = style({
   aspectRatio: '400 / 494',
   containerType: 'inline-size',
   background:
-    "url('/images/signup/resume-sample.svg') center / contain no-repeat",
+    "url('/images/signup/resumeSample.svg') center / contain no-repeat",
 });
 export const sampleHeader = style({
   display: 'flex',

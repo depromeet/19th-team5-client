@@ -5,7 +5,7 @@ const candidates = [
   { id: 'b', label: '면접자 B', name: '씩씩한 토끼' },
 ] as const;
 
-const profileImage = '/images/kim-daeri-profile.png';
+const profileImage = '/images/kimDaeriProfile.png';
 const strengths = [
   '구체적인 사례',
   '논리적인 답변',

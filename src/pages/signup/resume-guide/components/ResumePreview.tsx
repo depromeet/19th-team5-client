@@ -20,7 +20,7 @@ export function ResumePreview({
         <div className={styles.sampleHeader} aria-hidden='true'>
           <img
             className={styles.samplePortrait}
-            src={`/images/signup/${avatar}-profile.png`}
+            src={`/images/signup/${avatar}Profile.png`}
             alt=''
           />
           <div>
