@@ -10,7 +10,6 @@ import * as navStyles from '@/components/common/gnb/gnb.css';
 import { gnbLabels } from '@/constants/common/gnbLabels';
 import { interviewPaths } from '@/constants/common/paths';
 import { useSignupProgress } from '@/hooks/signup/useSignupProgress';
-import { interviewMock } from '@/mocks/interview/interview';
 import { useAuthStore } from '@/stores/AuthStore';
 import { getSignupResumePath } from '@/utils/signup/avatarDraft';
 import * as styles from './LandingHero.css';
@@ -18,32 +17,6 @@ import * as styles from './LandingHero.css';
 type LandingHeroProps = {
   entryTo: string;
 };
-
-/** 사용성 테스트 과제의 시작 화면으로 바로 들어가는 링크. */
-const taskLinks = [
-  {
-    label: 'Task1',
-    to: interviewPaths.lobbyHome,
-  },
-  {
-    label: 'Task2',
-    to: interviewPaths.lobby({ role: 'interviewer', phase: 'prepare' }),
-  },
-  {
-    label: 'Task3',
-    to: interviewPaths.waitingRoom(interviewMock.id, {
-      role: 'interviewee',
-      task: '3',
-    }),
-  },
-  {
-    label: 'Task4',
-    to: interviewPaths.waitingRoom(interviewMock.id, {
-      role: 'interviewer',
-      task: '4',
-    }),
-  },
-] as const;
 
 export function LandingHero({ entryTo }: LandingHeroProps) {
   const hero = useRef<HTMLElement>(null);
@@ -136,13 +109,6 @@ export function LandingHero({ entryTo }: LandingHeroProps) {
               {email} 계정으로 로그인했어요.
             </p>
           )}
-          <nav className={styles.taskLinks} aria-label='사용성 테스트 과제'>
-            {taskLinks.map(({ label, to }) => (
-              <Link key={label} className={styles.taskLink} to={to}>
-                {label}
-              </Link>
-            ))}
-          </nav>
         </div>
         <a href='#how-it-works' className={styles.scrollHint}>
           서비스 소개
