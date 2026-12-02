@@ -31,6 +31,8 @@
 - 타입 안정성을 유지하며, 오류 회피 목적의 any·타입 단언을 남용하지 않는다.
 - 다른 작업자의 변경사항을 보존한다.
 - PR 본문은 `.github/pull_request_template.md`의 구조를 따르고, 검증 항목에는 실제로 실행한 검증만 적는다.
+- PR 본문의 '작업 issue'에는 PR이 닫을 이슈를 `Close #이슈번호` 형식으로 반드시 적는다.
+- 커밋 메시지 첫 줄은 `작업유형: 내용` 형식으로 쓴다. 작업유형은 `chore`·`docs`·`feat`·`fix`·`refactor`·`style`이고 scope(`feat(lobby):`)는 쓰지 않는다. `.husky/commit-msg`가 첫 줄을 검사한다.
 
 ### Ask first
 

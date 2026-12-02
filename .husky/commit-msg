@@ -1,0 +1,27 @@
+echo "📝 커밋 메시지 형식을 확인할게요..."
+
+# 커밋 메시지 컨벤션: 작업유형: 내용 (예: feat: 로비에 예약 카드 추가)
+# 작업유형은 브랜치 이름과 같아요. scope(예: feat(lobby):)는 쓰지 않아요
+# 첫 줄만 검사해요. 그 아래 본문은 자유롭게 써도 돼요
+COMMIT_PATTERN='^(chore|docs|feat|fix|refactor|style): .+'
+
+# $1: 커밋 메시지가 담긴 파일. 주석(#)과 빈 줄을 건너뛴 첫 줄을 검사해요
+first_line=$(grep -v '^#' "$1" | grep -v '^[[:space:]]*$' | head -n 1)
+
+# git이 만드는 merge·revert 커밋과 rebase용 fixup·squash 커밋은 검사하지 않아요
+case "$first_line" in
+  "Merge "* | "Revert \""* | "fixup! "* | "squash! "* | "amend! "*)
+    echo "✅ git이 만든 커밋 메시지라 확인을 건너뛸게요"
+    exit 0
+    ;;
+esac
+
+if ! printf '%s\n' "$first_line" | grep -qE "$COMMIT_PATTERN"; then
+  echo "❌ 커밋 메시지 첫 줄이 컨벤션에 맞지 않아요. 커밋을 취소할게요"
+  echo "   입력: $first_line"
+  echo "   형식: 작업유형: 내용 (예: feat: 로비에 예약 카드 추가)"
+  echo "   작업유형: chore, docs, feat, fix, refactor, style (scope는 쓰지 않아요)"
+  exit 1
+fi
+
+echo "✅ 커밋 메시지 형식 확인을 통과했어요"
