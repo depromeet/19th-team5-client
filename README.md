@@ -6,7 +6,7 @@
 
 ### 요구 사항
 
-- Node.js 24 (`.nvmrc`)
+- Node.js 26 LTS (`.nvmrc`)
 - pnpm 12 이상
 - VS Code Biome 익스텐션 설치할 것 (저장 시 자동 포맷)
 
