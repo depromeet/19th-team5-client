@@ -64,7 +64,7 @@ export function ReservedRoomDetails({
             질문지 작성
           </Button>
         )}
-        <ReservationEntryButton room={room} role={role} now={now} />
+        <ReservationEntryButton room={room} now={now} />
         {manageable && room.seats[otherRole] > 0 && (
           <Button
             variant='secondary'

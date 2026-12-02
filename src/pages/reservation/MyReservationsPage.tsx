@@ -34,11 +34,7 @@ export function MyReservationsPage() {
                       >
                         예약 상세 보기
                       </Link>
-                      <ReservationEntryButton
-                        room={room}
-                        role={reservation.role}
-                        now={now}
-                      />
+                      <ReservationEntryButton room={room} now={now} />
                     </div>
                   </div>
                 )

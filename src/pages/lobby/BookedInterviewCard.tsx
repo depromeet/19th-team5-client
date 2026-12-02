@@ -82,9 +82,7 @@ export function BookedInterviewCard({
           )}
           {open && (
             <Button
-              onClick={() =>
-                navigate(interviewPaths.waitingRoom(room.id, { role }))
-              }
+              onClick={() => navigate(interviewPaths.waitingRoom(room.id))}
             >
               대기실 입장
             </Button>

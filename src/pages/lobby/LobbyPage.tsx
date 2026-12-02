@@ -12,11 +12,7 @@ import { QuestionSheetOverlay } from '@/components/question-sheet';
 import { InterviewPass } from '@/components/reservation/interview-pass/InterviewPass';
 import { SpaceShell } from '@/components/space';
 import { gnbLabels } from '@/constants/common/gnbLabels';
-import {
-  interviewPaths,
-  reservationPaths,
-  signupPaths,
-} from '@/constants/common/paths';
+import { reservationPaths, signupPaths } from '@/constants/common/paths';
 import { shortcuts } from '@/constants/space/shortcuts';
 import { useReservationSchedule } from '@/hooks/reservation/useReservationSchedule';
 import { useKeyboardShortcut } from '@/hooks/space/useKeyboardShortcut';
@@ -26,7 +22,6 @@ import * as bookingStyles from '@/pages/reservation/reservation.css';
 import { useAuthStore } from '@/stores/AuthStore';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
 import { visuallyHidden } from '@/styles/a11y.css';
-import { getInterviewResultArrivedAt } from '@/utils/interview-room/resultNotice';
 import {
   canPrepareQuestions,
   formatRoomTime,
@@ -63,15 +58,6 @@ export function LobbyPage() {
   // 3D 씬이 키오스크 위 화면 좌표를 알려주면, 키오스크 사용 안내를 그 위에 띄운다.
   const [kioskAnchor] = useState(createScreenAnchor);
   const notice = notices.find((item) => !readNoticeIds.includes(item.id));
-  // 프로토타입 면접을 마치고 바로 들어왔을 때만 결과 도착 카드를 띄운다. 예약 알림보다 먼저 보여준다.
-  const resultArrivedAt = getInterviewResultArrivedAt(location.state);
-  const dismissResult = () =>
-    navigate('/lobby', { replace: true, state: null });
-  const openResult = () => {
-    // 결과 화면에서 뒤로 와도 카드가 다시 뜨지 않게 먼저 state를 지운다.
-    dismissResult();
-    navigate(interviewPaths.receivedReview);
-  };
   const openRooms = () => navigate(reservationPaths.rooms);
   // 출입증·질문지가 떠 있는 동안에는 캐릭터 이동과 공간의 단축키, 상호작용 안내를 쓰지 않는다.
   const isLobbyFocused = !booking && !sheet;
@@ -126,35 +112,24 @@ export function LobbyPage() {
           />
         )}
         <div className={styles.interviewCards}>
-          {resultArrivedAt !== undefined ? (
+          {notice && (
             <NoticeCard
               className={styles.notice}
-              time={formatRoomTime(resultArrivedAt)}
-              title='면접 결과가 도착했어요'
-              description='면접관이 남긴 키워드와 한 줄 평을 확인해요.'
-              onClose={dismissResult}
-              actions={<Button onClick={openResult}>확인</Button>}
+              time={notice.label}
+              title={notice.title}
+              description={notice.detail}
+              onClose={() => void readNotices([notice.id])}
+              actions={
+                <Button
+                  onClick={() => {
+                    void readNotices([notice.id]);
+                    navigate(notice.to);
+                  }}
+                >
+                  {notice.action}
+                </Button>
+              }
             />
-          ) : (
-            notice && (
-              <NoticeCard
-                className={styles.notice}
-                time={notice.label}
-                title={notice.title}
-                description={notice.detail}
-                onClose={() => void readNotices([notice.id])}
-                actions={
-                  <Button
-                    onClick={() => {
-                      void readNotices([notice.id]);
-                      navigate(notice.to);
-                    }}
-                  >
-                    {notice.action}
-                  </Button>
-                }
-              />
-            )
           )}
           {next ? (
             <BookedInterviewCard
