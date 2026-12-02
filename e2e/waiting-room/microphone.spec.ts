@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   installFakeMicrophone,
+  setFakeMicLevel,
   setFakeMicMode,
 } from '../support/fakeMicrophone.ts';
 import {
@@ -33,6 +34,52 @@ test('연결된 마이크가 없으면 완료를 누를 수 없다', async ({ pa
   const micTest = micTestDialog(page);
   await expect(micTest.getByText('연결된 마이크가 없어요')).toBeVisible();
   await expect(micTest.getByRole('button', { name: '완료' })).toBeDisabled();
+});
+
+test('마이크 테스트의 파형은 목소리 크기에 따라 높아지고 낮아진다', async ({
+  page,
+}) => {
+  await installFakeMicrophone(page);
+  await enterWaitingRoom(page, 'interviewee');
+
+  const micTest = micTestDialog(page);
+  await expect(micTest.getByText('듣고 있어요')).toBeVisible();
+  const canvas = micTest.locator('[part="canvases"] canvas').first();
+  await expect(canvas).toBeVisible();
+  // 파형이 칠해진 줄 수로 막대 높이를 잰다. 파형은 16px 높이라 음량 차이를 크게 둔다.
+  const paintedHeight = () =>
+    canvas.evaluate((element: HTMLCanvasElement) => {
+      const { width, height } = element;
+      const copy = new OffscreenCanvas(width, height);
+      const ctx = copy.getContext('2d');
+      if (!ctx) throw new Error('파형을 읽을 수 없습니다.');
+      ctx.drawImage(element, 0, 0);
+      const { data } = ctx.getImageData(0, 0, width, height);
+      let rows = 0;
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          if (data[(y * width + x) * 4 + 3] > 0) {
+            rows++;
+            break;
+          }
+        }
+      }
+      return rows;
+    });
+
+  await expect.poll(paintedHeight).toBeGreaterThan(0);
+  const silence = await paintedHeight();
+  await setFakeMicLevel(page, 0.2);
+  await expect.poll(paintedHeight).toBeGreaterThan(silence);
+  const quiet = await paintedHeight();
+  await setFakeMicLevel(page, 0.9);
+  await expect.poll(paintedHeight).toBeGreaterThan(quiet);
+  const loud = await paintedHeight();
+  await setFakeMicLevel(page, 0.5);
+  await expect.poll(paintedHeight).toBeLessThan(loud);
+  expect(await paintedHeight()).toBeGreaterThan(quiet);
+  await setFakeMicLevel(page, 0);
+  await expect.poll(paintedHeight).toBe(silence);
 });
 
 test('마이크 테스트에서 입력 장치를 고른다', async ({ page }) => {
