@@ -57,7 +57,7 @@ E2E가 실패하면 Playwright 리포트가 Artifact로 업로드됩니다(7일 
 
 | 영역          | 사용 기술                   |
 | ------------- | --------------------------- |
-| 코어          | React 19, TypeScript 7      |
+| 코어          | React 19, TypeScript 6      |
 | 빌드          | Vite 8                      |
 | 라우팅        | React Router 8              |
 | 상태 관리     | TanStack Query, Zustand     |
