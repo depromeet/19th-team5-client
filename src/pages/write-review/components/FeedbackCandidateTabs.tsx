@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react';
-import { Tabs } from '@/components/common/tabs';
+import { Tabs } from '@/components/common/Tabs';
 import type { FeedbackCandidate } from '@/types/Interview';
 import * as styles from '../FeedbackPage.css';
 

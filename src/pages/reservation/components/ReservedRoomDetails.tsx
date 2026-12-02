@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Button, Dialog } from '@/components/common';
-import { InterviewPass } from '@/components/reservation/interview-pass/InterviewPass';
+import { Button } from '@/components/common/Button';
+import { Dialog } from '@/components/common/Dialog';
+import { InterviewPass } from '@/components/reservation/InterviewPass';
 import { reservationPaths } from '@/constants/common/paths';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
 import type { InterviewRole } from '@/types/interview/interview';

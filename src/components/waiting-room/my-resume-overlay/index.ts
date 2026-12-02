@@ -1,1 +1,0 @@
-export { MyResumeOverlay } from './MyResumeOverlay';

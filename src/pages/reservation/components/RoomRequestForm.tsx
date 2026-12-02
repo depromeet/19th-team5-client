@@ -1,12 +1,10 @@
 import { useNavigate } from 'react-router';
-import {
-  Button,
-  Dialog,
-  Radio,
-  Tag,
-  TextArea,
-  TextField,
-} from '@/components/common';
+import { Button } from '@/components/common/Button';
+import { Dialog } from '@/components/common/Dialog';
+import { Radio } from '@/components/common/Radio';
+import { Tag } from '@/components/common/Tag';
+import { TextArea } from '@/components/common/TextArea';
+import { TextField } from '@/components/common/TextField';
 import { reservationPaths } from '@/constants/common/paths';
 import { useRoomRequest } from '@/hooks/reservation/useRoomRequest';
 import {

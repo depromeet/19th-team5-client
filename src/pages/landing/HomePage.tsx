@@ -1,5 +1,5 @@
 import { Link, ScrollRestoration } from 'react-router';
-import { button } from '@/components/common/button/button.css';
+import { button } from '@/components/common/button.css';
 import { interviewPaths } from '@/constants/common/paths';
 import { useAuthStore } from '@/stores/AuthStore';
 import { InterviewFeatures } from './components/InterviewFeatures';

@@ -1,1 +1,0 @@
-export { FirstPersonCamera } from './FirstPersonCamera';

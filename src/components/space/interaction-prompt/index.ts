@@ -1,1 +1,0 @@
-export { InteractionPrompt } from './InteractionPrompt';

@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Button } from '@/components/common/button';
+import { Button } from '@/components/common/Button';
 import { PageHeading } from '@/components/review/PageHeading';
 import * as styles from '@/components/review/Review.css';
 import type { InterviewFeedback } from '@/types/Interview';

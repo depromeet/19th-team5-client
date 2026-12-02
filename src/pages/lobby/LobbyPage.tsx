@@ -1,16 +1,11 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { Button, Dialog, GNB } from '@/components/common';
-import {
-  EmptyInterviewCard,
-  type LobbyInteractable,
-  LobbyScene,
-  NoticeCard,
-  WorldChatBar,
-} from '@/components/lobby';
-import { QuestionSheetOverlay } from '@/components/question-sheet';
-import { InterviewPass } from '@/components/reservation/interview-pass/InterviewPass';
-import { SpaceShell } from '@/components/space';
+import { Button } from '@/components/common/Button';
+import { Dialog } from '@/components/common/Dialog';
+import { GNB } from '@/components/common/GNB';
+import { QuestionSheetOverlay } from '@/components/question-sheet/QuestionSheetOverlay';
+import { InterviewPass } from '@/components/reservation/InterviewPass';
+import { SpaceShell } from '@/components/space/SpaceShell';
 import { gnbLabels } from '@/constants/common/gnbLabels';
 import { reservationPaths, signupPaths } from '@/constants/common/paths';
 import { shortcuts } from '@/constants/space/shortcuts';
@@ -29,8 +24,12 @@ import {
 } from '@/utils/reservation';
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
 import { secondsBetween } from '@/utils/time';
-import { BookedInterviewCard } from './BookedInterviewCard';
-import { KioskPrompt } from './KioskPrompt';
+import { BookedInterviewCard } from './components/BookedInterviewCard';
+import { EmptyInterviewCard } from './components/EmptyInterviewCard';
+import { KioskPrompt } from './components/KioskPrompt';
+import { type LobbyInteractable, LobbyScene } from './components/LobbyScene';
+import { NoticeCard } from './components/NoticeCard';
+import { WorldChatBar } from './components/WorldChatBar';
 import * as styles from './lobbyPage.css';
 
 export function LobbyPage() {

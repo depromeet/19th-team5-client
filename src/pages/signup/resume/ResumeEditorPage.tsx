@@ -5,9 +5,9 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router';
-import { Avatar } from '@/components/common/avatar';
-import { Button } from '@/components/common/button';
-import { Radio } from '@/components/common/radio';
+import { Avatar } from '@/components/common/Avatar';
+import { Button } from '@/components/common/Button';
+import { Radio } from '@/components/common/Radio';
 import { signupPaths } from '@/constants/common/paths';
 import { useSignupCompletion } from '@/hooks/signup/useSignupCompletion';
 import {

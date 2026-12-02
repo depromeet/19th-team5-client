@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { GNB } from '@/components/common/gnb';
+import { GNB } from '@/components/common/GNB';
 import { gnbLabels } from '@/constants/common/gnbLabels';
 import * as styles from './Auth.css';
 

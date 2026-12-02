@@ -2,7 +2,8 @@ import {
   IconSeatLeftFill,
   IconSeatLeftLine,
 } from '@karrotmarket/react-monochrome-icon';
-import { Button, Tag } from '@/components/common';
+import { Button } from '@/components/common/Button';
+import { Tag } from '@/components/common/Tag';
 import { roleLabels } from '@/constants/interview/roleLabels';
 import { visuallyHidden } from '@/styles/a11y.css';
 import type { InterviewRole } from '@/types/interview/interview';

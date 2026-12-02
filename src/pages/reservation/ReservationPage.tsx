@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router';
-import { Button, Tabs } from '@/components/common';
+import { Button } from '@/components/common/Button';
+import { Tabs } from '@/components/common/Tabs';
 import { reservationPaths } from '@/constants/common/paths';
 import { RoomList } from './components/RoomList';
 import { RoomRequestForm } from './components/RoomRequestForm';

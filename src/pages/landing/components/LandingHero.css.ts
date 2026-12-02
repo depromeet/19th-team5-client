@@ -1,6 +1,6 @@
 import { globalStyle, keyframes, style } from '@vanilla-extract/css';
-import { button } from '@/components/common/button/button.css';
-import { menuLink } from '@/components/common/gnb/gnb.css';
+import { button } from '@/components/common/button.css';
+import { menuLink } from '@/components/common/gnb.css';
 import { color, radius, space, typography } from '@/styles/token';
 import { gutter, headerHeight, mobile, shortScreen } from '../HomePage.css';
 

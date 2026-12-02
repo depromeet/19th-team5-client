@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { IconIdMini } from '@/assets/icons';
-import { Button, Dialog, Tag } from '@/components/common';
+import { Button } from '@/components/common/Button';
+import { Dialog } from '@/components/common/Dialog';
+import { Tag } from '@/components/common/Tag';
 import { reservationPaths } from '@/constants/common/paths';
 import { roleLabels } from '@/constants/interview/roleLabels';
 import { useNow } from '@/hooks/common/useNow';

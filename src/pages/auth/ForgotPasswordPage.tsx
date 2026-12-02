@@ -7,8 +7,8 @@ import {
   useNavigation,
 } from 'react-router';
 import { authApi } from '@/apis/AuthApi';
-import { Button } from '@/components/common/button';
-import { TextField } from '@/components/common/text-field';
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import { useAuthStore } from '@/stores/AuthStore';
 import * as styles from './Auth.css';
 import { AuthLayout } from './AuthLayout';

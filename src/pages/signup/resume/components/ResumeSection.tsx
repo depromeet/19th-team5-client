@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Tag } from '@/components/common/tag';
+import { Tag } from '@/components/common/Tag';
 import * as s from '../ResumeEditorPage.css';
 
 export function ResumeSection({

@@ -1,5 +1,5 @@
 import { Link, Navigate, useLocation } from 'react-router';
-import { Tag } from '@/components/common/tag';
+import { Tag } from '@/components/common/Tag';
 import { interviewPaths } from '@/constants/common/paths';
 import { useSignupContext } from '@/hooks/signup/useSignupContext';
 import { getSignupResumePath } from '@/utils/signup/avatarDraft';

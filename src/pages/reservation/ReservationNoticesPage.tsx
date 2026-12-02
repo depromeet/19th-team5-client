@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useNavigate, useOutletContext } from 'react-router';
-import { Button, Tag } from '@/components/common';
+import { Button } from '@/components/common/Button';
+import { Tag } from '@/components/common/Tag';
 import type { RoomNotice } from '@/hooks/reservation/useReservationSchedule';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
 import * as styles from './reservation.css';

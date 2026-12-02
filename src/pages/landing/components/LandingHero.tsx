@@ -5,8 +5,8 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { authApi } from '@/apis/AuthApi';
-import { button } from '@/components/common/button/button.css';
-import * as navStyles from '@/components/common/gnb/gnb.css';
+import { button } from '@/components/common/button.css';
+import * as navStyles from '@/components/common/gnb.css';
 import { gnbLabels } from '@/constants/common/gnbLabels';
 import { interviewPaths } from '@/constants/common/paths';
 import { useSignupProgress } from '@/hooks/signup/useSignupProgress';

@@ -1,5 +1,5 @@
 import { Navigate, useLocation, useNavigate } from 'react-router';
-import { Button } from '@/components/common/button';
+import { Button } from '@/components/common/Button';
 import { signupPaths } from '@/constants/common/paths';
 import { useSignupCompletion } from '@/hooks/signup/useSignupCompletion';
 import { useSignupContext } from '@/hooks/signup/useSignupContext';

@@ -1,5 +1,5 @@
-import { Button } from '@/components/common/button';
-import { Dialog } from '@/components/common/dialog';
+import { Button } from '@/components/common/Button';
+import { Dialog } from '@/components/common/Dialog';
 import { helper } from '../../Signup.css';
 import * as styles from './ResumeConfirmationDialog.css';
 

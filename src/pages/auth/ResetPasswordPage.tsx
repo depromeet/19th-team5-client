@@ -7,7 +7,7 @@ import {
   useNavigation,
 } from 'react-router';
 import { authApi } from '@/apis/AuthApi';
-import { Button } from '@/components/common/button';
+import { Button } from '@/components/common/Button';
 import { useAuthStore } from '@/stores/AuthStore';
 import { passwordHint } from '@/utils/AuthPassword';
 import * as styles from './Auth.css';

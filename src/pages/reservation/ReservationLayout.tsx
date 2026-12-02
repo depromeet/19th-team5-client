@@ -1,5 +1,5 @@
 import { Outlet, useLocation, useNavigate } from 'react-router';
-import { GNB } from '@/components/common';
+import { GNB } from '@/components/common/GNB';
 import { gnbLabels } from '@/constants/common/gnbLabels';
 import { reservationPaths } from '@/constants/common/paths';
 import { useReservationSchedule } from '@/hooks/reservation/useReservationSchedule';

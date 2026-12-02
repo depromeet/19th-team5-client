@@ -1,6 +1,6 @@
 import { IconArrowClockwiseOvalLine } from '@karrotmarket/react-monochrome-icon';
 import { useState } from 'react';
-import { Button } from '@/components/common/button';
+import { Button } from '@/components/common/Button';
 import type { Avatar } from '@/types/Signup';
 import { avatars } from '@/utils/signup/avatarDraft';
 import * as styles from '../../Signup.css';

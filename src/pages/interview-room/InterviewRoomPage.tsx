@@ -1,25 +1,12 @@
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
-import { GNB } from '@/components/common';
+import { GNB } from '@/components/common/GNB';
+import { InteractionPrompt } from '@/components/space/InteractionPrompt';
 import {
-  InterviewDock,
-  InterviewEndDialog,
-  InterviewerReviewDialog,
-  InterviewerSheet,
-  type InterviewRoomInteractable,
-  InterviewRoomScene,
-  LeaveInterviewDialog,
-  PartStepper,
-  StageCard,
-  type StageCardProps,
-  TimeStatus,
-} from '@/components/interview-room';
-import {
-  InteractionPrompt,
   ScreenAnchored,
   type ScreenInset,
-  SpaceShell,
-} from '@/components/space';
+} from '@/components/space/ScreenAnchored';
+import { SpaceShell } from '@/components/space/SpaceShell';
 import { interviewPaths, reservationPaths } from '@/constants/common/paths';
 import { partLabels } from '@/constants/interview-room/parts';
 import { shortcuts } from '@/constants/space/shortcuts';
@@ -54,6 +41,18 @@ import {
   createScreenAnchor,
   type ScreenAnchor,
 } from '@/utils/space/screenAnchor';
+import { InterviewDock } from './components/InterviewDock';
+import { InterviewEndDialog } from './components/InterviewEndDialog';
+import { InterviewerReviewDialog } from './components/InterviewerReviewDialog';
+import { InterviewerSheet } from './components/InterviewerSheet';
+import {
+  type InterviewRoomInteractable,
+  InterviewRoomScene,
+} from './components/InterviewRoomScene';
+import { LeaveInterviewDialog } from './components/LeaveInterviewDialog';
+import { PartStepper } from './components/PartStepper';
+import { StageCard, type StageCardProps } from './components/StageCard';
+import { TimeStatus } from './components/TimeStatus';
 import * as styles from './interviewRoomPage.css';
 
 type InterviewRoomProps = { interviewId: string; role: InterviewRole };

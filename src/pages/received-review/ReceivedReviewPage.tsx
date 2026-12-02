@@ -1,4 +1,4 @@
-import { GNB } from '@/components/common/gnb';
+import { GNB } from '@/components/common/GNB';
 import { PageHeading } from '@/components/review/PageHeading';
 import * as styles from '@/components/review/Review.css';
 import { ReviewLayout } from '@/components/review/ReviewLayout';

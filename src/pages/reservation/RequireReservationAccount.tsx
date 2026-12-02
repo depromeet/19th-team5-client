@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
-import { Button } from '@/components/common/button';
+import { Button } from '@/components/common/Button';
 import { useSignupProgress } from '@/hooks/signup/useSignupProgress';
 import { useAuthStore } from '@/stores/AuthStore';
 import { getSignupResumePath } from '@/utils/signup/avatarDraft';

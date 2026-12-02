@@ -1,5 +1,5 @@
-import { Checkbox } from '@/components/common/checkbox';
-import { TextArea } from '@/components/common/text-area';
+import { Checkbox } from '@/components/common/Checkbox';
+import { TextArea } from '@/components/common/TextArea';
 import * as styles from '@/components/review/Review.css';
 import type {
   FeedbackDraft,

@@ -1,4 +1,4 @@
-import { Button } from '@/components/common/button';
+import { Button } from '@/components/common/Button';
 import * as styles from '@/components/review/Review.css';
 import * as resultStyles from '../ReceivedReviewPage.css';
 

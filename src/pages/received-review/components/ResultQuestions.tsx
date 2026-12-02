@@ -1,5 +1,5 @@
 import { IconChevronDownLine } from '@karrotmarket/react-monochrome-icon';
-import { Tag } from '@/components/common/tag';
+import { Tag } from '@/components/common/Tag';
 import * as styles from '@/components/review/Review.css';
 import type { QuestionGroup } from '@/types/Interview';
 import * as resultStyles from '../ReceivedReviewPage.css';

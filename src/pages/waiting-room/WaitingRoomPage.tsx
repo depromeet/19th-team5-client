@@ -4,29 +4,15 @@ import {
 } from '@karrotmarket/react-monochrome-icon';
 import { useReducer, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
-import { CountDown, GNB } from '@/components/common';
-import { WrittenQuestionsOverlay } from '@/components/question-sheet';
+import { CountDown } from '@/components/common/CountDown';
+import { GNB } from '@/components/common/GNB';
+import { WrittenQuestionsOverlay } from '@/components/question-sheet/WrittenQuestionsOverlay';
+import { InteractionPrompt } from '@/components/space/InteractionPrompt';
 import {
-  InteractionPrompt,
   ScreenAnchored,
   type ScreenInset,
-  SpaceShell,
-} from '@/components/space';
-import {
-  ConnectionLostDialog,
-  DocumentPeek,
-  MicDock,
-  MicPermissionDialog,
-  MicTestDialog,
-  MyResumeOverlay,
-  NpcPracticeSheet,
-  ParticipantsPanel,
-  QuestionPreview,
-  ResumePreview,
-  RoomStatus,
-  type WaitingRoomInteractable,
-  WaitingRoomScene,
-} from '@/components/waiting-room';
+} from '@/components/space/ScreenAnchored';
+import { SpaceShell } from '@/components/space/SpaceShell';
 import { gnbLabels } from '@/constants/common/gnbLabels';
 import { interviewPaths, reservationPaths } from '@/constants/common/paths';
 import { shortcuts } from '@/constants/space/shortcuts';
@@ -49,6 +35,23 @@ import {
   waitingRoomLeadTime,
 } from '@/utils/reservation';
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
+import { ConnectionLostDialog } from './components/ConnectionLostDialog';
+import {
+  DocumentPeek,
+  QuestionPreview,
+  ResumePreview,
+} from './components/DocumentPeek';
+import { MicDock } from './components/MicDock';
+import { MicPermissionDialog } from './components/MicPermissionDialog';
+import { MicTestDialog } from './components/MicTestDialog';
+import { MyResumeOverlay } from './components/MyResumeOverlay';
+import { NpcPracticeSheet } from './components/NpcPracticeSheet';
+import { ParticipantsPanel } from './components/ParticipantsPanel';
+import { RoomStatus } from './components/RoomStatus';
+import {
+  type WaitingRoomInteractable,
+  WaitingRoomScene,
+} from './components/WaitingRoomScene';
 import * as styles from './waitingRoomPage.css';
 
 type WaitingRoomProps = {

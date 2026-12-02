@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router';
-import { Button } from '@/components/common';
-import { button } from '@/components/common/button/button.css';
-import { InterviewPass } from '@/components/reservation/interview-pass/InterviewPass';
+import { Button } from '@/components/common/Button';
+import { button } from '@/components/common/button.css';
+import { InterviewPass } from '@/components/reservation/InterviewPass';
 import { reservationPaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
 import { useReservationStore } from '@/stores/reservation/reservationStore';

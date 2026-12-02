@@ -3,7 +3,7 @@ import {
   IconReviewExample,
   IconReviewImprovement,
 } from '@/assets/icons';
-import { Tag } from '@/components/common/tag';
+import { Tag } from '@/components/common/Tag';
 import * as styles from '@/components/review/Review.css';
 import type { ReceivedKeyword } from '@/types/Interview';
 import * as resultStyles from '../ReceivedReviewPage.css';

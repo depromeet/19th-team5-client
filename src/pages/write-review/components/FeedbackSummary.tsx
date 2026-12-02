@@ -1,7 +1,7 @@
 import { useStore } from 'zustand';
-import { Avatar } from '@/components/common/avatar';
-import { Tag } from '@/components/common/tag';
-import { Timer } from '@/components/common/timer';
+import { Avatar } from '@/components/common/Avatar';
+import { Tag } from '@/components/common/Tag';
+import { Timer } from '@/components/common/Timer';
 import * as styles from '@/components/review/Review.css';
 import type { FeedbackStore } from '@/store/FeedbackStore';
 import type { FeedbackCandidate } from '@/types/Interview';

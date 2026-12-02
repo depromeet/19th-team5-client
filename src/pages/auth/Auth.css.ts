@@ -1,5 +1,5 @@
 import { globalStyle, style } from '@vanilla-extract/css';
-import { box } from '@/components/common/text-field/textField.css';
+import { box } from '@/components/common/textField.css';
 import { color, radius, space, typography } from '@/styles/token';
 
 const mobile = '(max-width: 640px)';

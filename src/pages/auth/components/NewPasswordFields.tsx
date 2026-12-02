@@ -1,5 +1,5 @@
 import { type SyntheticEvent, useRef, useState } from 'react';
-import { TextField } from '@/components/common/text-field';
+import { TextField } from '@/components/common/TextField';
 import { passwordHint, passwordPattern } from '@/utils/AuthPassword';
 import * as styles from '../Auth.css';
 

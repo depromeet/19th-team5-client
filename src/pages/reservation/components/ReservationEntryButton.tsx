@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { button } from '@/components/common/button/button.css';
+import { button } from '@/components/common/button.css';
 import { interviewPaths } from '@/constants/common/paths';
 import type { InterviewRoom } from '@/types/reservation';
 import { interviewDuration, reservationPhase } from '@/utils/reservation';

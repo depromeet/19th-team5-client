@@ -1,8 +1,8 @@
 import { IconChevronDownLine } from '@karrotmarket/react-monochrome-icon';
-import { AddButton } from '@/components/common/add-button';
-import { Button } from '@/components/common/button';
-import { TextArea } from '@/components/common/text-area';
-import { TextField } from '@/components/common/text-field';
+import { AddButton } from '@/components/common/AddButton';
+import { Button } from '@/components/common/Button';
+import { TextArea } from '@/components/common/TextArea';
+import { TextField } from '@/components/common/TextField';
 import type { SignupOption } from '@/types/Signup';
 import { formatInputChange } from '@/utils/FormatInput';
 import {
