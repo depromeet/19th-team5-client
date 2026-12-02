@@ -7,7 +7,7 @@ import {
   type MicDevice,
   systemDefaultDeviceId,
 } from '@/hooks/waiting-room/useRoomMicrophone';
-import * as styles from './micDeviceSelect.css';
+import * as styles from './MicDeviceSelect.css';
 
 type MicDeviceSelectProps = {
   devices: readonly MicDevice[];

@@ -1,12 +1,12 @@
 import { Link, useNavigate } from 'react-router';
 import { Button } from '@/components/common/Button';
-import { button } from '@/components/common/button.css';
+import { button } from '@/components/common/Button.css';
 import { InterviewPass } from '@/components/reservation/InterviewPass';
 import { reservationPaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
 import { ReservationEntryButton } from './components/ReservationEntryButton';
-import * as styles from './reservation.css';
+import * as styles from './ReservationLayout.css';
 
 export function MyReservationsPage() {
   const navigate = useNavigate();

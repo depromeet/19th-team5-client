@@ -1,6 +1,6 @@
 import { IconILowercaseSerifCircleLine } from '@karrotmarket/react-monochrome-icon';
 import type { ReactNode } from 'react';
-import * as styles from '../Signup.css';
+import * as styles from '../SignupLayout.css';
 
 type SignupStepProps = {
   title: string;

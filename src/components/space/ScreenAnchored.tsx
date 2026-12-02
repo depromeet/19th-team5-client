@@ -5,7 +5,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type { ScreenAnchor } from '@/utils/space/screenAnchor';
-import * as styles from './screenAnchored.css';
+import * as styles from './ScreenAnchored.css';
 
 /** 화면 가장자리에서 띄울 거리(px). 다른 HUD와 겹치지 않게 비워 둘 영역이다. */
 export type ScreenInset = {

@@ -2,7 +2,7 @@ import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
 import { formatDurationLabel } from '@/utils/formatTime';
 import { EvaluationSummary } from './EvaluationSummary';
-import * as styles from './interviewEndDialog.css';
+import * as styles from './InterviewEndDialog.css';
 
 type InterviewEndDialogProps = {
   /** 내 아바타 전신 이미지 */

@@ -1,4 +1,4 @@
-import * as styles from './Review.css';
+import * as styles from './ReviewLayout.css';
 
 export function ReviewLoadState() {
   return (

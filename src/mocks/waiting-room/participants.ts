@@ -1,6 +1,6 @@
 import { interviewMock } from '@/mocks/interview/interview';
 import type { InterviewRole } from '@/types/interview/interview';
-import type { Avatar } from '@/types/Signup';
+import type { Avatar } from '@/types/signup';
 import type { Participant } from '@/types/waiting-room/participant';
 
 export const myNickname = '차분한 수달';

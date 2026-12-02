@@ -1,5 +1,5 @@
 import type { InterviewRole } from '@/types/interview/interview';
-import type { Avatar } from '@/types/Signup';
+import type { Avatar } from '@/types/signup';
 import type { CharacterKind, CharacterModel } from '@/types/space/character';
 
 /**

@@ -3,7 +3,7 @@ import {
   IconHorizline2VerticalChatbubbleRectangularCenterLine,
 } from '@karrotmarket/react-monochrome-icon';
 import { Tag } from '@/components/common/Tag';
-import * as styles from './worldChatBar.css';
+import * as styles from './WorldChatBar.css';
 
 /**
  * 로비 좌측 하단 월드 채팅. 프로토타입에서는 자리만 두고 채팅 기능은 연결하지 않는다.

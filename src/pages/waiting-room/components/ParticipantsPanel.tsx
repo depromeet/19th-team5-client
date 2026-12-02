@@ -1,10 +1,10 @@
 import { useId } from 'react';
 import { IconIdMini, IconIdMiniEmployee } from '@/assets/icons';
 import { Tag } from '@/components/common/Tag';
-import { largeTag } from '@/components/interview/largeTag.css';
+import { largeTag } from '@/components/interview/LargeTag.css';
 import { roleLabels } from '@/constants/interview/roleLabels';
 import type { Participant } from '@/types/waiting-room/participant';
-import * as styles from './participantsPanel.css';
+import * as styles from './ParticipantsPanel.css';
 
 type ParticipantsPanelProps = {
   participants: readonly Participant[];

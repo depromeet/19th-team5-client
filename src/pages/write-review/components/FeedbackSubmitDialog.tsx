@@ -1,7 +1,7 @@
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
-import * as styles from '@/components/review/Review.css';
-import type { FeedbackCandidate } from '@/types/Interview';
+import * as styles from '@/components/review/ReviewLayout.css';
+import type { FeedbackCandidate } from '@/types/review';
 
 /**
  * 한 면접자의 평가를 제출하면 띄운다. 남은 면접자를 이어서 쓰거나,

@@ -1,7 +1,7 @@
 import { type SyntheticEvent, useRef, useState } from 'react';
 import { TextField } from '@/components/common/TextField';
-import { passwordHint, passwordPattern } from '@/utils/AuthPassword';
-import * as styles from '../Auth.css';
+import { passwordHint, passwordPattern } from '@/utils/authPassword';
+import * as styles from '../AuthLayout.css';
 
 const mismatchMessage = '비밀번호가 서로 달라요';
 

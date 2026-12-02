@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useEffectEvent, useState } from 'react';
 import { SceneBoundary } from '@/components/space/SceneBoundary';
 import { ScenePlaceholder } from '@/components/space/ScenePlaceholder';
 import type { InterviewRole } from '@/types/interview/interview';
-import type { Avatar } from '@/types/Signup';
+import type { Avatar } from '@/types/signup';
 import type { ScreenAnchor } from '@/utils/space/screenAnchor';
 import { canRenderSpaceScene } from '@/utils/space/webgl';
 

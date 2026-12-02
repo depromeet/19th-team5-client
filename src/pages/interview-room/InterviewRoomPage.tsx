@@ -29,7 +29,7 @@ import {
   type MockInterviewSession,
   useMockInterviewSession,
 } from '@/mocks/interview-room/useMockInterviewSession';
-import { startWriteReviewSession } from '@/mocks/review/WriteReviewSession';
+import { startWriteReviewSession } from '@/mocks/review/writeReviewSession';
 import { getRoomParticipants } from '@/mocks/waiting-room/participants';
 import { visuallyHidden } from '@/styles/a11y.css';
 import type { InterviewRole } from '@/types/interview/interview';
@@ -53,7 +53,7 @@ import { LeaveInterviewDialog } from './components/LeaveInterviewDialog';
 import { PartStepper } from './components/PartStepper';
 import { StageCard, type StageCardProps } from './components/StageCard';
 import { TimeStatus } from './components/TimeStatus';
-import * as styles from './interviewRoomPage.css';
+import * as styles from './InterviewRoomPage.css';
 
 type InterviewRoomProps = { interviewId: string; role: InterviewRole };
 type InterviewInProgressProps = InterviewRoomProps & {

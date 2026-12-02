@@ -3,7 +3,7 @@ import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
 import { Timer } from '@/components/common/Timer';
 import { useCountdown } from '@/hooks/common/useCountdown';
-import * as styles from './connectionLostDialog.css';
+import * as styles from './ConnectionLostDialog.css';
 
 type ConnectionLostDialogProps = {
   /** 연결이 끊긴 뒤 다시 들어올 수 있는 시간(초) */

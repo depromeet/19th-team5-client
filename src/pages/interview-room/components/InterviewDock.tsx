@@ -5,7 +5,7 @@ import {
 } from '@karrotmarket/react-monochrome-icon';
 import { Button } from '@/components/common/Button';
 import { Pulse } from '@/components/common/Pulse';
-import * as styles from './interviewDock.css';
+import * as styles from './InterviewDock.css';
 
 type InterviewDockProps = {
   isMicOn: boolean;

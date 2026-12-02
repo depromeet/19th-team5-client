@@ -1,6 +1,6 @@
 import { IconChevronDownLine } from '@karrotmarket/react-monochrome-icon';
-import * as styles from '@/components/review/Review.css';
-import type { ReceivedReview } from '@/types/Interview';
+import * as styles from '@/components/review/ReviewLayout.css';
+import type { ReceivedReview } from '@/types/review';
 import * as resultStyles from '../ReceivedReviewPage.css';
 
 export function ResultComments({ comments }: Pick<ReceivedReview, 'comments'>) {

@@ -13,7 +13,7 @@ import {
   formatRoomTime,
   seatsPerRole,
 } from '@/utils/reservation';
-import * as styles from './roomCard.css';
+import * as styles from './RoomCard.css';
 
 type RoomCardProps = {
   room: InterviewRoom;

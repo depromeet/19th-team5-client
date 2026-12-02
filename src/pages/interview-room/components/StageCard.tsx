@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import * as styles from './stageCard.css';
+import * as styles from './StageCard.css';
 
 export type StageCardProps = {
   /** notice: 지금 할 일 안내, question: 면접관이 고른 질문 */

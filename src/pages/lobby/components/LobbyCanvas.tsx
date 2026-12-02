@@ -16,7 +16,7 @@ import { useScreenAnchorTracking } from '@/hooks/space/useScreenAnchorTracking';
 import { useWalkGrid } from '@/hooks/space/useWalkGrid';
 import { color } from '@/styles/token';
 import type { InterviewRole } from '@/types/interview/interview';
-import type { Avatar } from '@/types/Signup';
+import type { Avatar } from '@/types/signup';
 import type { CameraAngle } from '@/types/space/camera';
 import {
   headingForward,

@@ -4,7 +4,7 @@ import { DocumentOverlay } from '@/components/interview/DocumentOverlay';
 import { ResumePanel } from '@/components/interview/ResumePanel';
 import { visuallyHidden } from '@/styles/a11y.css';
 import type { Candidate } from '@/types/question-sheet/candidate';
-import * as styles from './questionSheetLayout.css';
+import * as styles from './QuestionSheetLayout.css';
 import { WrittenQuestionPanel } from './WrittenQuestionPanel';
 
 type WrittenQuestionsOverlayProps = {

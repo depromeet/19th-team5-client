@@ -3,7 +3,7 @@ import { Tag } from '@/components/common/Tag';
 import { partLabels } from '@/constants/interview-room/parts';
 import { getMemoKey } from '@/stores/interview-room/interviewMemoStore';
 import type { InterviewMemo } from '@/types/interview-room/memo';
-import * as styles from './memoHistory.css';
+import * as styles from './MemoHistory.css';
 
 type MemoHistoryProps = {
   /** 1·2부에 남긴 메모. 질문 순서대로 넘긴다. */

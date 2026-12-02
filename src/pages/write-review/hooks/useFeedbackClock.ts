@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import type { FeedbackStore } from '@/store/FeedbackStore';
+import type { FeedbackStore } from '@/stores/feedbackStore';
 
 export function getSecondsRemaining(deadline: number) {
   return Math.max(0, Math.ceil((deadline - Date.now()) / 1000));

@@ -1,4 +1,4 @@
-import type { ReceivedReview } from '@/types/Interview';
+import type { ReceivedReview } from '@/types/review';
 
 export const receivedReviewData: ReceivedReview = {
   viewer: { ticketCount: 2, hasUnreadNotifications: true },

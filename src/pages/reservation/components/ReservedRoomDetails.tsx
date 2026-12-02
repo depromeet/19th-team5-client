@@ -8,7 +8,7 @@ import { useReservationStore } from '@/stores/reservation/reservationStore';
 import type { InterviewRole } from '@/types/interview/interview';
 import type { InterviewRoom } from '@/types/reservation';
 import { canManageReservation, canPrepareQuestions } from '@/utils/reservation';
-import * as styles from '../reservation.css';
+import * as styles from '../ReservationLayout.css';
 import { ReservationEntryButton } from './ReservationEntryButton';
 
 type ReservedRoomDetailsProps = {

@@ -1,6 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { color, radius, space, typography } from '@/styles/token';
-import { dialogShadow } from './dialog.css';
+import { dialogShadow } from './Dialog.css';
 
 export const card = style({
   ...typography.bodyM,

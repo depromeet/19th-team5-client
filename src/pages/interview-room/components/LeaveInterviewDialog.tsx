@@ -1,6 +1,6 @@
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
-import * as styles from './leaveInterviewDialog.css';
+import * as styles from './LeaveInterviewDialog.css';
 
 type LeaveInterviewDialogProps = {
   isOpen: boolean;

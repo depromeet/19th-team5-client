@@ -1,12 +1,12 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { IconTieWatermark } from '@/assets/icons';
 import * as styles from './PassCard.css';
-import { makePassArtwork } from './PassCardArtwork';
+import { makePassArtwork } from './passCardArtwork';
 import {
   getPassLabels,
   type PassCardData,
   passLayouts,
-} from './PassCardLayout';
+} from './passCardLayout';
 
 type Artwork = Awaited<ReturnType<typeof makePassArtwork>>;
 

@@ -1,5 +1,5 @@
 import { type ComponentPropsWithRef, createContext, useContext } from 'react';
-import * as styles from './tabs.css';
+import * as styles from './Tabs.css';
 
 const TabsContext = createContext(false);
 

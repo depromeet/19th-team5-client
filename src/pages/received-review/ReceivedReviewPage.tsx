@@ -1,9 +1,9 @@
 import { GNB } from '@/components/common/GNB';
 import { PageHeading } from '@/components/review/PageHeading';
-import * as styles from '@/components/review/Review.css';
 import { ReviewLayout } from '@/components/review/ReviewLayout';
+import * as styles from '@/components/review/ReviewLayout.css';
 import { gnbLabels } from '@/constants/common/gnbLabels';
-import { receivedReviewData as review } from '@/mocks/review/ReceivedReviewData';
+import { receivedReviewData as review } from '@/mocks/review/receivedReviewData';
 import { ResultComments } from './components/ResultComments';
 import { ResultKeywords } from './components/ResultKeywords';
 import { ResultQuestions } from './components/ResultQuestions';

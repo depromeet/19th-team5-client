@@ -25,7 +25,7 @@ import {
   validAnswer,
   validExperience,
 } from '@/utils/signup/resumeDraft';
-import * as signup from '../Signup.css';
+import * as signup from '../SignupLayout.css';
 import { PortfolioAttachments } from './components/PortfolioAttachments';
 import { ResumeConfirmationDialog } from './components/ResumeConfirmationDialog';
 import { AnswerEntries, ExperienceEntries } from './components/ResumeEntries';

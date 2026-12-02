@@ -1,5 +1,5 @@
 import { globalStyle, style } from '@vanilla-extract/css';
-import * as interview from '@/components/review/Review.css';
+import * as interview from '@/components/review/ReviewLayout.css';
 import { color, radius, space, typography } from '@/styles/token';
 
 export const reviewSheet = style([interview.sheet, {}]);

@@ -5,7 +5,7 @@ import {
 import { Button } from '@/components/common/Button';
 import { Tag } from '@/components/common/Tag';
 import type { QuestionCard } from '@/types/interview-room/question';
-import * as styles from './questionPanel.css';
+import * as styles from './QuestionPanel.css';
 
 type QuestionPanelProps = {
   question: QuestionCard;

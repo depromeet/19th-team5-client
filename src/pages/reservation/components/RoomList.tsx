@@ -6,7 +6,7 @@ import { reservationPaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
 import { formatRoomTime } from '@/utils/reservation';
-import * as styles from '../reservation.css';
+import * as styles from '../ReservationLayout.css';
 import { RoomCard } from './RoomCard';
 
 type RoomFilter = (typeof filters)[number];

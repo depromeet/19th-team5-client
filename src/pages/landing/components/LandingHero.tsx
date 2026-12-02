@@ -4,13 +4,13 @@ import {
 } from '@karrotmarket/react-monochrome-icon';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { authApi } from '@/apis/AuthApi';
-import { button } from '@/components/common/button.css';
-import * as navStyles from '@/components/common/gnb.css';
+import { authApi } from '@/apis/authApi';
+import { button } from '@/components/common/Button.css';
+import * as navStyles from '@/components/common/GNB.css';
 import { gnbLabels } from '@/constants/common/gnbLabels';
 import { interviewPaths } from '@/constants/common/paths';
 import { useSignupProgress } from '@/hooks/signup/useSignupProgress';
-import { useAuthStore } from '@/stores/AuthStore';
+import { useAuthStore } from '@/stores/authStore';
 import { getSignupResumePath } from '@/utils/signup/avatarDraft';
 import * as styles from './LandingHero.css';
 

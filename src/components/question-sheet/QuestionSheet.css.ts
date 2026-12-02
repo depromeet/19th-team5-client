@@ -1,6 +1,6 @@
 import { style } from '@vanilla-extract/css';
 import { color, space, typography } from '@/styles/token';
-import { mobile } from './questionSheetLayout.css';
+import { mobile } from './QuestionSheetLayout.css';
 
 export const sheet = style({
   display: 'flex',

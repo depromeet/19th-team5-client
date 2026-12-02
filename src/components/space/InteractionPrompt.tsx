@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef } from 'react';
 import type { Shortcut } from '@/constants/space/shortcuts';
-import * as styles from './interactionPrompt.css';
+import * as styles from './InteractionPrompt.css';
 import { Keycap } from './Keycap';
 
 type InteractionPromptProps = Omit<

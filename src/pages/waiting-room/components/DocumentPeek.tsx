@@ -5,7 +5,7 @@ import {
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { FloatingCard } from '@/components/common/FloatingCard';
-import * as styles from './documentPeek.css';
+import * as styles from './DocumentPeek.css';
 
 type DocumentPeekProps = {
   /** 접힌 버튼의 아이콘 */

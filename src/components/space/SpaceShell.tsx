@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import * as styles from './spaceShell.css';
+import * as styles from './SpaceShell.css';
 
 type SpaceShellProps = {
   /** 화면 위쪽 GNB */

@@ -1,7 +1,7 @@
 import { useLoaderData } from 'react-router';
-import * as styles from '@/components/review/Review.css';
 import { ReviewLayout } from '@/components/review/ReviewLayout';
-import { loadWriteReview } from '@/mocks/review/WriteReviewSession';
+import * as styles from '@/components/review/ReviewLayout.css';
+import { loadWriteReview } from '@/mocks/review/writeReviewSession';
 import { FeedbackEditor } from './components/FeedbackEditor';
 
 export { loadWriteReview as loader };

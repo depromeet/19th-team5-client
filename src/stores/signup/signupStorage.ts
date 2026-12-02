@@ -1,4 +1,4 @@
-import type { IssuedPass, ResumeSubmission } from '@/types/Signup';
+import type { IssuedPass, ResumeSubmission } from '@/types/signup';
 import type { AvatarDraft } from '@/utils/signup/avatarDraft';
 import type { ResumeDraft } from '@/utils/signup/resumeDraft';
 

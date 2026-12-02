@@ -2,7 +2,7 @@ import { Tag } from '@/components/common/Tag';
 import { DocumentOverlay } from '@/components/interview/DocumentOverlay';
 import { ResumePanel } from '@/components/interview/ResumePanel';
 import type { Candidate } from '@/types/question-sheet/candidate';
-import * as styles from './myResumeOverlay.css';
+import * as styles from './MyResumeOverlay.css';
 
 type MyResumeOverlayProps = {
   isOpen: boolean;

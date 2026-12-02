@@ -6,8 +6,8 @@ import { useId, useState } from 'react';
 import { Link, type To } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { FloatingCard } from '@/components/common/FloatingCard';
-import * as cardStyles from './lobbyCard.css';
-import * as styles from './upcomingInterviewCard.css';
+import * as cardStyles from './LobbyCard.css';
+import * as styles from './UpcomingInterviewCard.css';
 
 type EmptyInterviewCardProps = {
   className?: string;

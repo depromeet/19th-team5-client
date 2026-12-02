@@ -1,6 +1,6 @@
-import { saveAuthSession, useAuthStore } from '@/stores/AuthStore';
-import type { AuthDataSource, AuthResult } from '@/types/Auth';
-import { passwordPattern } from '@/utils/AuthPassword';
+import { saveAuthSession, useAuthStore } from '@/stores/authStore';
+import type { AuthDataSource, AuthResult } from '@/types/auth';
+import { passwordPattern } from '@/utils/authPassword';
 
 const accountPrefix = 'moing:mock:account:v1:';
 const resetLifetime = 15 * 60 * 1000;

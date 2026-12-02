@@ -1,4 +1,4 @@
-import type { FeedbackDraft, KeywordOption } from '@/types/Interview';
+import type { FeedbackDraft, KeywordOption } from '@/types/review';
 
 export function emptyFeedback(): FeedbackDraft {
   return { strengths: [], improvements: [], comment: '' };

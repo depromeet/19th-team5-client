@@ -1,5 +1,5 @@
 import type { ComponentPropsWithRef } from 'react';
-import { type ButtonVariants, button } from './button.css';
+import { type ButtonVariants, button } from './Button.css';
 
 export type ButtonProps = ComponentPropsWithRef<'button'> & ButtonVariants;
 

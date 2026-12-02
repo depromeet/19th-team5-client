@@ -2,7 +2,7 @@ import type {
   ResumeAnswer,
   ResumeExperience,
   SignupOptions,
-} from '@/types/Signup';
+} from '@/types/signup';
 
 export type Experience = ResumeExperience;
 export type Answer = ResumeAnswer;

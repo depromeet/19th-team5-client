@@ -1,6 +1,6 @@
 import { style } from '@vanilla-extract/css';
 import { color, radius, space, typography } from '@/styles/token';
-import { hudShadow } from './hud.css';
+import { hudShadow } from './Hud.css';
 
 /** 카드는 접힌 버튼 자리에서 왼쪽 위로 펼친다. 카드가 바깥으로 나가도 호버가 이어지도록 같은 상자 안에 둔다. */
 export const peek = style({

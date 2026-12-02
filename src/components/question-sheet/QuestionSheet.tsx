@@ -9,8 +9,8 @@ import { visuallyHidden } from '@/styles/a11y.css';
 import type { Candidate } from '@/types/question-sheet/candidate';
 import { hasUnfinishedQuestion } from '@/utils/question-sheet/questionDraft';
 import { QuestionPanel } from './QuestionPanel';
-import * as styles from './questionSheet.css';
-import * as layout from './questionSheetLayout.css';
+import * as styles from './QuestionSheet.css';
+import * as layout from './QuestionSheetLayout.css';
 
 export type QuestionSheetProps = {
   interviewId: string;

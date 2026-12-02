@@ -1,4 +1,4 @@
-import type { InterviewFeedback } from '@/types/Interview';
+import type { InterviewFeedback } from '@/types/review';
 
 const candidates = [
   { id: 'a', label: '면접자 A', name: '차분한 수달' },

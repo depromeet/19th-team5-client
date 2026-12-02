@@ -1,5 +1,5 @@
 import { type ComponentPropsWithRef, type ReactNode, useId } from 'react';
-import * as styles from './addButton.css';
+import * as styles from './AddButton.css';
 
 function joinClassNames(...classNames: (string | false | undefined)[]) {
   return classNames.filter(Boolean).join(' ');

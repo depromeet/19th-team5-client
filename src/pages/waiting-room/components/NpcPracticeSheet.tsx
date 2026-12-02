@@ -10,7 +10,7 @@ import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
 import { Tag } from '@/components/common/Tag';
 import type { Npc, NpcQuestion } from '@/types/waiting-room/npc';
-import * as styles from './npcPracticeSheet.css';
+import * as styles from './NpcPracticeSheet.css';
 
 type NpcPracticeSheetProps = {
   isOpen: boolean;

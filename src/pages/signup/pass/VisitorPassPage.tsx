@@ -3,7 +3,7 @@ import { Tag } from '@/components/common/Tag';
 import { interviewPaths } from '@/constants/common/paths';
 import { useSignupContext } from '@/hooks/signup/useSignupContext';
 import { getSignupResumePath } from '@/utils/signup/avatarDraft';
-import * as signup from '../Signup.css';
+import * as signup from '../SignupLayout.css';
 import { PassPreview } from './components/PassPreview';
 import * as s from './VisitorPassPage.css';
 

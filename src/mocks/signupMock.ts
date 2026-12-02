@@ -1,10 +1,10 @@
-import { useAuthStore } from '@/stores/AuthStore';
+import { useAuthStore } from '@/stores/authStore';
 import { updateSignupProgress } from '@/stores/signup/signupStorage';
 import type {
   IssuedPass,
   SignupDataSource,
   SignupOptions,
-} from '@/types/Signup';
+} from '@/types/signup';
 
 const nicknames = [
   '차분한수달',

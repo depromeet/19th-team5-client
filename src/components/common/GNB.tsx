@@ -3,7 +3,7 @@ import type { ComponentPropsWithRef } from 'react';
 import { Link, type To } from 'react-router';
 import { IconIdMini } from '@/assets/icons';
 import { Button } from './Button';
-import * as styles from './gnb.css';
+import * as styles from './GNB.css';
 
 type MemberPage = 'lobby' | 'myPage' | 'notifications';
 

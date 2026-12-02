@@ -1,5 +1,5 @@
 import { createStore } from 'zustand/vanilla';
-import type { FeedbackDraft } from '@/types/Interview';
+import type { FeedbackDraft } from '@/types/review';
 
 type FeedbackState = {
   drafts: Record<string, FeedbackDraft>;

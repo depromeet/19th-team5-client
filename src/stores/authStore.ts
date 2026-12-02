@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { PasswordResetTicket } from '@/types/Auth';
+import type { PasswordResetTicket } from '@/types/auth';
 
 type AuthSession = {
   email: string | null;

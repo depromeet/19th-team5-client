@@ -52,7 +52,7 @@ import {
   type WaitingRoomInteractable,
   WaitingRoomScene,
 } from './components/WaitingRoomScene';
-import * as styles from './waitingRoomPage.css';
+import * as styles from './WaitingRoomPage.css';
 
 type WaitingRoomProps = {
   interviewId: string;

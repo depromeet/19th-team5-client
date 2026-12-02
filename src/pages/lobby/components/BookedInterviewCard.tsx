@@ -16,7 +16,7 @@ import {
   waitingRoomLeadTime,
 } from '@/utils/reservation';
 import { secondsBetween } from '@/utils/time';
-import * as styles from '../lobbyPage.css';
+import * as styles from '../LobbyPage.css';
 import { UpcomingInterviewCard } from './UpcomingInterviewCard';
 
 type BookedInterviewCardProps = {

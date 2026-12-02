@@ -2,9 +2,9 @@ import { useStore } from 'zustand';
 import { Avatar } from '@/components/common/Avatar';
 import { Tag } from '@/components/common/Tag';
 import { Timer } from '@/components/common/Timer';
-import * as styles from '@/components/review/Review.css';
-import type { FeedbackStore } from '@/store/FeedbackStore';
-import type { FeedbackCandidate } from '@/types/Interview';
+import * as styles from '@/components/review/ReviewLayout.css';
+import type { FeedbackStore } from '@/stores/feedbackStore';
+import type { FeedbackCandidate } from '@/types/review';
 import * as feedbackStyles from '../FeedbackPage.css';
 
 export function FeedbackSummary({

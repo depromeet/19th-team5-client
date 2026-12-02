@@ -1,6 +1,6 @@
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
-import * as styles from './micPermissionDialog.css';
+import * as styles from './MicPermissionDialog.css';
 
 const steps = [
   '주소창 왼쪽 자물쇠 아이콘을 눌러요',

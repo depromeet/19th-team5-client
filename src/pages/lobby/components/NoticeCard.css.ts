@@ -1,6 +1,6 @@
 import { style } from '@vanilla-extract/css';
 import { color, radius, space, typography } from '@/styles/token';
-import { iconBadge } from './lobbyCard.css';
+import { iconBadge } from './LobbyCard.css';
 
 export const header = style({
   display: 'flex',

@@ -1,5 +1,5 @@
 import type { ComponentPropsWithRef } from 'react';
-import * as styles from './floatingCard.css';
+import * as styles from './FloatingCard.css';
 
 export type FloatingCardProps = ComponentPropsWithRef<'aside'>;
 

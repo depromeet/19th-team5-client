@@ -8,7 +8,7 @@ import {
   formatRoomTime,
   waitingRoomLeadTime,
 } from '@/utils/reservation';
-import * as styles from './interviewPass.css';
+import * as styles from './InterviewPass.css';
 
 type InterviewPassProps = { room: InterviewRoom; role: InterviewRole };
 

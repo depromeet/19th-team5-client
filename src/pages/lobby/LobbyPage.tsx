@@ -13,8 +13,8 @@ import { useReservationSchedule } from '@/hooks/reservation/useReservationSchedu
 import { useKeyboardShortcut } from '@/hooks/space/useKeyboardShortcut';
 import { candidates } from '@/mocks/question-sheet/candidates';
 import { myAvatar } from '@/mocks/waiting-room/participants';
-import * as bookingStyles from '@/pages/reservation/reservation.css';
-import { useAuthStore } from '@/stores/AuthStore';
+import * as bookingStyles from '@/pages/reservation/ReservationLayout.css';
+import { useAuthStore } from '@/stores/authStore';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
 import { visuallyHidden } from '@/styles/a11y.css';
 import {
@@ -30,7 +30,7 @@ import { KioskPrompt } from './components/KioskPrompt';
 import { type LobbyInteractable, LobbyScene } from './components/LobbyScene';
 import { NoticeCard } from './components/NoticeCard';
 import { WorldChatBar } from './components/WorldChatBar';
-import * as styles from './lobbyPage.css';
+import * as styles from './LobbyPage.css';
 
 export function LobbyPage() {
   const navigate = useNavigate();

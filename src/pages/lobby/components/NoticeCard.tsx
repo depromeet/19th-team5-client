@@ -5,8 +5,8 @@ import {
 import { type ReactNode, useId } from 'react';
 import { Button } from '@/components/common/Button';
 import { FloatingCard } from '@/components/common/FloatingCard';
-import * as cardStyles from './lobbyCard.css';
-import * as styles from './noticeCard.css';
+import * as cardStyles from './LobbyCard.css';
+import * as styles from './NoticeCard.css';
 
 type NoticeCardProps = {
   time: string;

@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { formatTime, toDurationString } from '@/utils/formatTime';
-import { dot, type TimerVariants, timer } from './timer.css';
+import { dot, type TimerVariants, timer } from './Timer.css';
 
 export type TimerProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
   TimerVariants & {

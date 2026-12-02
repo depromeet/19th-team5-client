@@ -5,7 +5,7 @@ import {
   useId,
   useState,
 } from 'react';
-import * as styles from './textArea.css';
+import * as styles from './TextArea.css';
 
 function joinClassNames(...classNames: (string | false | undefined)[]) {
   return classNames.filter(Boolean).join(' ');

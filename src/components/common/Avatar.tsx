@@ -1,5 +1,5 @@
 import type { ComponentPropsWithRef } from 'react';
-import { avatar, image } from './avatar.css';
+import { avatar, image } from './Avatar.css';
 
 export type AvatarProps = Omit<ComponentPropsWithRef<'span'>, 'children'> & {
   imageUrl?: string | null;

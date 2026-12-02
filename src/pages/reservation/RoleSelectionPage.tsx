@@ -19,8 +19,8 @@ import {
   interviewDuration,
 } from '@/utils/reservation';
 import { ReservedRoomDetails } from './components/ReservedRoomDetails';
-import * as styles from './reservation.css';
-import * as roleStyles from './roleSelection.css';
+import * as styles from './ReservationLayout.css';
+import * as roleStyles from './RoleSelectionPage.css';
 
 type RoleDialog =
   | 'confirm'

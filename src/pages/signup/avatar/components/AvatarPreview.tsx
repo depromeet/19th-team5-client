@@ -1,9 +1,9 @@
 import { IconArrowClockwiseOvalLine } from '@karrotmarket/react-monochrome-icon';
 import { useState } from 'react';
 import { Button } from '@/components/common/Button';
-import type { Avatar } from '@/types/Signup';
+import type { Avatar } from '@/types/signup';
 import { avatars } from '@/utils/signup/avatarDraft';
-import * as styles from '../../Signup.css';
+import * as styles from '../../SignupLayout.css';
 
 export function AvatarPreview({ avatar }: { avatar: Avatar }) {
   const [flipped, setFlipped] = useState(false);

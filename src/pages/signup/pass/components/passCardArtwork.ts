@@ -3,7 +3,7 @@ import {
   getPassLabels,
   type PassCardData,
   passLayouts,
-} from './PassCardLayout';
+} from './passCardLayout';
 
 const dateFormatter = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Asia/Seoul',

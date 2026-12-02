@@ -1,7 +1,7 @@
 import { style } from '@vanilla-extract/css';
-import { button } from '@/components/common/button.css';
+import { button } from '@/components/common/Button.css';
 import { color, radius, space, typography } from '@/styles/token';
-import { content, iconBadge, label } from './lobbyCard.css';
+import { content, iconBadge, label } from './LobbyCard.css';
 
 /** Figma의 예약 카드는 본문과 버튼 사이 간격이 12px로 알림 카드(16px)보다 좁다. */
 export const upcomingCard = style({

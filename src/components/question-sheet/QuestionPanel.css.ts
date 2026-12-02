@@ -1,6 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { color, radius, space, typography } from '@/styles/token';
-import { mobile } from './questionSheetLayout.css';
+import { mobile } from './QuestionSheetLayout.css';
 
 export const panel = style({
   display: 'flex',

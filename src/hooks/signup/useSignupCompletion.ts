@@ -1,10 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router';
-import { signupApi } from '@/apis/SignupApi';
+import { signupApi } from '@/apis/signupApi';
 import { signupPaths } from '@/constants/common/paths';
-import { useAuthStore } from '@/stores/AuthStore';
+import { useAuthStore } from '@/stores/authStore';
 import type { SignupProgress } from '@/stores/signup/signupStorage';
-import type { SignupSubmission } from '@/types/Signup';
+import type { SignupSubmission } from '@/types/signup';
 import { signupProgressKey } from './useSignupProgress';
 
 export function useSignupCompletion() {

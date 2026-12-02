@@ -1,6 +1,6 @@
 import { style } from '@vanilla-extract/css';
 import { color, radius, space, typography } from '@/styles/token';
-import { dockShadow } from './hud.css';
+import { dockShadow } from './Hud.css';
 
 export const dock = style({
   display: 'inline-flex',

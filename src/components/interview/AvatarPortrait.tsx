@@ -1,4 +1,4 @@
-import { type PortraitVariants, portrait } from './avatarPortrait.css';
+import { type PortraitVariants, portrait } from './AvatarPortrait.css';
 
 type AvatarPortraitProps = PortraitVariants & { className?: string };
 

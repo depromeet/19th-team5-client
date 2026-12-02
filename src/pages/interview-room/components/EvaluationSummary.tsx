@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useCountdown } from '@/hooks/common/useCountdown';
 import { formatTime, toDurationString } from '@/utils/formatTime';
-import * as styles from './evaluationSummary.css';
+import * as styles from './EvaluationSummary.css';
 
 type EvaluationSummaryProps = {
   /** 평가표를 낼 수 있는 시간(초). 처음 보인 때부터 센다. */

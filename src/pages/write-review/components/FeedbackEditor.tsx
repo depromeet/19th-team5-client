@@ -1,8 +1,8 @@
 import { useId } from 'react';
 import { Button } from '@/components/common/Button';
 import { PageHeading } from '@/components/review/PageHeading';
-import * as styles from '@/components/review/Review.css';
-import type { InterviewFeedback } from '@/types/Interview';
+import * as styles from '@/components/review/ReviewLayout.css';
+import type { InterviewFeedback } from '@/types/review';
 import { useFeedbackEditor } from '../hooks/useFeedbackEditor';
 import { FeedbackCandidateTabs } from './FeedbackCandidateTabs';
 import { FeedbackExitDialog } from './FeedbackExitDialog';

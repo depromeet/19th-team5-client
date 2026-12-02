@@ -1,5 +1,5 @@
 import { Timer } from '@/components/common/Timer';
-import * as styles from './roomStatus.css';
+import * as styles from './RoomStatus.css';
 
 type RoomStatusProps = {
   title: string;

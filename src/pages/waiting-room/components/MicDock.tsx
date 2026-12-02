@@ -3,7 +3,7 @@ import {
   IconMicrophoneSlashFill,
 } from '@karrotmarket/react-monochrome-icon';
 import { Button } from '@/components/common/Button';
-import * as styles from './micDock.css';
+import * as styles from './MicDock.css';
 
 type MicDockProps = {
   isMicOn: boolean;

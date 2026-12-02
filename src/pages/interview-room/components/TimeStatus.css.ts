@@ -1,6 +1,6 @@
 import { style } from '@vanilla-extract/css';
 import { color, radius, space, typography } from '@/styles/token';
-import { hudShadow } from './hud.css';
+import { hudShadow } from './Hud.css';
 
 export const status = style({
   display: 'inline-flex',

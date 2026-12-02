@@ -7,7 +7,7 @@ import {
   useId,
   useState,
 } from 'react';
-import * as styles from './textField.css';
+import * as styles from './TextField.css';
 
 function joinClassNames(...classNames: (string | false | undefined)[]) {
   return classNames.filter(Boolean).join(' ');

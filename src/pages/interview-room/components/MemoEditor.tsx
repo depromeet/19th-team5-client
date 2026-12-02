@@ -1,6 +1,6 @@
 import { Button } from '@/components/common/Button';
 import { TextArea } from '@/components/common/TextArea';
-import * as styles from './memoEditor.css';
+import * as styles from './MemoEditor.css';
 
 export const memoMaxLength = 100;
 

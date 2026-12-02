@@ -15,7 +15,7 @@ import {
   requestJobs,
   weeklyRequestLimit,
 } from '@/utils/reservation';
-import * as styles from '../reservation.css';
+import * as styles from '../ReservationLayout.css';
 
 export function RoomRequestForm() {
   const navigate = useNavigate();

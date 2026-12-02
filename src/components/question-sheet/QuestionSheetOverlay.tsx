@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import { QuestionSheet, type QuestionSheetProps } from './QuestionSheet';
-import * as styles from './questionSheetOverlay.css';
+import * as styles from './QuestionSheetOverlay.css';
 
 type QuestionSheetOverlayProps = Omit<
   QuestionSheetProps,

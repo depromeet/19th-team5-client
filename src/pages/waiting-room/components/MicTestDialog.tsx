@@ -7,7 +7,7 @@ import type { RoomMicrophone } from '@/hooks/waiting-room/useRoomMicrophone';
 import { formatTime } from '@/utils/formatTime';
 import { secondsBetween } from '@/utils/time';
 import { MicDeviceSelect } from './MicDeviceSelect';
-import * as styles from './micTestDialog.css';
+import * as styles from './MicTestDialog.css';
 
 type MicTestDialogProps = {
   isOpen: boolean;

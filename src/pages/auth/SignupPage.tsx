@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
-import { authApi } from '@/apis/AuthApi';
+import { authApi } from '@/apis/authApi';
 import { Button } from '@/components/common/Button';
 import { Checkbox } from '@/components/common/Checkbox';
 import { TextField } from '@/components/common/TextField';
 import { useAuthForm } from '@/hooks/auth/useAuthForm';
-import * as styles from './Auth.css';
 import { AuthLayout } from './AuthLayout';
+import * as styles from './AuthLayout.css';
 import { NewPasswordFields } from './components/NewPasswordFields';
 
 export function SignupPage() {

@@ -7,7 +7,7 @@ import {
   useId,
   useRef,
 } from 'react';
-import * as styles from './dialog.css';
+import * as styles from './Dialog.css';
 
 type DialogContextValue = { titleId: string; descriptionId: string };
 

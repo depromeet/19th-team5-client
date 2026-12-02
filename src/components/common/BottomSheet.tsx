@@ -8,9 +8,9 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
+import type { PanelVariants } from './BottomSheet.css';
+import * as styles from './BottomSheet.css';
 import { Button } from './Button';
-import type { PanelVariants } from './bottomSheet.css';
-import * as styles from './bottomSheet.css';
 
 type AccessibleName = { 'aria-label': string } | { 'aria-labelledby': string };
 

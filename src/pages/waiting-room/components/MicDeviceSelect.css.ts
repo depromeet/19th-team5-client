@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { dialogShadow } from '@/components/common/dialog.css';
+import { dialogShadow } from '@/components/common/Dialog.css';
 import { color, radius, space, typography } from '@/styles/token';
 
 export const deviceSelect = style({

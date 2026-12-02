@@ -2,7 +2,7 @@ import { IconChevronLeftLine } from '@karrotmarket/react-monochrome-icon';
 import { type ReactNode, useEffect, useId, useRef } from 'react';
 import { Button } from '@/components/common/Button';
 import { Timer } from '@/components/common/Timer';
-import * as styles from './documentOverlay.css';
+import * as styles from './DocumentOverlay.css';
 
 type DocumentOverlayProps = {
   isOpen: boolean;

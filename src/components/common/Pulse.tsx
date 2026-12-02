@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import WaveSurfer from 'wavesurfer.js';
 import RecordPlugin from 'wavesurfer.js/plugins/record';
 import { color } from '@/styles/token';
-import * as styles from './pulse.css';
+import * as styles from './Pulse.css';
 
 type PulseVariant = 'compact' | 'waveform';
 

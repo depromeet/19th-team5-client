@@ -3,7 +3,7 @@ import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
 import type { Interviewer } from '@/types/interview-room/interviewer';
-import * as styles from './interviewerReviewDialog.css';
+import * as styles from './InterviewerReviewDialog.css';
 
 type InterviewerReviewDialogProps = {
   interviewers: readonly Interviewer[];

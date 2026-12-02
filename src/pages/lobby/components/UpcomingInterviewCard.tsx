@@ -6,8 +6,8 @@ import { type ReactNode, useId } from 'react';
 import { Button } from '@/components/common/Button';
 import { FloatingCard } from '@/components/common/FloatingCard';
 import { formatCountdown, toDurationString } from '@/utils/formatTime';
-import * as cardStyles from './lobbyCard.css';
-import * as styles from './upcomingInterviewCard.css';
+import * as cardStyles from './LobbyCard.css';
+import * as styles from './UpcomingInterviewCard.css';
 
 type UpcomingInterviewCardProps = {
   label: string;

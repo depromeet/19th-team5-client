@@ -1,6 +1,6 @@
 import { createVar, style } from '@vanilla-extract/css';
 import { color, space } from '@/styles/token';
-import { mobile } from './questionSheetLayout.css';
+import { mobile } from './QuestionSheetLayout.css';
 
 /** GNB는 그대로 보이도록 그 아래 영역만 덮는다. */
 const gnbHeight = createVar();

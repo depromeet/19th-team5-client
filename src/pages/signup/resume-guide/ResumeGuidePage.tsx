@@ -5,7 +5,7 @@ import { useSignupCompletion } from '@/hooks/signup/useSignupCompletion';
 import { useSignupContext } from '@/hooks/signup/useSignupContext';
 import { isCompleteAvatarDraft } from '@/utils/signup/avatarDraft';
 import { SignupStep } from '../components/SignupStep';
-import * as styles from '../Signup.css';
+import * as styles from '../SignupLayout.css';
 import { ResumePreview } from './components/ResumePreview';
 
 const benefits = [

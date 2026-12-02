@@ -1,5 +1,5 @@
 import type { ComponentPropsWithRef } from 'react';
-import { type TagVariants, tag } from './tag.css';
+import { type TagVariants, tag } from './Tag.css';
 
 export type TagProps = ComponentPropsWithRef<'span'> & TagVariants;
 

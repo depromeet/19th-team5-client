@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import type { QuestionDraft } from '@/types/question-sheet/questionDraft';
-import * as styles from './writtenQuestionPanel.css';
+import * as styles from './WrittenQuestionPanel.css';
 
 type WrittenQuestion = Omit<QuestionDraft, 'answerGuide'> & {
   answerGuide?: string;

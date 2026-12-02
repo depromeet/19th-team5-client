@@ -4,7 +4,7 @@ import { AddButton } from '@/components/common/AddButton';
 import { Button } from '@/components/common/Button';
 import { Tag } from '@/components/common/Tag';
 import { TextArea } from '@/components/common/TextArea';
-import { largeTag } from '@/components/interview/largeTag.css';
+import { largeTag } from '@/components/interview/LargeTag.css';
 import { useCandidateQuestions } from '@/hooks/question-sheet/useCandidateQuestions';
 import { useQuestionSheetStore } from '@/stores/question-sheet/questionSheetStore';
 import type {
@@ -17,7 +17,7 @@ import {
   isBlankQuestion,
   maxQuestions,
 } from '@/utils/question-sheet/questionDraft';
-import * as styles from './questionPanel.css';
+import * as styles from './QuestionPanel.css';
 
 type QuestionPanelProps = {
   interviewId: string;

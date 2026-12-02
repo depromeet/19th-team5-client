@@ -1,6 +1,6 @@
 import IconCheckmarkFill from '@karrotmarket/react-monochrome-icon/IconCheckmarkFill';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
-import * as styles from './checkbox.css';
+import * as styles from './Checkbox.css';
 
 function joinClassNames(...classNames: (string | undefined)[]) {
   return classNames.filter(Boolean).join(' ');

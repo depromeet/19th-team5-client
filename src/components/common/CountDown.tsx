@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import * as styles from './countDown.css';
+import * as styles from './CountDown.css';
 
 export type CountDownProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
   seconds?: number;

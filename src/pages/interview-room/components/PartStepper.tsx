@@ -1,7 +1,7 @@
 import { interviewParts, partLabels } from '@/constants/interview-room/parts';
 import type { InterviewPart } from '@/types/interview-room/interviewRoom';
 import { formatDurationLabel } from '@/utils/formatTime';
-import * as styles from './partStepper.css';
+import * as styles from './PartStepper.css';
 
 type PartStepperProps = {
   currentPart: InterviewPart;

@@ -1,6 +1,6 @@
-import type { FeedbackDraft, InterviewFeedback } from '@/types/Interview';
-import { emptyFeedback } from '@/utils/FeedbackDraft';
-import { writeReviewData } from './WriteReviewData';
+import { writeReviewData } from '@/mocks/review/writeReviewData';
+import type { FeedbackDraft, InterviewFeedback } from '@/types/review';
+import { emptyFeedback } from '@/utils/feedbackDraft';
 
 type WriteReviewSession = {
   deadline: number;

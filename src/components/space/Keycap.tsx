@@ -1,5 +1,5 @@
 import type { ComponentPropsWithRef } from 'react';
-import { keycap } from './keycap.css';
+import { keycap } from './Keycap.css';
 
 type KeycapProps = ComponentPropsWithRef<'kbd'>;
 

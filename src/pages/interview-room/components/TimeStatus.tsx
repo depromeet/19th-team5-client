@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { Timer } from '@/components/common/Timer';
 import { formatTime, toDurationString } from '@/utils/formatTime';
-import * as styles from './timeStatus.css';
+import * as styles from './TimeStatus.css';
 
 type PartProgress = {
   /** 예) 1부 · 공통 질문 */

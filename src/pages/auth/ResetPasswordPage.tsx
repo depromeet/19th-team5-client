@@ -6,12 +6,12 @@ import {
   useLocation,
   useNavigation,
 } from 'react-router';
-import { authApi } from '@/apis/AuthApi';
+import { authApi } from '@/apis/authApi';
 import { Button } from '@/components/common/Button';
-import { useAuthStore } from '@/stores/AuthStore';
-import { passwordHint } from '@/utils/AuthPassword';
-import * as styles from './Auth.css';
+import { useAuthStore } from '@/stores/authStore';
+import { passwordHint } from '@/utils/authPassword';
 import { AuthLayout } from './AuthLayout';
+import * as styles from './AuthLayout.css';
 import { NewPasswordFields } from './components/NewPasswordFields';
 
 export async function resetPasswordAction({ request }: ActionFunctionArgs) {

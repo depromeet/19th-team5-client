@@ -1,5 +1,5 @@
 import { Button } from '@/components/common/Button';
-import * as styles from '@/components/review/Review.css';
+import * as styles from '@/components/review/ReviewLayout.css';
 import * as resultStyles from '../ReceivedReviewPage.css';
 
 export function ResultSummary({

@@ -1,9 +1,9 @@
 import { Link } from 'react-router';
-import { button } from '@/components/common/button.css';
+import { button } from '@/components/common/Button.css';
 import { interviewPaths } from '@/constants/common/paths';
 import type { InterviewRoom } from '@/types/reservation';
 import { interviewDuration, reservationPhase } from '@/utils/reservation';
-import { actionLink } from '../reservation.css';
+import { actionLink } from '../ReservationLayout.css';
 
 type ReservationEntryButtonProps = {
   room: InterviewRoom;

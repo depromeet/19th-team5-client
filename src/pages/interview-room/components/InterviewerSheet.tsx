@@ -11,7 +11,7 @@ import type { Interviewee } from '@/types/interview-room/interviewee';
 import type { InterviewPart } from '@/types/interview-room/interviewRoom';
 import type { InterviewMemo } from '@/types/interview-room/memo';
 import type { QuestionCard } from '@/types/interview-room/question';
-import * as styles from './interviewerSheet.css';
+import * as styles from './InterviewerSheet.css';
 import { MemoEditor } from './MemoEditor';
 import { MemoHistory } from './MemoHistory';
 import { QuestionPanel } from './QuestionPanel';

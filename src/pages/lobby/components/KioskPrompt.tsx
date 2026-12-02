@@ -5,7 +5,7 @@ import {
 } from '@/components/space/ScreenAnchored';
 import { shortcuts } from '@/constants/space/shortcuts';
 import type { ScreenAnchor } from '@/utils/space/screenAnchor';
-import * as styles from '../lobbyPage.css';
+import * as styles from '../LobbyPage.css';
 
 type KioskPromptProps = {
   /** 3D 씬이 알려주는 키오스크 위 화면 좌표 */

@@ -2,7 +2,7 @@ import { type ReactNode, useId } from 'react';
 import { Tabs } from '@/components/common/Tabs';
 import type { Candidate } from '@/types/question-sheet/candidate';
 import { AvatarPortrait } from './AvatarPortrait';
-import * as styles from './resumePanel.css';
+import * as styles from './ResumePanel.css';
 
 type ResumePanelProps = {
   candidate: Candidate;
