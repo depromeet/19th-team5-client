@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { installFakeMicrophone } from '../support/fakeMicrophone.ts';
-import { finishMicTest, waitingRoom } from '../support/waitingRoom.ts';
+import { enterWaitingRoom, finishMicTest } from '../support/waitingRoom.ts';
 
 test('마이크 테스트를 마치면 준비 완료가 되고, Space로 김대리와 연습한다', async ({
   page,
 }) => {
   await installFakeMicrophone(page);
-  await page.goto(waitingRoom('interviewee'));
+  await enterWaitingRoom(page, 'interviewee');
 
   const me = page
     .getByRole('region', { name: '참가자' })

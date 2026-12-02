@@ -1,69 +1,25 @@
 import { expect, type Page, test } from '@playwright/test';
+import {
+  bookReservedRoom,
+  moveToReservedRoomTime,
+} from '../support/reservation.ts';
 
-/** 로비 알림에서 질문지를 연다. 질문지는 로비 위에 뜨는 오버레이다. */
+/**
+ * 면접관으로 예약하고 시작 1시간 전 로비 알림에서 질문지를 연다.
+ * 질문지는 로비 위에 뜨는 오버레이다.
+ */
 async function openQuestionSheet(page: Page) {
-  await page.goto('/lobby?role=interviewer&phase=prepare');
+  await bookReservedRoom(page, 'interviewer');
+  await moveToReservedRoomTime(page, -30 * 60_000);
+  await page.goto('/lobby');
   await page
-    .getByRole('complementary', { name: '면접자 서류 도착!' })
-    .getByRole('button', { name: '확인' })
+    .getByRole('complementary', { name: '면접 시작까지 1시간 이내예요.' })
+    .getByRole('button', { name: '질문지 작성' })
     .click();
   const sheet = page.getByRole('dialog', { name: '면접 준비해볼까요?' });
   await expect(sheet).toBeVisible();
   return sheet;
 }
-
-test('랜딩 Task2에서 면접자 자기소개서를 읽고 커스텀 질문을 저장한다', async ({
-  page,
-}) => {
-  await page.clock.install();
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Task2' }).click();
-  await expect(page).toHaveURL('/lobby?role=interviewer&phase=prepare');
-
-  await page.clock.fastForward(15_000);
-  await expect(
-    page.getByRole('complementary', { name: '면접자 서류 도착!' }),
-  ).toBeVisible();
-
-  const openSheet = page.getByRole('button', { name: '질문지 작성' });
-  await openSheet.click();
-  const sheet = page.getByRole('dialog', { name: '면접 준비해볼까요?' });
-  await expect(
-    sheet.getByRole('tabpanel', { name: '자기소개서' }),
-  ).toContainText('예약 완료율을 18% 높였어요.');
-
-  const question = '예약 완료율은 어떤 기준으로 측정했나요?';
-  await sheet.getByRole('button', { name: '질문 만들기', exact: true }).click();
-  await sheet
-    .getByRole('textbox', { name: '질문', exact: true })
-    .fill(question);
-  await sheet.getByRole('button', { name: '저장하고 로비로' }).click();
-  await expect(sheet).toBeHidden();
-
-  await openSheet.click();
-  await expect(sheet.getByRole('button', { name: question })).toBeVisible();
-});
-
-test('짧은 모바일 화면에서도 서류 알림과 질문지 작성 버튼에 접근할 수 있다', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 320, height: 480 });
-  await page.goto('/');
-  const taskLinks = page.getByRole('navigation', {
-    name: '사용성 테스트 과제',
-  });
-  await expect(taskLinks).toBeInViewport({ ratio: 1 });
-  await taskLinks.getByRole('link', { name: 'Task2' }).click();
-
-  await page
-    .getByRole('complementary', { name: '면접자 서류 도착!' })
-    .getByRole('button', { name: '확인' })
-    .click({ trial: true });
-  await page.getByRole('button', { name: '질문지 작성' }).click();
-  await expect(
-    page.getByRole('dialog', { name: '면접 준비해볼까요?' }),
-  ).toBeVisible();
-});
 
 test('질문 의도가 50자를 넘으면 알리고, 고치기 전에 나가면 확인한다', async ({
   page,
@@ -94,10 +50,10 @@ test('질문 의도가 50자를 넘으면 알리고, 고치기 전에 나가면 
     .click();
   await expect(sheet).toBeHidden();
 
-  // 로비에서 다시 열면 저장한 질문을 불러온다.
+  // 로비의 예약 카드에서 다시 열면 저장한 질문을 불러온다.
   await page
-    .getByRole('complementary', { name: '면접자 서류 도착!' })
-    .getByRole('button', { name: '확인' })
+    .getByRole('complementary', { name: /18:00 · 인성면접 A룸/ })
+    .getByRole('button', { name: '질문지 작성' })
     .click();
   await expect(
     page.getByRole('button', {

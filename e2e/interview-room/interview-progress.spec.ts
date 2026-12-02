@@ -1,14 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { installFakeMicrophone } from '../support/fakeMicrophone.ts';
-import { interviewRoom, roomTiming } from '../support/interviewRoom.ts';
+import { enterInterviewRoom, roomTiming } from '../support/interviewRoom.ts';
 
 test('면접자는 부마다 면접관이 고른 질문을 받고, 3부가 끝나면 종료 안내를 본다', async ({
   page,
 }) => {
   const { questionDelay, part } = roomTiming;
   await installFakeMicrophone(page);
-  await page.clock.install();
-  await page.goto(interviewRoom('interviewee'));
+  await enterInterviewRoom(page, 'interviewee');
   await expect(page.getByRole('button', { name: 'Space 앉기' })).toBeVisible();
   await page.keyboard.press('Space');
 
@@ -55,7 +54,7 @@ test('면접자는 부마다 면접관이 고른 질문을 받고, 3부가 끝�
 
 test('하단 독에서 마이크를 끄고 켠다', async ({ page }) => {
   await installFakeMicrophone(page);
-  await page.goto(interviewRoom('interviewee'));
+  await enterInterviewRoom(page, 'interviewee');
 
   // 마이크는 꺼진 채로 들어온다.
   const mic = page.getByRole('button', { name: '마이크', exact: true });

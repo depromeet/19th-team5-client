@@ -1,12 +1,23 @@
 import { expect, test } from '@playwright/test';
 import { installFakeMicrophone } from '../support/fakeMicrophone.ts';
-import { finishMicTest, waitingRoom } from '../support/waitingRoom.ts';
+import {
+  bookReservedRoom,
+  moveToReservedRoomTime,
+} from '../support/reservation.ts';
+import {
+  enterWaitingRoom,
+  finishMicTest,
+  waitingRoomUrl,
+} from '../support/waitingRoom.ts';
 
 test('면접관은 로비에서 쓴 질문지를 대기실에서 읽기 전용으로 본다', async ({
   page,
 }) => {
   await installFakeMicrophone(page);
-  await page.goto('/lobby?role=interviewer&phase=open');
+  // 대기실이 열린 뒤(시작 10분 전)에도 로비에서는 질문지를 고칠 수 있다.
+  await bookReservedRoom(page, 'interviewer');
+  await moveToReservedRoomTime(page, -10 * 60_000);
+  await page.goto('/lobby');
   await page.getByRole('button', { name: '질문지 작성' }).click();
   const lobbySheet = page.getByRole('dialog', { name: '면접 준비해볼까요?' });
   await page.getByRole('button', { name: '질문 만들기', exact: true }).click();
@@ -20,10 +31,10 @@ test('면접관은 로비에서 쓴 질문지를 대기실에서 읽기 전용�
   await expect(lobbySheet).toBeHidden();
 
   await page
-    .getByRole('complementary', { name: '대기실 문 열렸어요' })
-    .getByRole('button', { name: '확인' })
+    .getByRole('complementary', { name: '인성면접 A룸, 대기실이 열렸어요.' })
+    .getByRole('button', { name: '대기실 입장' })
     .click();
-  await expect(page).toHaveURL(waitingRoom('interviewer'));
+  await expect(page).toHaveURL(waitingRoomUrl);
   await finishMicTest(page);
 
   // 대기실에서는 질문지를 고칠 수 없어 Q 단축키와 독의 질문지 버튼이 없다.
@@ -65,7 +76,7 @@ test('면접관도 같은 대기실에서 Space로 김대리에게 말을 건다
   page,
 }) => {
   await installFakeMicrophone(page);
-  await page.goto(waitingRoom('interviewer'));
+  await enterWaitingRoom(page, 'interviewer');
   await finishMicTest(page);
 
   await expect(

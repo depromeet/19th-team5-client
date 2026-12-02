@@ -1,11 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { installFakeMicrophone } from '../support/fakeMicrophone.ts';
-import { interviewRoom } from '../support/interviewRoom.ts';
+import { enterInterviewRoom } from '../support/interviewRoom.ts';
 
 test.beforeEach(async ({ page }) => {
   await installFakeMicrophone(page);
-  await page.clock.install();
-  await page.goto(interviewRoom('interviewee'));
+  await enterInterviewRoom(page, 'interviewee');
 });
 
 test('면접자는 Space로 내 자리에 앉고 1부를 시작한다', async ({ page }) => {

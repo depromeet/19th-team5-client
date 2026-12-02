@@ -1,13 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { installFakeMicrophone } from '../support/fakeMicrophone.ts';
-import { interviewRoom, roomTiming } from '../support/interviewRoom.ts';
+import { enterInterviewRoom, roomTiming } from '../support/interviewRoom.ts';
 
 test('면접관은 질문 카드에서 면접자마다 메모를 남기고, 3부에서 지난 메모를 다시 본다', async ({
   page,
 }) => {
   await installFakeMicrophone(page);
-  await page.clock.install();
-  await page.goto(interviewRoom('interviewer'));
+  await enterInterviewRoom(page, 'interviewer');
 
   const sheet = page.getByRole('dialog', { name: '면접관 질문 카드' });
   await expect(

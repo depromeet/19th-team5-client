@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { installFakeMicrophone } from '../support/fakeMicrophone.ts';
-import { finishMicTest, waitingRoom } from '../support/waitingRoom.ts';
+import { enterWaitingRoom, finishMicTest } from '../support/waitingRoom.ts';
 
 test('면접자는 대기실에서 내 자소서를 읽기 전용으로 본다', async ({ page }) => {
   await installFakeMicrophone(page);
-  await page.goto(waitingRoom('interviewee'));
+  await enterWaitingRoom(page, 'interviewee');
   await finishMicTest(page);
 
   const toggle = page.getByRole('button', { name: '내 자소서 펼치기' });
@@ -31,7 +31,7 @@ test('면접자는 대기실에서 내 자소서를 읽기 전용으로 본다',
 
 test('키보드로도 내 자소서 카드를 펼치고 접는다', async ({ page }) => {
   await installFakeMicrophone(page);
-  await page.goto(waitingRoom('interviewee'));
+  await enterWaitingRoom(page, 'interviewee');
   await finishMicTest(page);
 
   const toggle = page.getByRole('button', { name: '내 자소서 펼치기' });

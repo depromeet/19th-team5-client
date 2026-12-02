@@ -1,16 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
 import { installFakeMicrophone } from './support/fakeMicrophone.ts';
+import { issueVisitorPass, reservationStart } from './support/reservation.ts';
 import { chooseAvatar, skipResume, submitSignup } from './support/signup.ts';
 import { finishMicTest } from './support/waitingRoom.ts';
-
-const reservationStart = new Date('2026-11-26T12:00:00+09:00');
-
-async function issueVisitorPass(page: Page) {
-  await page.goto('/signup');
-  await submitSignup(page);
-  await chooseAvatar(page);
-  await skipResume(page);
-}
 
 async function selectOpenRoom(page: Page, index = 0) {
   await page.getByRole('button', { name: '면접방 예약', exact: true }).click();
