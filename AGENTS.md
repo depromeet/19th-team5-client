@@ -6,14 +6,20 @@
   - `src/main.tsx` — 엔트리. 전역 스타일을 불러오고 `App`을 마운트한다.
   - `src/App.tsx` · `src/router.tsx` — Provider 조립 · 라우트 정의
   - `src/pages/` — 라우트 단위 화면
+    - `src/pages/<페이지>/components/` — 그 페이지에서만 쓰는 컴포넌트
 - 공통 코드
-  - `src/components/` — 공통 컴포넌트
+  - `src/components/common/` — 여러 페이지가 함께 쓰는 공용 UI 컴포넌트
+  - `src/components/<도메인>/` — 여러 페이지가 함께 쓰는 도메인 컴포넌트(space·interview·question-sheet·reservation·review)
   - `src/hooks/` — 공통 훅
   - `src/utils/` — 공통 유틸리티
   - `src/apis/` — axios 인스턴스(`client.ts`)와 API 호출 함수
   - `src/queries/` — TanStack Query 관련 코드. QueryClient(`queryClient.ts`)와 query key·옵션·쿼리 훅
   - `src/styles/` — vanilla-extract 전역 스타일. 디자인 토큰은 `src/styles/token/`(`@/styles/token`)
   - `src/types/` — 공통 타입
+  - `src/constants/` — 공통 상수
+  - `src/stores/` — Zustand 스토어
+  - `src/mocks/` — API 연동 전에 쓰는 가짜 데이터와 목 훅. API가 생기면 교체한다.
+- 이름 규칙 — 컴포넌트·스타일 파일은 PascalCase로 짝을 맞추고(`Button.tsx`·`Button.css.ts`), 그 밖의 파일은 camelCase, 폴더는 kebab-case로 짓는다. 컴포넌트 폴더와 배럴(`index.ts`)은 만들지 않는다. 예외는 README의 컨벤션을 따른다.
 - `public/models/` — 3D 에셋(glb). git으로 관리한다.
 - `e2e/` — Playwright E2E 테스트
 - 참고 구현 — 아직 없음. 기능 구현이 쌓이면 이 항목에 기준이 되는 경로를 적는다.

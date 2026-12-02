@@ -26,22 +26,25 @@ pnpm dev                    # http://localhost:5173
 
 ### 스크립트
 
-| 명령             | 설명                       |
-| ---------------- | -------------------------- |
-| `pnpm dev`       | 개발 서버                  |
-| `pnpm build`     | 타입 검사 후 프로덕션 빌드 |
-| `pnpm lint`      | Biome 검사 + 타입 검사     |
-| `pnpm lint:fix`  | Biome 자동 수정            |
-| `pnpm typecheck` | 타입 검사                  |
-| `pnpm test`      | E2E 테스트 (Playwright)    |
+| 명령                    | 설명                                |
+| ----------------------- | ----------------------------------- |
+| `pnpm dev`              | 개발 서버                           |
+| `pnpm build`            | 타입 검사 후 프로덕션 빌드          |
+| `pnpm lint`             | Biome 검사 + 타입 검사              |
+| `pnpm lint:biome`       | Biome 검사만                        |
+| `pnpm lint:fix`         | Biome 자동 수정                     |
+| `pnpm typecheck`        | 타입 검사                           |
+| `pnpm test`             | E2E 테스트 (Playwright)             |
+| `pnpm test:e2e:install` | Playwright 브라우저 설치 (최초 1회) |
 
 ### Git hook
 
-| 시점                  | 동작                                |
-| --------------------- | ----------------------------------- |
-| 커밋 전               | `pnpm lint`                         |
-| push 전               | 브랜치 이름 검사, `pnpm build`      |
-| 브랜치 전환 · pull 후 | 패키지 변경이 있으면 `pnpm install` |
+| 시점                  | 동작                                      |
+| --------------------- | ----------------------------------------- |
+| 커밋 전               | `pnpm lint`                               |
+| 커밋 메시지 작성 후   | 메시지 첫 줄 형식 검사 (`작업유형: 내용`) |
+| push 전               | 브랜치 이름 검사, `pnpm build`            |
+| 브랜치 전환 · pull 후 | 패키지 변경이 있으면 `pnpm install`       |
 
 ## CI
 
@@ -52,6 +55,32 @@ install → lint → typecheck → build → e2e
 ```
 
 E2E가 실패하면 Playwright 리포트가 Artifact로 업로드됩니다(7일 보관).
+
+## 컨벤션
+
+### 디렉터리
+
+| 경로                             | 내용                                                                                                      |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `src/components/common/`         | 여러 페이지가 함께 쓰는 공용 UI 컴포넌트                                                                  |
+| `src/components/<도메인>/`       | 여러 페이지가 함께 쓰는 도메인 컴포넌트 (`space`, `interview`, `question-sheet`, `reservation`, `review`) |
+| `src/pages/<페이지>/components/` | 그 페이지에서만 쓰는 컴포넌트                                                                             |
+
+### 이름
+
+- 컴포넌트와 스타일 파일은 PascalCase로 짓고 같은 이름으로 짝을 맞춥니다. 예: `Button.tsx`, `Button.css.ts`
+- 그 밖의 파일은 camelCase로 짓습니다. 예: `useCountdown.ts`, `login.spec.ts`, `kimDaeriProfile.png`
+- 폴더는 kebab-case로 짓습니다. 예: `interview-room`, `question-sheet`
+- 컴포넌트마다 폴더나 배럴(`index.ts`)을 두지 않고 파일을 직접 import합니다. 예외: `@/styles/token`, `@/assets/icons`
+- `pnpm lint`(Biome)가 JS·TS 파일 이름과 배럴을 검사합니다. 예외: `GNB`(약어), `main.tsx`·`router.tsx`·`src/styles/*.css.ts`(camelCase 유지), `*.d.ts`·`lanyard/`(검사 제외)
+- `public/models/`의 3D 에셋은 이름 규칙에서 제외합니다.
+
+### 브랜치 · 커밋 · PR
+
+- 작업유형: `chore`, `docs`, `feat`, `fix`, `refactor`, `style`
+- 브랜치: `작업유형/#이슈번호` (예: `chore/#49`)
+- 커밋 메시지 첫 줄: `작업유형: 내용` (예: `feat: 로비에 예약 카드 추가`). scope(`feat(lobby):`)는 쓰지 않습니다.
+- PR: [템플릿](.github/pull_request_template.md)을 따르고, 닫을 이슈를 `Close #이슈번호`로 반드시 적습니다.
 
 ## 기술 스택
 
@@ -87,11 +116,11 @@ import { IconBellLine } from '@karrotmarket/react-monochrome-icon';
 Figma 「디자인 시스템」(DS/01~03)의 값을 `src/styles/token/`에 `as const` 상수로 정의합니다.
 CSS 변수로 등록하지 않으므로 recipe·style과 JS(three.js 등)에서 같은 값을 그대로 씁니다.
 
-| 계층       | 파일                                  | 내용                                                               |
-| ---------- | ------------------------------------- | ------------------------------------------------------------------ |
-| Primitive  | `src/styles/token/primitives.ts`      | color, fontFamily, fontSize, fontWeight, lineHeight, space, radius |
-| Foundation | `src/styles/token/foundations.ts`     | typography (Figma 텍스트 스타일 13개)                              |
-| Component  | `src/components/<이름>/<이름>.css.ts` | recipe·style로 작성하는 컴포넌트 스타일                            |
+| 계층       | 파일                              | 내용                                                                |
+| ---------- | --------------------------------- | ------------------------------------------------------------------- |
+| Primitive  | `src/styles/token/primitives.ts`  | color, fontFamily, fontSize, fontWeight, lineHeight, space, radius  |
+| Foundation | `src/styles/token/foundations.ts` | typography (Figma 텍스트 스타일 13개)                               |
+| Component  | `<컴포넌트>.css.ts`               | 컴포넌트 옆에 같은 이름으로 두는 recipe·style (예: `Button.css.ts`) |
 
 ```ts
 import { style } from '@vanilla-extract/css';
