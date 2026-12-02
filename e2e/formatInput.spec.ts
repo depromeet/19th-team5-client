@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { formatInputValue } from '../src/utils/FormatInput.ts';
+import { formatInputValue } from '../src/utils/formatInput.ts';
 
 test('숫자와 구분자가 섞인 입력을 날짜·시간·국내 전화번호로 표시한다', () => {
   for (const [format, raw, expected] of [
