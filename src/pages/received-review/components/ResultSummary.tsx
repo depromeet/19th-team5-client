@@ -1,5 +1,5 @@
-import { Button } from '@/components/common/button';
-import * as styles from '@/components/review/Review.css';
+import { Button } from '@/components/common/Button';
+import * as styles from '@/components/review/ReviewLayout.css';
 import * as resultStyles from '../ReceivedReviewPage.css';
 
 export function ResultSummary({
@@ -14,7 +14,7 @@ export function ResultSummary({
       <section className={styles.card}>
         <img
           className={resultStyles.envelope}
-          src='/images/interview-result-envelope.svg'
+          src='/images/interviewResultEnvelope.svg'
           alt=''
         />
         <div className={resultStyles.sectionHeading}>

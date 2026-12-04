@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from 'react';
-import { Tabs } from '@/components/common/tabs';
-import type { FeedbackCandidate } from '@/types/Interview';
+import { Tabs } from '@/components/common/Tabs';
+import type { FeedbackCandidate } from '@/types/review';
 import * as styles from '../FeedbackPage.css';
 
 export function FeedbackCandidateTabs({

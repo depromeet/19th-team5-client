@@ -1,11 +1,11 @@
 import { Link, useLocation } from 'react-router';
-import { authApi } from '@/apis/AuthApi';
-import logo from '@/assets/icons/auth-logo.svg';
-import { Button } from '@/components/common/button';
-import { TextField } from '@/components/common/text-field';
+import { authApi } from '@/apis/authApi';
+import logo from '@/assets/icons/authLogo.svg';
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import { useAuthForm } from '@/hooks/auth/useAuthForm';
-import * as styles from './Auth.css';
 import { AuthLayout } from './AuthLayout';
+import * as styles from './AuthLayout.css';
 
 export function LoginPage() {
   const { state } = useLocation();

@@ -1,4 +1,4 @@
-import type { GNBProps } from '@/components/common/gnb';
+import type { GNBProps } from '@/components/common/GNB';
 
 type VisibleGNBProps = Exclude<GNBProps, { variant: 'interview' }>;
 type LabelsByVariant = {

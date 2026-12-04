@@ -3,30 +3,16 @@ import {
   IconDocumentMagnifyingglassFill,
 } from '@karrotmarket/react-monochrome-icon';
 import { useReducer, useState } from 'react';
-import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
-import { Button, CountDown, GNB } from '@/components/common';
-import { WrittenQuestionsOverlay } from '@/components/question-sheet';
+import { Navigate, useNavigate, useParams } from 'react-router';
+import { CountDown } from '@/components/common/CountDown';
+import { GNB } from '@/components/common/GNB';
+import { WrittenQuestionsOverlay } from '@/components/question-sheet/WrittenQuestionsOverlay';
+import { InteractionPrompt } from '@/components/space/InteractionPrompt';
 import {
-  InteractionPrompt,
   ScreenAnchored,
   type ScreenInset,
-  SpaceShell,
-} from '@/components/space';
-import {
-  ConnectionLostDialog,
-  DocumentPeek,
-  MicDock,
-  MicPermissionDialog,
-  MicTestDialog,
-  MyResumeOverlay,
-  NpcPracticeSheet,
-  ParticipantsPanel,
-  QuestionPreview,
-  ResumePreview,
-  RoomStatus,
-  type WaitingRoomInteractable,
-  WaitingRoomScene,
-} from '@/components/waiting-room';
+} from '@/components/space/ScreenAnchored';
+import { SpaceShell } from '@/components/space/SpaceShell';
 import { gnbLabels } from '@/constants/common/gnbLabels';
 import { interviewPaths, reservationPaths } from '@/constants/common/paths';
 import { shortcuts } from '@/constants/space/shortcuts';
@@ -36,34 +22,37 @@ import { useBookedRoom } from '@/hooks/reservation/useBookedRoom';
 import { useKeyboardShortcut } from '@/hooks/space/useKeyboardShortcut';
 import { useRoomMicrophone } from '@/hooks/waiting-room/useRoomMicrophone';
 import { interviewMock, mockCountdowns } from '@/mocks/interview/interview';
-import {
-  clearMockWaitingClock,
-  useMockWaitingCountdown,
-} from '@/mocks/interview/useMockCountdown';
-import { usePrototypeParams } from '@/mocks/interview/usePrototypeParams';
-import { task4CustomQuestions } from '@/mocks/interview-room/task4Questions';
 import { candidates } from '@/mocks/question-sheet/candidates';
-import {
-  myAttachmentCount,
-  myResume,
-  task3Resume,
-} from '@/mocks/waiting-room/myResume';
+import { myAttachmentCount, myResume } from '@/mocks/waiting-room/myResume';
 import { npc, npcQuestions } from '@/mocks/waiting-room/npc';
 import { getRoomParticipants } from '@/mocks/waiting-room/participants';
 import { useQuestionSheetStore } from '@/stores/question-sheet/questionSheetStore';
 import { visuallyHidden } from '@/styles/a11y.css';
-import type {
-  InterviewRole,
-  InterviewTestTask,
-} from '@/types/interview/interview';
+import type { InterviewRole } from '@/types/interview/interview';
 import {
   formatRoomTime,
-  getReservationReturnTo,
   interviewDuration,
   waitingRoomLeadTime,
 } from '@/utils/reservation';
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
-import * as styles from './waitingRoomPage.css';
+import { ConnectionLostDialog } from './components/ConnectionLostDialog';
+import {
+  DocumentPeek,
+  QuestionPreview,
+  ResumePreview,
+} from './components/DocumentPeek';
+import { MicDock } from './components/MicDock';
+import { MicPermissionDialog } from './components/MicPermissionDialog';
+import { MicTestDialog } from './components/MicTestDialog';
+import { MyResumeOverlay } from './components/MyResumeOverlay';
+import { NpcPracticeSheet } from './components/NpcPracticeSheet';
+import { ParticipantsPanel } from './components/ParticipantsPanel';
+import { RoomStatus } from './components/RoomStatus';
+import {
+  type WaitingRoomInteractable,
+  WaitingRoomScene,
+} from './components/WaitingRoomScene';
+import * as styles from './WaitingRoomPage.css';
 
 type WaitingRoomProps = {
   interviewId: string;
@@ -71,8 +60,6 @@ type WaitingRoomProps = {
   title: string;
   untilStart: number;
   lobbyPath: string;
-  task?: InterviewTestTask;
-  exit?: { to: string; label: string };
 };
 type WaitingRoomEntryProps = Pick<WaitingRoomProps, 'interviewId'>;
 
@@ -83,35 +70,8 @@ const roomCapacity =
   interviewMock.headcount.interviewee + interviewMock.headcount.interviewer;
 
 export function WaitingRoomPage() {
-  const { interviewId = interviewMock.id } = useParams();
-  return interviewId.startsWith('room-') ? (
-    <ReservedWaitingRoom key={interviewId} interviewId={interviewId} />
-  ) : (
-    <PrototypeWaitingRoom interviewId={interviewId} />
-  );
-}
-
-function PrototypeWaitingRoom({ interviewId }: WaitingRoomEntryProps) {
-  const { role, task } = usePrototypeParams();
-  const { key, state } = useLocation();
-  const untilStart = useMockWaitingCountdown(interviewId, role);
-  const returnTo = getReservationReturnTo(state);
-  return (
-    <WaitingRoom
-      key={`${interviewId}-${role}-${key}`}
-      interviewId={interviewId}
-      role={role}
-      task={task}
-      title={interviewMock.roomTitle}
-      untilStart={untilStart}
-      lobbyPath={interviewPaths.lobby({ role, phase: 'open' })}
-      exit={
-        returnTo
-          ? { to: returnTo, label: '예약 이어하기' }
-          : { to: interviewPaths.lobbyHome, label: '로비로 돌아가기' }
-      }
-    />
-  );
+  const { interviewId = '' } = useParams();
+  return <ReservedWaitingRoom key={interviewId} interviewId={interviewId} />;
 }
 
 function ReservedWaitingRoom({ interviewId }: WaitingRoomEntryProps) {
@@ -126,14 +86,7 @@ function ReservedWaitingRoom({ interviewId }: WaitingRoomEntryProps) {
     return <Navigate to={reservationPaths.room(interviewId)} replace />;
   }
   if (now >= room.startsAt) {
-    return (
-      <Navigate
-        to={interviewPaths.interviewRoom(interviewId, {
-          role: reservation.role,
-        })}
-        replace
-      />
-    );
+    return <Navigate to={interviewPaths.interviewRoom(interviewId)} replace />;
   }
   return (
     <WaitingRoom
@@ -170,8 +123,6 @@ function WaitingRoom({
   title,
   untilStart,
   lobbyPath,
-  task,
-  exit,
 }: WaitingRoomProps) {
   const navigate = useNavigate();
   const [isMicReady, setIsMicReady] = useState(false);
@@ -192,7 +143,6 @@ function WaitingRoom({
   const isStarting = countdownFrom !== null;
 
   const isInterviewer = role === 'interviewer';
-  const resume = task === '3' ? task3Resume : myResume;
   const participants = getRoomParticipants(role, isMicReady);
   const isMicOn = microphone.status === 'live' && !microphone.isMuted;
   // 다이얼로그·시트가 하나도 없을 때만 단축키와 상호작용 안내를 쓴다.
@@ -201,45 +151,22 @@ function WaitingRoom({
   const questionSheet = useQuestionSheetStore(
     (state) => state.sheets[interviewId],
   );
-  const savedQuestionsByCandidate = Object.fromEntries(
+  const questionsByCandidate = Object.fromEntries(
     candidates.map(({ id }) => [
       id,
       (questionSheet?.[id] ?? []).filter(({ text }) => text.trim()),
     ]),
   );
-  const hasSavedQuestions = Object.values(savedQuestionsByCandidate).some(
-    (questions) => questions.length > 0,
-  );
-  const questionsByCandidate =
-    task === '4' && !hasSavedQuestions
-      ? task4CustomQuestions
-      : savedQuestionsByCandidate;
   // 면접자 순서대로 이어 붙여 미리보기에 쓴다.
   const writtenQuestions = Object.values(questionsByCandidate).flat();
 
   const openNpc = () => setPanel('npc');
   const openDocument = () => setPanel('document');
   const closePanel = () => setPanel(null);
-  const navigateOut = (to: string, replace = false) => {
-    if (exit) clearMockWaitingClock();
-    navigate(to, { replace });
-  };
-  const leaveRoom = () => navigateOut(lobbyPath);
-  const exitAction = exit && (
-    <Button variant='secondary' onClick={() => navigateOut(exit.to, true)}>
-      {exit.label}
-    </Button>
-  );
-  // 프로토타입은 서버 응답 없이 대기실에 들어온 역할 그대로 면접방에 들어간다.
-  // 대기실로 뒤로 가지 않도록 기록을 바꾼다.
+  const leaveRoom = () => navigate(lobbyPath);
+  // 역할은 예약에서 정해지므로 주소에 싣지 않는다. 대기실로 뒤로 가지 않도록 기록을 바꾼다.
   const enterInterviewRoom = () =>
-    navigateOut(
-      interviewPaths.interviewRoom(
-        interviewId,
-        task ? { role, task } : { role },
-      ),
-      true,
-    );
+    navigate(interviewPaths.interviewRoom(interviewId), { replace: true });
 
   useKeyboardShortcut(
     shortcuts.interact,
@@ -297,9 +224,8 @@ function WaitingRoom({
         )}
         {!isStarting && (
           <MicDock
-            className={exit ? styles.dockWithExit : styles.dock}
+            className={styles.dock}
             isMicOn={isMicOn}
-            exitAction={exitAction}
             onToggleMic={
               microphone.status === 'live'
                 ? microphone.toggleMute
@@ -330,13 +256,13 @@ function WaitingRoom({
               className={styles.documentPeek}
               icon={<IconDocumentFill size={28} aria-hidden='true' />}
               label='내 자소서'
-              title={`자기소개서 ${resume.resume.length}문항`}
+              title={`자기소개서 ${myResume.resume.length}문항`}
               description={`이력·포트폴리오 ${myAttachmentCount}개 · 면접관에게 공유됨`}
               preview={
-                resume.resume[0] && (
+                myResume.resume[0] && (
                   <ResumePreview
-                    question={`Q1. ${resume.resume[0].question}`}
-                    answer={resume.resume[0].answer}
+                    question={`Q1. ${myResume.resume[0].question}`}
+                    answer={myResume.resume[0].answer}
                   />
                 )
               }
@@ -350,13 +276,11 @@ function WaitingRoom({
         isOpen={!isStarting && !isMicReady && !microphone.isPermissionDenied}
         microphone={microphone}
         onComplete={() => setIsMicReady(true)}
-        exitAction={exitAction}
       />
       <MicPermissionDialog
         isOpen={!isStarting && !isMicReady && microphone.isPermissionDenied}
         isChecking={microphone.status === 'requesting'}
         onRetry={microphone.retry}
-        exitAction={exitAction}
       />
       <NpcPracticeSheet
         isOpen={!isStarting && panel === 'npc'}
@@ -375,7 +299,7 @@ function WaitingRoom({
       ) : (
         <MyResumeOverlay
           isOpen={!isStarting && panel === 'document'}
-          resume={resume}
+          resume={myResume}
           remainingSeconds={untilStart}
           onClose={closePanel}
         />

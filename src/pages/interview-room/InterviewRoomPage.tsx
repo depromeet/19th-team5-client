@@ -1,33 +1,18 @@
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
-import { GNB } from '@/components/common';
+import { GNB } from '@/components/common/GNB';
+import { InteractionPrompt } from '@/components/space/InteractionPrompt';
 import {
-  InterviewDock,
-  InterviewEndDialog,
-  InterviewerReviewDialog,
-  InterviewerSheet,
-  type InterviewRoomInteractable,
-  InterviewRoomScene,
-  LeaveInterviewDialog,
-  PartStepper,
-  StageCard,
-  type StageCardProps,
-  TimeStatus,
-} from '@/components/interview-room';
-import {
-  InteractionPrompt,
   ScreenAnchored,
   type ScreenInset,
-  SpaceShell,
-} from '@/components/space';
+} from '@/components/space/ScreenAnchored';
+import { SpaceShell } from '@/components/space/SpaceShell';
 import { interviewPaths, reservationPaths } from '@/constants/common/paths';
 import { partLabels } from '@/constants/interview-room/parts';
 import { shortcuts } from '@/constants/space/shortcuts';
 import { useBookedRoom } from '@/hooks/reservation/useBookedRoom';
 import { useKeyboardShortcut } from '@/hooks/space/useKeyboardShortcut';
 import { useRoomMicrophone } from '@/hooks/waiting-room/useRoomMicrophone';
-import { interviewMock } from '@/mocks/interview/interview';
-import { usePrototypeParams } from '@/mocks/interview/usePrototypeParams';
 import { pastMemos } from '@/mocks/interview-room/memos';
 import {
   interviewees,
@@ -40,38 +25,39 @@ import {
   customQuestions,
 } from '@/mocks/interview-room/questions';
 import { mockSchedule } from '@/mocks/interview-room/schedule';
-import { task4CustomQuestions } from '@/mocks/interview-room/task4Questions';
 import {
   type MockInterviewSession,
   useMockInterviewSession,
 } from '@/mocks/interview-room/useMockInterviewSession';
-import { startWriteReviewSession } from '@/mocks/review/WriteReviewSession';
+import { startWriteReviewSession } from '@/mocks/review/writeReviewSession';
 import { getRoomParticipants } from '@/mocks/waiting-room/participants';
 import { visuallyHidden } from '@/styles/a11y.css';
-import type {
-  InterviewRole,
-  InterviewTestTask,
-} from '@/types/interview/interview';
+import type { InterviewRole } from '@/types/interview/interview';
 import type { InterviewPart } from '@/types/interview-room/interviewRoom';
 import { formatTime, toDurationString } from '@/utils/formatTime';
-import { createInterviewResultNoticeState } from '@/utils/interview-room/resultNotice';
 import { isInterviewPart } from '@/utils/interview-room/stage';
 import { interviewDuration, reservationPhase } from '@/utils/reservation';
 import {
   createScreenAnchor,
   type ScreenAnchor,
 } from '@/utils/space/screenAnchor';
-import * as styles from './interviewRoomPage.css';
+import { InterviewDock } from './components/InterviewDock';
+import { InterviewEndDialog } from './components/InterviewEndDialog';
+import { InterviewerReviewDialog } from './components/InterviewerReviewDialog';
+import { InterviewerSheet } from './components/InterviewerSheet';
+import {
+  type InterviewRoomInteractable,
+  InterviewRoomScene,
+} from './components/InterviewRoomScene';
+import { LeaveInterviewDialog } from './components/LeaveInterviewDialog';
+import { PartStepper } from './components/PartStepper';
+import { StageCard, type StageCardProps } from './components/StageCard';
+import { TimeStatus } from './components/TimeStatus';
+import * as styles from './InterviewRoomPage.css';
 
 type InterviewRoomProps = { interviewId: string; role: InterviewRole };
-type InterviewRoomViewProps = InterviewRoomProps & {
-  /** 프로토타입 면접인지. 면접자가 끝내고 로비로 가면 면접 결과 도착 카드를 띄운다. */
-  isPrototype?: boolean;
-  task?: InterviewTestTask;
-};
 type InterviewInProgressProps = InterviewRoomProps & {
   session: MockInterviewSession;
-  task?: InterviewTestTask;
   nearby: InterviewRoomInteractable | null;
   seatAnchor: ScreenAnchor;
 };
@@ -88,28 +74,8 @@ const seatPromptInset: ScreenInset = {
 };
 
 export function InterviewRoomPage() {
-  const { interviewId = interviewMock.id } = useParams();
-  return interviewId.startsWith('room-') ? (
-    <ReservedInterviewRoom key={interviewId} interviewId={interviewId} />
-  ) : (
-    <PrototypeInterviewRoom interviewId={interviewId} />
-  );
-}
-
-function PrototypeInterviewRoom({
-  interviewId,
-}: Pick<InterviewRoomProps, 'interviewId'>) {
-  const { role, task } = usePrototypeParams();
-  // 역할이나 UT 시나리오를 바꾸면 면접을 처음부터 다시 진행한다.
-  return (
-    <InterviewRoom
-      key={`${role}:${task ?? ''}`}
-      interviewId={interviewId}
-      role={role}
-      isPrototype
-      task={task}
-    />
-  );
+  const { interviewId = '' } = useParams();
+  return <ReservedInterviewRoom key={interviewId} interviewId={interviewId} />;
 }
 
 function ReservedInterviewRoom({
@@ -123,12 +89,7 @@ function ReservedInterviewRoom({
     if (phase === 'started')
       return <InterviewRoom interviewId={interviewId} role={role} />;
     if (phase === 'open')
-      return (
-        <Navigate
-          to={interviewPaths.waitingRoom(interviewId, { role })}
-          replace
-        />
-      );
+      return <Navigate to={interviewPaths.waitingRoom(interviewId)} replace />;
   }
   return <Navigate to={reservationPaths.room(interviewId)} replace />;
 }
@@ -138,13 +99,8 @@ function ReservedInterviewRoom({
  * 면접자는 자리에 앉아 질문을 받고, 면접관은 질문 카드를 보며 면접자마다 메모를 남긴다.
  * 대기실에서 시작 3초 카운트다운이 끝나면 이 화면으로 들어온다.
  */
-function InterviewRoom({
-  interviewId,
-  role,
-  isPrototype = false,
-  task,
-}: InterviewRoomViewProps) {
-  const session = useMockInterviewSession(role, task);
+function InterviewRoom({ interviewId, role }: InterviewRoomProps) {
+  const session = useMockInterviewSession(role);
   const [nearby, setNearby] = useState<InterviewRoomInteractable | null>(null);
   // 대기실에서 함께 기다린 사람들이 그대로 들어온다. 3D 면접장에서는 역할과 아바타만 쓴다.
   const [participants] = useState(() => getRoomParticipants(role, true));
@@ -165,13 +121,12 @@ function InterviewRoom({
     >
       <h1 className={visuallyHidden}>면접방</h1>
       {session.stage === 'finished' ? (
-        <InterviewEnd role={role} isPrototype={isPrototype} />
+        <InterviewEnd role={role} />
       ) : (
         <InterviewInProgress
           interviewId={interviewId}
           role={role}
           session={session}
-          task={task}
           nearby={nearby}
           seatAnchor={seatAnchor}
         />
@@ -185,7 +140,6 @@ function InterviewInProgress({
   interviewId,
   role,
   session,
-  task,
   nearby,
   seatAnchor,
 }: InterviewInProgressProps) {
@@ -193,7 +147,6 @@ function InterviewInProgress({
   const part = isInterviewPart(session.stage) ? session.stage : null;
   const isSeating = session.stage === 'seating';
   const canSit = isSeating && nearby === 'seat';
-  const isTask4 = task === '4';
 
   const navigate = useNavigate();
   const [isLeaveDialogOpen, setIsLeaveDialogOpen] = useState(false);
@@ -241,12 +194,12 @@ function InterviewInProgress({
       {role === 'interviewer' ? (
         part && (
           <InterviewerSheet
-            interviewId={isTask4 ? `${interviewId}:task4` : interviewId}
+            interviewId={interviewId}
             part={part}
             interviewees={interviewees}
             commonQuestions={commonQuestions}
-            customQuestions={isTask4 ? task4CustomQuestions : customQuestions}
-            fallbackMemos={isTask4 ? {} : pastMemos}
+            customQuestions={customQuestions}
+            fallbackMemos={pastMemos}
             dock={<InterviewDock {...dockProps} />}
             onSkipPart={session.skipPart}
             onFinish={session.finish}
@@ -339,24 +292,12 @@ function getIntervieweeCard(
  * 면접이 끝나면 역할에 맞는 종료 다이얼로그를 띄운다.
  * 면접관은 면접자 평가 화면으로, 면접자는 면접관 평가(선택)를 거쳐 로비로 간다.
  * 면접방으로 뒤로 돌아오지 않도록 기록을 바꾼다.
- * 프로토타입 면접은 결과가 바로 도착한 것으로 보고, 로비에 면접 결과 도착 카드를 띄운다.
  */
-function InterviewEnd({
-  role,
-  isPrototype,
-}: {
-  role: InterviewRole;
-  isPrototype: boolean;
-}) {
+function InterviewEnd({ role }: { role: InterviewRole }) {
   const navigate = useNavigate();
   const [isReviewingInterviewers, setIsReviewingInterviewers] = useState(false);
   const backToLobby = () =>
-    navigate(interviewPaths.lobbyHome, {
-      replace: true,
-      state: isPrototype
-        ? createInterviewResultNoticeState(Date.now())
-        : undefined,
-    });
+    navigate(interviewPaths.lobbyHome, { replace: true });
 
   if (role === 'interviewer') {
     return (

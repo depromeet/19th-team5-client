@@ -1,9 +1,9 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
-import { Button } from '@/components/common/button';
+import { Button } from '@/components/common/Button';
 import { useSignupProgress } from '@/hooks/signup/useSignupProgress';
-import { useAuthStore } from '@/stores/AuthStore';
+import { useAuthStore } from '@/stores/authStore';
 import { getSignupResumePath } from '@/utils/signup/avatarDraft';
-import * as styles from './reservation.css';
+import * as styles from './ReservationLayout.css';
 
 export function RequireReservationAccount() {
   const email = useAuthStore((state) => state.email);

@@ -1,6 +1,6 @@
-import { Button } from '@/components/common/button';
-import { Dialog } from '@/components/common/dialog';
-import { helper } from '../../Signup.css';
+import { Button } from '@/components/common/Button';
+import { Dialog } from '@/components/common/Dialog';
+import { helper } from '../../SignupLayout.css';
 import * as styles from './ResumeConfirmationDialog.css';
 
 type ResumeConfirmationDialogProps = {

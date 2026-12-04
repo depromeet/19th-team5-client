@@ -12,7 +12,6 @@ import {
   resetPasswordAction,
 } from '@/pages/auth/ResetPasswordPage';
 import { SignupPage } from '@/pages/auth/SignupPage';
-import { HomePage as PrototypeHomePage } from '@/pages/home/HomePage';
 import { InterviewRoomPage } from '@/pages/interview-room/InterviewRoomPage';
 import { HomePage } from '@/pages/landing/HomePage';
 import { LobbyPage } from '@/pages/lobby/LobbyPage';
@@ -32,7 +31,6 @@ import { queryClient } from '@/queries/queryClient';
 
 export const router = createBrowserRouter([
   { path: '/', Component: HomePage },
-  { path: '/prototype', Component: PrototypeHomePage },
   { path: '/login', Component: LoginPage },
   {
     path: '/forgot-password',

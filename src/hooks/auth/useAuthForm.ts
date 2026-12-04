@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { interviewPaths, signupPaths } from '@/constants/common/paths';
-import type { AuthOperation } from '@/types/Auth';
+import type { AuthOperation } from '@/types/auth';
 
 type AuthMode = 'login' | 'signup';
 

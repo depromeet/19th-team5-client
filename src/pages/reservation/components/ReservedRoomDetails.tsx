@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Button, Dialog } from '@/components/common';
-import { InterviewPass } from '@/components/reservation/interview-pass/InterviewPass';
+import { Button } from '@/components/common/Button';
+import { Dialog } from '@/components/common/Dialog';
+import { InterviewPass } from '@/components/reservation/InterviewPass';
 import { reservationPaths } from '@/constants/common/paths';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
 import type { InterviewRole } from '@/types/interview/interview';
 import type { InterviewRoom } from '@/types/reservation';
 import { canManageReservation, canPrepareQuestions } from '@/utils/reservation';
-import * as styles from '../reservation.css';
+import * as styles from '../ReservationLayout.css';
 import { ReservationEntryButton } from './ReservationEntryButton';
 
 type ReservedRoomDetailsProps = {
@@ -64,7 +65,7 @@ export function ReservedRoomDetails({
             질문지 작성
           </Button>
         )}
-        <ReservationEntryButton room={room} role={role} now={now} />
+        <ReservationEntryButton room={room} now={now} />
         {manageable && room.seats[otherRole] > 0 && (
           <Button
             variant='secondary'

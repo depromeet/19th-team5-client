@@ -1,13 +1,13 @@
-import { Checkbox } from '@/components/common/checkbox';
-import { TextArea } from '@/components/common/text-area';
-import * as styles from '@/components/review/Review.css';
+import { Checkbox } from '@/components/common/Checkbox';
+import { TextArea } from '@/components/common/TextArea';
+import * as styles from '@/components/review/ReviewLayout.css';
 import type {
   FeedbackDraft,
   InterviewFeedback,
   KeywordGroup,
-} from '@/types/Interview';
-import { commentLimit } from '@/utils/FeedbackComment';
-import { toggleFeedbackKeyword } from '@/utils/FeedbackDraft';
+} from '@/types/review';
+import { commentLimit } from '@/utils/feedbackComment';
+import { toggleFeedbackKeyword } from '@/utils/feedbackDraft';
 import * as feedbackStyles from '../FeedbackPage.css';
 
 const groups = [

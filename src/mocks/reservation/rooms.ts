@@ -46,7 +46,7 @@ const additionalRooms: RoomFixture[] = [
   },
 ];
 
-/** UT 세션을 시작한 다음 날부터 이틀간의 방. 같은 방은 새로고침 후에도 일정이 같다. */
+/** 처음 연 날의 다음 날부터 이틀간의 방. 같은 방은 새로고침 후에도 일정이 같다. */
 export function createInterviewRooms(today: number): InterviewRoom[] {
   const midnight = seoulDayStart(today);
   const schedule = [eveningRooms, [...eveningRooms, ...additionalRooms]];

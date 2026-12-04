@@ -1,9 +1,9 @@
 import { Component, lazy, type ReactNode, Suspense } from 'react';
 import { color } from '@/styles/token';
-import type { Avatar, PassProgress } from '@/types/Signup';
+import type { Avatar, PassProgress } from '@/types/signup';
 import * as s from '../VisitorPassPage.css';
 import { PassCard } from './PassCard';
-import { passLayouts } from './PassCardLayout';
+import { passLayouts } from './passCardLayout';
 
 const Lanyard = lazy(() => import('./lanyard/Lanyard.jsx'));
 
@@ -47,7 +47,7 @@ export function PassPreview({
           kind: 'visitor',
           size: 'L',
           name: nickname,
-          portraitUrl: `/images/signup/${avatar}-portrait.png`,
+          portraitUrl: `/images/signup/${avatar}Portrait.png`,
           issuedAt,
           interviews: progress.interviewCount,
           levelLabel,
@@ -69,7 +69,7 @@ export function PassPreview({
                   frontImage={artwork.front}
                   backImage={artwork.back}
                   fallback={fallback}
-                  strapImage='/images/signup/pass-strap.svg'
+                  strapImage='/images/signup/passStrap.svg'
                   strapColor={color.primary[500]}
                   cardColor={color.primary[900]}
                   aspectRatio={layout.width / layout.height}

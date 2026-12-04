@@ -19,12 +19,12 @@ export const interviewers: readonly Interviewer[] = [
     id: 'bear',
     name: '단단한 곰',
     levelLabel: 'Lv.3 1차 합격자',
-    imageUrl: '/images/kim-daeri-profile.png',
+    imageUrl: '/images/kimDaeriProfile.png',
   },
   {
     id: 'fox',
     name: '느긋한 여우',
     levelLabel: 'Lv.3 1차 합격자',
-    imageUrl: '/images/kim-daeri-profile.png',
+    imageUrl: '/images/kimDaeriProfile.png',
   },
 ];

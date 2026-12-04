@@ -3,7 +3,7 @@ import {
   IconChevronRightLine,
 } from '@karrotmarket/react-monochrome-icon';
 import { type ReactNode, useState } from 'react';
-import { Tag } from '@/components/common/tag';
+import { Tag } from '@/components/common/Tag';
 import * as pageStyles from '../HomePage.css';
 import * as styles from './InterviewFeatures.css';
 

@@ -46,7 +46,7 @@ export function useReservationSchedule() {
             ? '질문지 작성'
             : '예약 확인',
         to: open
-          ? interviewPaths.waitingRoom(room.id, { role })
+          ? interviewPaths.waitingRoom(room.id)
           : prepareQuestions
             ? reservationPaths.questionSheet(room.id)
             : reservationPaths.room(room.id),

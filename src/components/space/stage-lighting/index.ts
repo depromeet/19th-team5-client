@@ -1,1 +1,0 @@
-export { StageLighting } from './StageLighting';

@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBlocker, useLocation, useNavigate } from 'react-router';
 import { useStore } from 'zustand';
 import { interviewPaths } from '@/constants/common/paths';
-import { saveWriteReviewDrafts } from '@/mocks/review/WriteReviewSession';
-import { createFeedbackStore } from '@/store/FeedbackStore';
-import type { FeedbackDraft, InterviewFeedback } from '@/types/Interview';
-import { getFeedbackCommentError } from '@/utils/FeedbackComment';
-import { hasValidFeedbackKeywords } from '@/utils/FeedbackDraft';
+import { saveWriteReviewDrafts } from '@/mocks/review/writeReviewSession';
+import { createFeedbackStore } from '@/stores/feedbackStore';
+import type { FeedbackDraft, InterviewFeedback } from '@/types/review';
+import { getFeedbackCommentError } from '@/utils/feedbackComment';
+import { hasValidFeedbackKeywords } from '@/utils/feedbackDraft';
 import { getSecondsRemaining, useFeedbackClock } from './useFeedbackClock';
 
 type FeedbackNotice = { tone: 'status' | 'error'; text: string };

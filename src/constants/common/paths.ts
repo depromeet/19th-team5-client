@@ -1,18 +1,9 @@
-import type {
-  InterviewPhase,
-  InterviewRole,
-  InterviewTestTask,
-} from '@/types/interview/interview';
-
-type InterviewRoomParams = { role: InterviewRole; task?: InterviewTestTask };
-
+/** 대기실·면접방의 역할은 주소가 아니라 예약에서 정해진다. */
 export const interviewPaths = {
-  lobby: (params: { role: InterviewRole; phase: InterviewPhase }) =>
-    `/lobby?${new URLSearchParams(params)}`,
-  waitingRoom: (interviewId: string, params: InterviewRoomParams) =>
-    `/interviews/${interviewId}/waiting-room?${new URLSearchParams(params)}`,
-  interviewRoom: (interviewId: string, params: InterviewRoomParams) =>
-    `/interviews/${encodeURIComponent(interviewId)}/interview-room?${new URLSearchParams(params)}`,
+  waitingRoom: (interviewId: string) =>
+    `/interviews/${interviewId}/waiting-room`,
+  interviewRoom: (interviewId: string) =>
+    `/interviews/${encodeURIComponent(interviewId)}/interview-room`,
   /** 면접이 끝난 뒤 돌아가는 로비 */
   lobbyHome: '/lobby',
   /** 면접관이 면접자를 평가하는 화면 */

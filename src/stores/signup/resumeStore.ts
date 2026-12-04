@@ -1,5 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { ResumeSubmission, SignupOptions } from '@/types/Signup';
+import type { ResumeSubmission, SignupOptions } from '@/types/signup';
 import {
   type Answer,
   createResumeDraft,

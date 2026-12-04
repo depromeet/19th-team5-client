@@ -1,5 +1,5 @@
-import type { Avatar } from '@/types/Signup';
-import * as styles from '../../Signup.css';
+import type { Avatar } from '@/types/signup';
+import * as styles from '../../SignupLayout.css';
 
 export function ResumePreview({
   avatar,
@@ -20,7 +20,7 @@ export function ResumePreview({
         <div className={styles.sampleHeader} aria-hidden='true'>
           <img
             className={styles.samplePortrait}
-            src={`/images/signup/${avatar}-profile.png`}
+            src={`/images/signup/${avatar}Profile.png`}
             alt=''
           />
           <div>

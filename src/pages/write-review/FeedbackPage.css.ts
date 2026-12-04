@@ -1,5 +1,5 @@
 import { globalStyle, style } from '@vanilla-extract/css';
-import { stack } from '@/components/review/Review.css';
+import { stack } from '@/components/review/ReviewLayout.css';
 import { color, radius, space, typography } from '@/styles/token';
 
 const mobile = '(max-width: 760px)';

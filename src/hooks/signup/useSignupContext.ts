@@ -2,7 +2,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { useOutletContext } from 'react-router';
 import { useStore } from 'zustand';
 import type { ResumeState, ResumeStore } from '@/stores/signup/resumeStore';
-import type { IssuedPass, SignupOptions } from '@/types/Signup';
+import type { IssuedPass, SignupOptions } from '@/types/signup';
 import type { AvatarDraft } from '@/utils/signup/avatarDraft';
 
 export type SignupContext = {

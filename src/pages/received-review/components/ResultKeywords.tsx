@@ -3,9 +3,9 @@ import {
   IconReviewExample,
   IconReviewImprovement,
 } from '@/assets/icons';
-import { Tag } from '@/components/common/tag';
-import * as styles from '@/components/review/Review.css';
-import type { ReceivedKeyword } from '@/types/Interview';
+import { Tag } from '@/components/common/Tag';
+import * as styles from '@/components/review/ReviewLayout.css';
+import type { ReceivedKeyword } from '@/types/review';
 import * as resultStyles from '../ReceivedReviewPage.css';
 
 const keywordIcons = {

@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Button, Radio } from '@/components/common';
+import { Button } from '@/components/common/Button';
+import { Radio } from '@/components/common/Radio';
 import { reservationPaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
 import { formatRoomTime } from '@/utils/reservation';
-import * as styles from '../reservation.css';
+import * as styles from '../ReservationLayout.css';
 import { RoomCard } from './RoomCard';
 
 type RoomFilter = (typeof filters)[number];

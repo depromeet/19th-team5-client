@@ -1,11 +1,11 @@
 import { useMutation } from '@tanstack/react-query';
 import type { FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { signupApi } from '@/apis/SignupApi';
-import { Button } from '@/components/common/button';
+import { signupApi } from '@/apis/signupApi';
+import { Button } from '@/components/common/Button';
 import { signupPaths } from '@/constants/common/paths';
 import { useSignupContext } from '@/hooks/signup/useSignupContext';
-import type { Avatar } from '@/types/Signup';
+import type { Avatar } from '@/types/signup';
 import {
   avatars,
   isCompleteAvatarDraft,
@@ -13,7 +13,7 @@ import {
   nicknameLimit,
 } from '@/utils/signup/avatarDraft';
 import { SignupStep } from '../components/SignupStep';
-import * as styles from '../Signup.css';
+import * as styles from '../SignupLayout.css';
 import { AvatarPreview } from './components/AvatarPreview';
 
 const avatarChoices: Avatar[] = ['boy', 'girl'];
@@ -131,7 +131,7 @@ export function AvatarSelectionPage() {
               />
               <img
                 className={styles.portrait}
-                src={`/images/signup/${avatar}-portrait.png`}
+                src={`/images/signup/${avatar}Portrait.png`}
                 alt=''
               />
             </label>

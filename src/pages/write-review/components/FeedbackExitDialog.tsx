@@ -1,8 +1,8 @@
 import { useStore } from 'zustand';
-import { Button } from '@/components/common/button';
-import { Dialog } from '@/components/common/dialog';
-import * as styles from '@/components/review/Review.css';
-import type { FeedbackStore } from '@/store/FeedbackStore';
+import { Button } from '@/components/common/Button';
+import { Dialog } from '@/components/common/Dialog';
+import * as styles from '@/components/review/ReviewLayout.css';
+import type { FeedbackStore } from '@/stores/feedbackStore';
 import { formatTime } from '@/utils/formatTime';
 export function FeedbackExitDialog({
   expired,

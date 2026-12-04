@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { Navigate, useLocation, useMatch } from 'react-router';
-import { signupApi } from '@/apis/SignupApi';
-import { Button } from '@/components/common/button';
+import { signupApi } from '@/apis/signupApi';
+import { Button } from '@/components/common/Button';
 import { signupPaths } from '@/constants/common/paths';
 import { useSignupProgress } from '@/hooks/signup/useSignupProgress';
-import { useAuthStore } from '@/stores/AuthStore';
+import { useAuthStore } from '@/stores/authStore';
 import { SignupContent } from './components/SignupContent';
-import * as styles from './Signup.css';
+import * as styles from './SignupLayout.css';
 
 export function SignupLayout() {
   const email = useAuthStore((state) => state.email);

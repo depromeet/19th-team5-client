@@ -9,7 +9,7 @@ const steps = [
     description: '매일 오전 8시, 오늘의 면접방이 열려요',
   },
   {
-    image: 'waiting-room',
+    image: 'waitingRoom',
     alt: '아바타 네 명 중 세 명이 준비를 마친 대기실 예시',
     title: '아바타로 입장',
     description: '1·2·3부 10분씩, 실전처럼',

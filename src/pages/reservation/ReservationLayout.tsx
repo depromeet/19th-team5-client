@@ -1,10 +1,10 @@
 import { Outlet, useLocation, useNavigate } from 'react-router';
-import { GNB } from '@/components/common';
+import { GNB } from '@/components/common/GNB';
 import { gnbLabels } from '@/constants/common/gnbLabels';
 import { reservationPaths } from '@/constants/common/paths';
 import { useReservationSchedule } from '@/hooks/reservation/useReservationSchedule';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
-import * as styles from './reservation.css';
+import * as styles from './ReservationLayout.css';
 
 export function ReservationLayout() {
   const navigate = useNavigate();

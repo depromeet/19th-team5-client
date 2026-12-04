@@ -5,9 +5,9 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router';
-import { Avatar } from '@/components/common/avatar';
-import { Button } from '@/components/common/button';
-import { Radio } from '@/components/common/radio';
+import { Avatar } from '@/components/common/Avatar';
+import { Button } from '@/components/common/Button';
+import { Radio } from '@/components/common/Radio';
 import { signupPaths } from '@/constants/common/paths';
 import { useSignupCompletion } from '@/hooks/signup/useSignupCompletion';
 import {
@@ -25,7 +25,7 @@ import {
   validAnswer,
   validExperience,
 } from '@/utils/signup/resumeDraft';
-import * as signup from '../Signup.css';
+import * as signup from '../SignupLayout.css';
 import { PortfolioAttachments } from './components/PortfolioAttachments';
 import { ResumeConfirmationDialog } from './components/ResumeConfirmationDialog';
 import { AnswerEntries, ExperienceEntries } from './components/ResumeEntries';
@@ -156,9 +156,7 @@ export function ResumeEditorPage() {
         <aside className={s.sidebar} aria-label='이력서 작성 현황'>
           <div className={s.sideCard}>
             <div className={s.profile}>
-              <Avatar
-                imageUrl={`/images/signup/${avatar.avatar}-profile.png`}
-              />
+              <Avatar imageUrl={`/images/signup/${avatar.avatar}Profile.png`} />
               {avatar.nickname}
             </div>
             <fieldset className={s.radios}>

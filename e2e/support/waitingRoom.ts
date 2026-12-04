@@ -1,7 +1,22 @@
 import { expect, type Page } from '@playwright/test';
+import {
+  bookReservedRoom,
+  type InterviewRole,
+  moveToReservedRoomTime,
+  reservedRoom,
+} from './reservation.ts';
 
-export const waitingRoom = (role: 'interviewee' | 'interviewer') =>
-  `/interviews/design-1400/waiting-room?role=${role}`;
+/** 예약한 방의 대기실 주소. 역할은 주소가 아니라 예약에서 정해진다. */
+export const waitingRoomUrl = new RegExp(
+  `/interviews/${reservedRoom.id}/waiting-room(\\?.*)?$`,
+);
+
+/** 인성면접 A룸을 예약하고, 시작 10분 전(대기실은 15분 전에 열린다)에 대기실로 들어간다. */
+export async function enterWaitingRoom(page: Page, role: InterviewRole) {
+  await bookReservedRoom(page, role);
+  await moveToReservedRoomTime(page, -10 * 60_000);
+  await page.goto(`/interviews/${reservedRoom.id}/waiting-room`);
+}
 
 export const micTestDialog = (page: Page) =>
   page.getByRole('dialog', { name: '아-아, 마이크 테스트' });

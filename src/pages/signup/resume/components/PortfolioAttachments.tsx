@@ -3,8 +3,8 @@ import {
   IconXmarkLine,
 } from '@karrotmarket/react-monochrome-icon';
 import { useRef, useState } from 'react';
-import { Button } from '@/components/common/button';
-import { Tag } from '@/components/common/tag';
+import { Button } from '@/components/common/Button';
+import { Tag } from '@/components/common/Tag';
 import { useResumeAttachments } from '@/hooks/signup/useResumeAttachments';
 import { formatFileSize, resumeLimits } from '@/utils/signup/resumeDraft';
 import * as s from '../ResumeEditorPage.css';

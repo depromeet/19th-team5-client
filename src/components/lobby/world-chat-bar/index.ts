@@ -1,1 +1,0 @@
-export { WorldChatBar } from './WorldChatBar';

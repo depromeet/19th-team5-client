@@ -1,12 +1,12 @@
 import { Link, useNavigate } from 'react-router';
-import { Button } from '@/components/common';
-import { button } from '@/components/common/button/button.css';
-import { InterviewPass } from '@/components/reservation/interview-pass/InterviewPass';
+import { Button } from '@/components/common/Button';
+import { button } from '@/components/common/Button.css';
+import { InterviewPass } from '@/components/reservation/InterviewPass';
 import { reservationPaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
 import { ReservationEntryButton } from './components/ReservationEntryButton';
-import * as styles from './reservation.css';
+import * as styles from './ReservationLayout.css';
 
 export function MyReservationsPage() {
   const navigate = useNavigate();
@@ -34,11 +34,7 @@ export function MyReservationsPage() {
                       >
                         예약 상세 보기
                       </Link>
-                      <ReservationEntryButton
-                        room={room}
-                        role={reservation.role}
-                        now={now}
-                      />
+                      <ReservationEntryButton room={room} now={now} />
                     </div>
                   </div>
                 )

@@ -1,5 +1,5 @@
 import { signupPaths } from '@/constants/common/paths';
-import type { Avatar, SignupProfile } from '@/types/Signup';
+import type { Avatar, SignupProfile } from '@/types/signup';
 
 export type AvatarDraft = { avatar: Avatar | null; nickname: string };
 

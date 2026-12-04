@@ -1,26 +1,26 @@
 import { Navigate, useLocation, useNavigate } from 'react-router';
-import { Button } from '@/components/common/button';
+import { Button } from '@/components/common/Button';
 import { signupPaths } from '@/constants/common/paths';
 import { useSignupCompletion } from '@/hooks/signup/useSignupCompletion';
 import { useSignupContext } from '@/hooks/signup/useSignupContext';
 import { isCompleteAvatarDraft } from '@/utils/signup/avatarDraft';
 import { SignupStep } from '../components/SignupStep';
-import * as styles from '../Signup.css';
+import * as styles from '../SignupLayout.css';
 import { ResumePreview } from './components/ResumePreview';
 
 const benefits = [
   {
-    icon: 'resume-question',
+    icon: 'resumeQuestion',
     title: '내 경험에 맞춘 2부 질문',
     description: '면접관이 이력서를 읽고 질문을 준비해요',
   },
   {
-    icon: 'resume-feedback',
+    icon: 'resumeFeedback',
     title: '더 구체적인 피드백',
     description: '어떤 경험이 잘 전달됐는지 키워드로 받아요',
   },
   {
-    icon: 'resume-profile',
+    icon: 'resumeProfile',
     title: '한 번만 쓰면 계속 써요',
     description: '마이페이지에서 언제든 고칠 수 있어요',
   },

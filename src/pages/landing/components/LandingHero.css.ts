@@ -1,6 +1,6 @@
 import { globalStyle, keyframes, style } from '@vanilla-extract/css';
-import { button } from '@/components/common/button/button.css';
-import { menuLink } from '@/components/common/gnb/gnb.css';
+import { button } from '@/components/common/Button.css';
+import { menuLink } from '@/components/common/GNB.css';
 import { color, radius, space, typography } from '@/styles/token';
 import { gutter, headerHeight, mobile, shortScreen } from '../HomePage.css';
 
@@ -127,18 +127,6 @@ export const heroActions = style({
 export const browseButton = style([
   button({ variant: 'outline', size: 'large' }),
   { boxShadow: `inset 0 0 0 1px ${color.neutral[100]}` },
-]);
-export const taskLinks = style({
-  display: 'grid',
-  gridTemplateColumns: 'repeat(4, 1fr)',
-  gap: space[8],
-  '@media': {
-    '(max-width: 319px)': { gridTemplateColumns: 'repeat(2, 1fr)' },
-  },
-});
-export const taskLink = style([
-  button({ variant: 'outline' }),
-  { '@media': { [mobile]: { paddingInline: space[12] } } },
 ]);
 export const heroNote = style({
   ...typography.bodyS,

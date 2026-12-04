@@ -1,1 +1,0 @@
-export { WrittenQuestionsOverlay } from './WrittenQuestionsOverlay';

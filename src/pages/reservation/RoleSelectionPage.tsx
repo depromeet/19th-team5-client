@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { IconIdMini } from '@/assets/icons';
-import { Button, Dialog, Tag } from '@/components/common';
+import { Button } from '@/components/common/Button';
+import { Dialog } from '@/components/common/Dialog';
+import { Tag } from '@/components/common/Tag';
 import { reservationPaths } from '@/constants/common/paths';
 import { roleLabels } from '@/constants/interview/roleLabels';
 import { useNow } from '@/hooks/common/useNow';
@@ -17,8 +19,8 @@ import {
   interviewDuration,
 } from '@/utils/reservation';
 import { ReservedRoomDetails } from './components/ReservedRoomDetails';
-import * as styles from './reservation.css';
-import * as roleStyles from './roleSelection.css';
+import * as styles from './ReservationLayout.css';
+import * as roleStyles from './RoleSelectionPage.css';
 
 type RoleDialog =
   | 'confirm'
@@ -30,8 +32,8 @@ type RoleDialog =
 type RoleSelectionProps = { room: InterviewRoom; bookedRole?: InterviewRole };
 
 const portraits = {
-  interviewee: '/images/signup/boy-profile.png',
-  interviewer: '/images/kim-daeri-profile.png',
+  interviewee: '/images/signup/boyProfile.png',
+  interviewer: '/images/kimDaeriProfile.png',
 };
 const roles: InterviewRole[] = ['interviewee', 'interviewer'];
 const roleDirections = { interviewee: '면접자로', interviewer: '면접관으로' };

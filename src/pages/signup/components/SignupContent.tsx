@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { Outlet, ScrollRestoration, useMatch } from 'react-router';
-import { GNB } from '@/components/common/gnb';
+import { GNB } from '@/components/common/GNB';
 import { gnbLabels } from '@/constants/common/gnbLabels';
 import { signupPaths } from '@/constants/common/paths';
 import type { SignupContext } from '@/hooks/signup/useSignupContext';
 import { useSignupDraftPersistence } from '@/hooks/signup/useSignupDraftPersistence';
 import { createResumeStore } from '@/stores/signup/resumeStore';
 import type { SignupProgress } from '@/stores/signup/signupStorage';
-import type { SignupOptions } from '@/types/Signup';
+import type { SignupOptions } from '@/types/signup';
 import { emptyAvatarDraft } from '@/utils/signup/avatarDraft';
-import * as styles from '../Signup.css';
+import * as styles from '../SignupLayout.css';
 
 type SignupContentProps = {
   email: string;

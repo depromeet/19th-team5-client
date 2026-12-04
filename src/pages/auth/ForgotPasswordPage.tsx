@@ -6,12 +6,12 @@ import {
   useLocation,
   useNavigation,
 } from 'react-router';
-import { authApi } from '@/apis/AuthApi';
-import { Button } from '@/components/common/button';
-import { TextField } from '@/components/common/text-field';
-import { useAuthStore } from '@/stores/AuthStore';
-import * as styles from './Auth.css';
+import { authApi } from '@/apis/authApi';
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
+import { useAuthStore } from '@/stores/authStore';
 import { AuthLayout } from './AuthLayout';
+import * as styles from './AuthLayout.css';
 
 export async function requestResetAction({ request }: ActionFunctionArgs) {
   const email = (await request.formData()).get('email');

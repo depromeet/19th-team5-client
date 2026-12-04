@@ -1,1 +1,0 @@
-export { AvatarPortrait } from './AvatarPortrait';

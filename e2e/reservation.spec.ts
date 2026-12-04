@@ -1,16 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
 import { installFakeMicrophone } from './support/fakeMicrophone.ts';
+import { issueVisitorPass, reservationStart } from './support/reservation.ts';
 import { chooseAvatar, skipResume, submitSignup } from './support/signup.ts';
 import { finishMicTest } from './support/waitingRoom.ts';
-
-const reservationStart = new Date('2026-11-26T12:00:00+09:00');
-
-async function issueVisitorPass(page: Page) {
-  await page.goto('/signup');
-  await submitSignup(page);
-  await chooseAvatar(page);
-  await skipResume(page);
-}
 
 async function selectOpenRoom(page: Page, index = 0) {
   await page.getByRole('button', { name: '면접방 예약', exact: true }).click();
@@ -210,9 +202,7 @@ test('다음 예약 카드를 펼치고 면접관 질문을 1시간 전부터 �
   await expect(saved).toBeVisible();
   await sheet.getByRole('button', { name: '저장하고 로비로' }).click();
   await card.getByRole('button', { name: '대기실 입장' }).click();
-  await expect(page).toHaveURL(
-    `/interviews/${roomId}/waiting-room?role=interviewer`,
-  );
+  await expect(page).toHaveURL(`/interviews/${roomId}/waiting-room`);
   await finishMicTest(page);
   // 대기실에서는 쓴 질문지를 읽기만 한다.
   await page.getByRole('button', { name: '작성한 질문지 펼치기' }).click();
@@ -291,7 +281,7 @@ test('예약한 면접은 시작 15분 전에 같은 방의 대기실로 연결�
   await page.getByRole('button', { name: '방 살펴보기' }).first().click();
   const roomId = new URL(page.url()).pathname.split('/').pop();
   await bookCandidate(page, 1);
-  await page.goto(`/interviews/${roomId}/waiting-room?role=interviewee`);
+  await page.goto(`/interviews/${roomId}/waiting-room`);
   await expect(page).toHaveURL(`/reservations/rooms/${roomId}`);
   await page.getByRole('link', { name: /알림/ }).click();
   await expect(page.getByRole('button', { name: '대기실 입장' })).toHaveCount(
@@ -301,9 +291,7 @@ test('예약한 면접은 시작 15분 전에 같은 방의 대기실로 연결�
   await expect(page.getByText('예약 잠금')).toBeVisible();
   await page.clock.fastForward(45 * 60_000);
   await page.getByRole('button', { name: '대기실 입장' }).click();
-  await expect(page).toHaveURL(
-    `/interviews/${roomId}/waiting-room?role=interviewee`,
-  );
+  await expect(page).toHaveURL(`/interviews/${roomId}/waiting-room`);
   await expect(
     page.getByRole('dialog', { name: '아-아, 마이크 테스트' }),
   ).toBeVisible();

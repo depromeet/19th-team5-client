@@ -1,5 +1,5 @@
 import { globalStyle, style } from '@vanilla-extract/css';
-import { button } from '@/components/common/button/button.css';
+import { button } from '@/components/common/Button.css';
 import { color, radius, space, typography } from '@/styles/token';
 
 const narrow = '(max-width: 800px)';
