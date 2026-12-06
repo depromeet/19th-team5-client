@@ -1,13 +1,17 @@
 import type { InterviewRoom } from '@/types/reservation';
 import { minute, seatsPerRole, seoulDayStart } from '@/utils/reservation';
 
-type RoomFixture = Pick<InterviewRoom, 'title' | 'job' | 'source' | 'seats'> & {
+type RoomFixture = Pick<
+  InterviewRoom,
+  'title' | 'job' | 'source' | 'seats' | 'hasSampleRecording'
+> & {
   hour: number;
 };
 
 const eveningRooms: RoomFixture[] = [
   {
     title: '인성면접 A룸',
+    hasSampleRecording: true,
     job: '직무 무관',
     hour: 18,
     source: 'requested',
@@ -31,6 +35,13 @@ const eveningRooms: RoomFixture[] = [
 
 const additionalRooms: RoomFixture[] = [
   {
+    title: '협업 경험 면접',
+    job: '직무 무관',
+    hour: 23,
+    source: 'requested',
+    seats: { interviewee: 1, interviewer: seatsPerRole },
+  },
+  {
     title: '개발 프로젝트 경험 면접',
     job: '개발',
     hour: 19,
@@ -46,6 +57,19 @@ const additionalRooms: RoomFixture[] = [
   },
 ];
 
+export function restoreRecordingFlag(room: InterviewRoom): InterviewRoom {
+  if (room.hasSampleRecording !== undefined) return room;
+  const hour = (room.startsAt - seoulDayStart(room.startsAt)) / (60 * minute);
+  return {
+    ...room,
+    hasSampleRecording:
+      room.id === `room-${room.startsAt}` &&
+      eveningRooms.some(
+        (fixture) => fixture.hour === hour && fixture.hasSampleRecording,
+      ),
+  };
+}
+
 /** 처음 연 날의 다음 날부터 이틀간의 방. 같은 방은 새로고침 후에도 일정이 같다. */
 export function createInterviewRooms(today: number): InterviewRoom[] {
   const midnight = seoulDayStart(today);
@@ -58,6 +82,7 @@ export function createInterviewRooms(today: number): InterviewRoom[] {
       const startsAt = midnight + (dayOffset * 24 + hour) * 60 * minute;
       return {
         ...room,
+        hasSampleRecording: Boolean(room.hasSampleRecording),
         id: `room-${startsAt}`,
         startsAt,
         seats: { ...room.seats },
