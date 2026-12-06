@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { Button } from '@/components/common/Button';
+import { myPagePaths } from '@/constants/common/paths';
 import { useSignupProgress } from '@/hooks/signup/useSignupProgress';
 import { useAuthStore } from '@/stores/authStore';
 import { getSignupResumePath } from '@/utils/signup/avatarDraft';
@@ -9,7 +10,13 @@ export function RequireReservationAccount() {
   const email = useAuthStore((state) => state.email);
   const { pathname, search, hash } = useLocation();
   const progress = useSignupProgress(email);
-  const state = { reservationReturnTo: pathname + search + hash };
+  const target = pathname + search + hash;
+  const isMyPage =
+    pathname === myPagePaths.profile ||
+    pathname.startsWith(`${myPagePaths.profile}/`);
+  const state = isMyPage
+    ? { myPageReturnTo: target }
+    : { reservationReturnTo: target };
 
   if (!email) return <Navigate to='/login' state={state} replace />;
   if (progress.isPending) {
