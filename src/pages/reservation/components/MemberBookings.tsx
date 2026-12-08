@@ -149,6 +149,11 @@ export function MemberBookings({ lobby = false }: { lobby?: boolean }) {
             {formatRoomTime(Date.parse(item.room.startsAt))} ·{' '}
             {roles[item.role]} · {statuses[item.status]}
           </p>
+          {item.role === 'INTERVIEWER' && item.status === 'RESERVED' && (
+            <Link to={`/reservations/rooms/${item.room.id}/preparation`}>
+              면접 준비
+            </Link>
+          )}
           {!lobby &&
             item.status === 'RESERVED' &&
             Date.parse(item.cancelableUntil) > now && (

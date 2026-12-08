@@ -24,6 +24,7 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
     cancelableUntil: '2026-12-13T10:00:00Z',
     waitingRoomOpensAt: '2026-12-13T10:45:00Z',
   };
+  let questions: { question: string; intent: string }[] = [];
   let booked = false;
   let conflict = true;
   let posts = 0;
@@ -51,6 +52,26 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
           ticketBalance: booked ? 1 : 2,
         },
       });
+    if (path.endsWith('/31/interviewees'))
+      return route.fulfill({
+        json: {
+          items: [
+            {
+              intervieweeId: 97,
+              nickname: '수달',
+              careerLevel: 'UNDER_1Y',
+              activityLevel: { name: '새싹' },
+              experiences: [],
+              coverLetters: [{ content: '디자인 경험' }],
+              portfolios: [],
+            },
+          ],
+        },
+      });
+    if (path.endsWith('/31/interviewees/97/questions')) {
+      if (req.method() === 'PUT') questions = req.postDataJSON().items;
+      return route.fulfill({ json: { items: questions } });
+    }
     if (path.endsWith('/interview-rooms/31'))
       return route.fulfill({
         json: { ...room, myReservationId: booked ? 501 : null },
@@ -101,6 +122,24 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
     .click();
   await expect(page.getByText('예약된 면접이 없습니다')).toBeVisible();
   await expect(page.getByRole('banner')).toContainText('2장');
+  reservation.role = 'INTERVIEWER';
+  booked = true;
+  await page.goto('/reservations/mine');
+  await page.getByRole('link', { name: '면접 준비' }).click();
+  await expect(page.getByText('디자인 경험')).toBeVisible();
+  await page.getByRole('button', { name: '질문 추가' }).click();
+  await page.getByLabel('질문', { exact: true }).fill('어떤 경험이 있나요?');
+  await page.getByRole('link', { name: '내 예약', exact: true }).last().click();
+  await page.getByRole('button', { name: '계속 작성' }).click();
+  await page.getByLabel('의도', { exact: true }).fill('협업 경험');
+  await expect(page.getByText('저장했어요.')).toBeVisible();
+  expect(questions).toEqual([
+    { question: '어떤 경험이 있나요?', intent: '협업 경험' },
+  ]);
+  await page.reload();
+  await expect(page.getByLabel('의도', { exact: true })).toHaveValue(
+    '협업 경험',
+  );
   expect({ posts, deletes, unexpected }).toEqual({
     posts: 2,
     deletes: 1,

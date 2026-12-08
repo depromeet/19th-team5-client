@@ -16,6 +16,7 @@ import { SignupPage } from '@/pages/auth/SignupPage';
 import { InterviewRoomPage } from '@/pages/interview-room/InterviewRoomPage';
 import { HomePage } from '@/pages/landing/HomePage';
 import { LobbyPage } from '@/pages/lobby/LobbyPage';
+import { MemberPreparation } from '@/pages/reservation/components/MemberPreparation';
 import { MemberRoomDetail } from '@/pages/reservation/components/MemberRooms';
 import { MyReservationsPage } from '@/pages/reservation/MyReservationsPage';
 import { RequireReservationAccount } from '@/pages/reservation/RequireReservationAccount';
@@ -82,6 +83,10 @@ export const router = createBrowserRouter([
           {
             path: '/reservations/rooms/:roomId',
             Component: offlineAuth ? RoleSelectionPage : MemberRoomDetail,
+          },
+          {
+            path: '/reservations/rooms/:roomId/preparation',
+            Component: MemberPreparation,
           },
           { path: reservationPaths.mine, Component: MyReservationsPage },
           {

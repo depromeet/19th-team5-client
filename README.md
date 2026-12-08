@@ -147,3 +147,5 @@ export const title = style({
 - Primary 색이 바뀌면 디자인 파트가 전달한 값으로 `primitives.ts`를 교체합니다.
 
 In API mode, the reservation kiosk lists rooms by participation role and Seoul calendar date. Room links open the server room ID directly. Weekly room-request quotas are read from the room-request API.
+
+Interviewers can open candidate documents and preparation questions from their reservations. Questions are saved per room and interviewee reservation ID after editing.
