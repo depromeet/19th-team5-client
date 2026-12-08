@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import axios from 'axios';
 import { type FormEvent, useState } from 'react';
 import {
   deleteFile,
@@ -65,6 +66,7 @@ export function MemberDocuments({ email, kind }: EditorProps) {
           });
         }
       },
+      onError: () => list.refetch().then(() => undefined),
       onSuccess: async () => {
         setDraft(null);
         setDeleting(null);
@@ -88,7 +90,7 @@ export function MemberDocuments({ email, kind }: EditorProps) {
   return (
     <ResumeSection
       title={title}
-      count={list.data ? `${list.data.length}개` : ''}
+      count={list.isSuccess ? `${list.data.length}개` : ''}
     >
       {list.isPending && <p role='status'>불러오는 중이에요.</p>}
       {list.isError && (
@@ -97,40 +99,41 @@ export function MemberDocuments({ email, kind }: EditorProps) {
           <Button onClick={() => void list.refetch()}>다시 시도</Button>
         </p>
       )}
-      {list.data?.map((item) => (
-        <article className={styles.card} key={item.id}>
-          {'content' in item ? (
-            <p>{item.content}</p>
-          ) : (
-            <>
-              <h3>{item.title}</h3>
-              <p>
-                {item.role} · {item.startMonth} – {item.endMonth ?? '재직 중'}
-              </p>
-              <p>{item.description}</p>
-            </>
-          )}
-          <Button
-            disabled={!!draft || change.isPending}
-            onClick={() => {
-              change.reset();
-              setDraft({ id: item.id, value: item });
-            }}
-          >
-            수정
-          </Button>
-          <Button
-            variant='text'
-            disabled={!!draft || change.isPending}
-            onClick={() => {
-              change.reset();
-              setDeleting(item.id);
-            }}
-          >
-            삭제
-          </Button>
-        </article>
-      ))}
+      {list.isSuccess &&
+        list.data.map((item) => (
+          <article className={styles.card} key={item.id}>
+            {'content' in item ? (
+              <p>{item.content}</p>
+            ) : (
+              <>
+                <h3>{item.title}</h3>
+                <p>
+                  {item.role} · {item.startMonth} – {item.endMonth ?? '재직 중'}
+                </p>
+                <p>{item.description}</p>
+              </>
+            )}
+            <Button
+              disabled={!!draft || change.isPending}
+              onClick={() => {
+                change.reset();
+                setDraft({ id: item.id, value: item });
+              }}
+            >
+              수정
+            </Button>
+            <Button
+              variant='text'
+              disabled={!!draft || change.isPending}
+              onClick={() => {
+                change.reset();
+                setDeleting(item.id);
+              }}
+            >
+              삭제
+            </Button>
+          </article>
+        ))}
       {!draft && (
         <Button
           disabled={!list.isSuccess || change.isPending}
@@ -163,7 +166,10 @@ export function MemberDocuments({ email, kind }: EditorProps) {
             )}
             <Button
               type='submit'
-              disabled={'content' in draft.value && !draft.value.content.trim()}
+              disabled={
+                !list.isSuccess ||
+                ('content' in draft.value && !draft.value.content.trim())
+              }
             >
               저장
             </Button>
@@ -181,9 +187,7 @@ export function MemberDocuments({ email, kind }: EditorProps) {
         </form>
       )}
       {change.isError && deleting === null && (
-        <p role='alert'>
-          저장하지 못했어요. 입력을 확인하고 다시 시도해 주세요.
-        </p>
+        <p role='alert'>입력 내용과 목록을 확인한 뒤 다시 저장해 주세요.</p>
       )}
       <DeleteDialog
         open={deleting !== null}
@@ -301,12 +305,25 @@ export function MemberPortfolios({ email }: { email: string }) {
         await uploadFile(file, setPercent);
       },
       onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
-      onError: (error) =>
+      onError: async (error) => {
+        if (error.message === 'PDF_ONLY') {
+          setMessage('20MB 이하의 PDF를 선택해 주세요.');
+          return;
+        }
+        const code = axios.isAxiosError(error)
+          ? error.response?.data?.code
+          : undefined;
+        const messages: Record<string, string> = {
+          INVALID_FILE_TYPE: 'PDF 파일을 선택해 주세요.',
+          PORTFOLIO_TOO_LARGE: '20MB 이하의 파일을 선택해 주세요.',
+          PORTFOLIO_LIMIT_REACHED: '첨부파일은 두 개까지 등록할 수 있어요.',
+        };
         setMessage(
-          error.message === 'PDF_ONLY'
-            ? '20MB 이하의 PDF를 선택해 주세요.'
-            : '파일을 올리지 못했어요. 다시 시도해 주세요.',
-        ),
+          messages[code] ??
+            '등록 여부를 확인할 수 없어요. 다시 올리기 전에 첨부파일 목록을 확인해 주세요.',
+        );
+        await files.refetch();
+      },
     },
     queryClient,
   );
@@ -324,7 +341,7 @@ export function MemberPortfolios({ email }: { email: string }) {
   return (
     <ResumeSection
       title='포트폴리오 · 첨부파일'
-      count={files.data ? `${files.data.length} / 2` : ''}
+      count={files.isSuccess ? `${files.data.length} / 2` : ''}
       optional
     >
       {files.isPending && <p role='status'>불러오는 중이에요.</p>}
@@ -334,28 +351,29 @@ export function MemberPortfolios({ email }: { email: string }) {
           <Button onClick={() => void files.refetch()}>다시 시도</Button>
         </p>
       )}
-      {files.data?.map((file) => (
-        <div key={file.id} className={styles.row}>
-          <span>
-            {file.fileName} · {formatFileSize(file.sizeBytes)}
-          </span>
-          <Button
-            disabled={download.isPending}
-            onClick={() => download.mutate(file.id)}
-          >
-            다운로드
-          </Button>
-          <Button
-            disabled={remove.isPending}
-            onClick={() => {
-              remove.reset();
-              setDeleting(file.id);
-            }}
-          >
-            삭제
-          </Button>
-        </div>
-      ))}
+      {files.isSuccess &&
+        files.data.map((file) => (
+          <div key={file.id} className={styles.row}>
+            <span>
+              {file.fileName} · {formatFileSize(file.sizeBytes)}
+            </span>
+            <Button
+              disabled={download.isPending}
+              onClick={() => download.mutate(file.id)}
+            >
+              다운로드
+            </Button>
+            <Button
+              disabled={remove.isPending}
+              onClick={() => {
+                remove.reset();
+                setDeleting(file.id);
+              }}
+            >
+              삭제
+            </Button>
+          </div>
+        ))}
       <label>
         PDF 첨부
         <input

@@ -69,6 +69,7 @@ test('Member profile, experience, free-text letter and PDF follow the member con
         'name="file"; filename="sample.pdf"',
       );
       items.push({ id: 1, fileName: 'sample.pdf', sizeBytes: 14 });
+      return route.abort();
     } else {
       const value = request.postDataJSON();
       if (kind === 'experiences')
@@ -160,6 +161,7 @@ test('Member profile, experience, free-text letter and PDF follow the member con
     mimeType: 'application/pdf',
     buffer: Buffer.from('%PDF-1.7\n%%EOF'),
   });
+  await expect(page.getByText(/등록 여부를 확인할 수 없어요/)).toBeVisible();
   await expect(page.getByText(/sample\.pdf/)).toBeVisible();
   await page.reload();
   await expect(exp.getByText('수정한 경험')).toBeVisible();
