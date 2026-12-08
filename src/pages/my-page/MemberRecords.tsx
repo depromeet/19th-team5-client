@@ -35,7 +35,7 @@ export function MemberRecords() {
     queryClient,
   );
   const start = periodStart(Date.now(), months);
-  const items = records.data
+  const items = (records.isSuccess ? records.data : undefined)
     ?.filter(
       (r) =>
         r.status === 'ATTENDED' &&

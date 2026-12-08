@@ -233,4 +233,14 @@ test('Member profile, experience, free-text letter and PDF follow the member con
   ).toBeVisible();
   await expect(page.locator('audio')).toHaveCount(0);
   expect(errors).toEqual([]);
+  await page.route('**/api/v1/reservations?status=ATTENDED', (route) =>
+    route.fulfill({ status: 403, json: { code: 'FORBIDDEN' } }),
+  );
+  await page.getByRole('link', { name: '‹ 면접 기록' }).click();
+  await expect(page.getByRole('alert')).toContainText(
+    '면접 기록을 불러오지 못했어요.',
+  );
+  await expect(
+    page.getByRole('link', { name: /참석한 디자인 면접/ }),
+  ).toHaveCount(0);
 });
