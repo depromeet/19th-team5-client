@@ -42,6 +42,12 @@ export function MemberPreparation() {
   const code =
     axios.isAxiosError(candidates.error) &&
     candidates.error.response?.data?.code;
+  const status = axios.isAxiosError(candidates.error)
+    ? candidates.error.response?.status
+    : undefined;
+  const canShowDocuments =
+    candidates.isSuccess ||
+    (candidates.isRefetchError && (!status || status >= 500));
   return (
     <section className={styles.form}>
       <h1>면접 준비</h1>
@@ -69,7 +75,7 @@ export function MemberPreparation() {
         </div>
       )}
       {candidates.data?.length === 0 && <p>등록된 면접자가 없어요.</p>}
-      {person && candidates.isSuccess && (
+      {person && canShowDocuments && (
         <>
           <label>
             면접자 선택{' '}
@@ -159,6 +165,7 @@ function CandidateQuestions({
     },
     queryClient,
   );
+  useEffect(() => () => onBusy(false), [onBusy]);
   const [draft, setDraft] = useState<EditorQuestion[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');

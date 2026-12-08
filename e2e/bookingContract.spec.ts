@@ -25,6 +25,7 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
     waitingRoomOpensAt: '2026-12-13T10:45:00Z',
   };
   let questions: { question: string; intent: string }[] = [];
+  let documentsUnavailable = false;
   let booked = false;
   let conflict = true;
   let posts = 0;
@@ -32,7 +33,7 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
   const unexpected: string[] = [];
   page.on('pageerror', (e) => unexpected.push(e.message));
   page.on('console', (m) => {
-    if (m.type() === 'error' && !/409|WebGL/i.test(m.text()))
+    if (m.type() === 'error' && !/409|503|WebGL/i.test(m.text()))
       unexpected.push(m.text());
   });
   await page.clock.setFixedTime(new Date('2026-12-12T00:00:00Z'));
@@ -52,6 +53,8 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
           ticketBalance: booked ? 1 : 2,
         },
       });
+    if (documentsUnavailable && path.endsWith('/31/interviewees'))
+      return route.fulfill({ status: 503, json: {} });
     if (path.endsWith('/31/interviewees'))
       return route.fulfill({
         json: {
@@ -63,7 +66,13 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
               activityLevel: { name: '새싹' },
               experiences: [],
               coverLetters: [{ content: '디자인 경험' }],
-              portfolios: [],
+              portfolios: [
+                {
+                  fileName: 'sample.pdf',
+                  downloadUrl: 'https://example.test/file',
+                  expiresAt: '2020-01-01T00:00:00Z',
+                },
+              ],
             },
           ],
         },
@@ -131,6 +140,16 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
   await page.getByLabel('질문', { exact: true }).fill('어떤 경험이 있나요?');
   await page.getByRole('link', { name: '내 예약', exact: true }).last().click();
   await page.getByRole('button', { name: '계속 작성' }).click();
+  documentsUnavailable = true;
+  await page.getByRole('button', { name: 'sample.pdf 링크 갱신' }).click();
+  await expect(page.getByRole('alert')).toContainText(
+    '서류를 불러오지 못했어요.',
+  );
+  await expect(page.getByLabel('질문', { exact: true })).toHaveValue(
+    '어떤 경험이 있나요?',
+  );
+  documentsUnavailable = false;
+  await page.getByRole('button', { name: '다시 조회' }).click();
   await page.getByLabel('의도', { exact: true }).fill('협업 경험');
   await expect(page.getByText('저장했어요.')).toBeVisible();
   expect(questions).toEqual([
