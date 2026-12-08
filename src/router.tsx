@@ -1,5 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter } from 'react-router';
+import { offlineAuth } from '@/apis/client';
 import { ReviewLoadState } from '@/components/review/ReviewLoadState';
 import { reservationPaths } from '@/constants/common/paths';
 import {
@@ -15,6 +16,7 @@ import { SignupPage } from '@/pages/auth/SignupPage';
 import { InterviewRoomPage } from '@/pages/interview-room/InterviewRoomPage';
 import { HomePage } from '@/pages/landing/HomePage';
 import { LobbyPage } from '@/pages/lobby/LobbyPage';
+import { MemberRoomDetail } from '@/pages/reservation/components/MemberRooms';
 import { MyReservationsPage } from '@/pages/reservation/MyReservationsPage';
 import { RequireReservationAccount } from '@/pages/reservation/RequireReservationAccount';
 import { ReservationLayout } from '@/pages/reservation/ReservationLayout';
@@ -77,7 +79,10 @@ export const router = createBrowserRouter([
             path: reservationPaths.request,
             element: <ReservationPage request />,
           },
-          { path: '/reservations/rooms/:roomId', Component: RoleSelectionPage },
+          {
+            path: '/reservations/rooms/:roomId',
+            Component: offlineAuth ? RoleSelectionPage : MemberRoomDetail,
+          },
           { path: reservationPaths.mine, Component: MyReservationsPage },
           {
             path: reservationPaths.notifications,
