@@ -71,12 +71,13 @@ export function ResumeEditorPage() {
     5,
     experienceCount + answerCount + Math.min(1, fileCount),
   );
-  function confirm() {
+  function confirm(careerId: string) {
     if (!isCompleteAvatarDraft(avatar) || !confirmation || pending) return;
     if (confirmation === 'skip') {
-      completion.complete(avatar);
+      completion.complete({ ...avatar, careerId });
       return;
     }
+    if (!resume.careerId) setCareer(careerId);
     registrationSync.mutate(undefined, {
       onSuccess: () => {
         const registration = prepareRegistration();
@@ -85,7 +86,11 @@ export function ResumeEditorPage() {
           return;
         }
         completion.complete(
-          { ...avatar, resume: registration.submission },
+          {
+            ...avatar,
+            careerId: registration.submission.careerId,
+            resume: registration.submission,
+          },
           registration.commit,
         );
       },

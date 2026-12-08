@@ -119,6 +119,10 @@ test('미완성 수정본이 있어도 마지막 저장 답변으로 등록한�
     .getByText('1개')
     .waitFor();
   await page.getByRole('button', { name: '등록하고 시작하기' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('radio', { name: '신입', exact: true })
+    .press('Space');
   await page.getByRole('dialog').getByRole('button', { name: '완료' }).click();
   await expect(page).toHaveURL('/signup/pass');
   await expect

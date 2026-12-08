@@ -29,7 +29,6 @@ const signupOptions: SignupOptions = {
     { id: 'one-to-three', label: '1–3년' },
     { id: 'three-plus', label: '3년 이상' },
   ],
-  defaultCareerId: 'entry',
   questions: [
     { id: 'motivation', label: '지원 동기와 입사 후 포부' },
     { id: 'problem-solving', label: '문제를 해결한 경험' },

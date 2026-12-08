@@ -24,6 +24,10 @@ pnpm dev                    # http://localhost:5173
 
 회원가입 이력서에서 경력 구분은 미선택으로 시작합니다. 경력을 고르면 작성 현황의 ‘지원 정보’에 체크가 표시됩니다.
 
+Set `VITE_API_BASE_URL` to the API origin to use server authentication during local development. An empty value keeps the offline demo in development. Production uses the configured origin or same-origin API routes. The API must accept credentials from the frontend origin. Password recovery awaits the ownership-verification contract.
+
+Onboarding requires a nickname, avatar and career level. When the resume is skipped, the confirmation dialog asks for a career level only if one has not already been selected. Resume drafts are stored locally.
+
 ### 스크립트
 
 | 명령                    | 설명                                |

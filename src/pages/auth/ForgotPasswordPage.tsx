@@ -7,6 +7,7 @@ import {
   useNavigation,
 } from 'react-router';
 import { authApi } from '@/apis/authApi';
+import { offlineAuth } from '@/apis/client';
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import { useAuthStore } from '@/stores/authStore';
@@ -29,6 +30,17 @@ export function ForgotPasswordPage() {
   const error = useActionData<typeof requestResetAction>();
   const pending = useNavigation().state !== 'idle';
   const { state } = useLocation();
+  if (!offlineAuth)
+    return (
+      <AuthLayout
+        title='비밀번호 찾기'
+        description='비밀번호 재설정은 아직 지원하지 않아요.'
+      >
+        <Link className={styles.link} to='/login' state={state}>
+          로그인으로 돌아가기
+        </Link>
+      </AuthLayout>
+    );
   return (
     <AuthLayout
       title='비밀번호 찾기'

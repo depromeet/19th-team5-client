@@ -68,6 +68,7 @@ test('경험과 답변을 저장·수정하고 등록하면 선택한 아바타�
   await register.click();
   const dialog = page.getByRole('dialog', { name: '여기까지만 작성할까요?' });
   await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('radio')).toHaveCount(0);
   await dialog.getByRole('button', { name: '완료' }).click();
   await expect(page).toHaveURL(/\/signup\/pass$/);
   await expect(
@@ -124,6 +125,10 @@ test('PDF 형식·용량·개수를 검증하고 첨부 삭제 후 건너뛸 수
   await expect(page.getByText(/첨부 완료/)).toHaveCount(1);
   await expect(register).toBeEnabled();
   await page.getByRole('button', { name: '건너뛰기' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('radio', { name: '신입', exact: true })
+    .press('Space');
   await page.getByRole('dialog').getByRole('button', { name: '완료' }).click();
   await expect(page).toHaveURL(/\/signup\/pass$/);
 });
@@ -167,6 +172,7 @@ test('완성한 답변만 등록하고 미완성 경험은 초안으로 보관�
   await expect(dialog).toBeHidden();
   await expect(register).toBeFocused();
   await register.click();
+  await dialog.getByRole('radio', { name: '신입', exact: true }).press('Space');
   await dialog.getByRole('button', { name: '완료' }).click();
   await expect(page).toHaveURL(/\/signup\/pass$/);
   const stored = await page.evaluate(
@@ -222,6 +228,7 @@ test('빈 경험을 취소하고 다시 추가한 뒤 건너뛰기 팝업에서 
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await skip.click();
+  await dialog.getByRole('radio', { name: '신입', exact: true }).press('Space');
   await dialog.getByRole('button', { name: '완료' }).click();
   await expect(page).toHaveURL(/\/signup\/pass$/);
 });

@@ -33,8 +33,8 @@ export function useAuthForm(submit: AuthOperation, mode: AuthMode) {
     try {
       const result = await submit({ email, password }, request.signal);
       if (request.signal.aborted) return;
-      if (result === 'success') {
-        if (mode === 'login')
+      if (result === 'success' || result === 'onboarding') {
+        if (mode === 'login' && result === 'success')
           navigate(interviewPaths.lobbyHome, { replace: true, state });
         else
           navigate({ pathname: signupPaths.avatar, search, hash }, { state });
