@@ -38,6 +38,8 @@ test('Members filter rooms by Korean date and role and open the server room ID',
           createdAt: '2026-12-01T00:00:00Z',
         },
       });
+    if (url.pathname.endsWith('/reservations'))
+      return route.fulfill({ json: { items: [] } });
     if (url.pathname.endsWith('/quota'))
       return route.fulfill({
         json: {

@@ -4,6 +4,7 @@ import type { ResumeSubmission } from '@/types/signup';
 import { apiClient } from './client';
 
 export type Member = {
+  ticketBalance?: number;
   email: string;
   avatarId: 1 | 2 | null;
   nickname: string | null;

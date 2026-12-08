@@ -28,7 +28,7 @@ type MemberProps = {
   myPageTo?: To;
   notificationsTo?: To;
   activePage?: MemberPage | null;
-  ticketCount: number;
+  ticketCount?: number;
   hasUnreadNotifications?: boolean;
   onBookInterview?: () => void;
 };
@@ -128,10 +128,12 @@ function MemberNavigation({
         })}
       </nav>
       <div className={styles.actions}>
-        <TicketBalance
-          label={labels.tickets}
-          amount={`${ticketCount}${labels.ticketUnit}`}
-        />
+        {ticketCount !== undefined && (
+          <TicketBalance
+            label={labels.tickets}
+            amount={`${ticketCount}${labels.ticketUnit}`}
+          />
+        )}
         <Button
           className={styles.filledButton}
           disabled={!onBookInterview}

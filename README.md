@@ -145,3 +145,5 @@ export const title = style({
 - Primary 색이 바뀌면 디자인 파트가 전달한 값으로 `primitives.ts`를 교체합니다.
 
 In API mode, the reservation kiosk lists rooms by participation role and Seoul calendar date. Room links open the server room ID directly. Weekly room-request quotas are read from the room-request API.
+
+In API mode, members book a role from the room details and manage their reservations under My Reservations. The lobby reads the same schedule. Cancellation uses the reservation ID and the cutoff returned by the server. Changing a booked role requires an atomic server operation.
