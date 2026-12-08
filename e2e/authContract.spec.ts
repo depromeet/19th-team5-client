@@ -129,3 +129,71 @@ test('Guest kiosk, server onboarding, token refresh and returning member login',
     ),
   ).toEqual([]);
 });
+
+test('Refresh contention preserves the session until the server rejects its credentials', async ({
+  page,
+}) => {
+  let attempts = 0;
+  await page.route('**/api/v1/auth/reissue', (route) => {
+    attempts++;
+    return attempts <= 2
+      ? route.fulfill({ status: 409, json: { code: 'REFRESH_IN_PROGRESS' } })
+      : route.fulfill({ status: 401, json: { code: 'REFRESH_TOKEN_INVALID' } });
+  });
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('moing:session', 'session-a'));
+  await page.reload();
+  await expect(page.getByRole('alert')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('moing:session'))).toBe(
+    'session-a',
+  );
+  await page.getByRole('button', { name: '다시 시도' }).click();
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('moing:session')))
+    .toBeNull();
+  expect(attempts).toBe(3);
+});
+
+test('A held refresh lock times out and manual recovery works after release', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/');
+  const owner = await context.newPage();
+  await owner.route('**/lock-owner', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<title>Lock owner</title>',
+    }),
+  );
+  await owner.goto(new URL('/lock-owner', page.url()).href);
+  await owner.evaluate(
+    () =>
+      new Promise<void>((granted) => {
+        void navigator.locks.request('moing:refresh', () => {
+          granted();
+          return new Promise<void>(() => {});
+        });
+      }),
+  );
+  let calls = 0;
+  await page.route('**/api/v1/auth/reissue', (route) => {
+    calls++;
+    return route.fulfill({
+      status: 401,
+      json: { code: 'REFRESH_TOKEN_INVALID' },
+    });
+  });
+  await page.evaluate(() => localStorage.setItem('moing:session', 'locked'));
+  await page.reload();
+  await expect(page.getByRole('button', { name: '다시 시도' })).toBeVisible({
+    timeout: 15000,
+  });
+  expect(calls).toBe(0);
+  expect(await page.evaluate(() => localStorage.getItem('moing:session'))).toBe(
+    'locked',
+  );
+  await owner.close();
+  await page.getByRole('button', { name: '다시 시도' }).click();
+  await expect.poll(() => calls).toBe(1);
+});
