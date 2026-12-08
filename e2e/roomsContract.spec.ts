@@ -16,6 +16,8 @@ test('Members filter rooms by Korean date and role and open the server room ID',
       INTERVIEWER: { total: 3, remaining: 1 },
     },
   };
+  let dropRequest = true;
+  let quotaUnavailable = false;
   let remaining = 1;
   const calls: string[] = [];
   const errors: string[] = [];
@@ -46,6 +48,11 @@ test('Members filter rooms by Korean date and role and open the server room ID',
         startsAt: '2026-12-12T11:00:00.000Z',
         reason: '면접 연습',
       });
+      if (dropRequest) {
+        dropRequest = false;
+        quotaUnavailable = true;
+        return route.abort();
+      }
       remaining = 0;
       return route.fulfill({
         status: 201,
@@ -61,6 +68,8 @@ test('Members filter rooms by Korean date and role and open the server room ID',
         },
       });
     }
+    if (url.pathname.endsWith('/quota') && quotaUnavailable)
+      return route.abort();
     if (url.pathname.endsWith('/quota'))
       return route.fulfill({
         json: {
@@ -109,6 +118,14 @@ test('Members filter rooms by Korean date and role and open the server room ID',
   await page.getByLabel('방 제목').fill('디자인 면접');
   await page.getByLabel('시작 일시 (한국 시간)').fill('2026-12-12T20:00');
   await page.getByLabel('개설 요청 이유').fill('면접 연습');
+  await page.getByRole('button', { name: '개설 요청하기' }).click();
+  await expect(page.getByRole('alert')).toContainText('요청 가능 횟수');
+  await expect(
+    page.getByRole('button', { name: '개설 요청하기' }),
+  ).toBeDisabled();
+  quotaUnavailable = false;
+  await page.getByRole('button', { name: '다시 시도' }).click();
+  await expect(page.getByLabel('방 제목')).toHaveValue('디자인 면접');
   await page.getByRole('button', { name: '개설 요청하기' }).click();
   await expect(page.getByText('개설 요청을 접수했어요.')).toBeVisible();
   await expect(

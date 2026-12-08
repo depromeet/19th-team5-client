@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import axios from 'axios';
 import { useState } from 'react';
 import { getRequestQuota, submitRoomRequest } from '@/apis/roomApi';
 import { Button } from '@/components/common/Button';
@@ -24,13 +25,13 @@ export function RoomRequestQuota() {
   );
   if (quota.isPending)
     return <p role='status'>요청 가능 횟수를 확인하고 있어요.</p>;
-  if (quota.isError)
-    return (
-      <div role='alert'>
-        요청 가능 횟수를 불러오지 못했어요.{' '}
-        <Button onClick={() => void quota.refetch()}>다시 시도</Button>
-      </div>
-    );
+  const reloadQuota = (
+    <div role='alert'>
+      요청 가능 횟수를 불러오지 못했어요.{' '}
+      <Button onClick={() => void quota.refetch()}>다시 시도</Button>
+    </div>
+  );
+  if (!quota.data) return reloadQuota;
   const reset = Date.parse(quota.data.resetsAt);
   return (
     <section className={styles.info}>
@@ -41,11 +42,12 @@ export function RoomRequestQuota() {
         주 {quota.data.limit}회까지 요청할 수 있어요. 다음 초기화는{' '}
         {formatRoomDate(reset)} {formatRoomTime(reset)}예요.
       </p>
+      {quota.isError && reloadQuota}
       <form
         className={styles.form}
         onSubmit={async (event) => {
           event.preventDefault();
-          if (saving || !quota.data.remaining) return;
+          if (saving || !quota.isSuccess || !quota.data.remaining) return;
           const form = event.currentTarget;
           const fields = new FormData(form);
           const title = String(fields.get('title')).trim();
@@ -81,8 +83,17 @@ export function RoomRequestQuota() {
             );
             form.reset();
             setMessage('개설 요청을 접수했어요.');
-          } catch {
-            setMessage('접수 여부와 남은 횟수를 확인해 주세요.');
+          } catch (error) {
+            const response = axios.isAxiosError(error)
+              ? error.response
+              : undefined;
+            setMessage(
+              response?.data?.code === 'ROOM_REQUEST_LIMIT_EXCEEDED'
+                ? '이번 주 개설 요청 횟수를 모두 사용했어요.'
+                : response && response.status >= 400 && response.status < 500
+                  ? '개설 요청이 거절됐어요. 입력과 요청 가능 횟수를 확인해 주세요.'
+                  : '접수 여부를 확인할 수 없어요. 다시 제출하기 전에 남은 횟수를 확인해 주세요.',
+            );
             await quota.refetch();
           } finally {
             setSaving(false);
@@ -100,7 +111,10 @@ export function RoomRequestQuota() {
           required
           maxLength={100}
         />
-        <Button type='submit' disabled={saving || !quota.data.remaining}>
+        <Button
+          type='submit'
+          disabled={saving || !quota.isSuccess || !quota.data.remaining}
+        >
           개설 요청하기
         </Button>
         <p role='status'>{message}</p>
