@@ -16,6 +16,7 @@ test('Members filter rooms by Korean date and role and open the server room ID',
       INTERVIEWER: { total: 3, remaining: 1 },
     },
   };
+  let remaining = 1;
   const calls: string[] = [];
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -38,12 +39,34 @@ test('Members filter rooms by Korean date and role and open the server room ID',
           createdAt: '2026-12-01T00:00:00Z',
         },
       });
+    if (url.pathname.endsWith('/room-requests')) {
+      expect(route.request().method()).toBe('POST');
+      expect(route.request().postDataJSON()).toEqual({
+        title: '디자인 면접',
+        startsAt: '2026-12-12T11:00:00.000Z',
+        reason: '면접 연습',
+      });
+      remaining = 0;
+      return route.fulfill({
+        status: 201,
+        json: {
+          id: 3,
+          status: 'RECEIVED',
+          quota: {
+            used: 2,
+            limit: 2,
+            remaining,
+            resetsAt: '2026-12-13T15:00:00Z',
+          },
+        },
+      });
+    }
     if (url.pathname.endsWith('/quota'))
       return route.fulfill({
         json: {
-          used: 2,
+          used: 2 - remaining,
           limit: 2,
-          remaining: 0,
+          remaining,
           resetsAt: '2026-12-13T15:00:00Z',
         },
       });
@@ -83,6 +106,11 @@ test('Members filter rooms by Korean date and role and open the server room ID',
     page.getByRole('heading', { name: '조회할 수 없는 면접방이에요' }),
   ).toBeVisible();
   await page.goto('/reservations/request');
+  await page.getByLabel('방 제목').fill('디자인 면접');
+  await page.getByLabel('시작 일시 (한국 시간)').fill('2026-12-12T20:00');
+  await page.getByLabel('개설 요청 이유').fill('면접 연습');
+  await page.getByRole('button', { name: '개설 요청하기' }).click();
+  await expect(page.getByText('개설 요청을 접수했어요.')).toBeVisible();
   await expect(
     page.getByRole('heading', { name: '이번 주 0회 남음' }),
   ).toBeVisible();

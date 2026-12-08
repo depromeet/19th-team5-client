@@ -1,6 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { getRequestQuota } from '@/apis/roomApi';
+import { useState } from 'react';
+import { getRequestQuota, submitRoomRequest } from '@/apis/roomApi';
 import { Button } from '@/components/common/Button';
+import { TextArea } from '@/components/common/TextArea';
+import { TextField } from '@/components/common/TextField';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import { formatRoomDate, formatRoomTime } from '@/utils/reservation';
@@ -8,6 +11,8 @@ import * as styles from '../ReservationLayout.css';
 
 export function RoomRequestQuota() {
   const email = useAuthStore((s) => s.email);
+  const [message, setMessage] = useState('');
+  const [saving, setSaving] = useState(false);
   const quota = useQuery(
     {
       queryKey: ['room-requests', email, 'quota'],
@@ -36,6 +41,70 @@ export function RoomRequestQuota() {
         주 {quota.data.limit}회까지 요청할 수 있어요. 다음 초기화는{' '}
         {formatRoomDate(reset)} {formatRoomTime(reset)}예요.
       </p>
+      <form
+        className={styles.form}
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (saving || !quota.data.remaining) return;
+          const form = event.currentTarget;
+          const fields = new FormData(form);
+          const title = String(fields.get('title')).trim();
+          const reason = String(fields.get('reason')).trim();
+          const startsAt = Date.parse(
+            String(fields.get('start')) + ':00+09:00',
+          );
+          const now = Date.now();
+          if (
+            !title ||
+            !reason ||
+            !Number.isFinite(startsAt) ||
+            startsAt % 3600000 !== 0 ||
+            startsAt <= now ||
+            startsAt > now + 14 * 86400000
+          ) {
+            setMessage(
+              '제목과 사유를 입력하고 앞으로 14일 이내의 정시를 선택해 주세요.',
+            );
+            return;
+          }
+          setSaving(true);
+          setMessage('');
+          try {
+            const result = await submitRoomRequest({
+              title,
+              reason,
+              startsAt: new Date(startsAt).toISOString(),
+            });
+            queryClient.setQueryData(
+              ['room-requests', email, 'quota'],
+              result.quota,
+            );
+            form.reset();
+            setMessage('개설 요청을 접수했어요.');
+          } catch {
+            setMessage('접수 여부와 남은 횟수를 확인해 주세요.');
+            await quota.refetch();
+          } finally {
+            setSaving(false);
+          }
+        }}
+      >
+        <TextField name='title' label='방 제목' required maxLength={30} />
+        <label>
+          시작 일시 (한국 시간)
+          <input name='start' type='datetime-local' step={3600} required />
+        </label>
+        <TextArea
+          name='reason'
+          label='개설 요청 이유'
+          required
+          maxLength={100}
+        />
+        <Button type='submit' disabled={saving || !quota.data.remaining}>
+          개설 요청하기
+        </Button>
+        <p role='status'>{message}</p>
+      </form>
     </section>
   );
 }
