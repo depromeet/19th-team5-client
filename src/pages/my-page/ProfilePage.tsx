@@ -32,6 +32,7 @@ import type {
 } from '@/types/signup';
 import { requestJobs } from '@/utils/reservation';
 import { newEntry } from '@/utils/signup/resumeDraft';
+import { MemberProfile } from './MemberProfile';
 import * as styles from './MyPage.css';
 import { sampleReview, useMyInterviewRecords } from './useMyInterviewRecords';
 
@@ -48,6 +49,14 @@ type ContentProps = {
 };
 
 export function ProfilePage() {
+  return import.meta.env.DEV && !import.meta.env.VITE_API_BASE_URL ? (
+    <OfflineProfile />
+  ) : (
+    <MemberProfile />
+  );
+}
+
+function OfflineProfile() {
   const email = useAuthStore((state) => state.email);
   const progress = useSignupProgress(email);
   const options = useQuery(
@@ -93,7 +102,7 @@ function ProfileContent({ email, progress, options }: ContentProps) {
   const [error, setError] = useState('');
   const draft = useStore(store, (state) => state.draft);
   const pendingFiles = useStore(store, (state) => state.pendingFiles);
-  const career = resume?.careerId ?? options.defaultCareerId;
+  const career = resume?.careerId ?? options.careers[0]?.id ?? 'entry';
   const job = progress.desiredJob ?? requestJobs[0];
   const level = options.passLevels.find(
     ({ level }) => level === pass.progress.level,
@@ -107,7 +116,7 @@ function ProfileContent({ email, progress, options }: ContentProps) {
 
   function makeStore() {
     return createResumeStore(options, {
-      careerId: resume?.careerId ?? options.defaultCareerId,
+      careerId: resume?.careerId ?? options.careers[0]?.id ?? 'entry',
       experiences: resume?.experiences.map(savedEntry) ?? [],
       answers: resume?.answers.map(savedEntry) ?? [],
       files: resume?.files ?? [],
