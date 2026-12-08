@@ -23,6 +23,8 @@ test('Members filter rooms by Korean date and role and open the server room ID',
   await page.route('**/api/v1/**', async (route) => {
     const url = new URL(route.request().url());
     calls.push(url.pathname);
+    if (url.pathname.endsWith('/reservations'))
+      return route.fulfill({ json: { items: [] } });
     if (url.pathname.endsWith('/reissue'))
       return route.fulfill({
         json: { accessToken: 'test', expiresIn: 600, tokenType: 'Bearer' },
@@ -38,8 +40,6 @@ test('Members filter rooms by Korean date and role and open the server room ID',
           createdAt: '2026-12-01T00:00:00Z',
         },
       });
-    if (url.pathname.endsWith('/reservations'))
-      return route.fulfill({ json: { items: [] } });
     if (url.pathname.endsWith('/quota'))
       return route.fulfill({
         json: {
