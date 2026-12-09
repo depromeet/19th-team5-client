@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-export async function mockRoomAccess(page: Page) {
+export async function mockRoomAccess(page: Page, memberId = 'room-ticket') {
   await page.addInitScript(() => localStorage.setItem('moing:session', 'test'));
   await page.route('**/api/v1/**', (route) => {
     const path = new URL(route.request().url()).pathname;
@@ -18,6 +18,6 @@ export async function mockRoomAccess(page: Page) {
         },
       });
     expect(path).toBe('/api/v1/auth/ws-ticket');
-    return route.fulfill({ json: { ticket: 'room-ticket', expiresIn: 30 } });
+    return route.fulfill({ json: { ticket: memberId, expiresIn: 30 } });
   });
 }
