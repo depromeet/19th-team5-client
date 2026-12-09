@@ -8,7 +8,11 @@ import { QuestionSheetOverlay } from '@/components/question-sheet/QuestionSheetO
 import { InterviewPass } from '@/components/reservation/InterviewPass';
 import { SpaceShell } from '@/components/space/SpaceShell';
 import { gnbLabels } from '@/constants/common/gnbLabels';
-import { reservationPaths, signupPaths } from '@/constants/common/paths';
+import {
+  myPagePaths,
+  reservationPaths,
+  signupPaths,
+} from '@/constants/common/paths';
 import { shortcuts } from '@/constants/space/shortcuts';
 import { useTicketBalance } from '@/hooks/reservation/useMemberReservations';
 import { useReservationSchedule } from '@/hooks/reservation/useReservationSchedule';
@@ -84,6 +88,7 @@ export function LobbyPage() {
               variant='member'
               labels={gnbLabels.member}
               lobbyTo='/lobby'
+              myPageTo={myPagePaths.profile}
               notificationsTo={reservationPaths.notifications}
               ticketCount={offlineAuth ? tickets : balance}
               hasUnreadNotifications={Boolean(notice)}

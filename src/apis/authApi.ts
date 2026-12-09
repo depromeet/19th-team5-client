@@ -57,9 +57,8 @@ export async function restoreAuth() {
     await refreshSession();
     await loadMember();
   } catch (error) {
-    if (!axios.isAxiosError(error) || error.response?.status !== 401)
-      throw error;
-    clearSession();
+    // refreshSession clears an invalid session; any remaining session can still recover.
+    if (localStorage.getItem(sessionKey)) throw error;
   }
 }
 
@@ -73,7 +72,9 @@ export const authApi: AuthDataSource = offlineAuth
       currentEmail: () => useAuthStore.getState().email,
       async logout() {
         const { email } = useAuthStore.getState();
+        const session = localStorage.getItem(sessionKey);
         await sessionClient.post('/api/v1/auth/logout');
+        if (session !== localStorage.getItem(sessionKey)) return;
         clearSession();
         if (email)
           await updateSignupProgress(email, {

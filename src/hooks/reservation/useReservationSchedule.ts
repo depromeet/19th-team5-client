@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { interviewPaths, reservationPaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
 import {
   formatRoomDate,
   formatRoomTime,
+  missingInterviewers,
   reservationPhase,
   upcomingBookings,
 } from '@/utils/reservation';
@@ -23,6 +24,19 @@ export function useReservationSchedule() {
   const reservations = useReservationStore((state) => state.reservations);
   const requests = useReservationStore((state) => state.requests);
   const now = useNow();
+  const refund = useReservationStore((state) => state.refundUnstaffedRooms);
+  useEffect(() => {
+    if (
+      rooms.some(
+        (room) =>
+          missingInterviewers(room, now) &&
+          reservations.some(
+            ({ roomId, role }) => roomId === room.id && role === 'interviewee',
+          ),
+      )
+    )
+      void refund();
+  }, [now, rooms, reservations, refund]);
   return useMemo(() => {
     const upcoming = upcomingBookings(rooms, reservations, now);
     const notices: RoomNotice[] = [];

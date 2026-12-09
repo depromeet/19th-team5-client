@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Outlet, ScrollRestoration, useMatch } from 'react-router';
 import { GNB } from '@/components/common/GNB';
 import { gnbLabels } from '@/constants/common/gnbLabels';
-import { signupPaths } from '@/constants/common/paths';
+import { myPagePaths, signupPaths } from '@/constants/common/paths';
 import type { SignupContext } from '@/hooks/signup/useSignupContext';
 import { useSignupDraftPersistence } from '@/hooks/signup/useSignupDraftPersistence';
 import { createResumeStore } from '@/stores/signup/resumeStore';
@@ -39,7 +39,7 @@ export function SignupContent({
           variant='member'
           labels={gnbLabels.member}
           lobbyTo='/'
-          myPageTo='/my-page'
+          myPageTo={myPagePaths.profile}
           notificationsTo='/notifications'
           ticketCount={options.navigation.ticketCount}
           hasUnreadNotifications={options.navigation.hasUnreadNotifications}

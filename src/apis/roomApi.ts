@@ -51,3 +51,16 @@ export async function getRequestQuota(signal: AbortSignal) {
     })
   ).data;
 }
+
+export async function submitRoomRequest(input: {
+  title: string;
+  startsAt: string;
+  reason: string;
+}) {
+  return (
+    await apiClient.post<{ quota: RoomRequestQuota }>(
+      '/api/v1/room-requests',
+      input,
+    )
+  ).data;
+}

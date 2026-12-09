@@ -7,6 +7,8 @@ export type SignupProgress = {
   draft?: ResumeDraft;
   pass?: IssuedPass;
   resume?: ResumeSubmission;
+  desiredJob?: string;
+  resumeRevision?: number;
 };
 type StoredSignupProgress = Omit<SignupProgress, 'draft'> & {
   draft?: ResumeDraft & { hasSelectedCareer?: boolean };
@@ -74,9 +76,14 @@ export async function updateSignupProgress(
     let next: SignupProgress = {};
     request.onsuccess = () => {
       const current = normalizeStoredProgress(request.result);
-      const changes = typeof update === 'function' ? update(current) : update;
-      next = { ...current, ...changes };
-      store.put(next, email);
+      try {
+        const changes = typeof update === 'function' ? update(current) : update;
+        next = { ...current, ...changes };
+        store.put(next, email);
+      } catch (error) {
+        reject(error);
+        transaction.abort();
+      }
     };
     transaction.oncomplete = () => resolve(next);
     transaction.onabort = () => reject(transaction.error);

@@ -15,18 +15,25 @@ export const reservedRoom = {
 };
 
 /** 회원가입을 마쳐 방문 출입증을 받는다. 출입증이 있어야 면접을 예약할 수 있다. */
-export async function issueVisitorPass(page: Page) {
+export async function issueVisitorPass(page: Page, email?: string) {
   await page.goto('/signup');
-  await submitSignup(page);
+  await submitSignup(page, email);
   await chooseAvatar(page);
   await skipResume(page);
 }
 
 /** 기준 시각에 가입하고, 인성면접 A룸을 주어진 역할로 예약한다. */
-export async function bookReservedRoom(page: Page, role: InterviewRole) {
+export async function bookReservedRoom(
+  page: Page,
+  role: InterviewRole,
+  {
+    email,
+    startsAt = reservedRoom.startsAt,
+  }: { email?: string; startsAt?: number } = {},
+) {
   await page.clock.install({ time: reservationStart });
-  await issueVisitorPass(page);
-  await page.goto(`/reservations/rooms/${reservedRoom.id}`);
+  await issueVisitorPass(page, email);
+  await page.goto(`/reservations/rooms/room-${startsAt}`);
   if (role === 'interviewer') {
     await page.getByRole('button', { name: '면접관', exact: true }).click();
     await page.getByRole('button', { name: '면접관 자리 예약하기' }).click();
