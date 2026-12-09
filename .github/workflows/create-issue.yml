@@ -12,12 +12,16 @@ on:
         required: false
         type: string
 
-permissions:
-  issues: write
+permissions: {}
 
 jobs:
   create-issue:
     runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    outputs:
+      issue-number: ${{ steps.issue.outputs.number }}
+      issue-outcome: ${{ steps.issue.outcome }}
     steps:
       - name: Validate callback configuration
         if: inputs.request_id != ''
@@ -40,13 +44,20 @@ jobs:
           echo "number=${issue_url##*/}" >> "$GITHUB_OUTPUT"
           printf 'Created issue: %s\n' "$issue_url" >> "$GITHUB_STEP_SUMMARY"
 
+  report-result:
+    needs: create-issue
+    if: >-
+      ${{ !cancelled() && inputs.request_id != '' &&
+          (needs.create-issue.outputs.issue-outcome == 'success' ||
+           needs.create-issue.outputs.issue-outcome == 'failure') }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Report result to Discord Worker
-        if: ${{ !cancelled() && inputs.request_id != '' && (steps.issue.outcome == 'success' || steps.issue.outcome == 'failure') }}
         env:
           CALLBACK_URL: ${{ vars.ISSUE_CALLBACK_URL }}
           CALLBACK_SECRET: ${{ secrets.ISSUE_CALLBACK_SECRET }}
           REQUEST_ID: ${{ inputs.request_id }}
-          ISSUE_NUMBER: ${{ steps.issue.outputs.number }}
+          ISSUE_NUMBER: ${{ needs.create-issue.outputs.issue-number }}
         run: |
           result=$(jq -cn --arg id "$REQUEST_ID" --arg number "$ISSUE_NUMBER" \
             '{requestId: $id, issueNumber: (if $number == "" then null else ($number | tonumber) end)}')
