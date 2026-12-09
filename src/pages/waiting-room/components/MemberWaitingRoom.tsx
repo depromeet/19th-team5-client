@@ -7,6 +7,8 @@ import { useAuthStore } from '@/stores/authStore';
 
 import { LiveInterview } from './LiveInterview';
 
+import { RoomVoice } from './RoomVoice';
+
 const messages = {
   connecting: '대기실에 연결하고 있어요.',
   joined: '대기실에 입장했어요.',
@@ -46,6 +48,7 @@ function ConnectedRoom({
     <main>
       <h1>면접 대기실</h1>
       <p role='status'>{messages[state]}</p>
+      <RoomVoice channel={channel} participants={room.participants} />
       {channel && (
         <LiveInterview room={room} channel={channel} roomId={roomId} />
       )}
