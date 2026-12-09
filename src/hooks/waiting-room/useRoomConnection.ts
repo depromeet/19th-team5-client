@@ -1,6 +1,6 @@
-import { isAxiosError } from 'axios';
 import { useEffect, useState } from 'react';
 import { apiClient } from '@/apis/client';
+import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 
 type ConnectionState =
   | 'connecting'
@@ -109,7 +109,7 @@ export function useRoomConnection(roomId: string) {
         };
       } catch (error) {
         if (signal.aborted) return;
-        const status = isAxiosError(error) ? error.response?.status : undefined;
+        const { status } = getApiErrorInfo(error);
         if (status === 401) setState('login');
         else if (status === 403) setState('forbidden');
         else reconnect();

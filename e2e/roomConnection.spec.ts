@@ -89,4 +89,19 @@ test('opens the reserved room, reconnects with a fresh ticket and leaves', async
   );
   await expect(page.getByRole('button', { name: '다시 연결' })).toHaveCount(0);
   expect(errors).toEqual([]);
+
+  await page.route('**/api/v1/auth/ws-ticket', (route) =>
+    route.fulfill({ status: 403, json: {} }),
+  );
+  const denied = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/auth/ws-ticket') && response.status() === 403,
+  );
+  await page.reload();
+  await denied;
+  await expect(page.getByRole('status')).toHaveText(
+    '이 면접방에 입장할 권한이 없어요.',
+  );
+  await expect(page.getByRole('button', { name: '다시 연결' })).toHaveCount(0);
+  expect(usedTickets).toHaveLength(3);
 });
