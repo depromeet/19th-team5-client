@@ -1,8 +1,8 @@
-import axios from 'axios';
 import { signupMock } from '@/mocks/signupMock';
 import { useAuthStore } from '@/stores/authStore';
 import type { SignupDataSource } from '@/types/signup';
 import { offlineAuth } from './client';
+import { getApiErrorInfo } from './getApiErrorInfo';
 import {
   getMember,
   type Member,
@@ -20,11 +20,7 @@ export const signupApi: SignupDataSource = offlineAuth
         try {
           member = await onboard(nickname, avatar === 'boy' ? 1 : 2, careerId);
         } catch (error) {
-          if (
-            !axios.isAxiosError(error) ||
-            error.response?.data?.code !== 'ALREADY_ONBOARDED'
-          )
-            throw error;
+          if (getApiErrorInfo(error).code !== 'ALREADY_ONBOARDED') throw error;
           member = await getMember();
         }
         if (

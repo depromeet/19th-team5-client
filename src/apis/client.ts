@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
+import { getApiErrorInfo } from './getApiErrorInfo';
 
 export const offlineAuth =
   import.meta.env.DEV && !import.meta.env.VITE_API_BASE_URL;
@@ -46,10 +47,7 @@ export function refreshSession() {
         try {
           return await reissue();
         } catch (error) {
-          if (
-            !axios.isAxiosError(error) ||
-            error.response?.data?.code !== 'REFRESH_IN_PROGRESS'
-          )
+          if (getApiErrorInfo(error).code !== 'REFRESH_IN_PROGRESS')
             throw error;
           await new Promise((resolve) => setTimeout(resolve, 300));
           return reissue();
@@ -62,10 +60,10 @@ export function refreshSession() {
       accessToken = data.accessToken;
     })
     .catch((error) => {
+      const { status, code } = getApiErrorInfo(error);
       if (
-        axios.isAxiosError(error) &&
-        error.response?.status === 401 &&
-        error.response.data?.code === 'REFRESH_TOKEN_INVALID' &&
+        status === 401 &&
+        code === 'REFRESH_TOKEN_INVALID' &&
         session === localStorage.getItem(sessionKey)
       )
         clearSession();
@@ -108,11 +106,12 @@ apiClient.interceptors.response.use(
   },
   async (error) => {
     if (!axios.isAxiosError(error)) throw error;
+    const { status, code } = getApiErrorInfo(error);
     const request: SessionRequest | undefined = error.config;
     if (
       !request ||
-      error.response?.status !== 401 ||
-      !['INVALID_TOKEN', 'TOKEN_EXPIRED'].includes(error.response.data?.code) ||
+      status !== 401 ||
+      (code !== 'INVALID_TOKEN' && code !== 'TOKEN_EXPIRED') ||
       !isCurrentSession(request) ||
       request.retried ||
       !accessToken
