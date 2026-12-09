@@ -4,7 +4,10 @@ import { Dialog } from '@/components/common/Dialog';
 import { Radio } from '@/components/common/Radio';
 import { Timer } from '@/components/common/Timer';
 import { ResumePanel } from '@/components/interview/ResumePanel';
-import { useQuestionSheetStore } from '@/stores/question-sheet/questionSheetStore';
+import {
+  getQuestionSheetState,
+  useQuestionSheetStore,
+} from '@/stores/question-sheet/questionSheetStore';
 import { visuallyHidden } from '@/styles/a11y.css';
 import type { Candidate } from '@/types/question-sheet/candidate';
 import { hasUnfinishedQuestion } from '@/utils/question-sheet/questionDraft';
@@ -49,7 +52,7 @@ export function QuestionSheet({
   const candidate = candidates.find(({ id }) => id === candidateId);
 
   function hasUnsavedQuestion() {
-    const { sheets } = useQuestionSheetStore.getState();
+    const { sheets } = getQuestionSheetState();
     return hasUnfinishedQuestion(sheets[interviewId] ?? {});
   }
 

@@ -12,7 +12,7 @@ import { useReservationStore } from '@/stores/reservation/reservationStore';
 import type { InterviewRole } from '@/types/interview/interview';
 import type { InterviewRoom } from '@/types/reservation';
 import {
-  canManageReservation,
+  canChangeReservationRole,
   formatRoomDate,
   formatRoomTime,
   formatRoomTimeLabel,
@@ -43,8 +43,9 @@ const reserveLabels = {
 };
 const failureCopy = {
   locked: {
-    title: '역할 변경 시간이 지났어요',
-    description: '면접 시작 1시간 전부터 예약 역할을 바꿀 수 없어요.',
+    title: '예약 역할을 바꿀 수 없어요',
+    description:
+      '확정됐거나 시작까지 1시간 이내인 예약은 역할을 바꿀 수 없어요.',
   },
   error: {
     title: '예약 정보를 저장하지 못했어요',
@@ -65,8 +66,7 @@ export function RoleSelectionPage() {
   if (room && reservation) {
     const canChange =
       params.has('changeRole') &&
-      canManageReservation(room.startsAt, now) &&
-      roles.some((role) => role !== reservation.role && room.seats[role] > 0);
+      canChangeReservationRole(room, reservation.role, now);
     if (canChange) {
       return (
         <RoleSelection

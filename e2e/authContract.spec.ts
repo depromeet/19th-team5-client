@@ -197,3 +197,34 @@ test('A held refresh lock times out and manual recovery works after release', as
   await page.getByRole('button', { name: '다시 시도' }).click();
   await expect.poll(() => calls).toBe(1);
 });
+
+for (const onboarded of [true, false]) {
+  test(`My Page login routes a member with onboarding complete: ${onboarded}`, async ({
+    page,
+  }) => {
+    const email = 'returning@example.test';
+    await page.route('**/api/v1/auth/login', (route) =>
+      route.fulfill({ json: { accessToken: 'test-access' } }),
+    );
+    await page.route('**/api/v1/members/me', (route) =>
+      route.fulfill({
+        json: {
+          email,
+          nickname: onboarded ? 'Member' : null,
+          avatarId: onboarded ? 1 : null,
+          createdAt: '2026-12-01T00:00:00Z',
+        },
+      }),
+    );
+    const target = '/my-page/schedule?view=upcoming#list';
+    await page.goto(target);
+    await expect(page).toHaveURL('/login');
+    await page.getByRole('textbox', { name: '이메일' }).fill(email);
+    await page.getByPlaceholder('비밀번호를 입력해 주세요').fill('Example123');
+    await page
+      .getByRole('main')
+      .getByRole('button', { name: '로그인' })
+      .click();
+    await expect(page).toHaveURL(onboarded ? target : '/signup/avatar');
+  });
+}

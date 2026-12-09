@@ -47,6 +47,7 @@ export type SignupSubmission = SignupProfile & {
 
 export type IssuedPass = SignupProfile & {
   issuedAt: number;
+  careerId?: string;
   progress: PassProgress;
 };
 

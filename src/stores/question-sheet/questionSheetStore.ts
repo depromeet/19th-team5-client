@@ -1,5 +1,7 @@
-import { create } from 'zustand';
+import { useStore } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { createStore } from 'zustand/vanilla';
+import { useAuthStore } from '@/stores/authStore';
 import type {
   QuestionDraft,
   QuestionPatch,
@@ -14,6 +16,7 @@ type QuestionSheets = Record<string, Record<string, QuestionDraft[]>>;
 
 type QuestionSheetState = {
   sheets: QuestionSheets;
+  savedSheets: QuestionSheets;
   addQuestion: (interviewId: string, candidateId: string) => string | null;
   updateQuestion: (
     interviewId: string,
@@ -46,60 +49,105 @@ function updateSheet(
   };
 }
 
-/**
- * 면접관이 작성하는 2부 질문지. 입력할 때마다 sessionStorage에 자동 저장해
- * 로비에서 쓰던 질문을 대기실에서 그대로 불러온다. API가 생기면 저장 위치만 바꾼다.
- */
-export const useQuestionSheetStore = create<QuestionSheetState>()(
-  persist(
-    (set, get) => ({
-      sheets: {},
-      addQuestion: (interviewId, candidateId) => {
-        const questions = get().sheets[interviewId]?.[candidateId] ?? [];
-        if (questions.length >= maxQuestions) return null;
-        const id = crypto.randomUUID();
-        set(({ sheets }) => ({
-          sheets: updateSheet(sheets, interviewId, candidateId, (list) => [
-            ...list,
-            { id, text: '', intent: '', answerGuide: '' },
-          ]),
-        }));
-        return id;
-      },
-      updateQuestion: (interviewId, candidateId, questionId, patch) =>
-        set(({ sheets }) => ({
-          sheets: updateSheet(sheets, interviewId, candidateId, (list) =>
-            list.map((question) =>
-              question.id === questionId ? { ...question, ...patch } : question,
-            ),
-          ),
-        })),
-      removeQuestion: (interviewId, candidateId, questionId) =>
-        set(({ sheets }) => ({
-          sheets: updateSheet(sheets, interviewId, candidateId, (list) =>
-            list.filter((question) => question.id !== questionId),
-          ),
-        })),
-      removeUnfinished: (interviewId) =>
-        set(({ sheets }) => {
-          const interview = sheets[interviewId] ?? {};
-          return {
-            sheets: {
-              ...sheets,
-              [interviewId]: Object.fromEntries(
-                Object.entries(interview).map(([candidateId, questions]) => [
-                  candidateId,
-                  questions.filter(isFinishedQuestion),
-                ]),
+// Guest drafts stay in their original tab. Only account-owned sheets are shared.
+function createQuestionSheetStore(email: string | null) {
+  return createStore<QuestionSheetState>()(
+    persist(
+      (set, get) => ({
+        sheets: {},
+        savedSheets: {},
+        addQuestion: (interviewId, candidateId) => {
+          const questions = get().sheets[interviewId]?.[candidateId] ?? [];
+          if (questions.length >= maxQuestions) return null;
+          const id = crypto.randomUUID();
+          set(({ sheets }) => ({
+            sheets: updateSheet(sheets, interviewId, candidateId, (list) => [
+              ...list,
+              { id, text: '', intent: '', answerGuide: '' },
+            ]),
+          }));
+          return id;
+        },
+        updateQuestion: (interviewId, candidateId, questionId, patch) =>
+          set(({ sheets }) => ({
+            sheets: updateSheet(sheets, interviewId, candidateId, (list) =>
+              list.map((question) =>
+                question.id === questionId
+                  ? { ...question, ...patch }
+                  : question,
               ),
-            },
-          };
-        }),
-    }),
-    {
-      name: 'moing:question-sheets',
-      storage: createJSONStorage(() => sessionStorage),
-      partialize: ({ sheets }) => ({ sheets }),
-    },
-  ),
+            ),
+          })),
+        removeQuestion: (interviewId, candidateId, questionId) =>
+          set(({ sheets }) => ({
+            sheets: updateSheet(sheets, interviewId, candidateId, (list) =>
+              list.filter((question) => question.id !== questionId),
+            ),
+          })),
+        removeUnfinished: (interviewId) =>
+          set(({ sheets, savedSheets }) => {
+            const interview = sheets[interviewId] ?? {};
+            const finished = Object.fromEntries(
+              Object.entries(interview).map(([candidateId, questions]) => [
+                candidateId,
+                questions.filter(isFinishedQuestion),
+              ]),
+            );
+            return {
+              sheets: { ...sheets, [interviewId]: finished },
+              savedSheets: { ...savedSheets, [interviewId]: finished },
+            };
+          }),
+      }),
+      {
+        name:
+          email === null
+            ? 'moing:question-sheets'
+            : `moing:question-sheets:${email}`,
+        storage: createJSONStorage(() =>
+          email === null ? sessionStorage : localStorage,
+        ),
+        partialize: ({ sheets, savedSheets }) => ({ sheets, savedSheets }),
+      },
+    ),
+  );
+}
+
+const stores = new Map<
+  string | null,
+  ReturnType<typeof createQuestionSheetStore>
+>();
+
+function getStore(email: string | null) {
+  const existing = stores.get(email);
+  if (existing) return existing;
+  const store = createQuestionSheetStore(email);
+  stores.set(email, store);
+  return store;
+}
+
+export function useQuestionSheetStore<T>(
+  select: (state: QuestionSheetState) => T,
+) {
+  const email = useAuthStore((state) => state.email);
+  return useStore(getStore(email), select);
+}
+
+export function getQuestionSheetState() {
+  return getStore(useAuthStore.getState().email).getState();
+}
+
+export function refreshQuestionSheets(email: string) {
+  return getStore(email).persist.rehydrate();
+}
+
+function syncQuestionSheets(event: StorageEvent) {
+  const email = useAuthStore.getState().email;
+  if (email && event.key === `moing:question-sheets:${email}`)
+    void refreshQuestionSheets(email);
+}
+
+window.addEventListener('storage', syncQuestionSheets);
+import.meta.hot?.dispose(() =>
+  window.removeEventListener('storage', syncQuestionSheets),
 );

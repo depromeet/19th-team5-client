@@ -5,6 +5,7 @@ export type InterviewRoom = {
   title: string;
   startsAt: number;
   source: 'requested' | 'admin';
+  hasSampleRecording?: boolean;
   openedRequestId?: string;
   job: string;
   seats: Record<InterviewRole, number>;

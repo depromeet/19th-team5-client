@@ -1,22 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
+import { useStore } from 'zustand';
+import type { ResumeStore } from '@/stores/signup/resumeStore';
 import { hasPdfHeader } from '@/utils/signup/resumeDraft';
-import { useResumeStore } from './useSignupContext';
 
 type Reading = { file: File; loaded: number };
 
-export function useResumeAttachments() {
-  const files = useResumeStore((state) => state.draft.files);
-  const beginAttachments = useResumeStore((state) => state.beginAttachments);
-  const finishAttachment = useResumeStore((state) => state.finishAttachment);
-  const clearPendingAttachments = useResumeStore(
+export function useResumeAttachments(store: ResumeStore) {
+  const files = useStore(store, (state) => state.draft.files);
+  const beginAttachments = useStore(store, (state) => state.beginAttachments);
+  const finishAttachment = useStore(store, (state) => state.finishAttachment);
+  const clearPendingAttachments = useStore(
+    store,
     (state) => state.clearPendingAttachments,
   );
-  const removeAttachment = useResumeStore((state) => state.removeAttachment);
+  const removeAttachment = useStore(store, (state) => state.removeAttachment);
   const readers = useRef(new Map<File, FileReader>());
   const [reading, setReading] = useState<Reading[]>([]);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    setReading([]);
+    setError('');
     const active = readers.current;
     return () => {
       for (const reader of active.values()) {

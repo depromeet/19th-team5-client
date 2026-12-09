@@ -56,8 +56,30 @@ export function canPrepareQuestions(
   return role === 'interviewer' && (phase === 'locked' || phase === 'open');
 }
 
-export function canManageReservation(startsAt: number, now: number) {
-  return reservationPhase(startsAt, now) === 'reserved';
+export function isRoomConfirmed(room: InterviewRoom) {
+  return room.seats.interviewee === 0 && room.seats.interviewer === 0;
+}
+
+export function canManageReservation(room: InterviewRoom, now: number) {
+  return (
+    reservationPhase(room.startsAt, now) === 'reserved' &&
+    !isRoomConfirmed(room)
+  );
+}
+
+export function canChangeReservationRole(
+  room: InterviewRoom,
+  role: InterviewRole,
+  now: number,
+) {
+  return (
+    canManageReservation(room, now) &&
+    room.seats[role === 'interviewee' ? 'interviewer' : 'interviewee'] > 0
+  );
+}
+
+export function missingInterviewers(room: InterviewRoom, now: number) {
+  return room.startsAt <= now && room.seats.interviewer === seatsPerRole;
 }
 
 export function upcomingBookings(
