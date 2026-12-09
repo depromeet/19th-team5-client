@@ -26,7 +26,7 @@ import {
   validExperience,
 } from '@/utils/signup/resumeDraft';
 import * as signup from '../SignupLayout.css';
-import { PortfolioAttachments } from './components/PortfolioAttachments';
+import { SignupPortfolioAttachments } from './components/PortfolioAttachments';
 import { ResumeConfirmationDialog } from './components/ResumeConfirmationDialog';
 import { AnswerEntries, ExperienceEntries } from './components/ResumeEntries';
 import { ResumeSection } from './components/ResumeSection';
@@ -155,7 +155,7 @@ export function ResumeEditorPage() {
             count={`${fileCount + pendingFiles} / ${resumeLimits.attachments}`}
             optional
           >
-            <PortfolioAttachments />
+            <SignupPortfolioAttachments />
           </ResumeSection>
         </div>
         <aside className={s.sidebar} aria-label='이력서 작성 현황'>

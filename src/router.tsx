@@ -2,7 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter } from 'react-router';
 import { offlineAuth } from '@/apis/client';
 import { ReviewLoadState } from '@/components/review/ReviewLoadState';
-import { reservationPaths } from '@/constants/common/paths';
+import { myPagePaths, reservationPaths } from '@/constants/common/paths';
 import {
   ForgotPasswordPage,
   requestResetAction,
@@ -16,6 +16,11 @@ import { SignupPage } from '@/pages/auth/SignupPage';
 import { InterviewRoomPage } from '@/pages/interview-room/InterviewRoomPage';
 import { HomePage } from '@/pages/landing/HomePage';
 import { LobbyPage } from '@/pages/lobby/LobbyPage';
+import { MyPageLayout } from '@/pages/my-page/MyPageLayout';
+import { ProfilePage } from '@/pages/my-page/ProfilePage';
+import { QuestionsPage } from '@/pages/my-page/QuestionsPage';
+import { RecordDetailPage, RecordsPage } from '@/pages/my-page/RecordsPage';
+import { SchedulePage } from '@/pages/my-page/SchedulePage';
 import { MemberRoomDetail } from '@/pages/reservation/components/MemberRooms';
 import { MyReservationsPage } from '@/pages/reservation/MyReservationsPage';
 import { RequireReservationAccount } from '@/pages/reservation/RequireReservationAccount';
@@ -71,6 +76,17 @@ export const router = createBrowserRouter([
   {
     Component: RequireReservationAccount,
     children: [
+      {
+        path: myPagePaths.profile,
+        Component: MyPageLayout,
+        children: [
+          { index: true, Component: ProfilePage },
+          { path: 'records', Component: RecordsPage },
+          { path: 'records/:recordId', Component: RecordDetailPage },
+          { path: 'schedule', Component: SchedulePage },
+          { path: 'questions', Component: QuestionsPage },
+        ],
+      },
       {
         Component: ReservationLayout,
         children: [
