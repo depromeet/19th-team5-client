@@ -4,7 +4,7 @@ export type CandidateDocument = {
   intervieweeId: number;
   nickname: string;
   careerLevel: string;
-  activityLevel: { name: string };
+  activityLevel?: { name: string };
   coverLetters: { content: string }[];
   experiences: {
     title: string;

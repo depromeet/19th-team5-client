@@ -26,6 +26,7 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
   };
   let questions: { question: string; intent: string }[] = [];
   let documentsUnavailable = false;
+  let includeActivityLevel = false;
   let booked = false;
   let conflict = true;
   let posts = 0;
@@ -63,7 +64,14 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
               intervieweeId: 97,
               nickname: '수달',
               careerLevel: 'UNDER_1Y',
-              activityLevel: { name: '새싹' },
+              ...(includeActivityLevel && {
+                activityLevel: {
+                  current: 2,
+                  name: 'Level 2',
+                  next: 3,
+                  interviewsToNext: 5,
+                },
+              }),
               experiences: [],
               coverLetters: [{ content: '디자인 경험' }],
               portfolios: [
@@ -155,7 +163,9 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
   expect(questions).toEqual([
     { question: '어떤 경험이 있나요?', intent: '협업 경험' },
   ]);
+  includeActivityLevel = true;
   await page.reload();
+  await expect(page.getByText('Level 2', { exact: true })).toBeVisible();
   await expect(page.getByLabel('의도', { exact: true })).toHaveValue(
     '협업 경험',
   );

@@ -87,7 +87,7 @@ export function MemberPreparation() {
             </select>
           </label>
           <h2>{person.nickname}의 서류</h2>
-          <p>{person.activityLevel.name}</p>
+          {person.activityLevel && <p>{person.activityLevel.name}</p>}
           {person.coverLetters.map((letter) => (
             <p key={letter.content}>{letter.content}</p>
           ))}
