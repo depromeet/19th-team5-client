@@ -11,6 +11,7 @@ import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import { formatRoomDate, formatRoomTime } from '@/utils/reservation';
 import * as styles from '../ReservationLayout.css';
+import { RoomBooking } from './MemberBookings';
 import * as card from './RoomCard.css';
 
 const roles = { INTERVIEWEE: '면접자', INTERVIEWER: '면접관' } as const;
@@ -146,6 +147,7 @@ export function MemberRoomDetail() {
         room.data && (
           <article className={card.card}>
             <RoomSummary room={room.data} />
+            <RoomBooking room={room.data} />
           </article>
         )
       )}

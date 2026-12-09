@@ -2,6 +2,8 @@
 
 현직자의 질문으로 면접자와 면접관을 오가며 연습하는 메타버스 모의면접 서비스의 프론트엔드입니다.
 
+In API mode, members book a role from the room details and manage their reservations under My Reservations. The lobby reads the same schedule. Cancellation uses the reservation ID and the cutoff returned by the server. Changing a booked role requires an atomic server operation.
+
 ## 실행 방법
 
 ### 요구 사항

@@ -52,6 +52,8 @@ test('Guest kiosk, server onboarding, token refresh and returning member login',
       return route.fulfill({ status: 204 });
     }
     expect(req.headers().authorization).toBe(`Bearer ${token}`);
+    if (path.endsWith('/reservations'))
+      return route.fulfill({ json: { items: [] } });
     if (path.endsWith('/interview-rooms'))
       return route.fulfill({ json: { items: [] } });
     if (path.endsWith('/onboarding')) {
