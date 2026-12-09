@@ -164,4 +164,13 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
     deletes: 1,
     unexpected: [],
   });
+
+  await page.route('**/31/interviewees', (route) =>
+    route.fulfill({ status: 403, json: { code: 'DOCUMENTS_NOT_OPEN' } }),
+  );
+  await page.getByRole('button', { name: 'sample.pdf 링크 갱신' }).click();
+  await expect(page.getByRole('alert')).toContainText(
+    '서류 열람 시간이 아니에요.',
+  );
+  await expect(page.getByText('디자인 경험')).toHaveCount(0);
 });

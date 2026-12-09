@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { Link, useBlocker, useParams } from 'react-router';
+import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 import {
   getCandidates,
   getQuestions,
@@ -39,12 +39,7 @@ export function MemberPreparation() {
   const person =
     candidates.data?.find((p) => p.intervieweeId === selected) ??
     candidates.data?.[0];
-  const code =
-    axios.isAxiosError(candidates.error) &&
-    candidates.error.response?.data?.code;
-  const status = axios.isAxiosError(candidates.error)
-    ? candidates.error.response?.status
-    : undefined;
+  const { code, status } = getApiErrorInfo(candidates.error);
   const canShowDocuments =
     candidates.isSuccess ||
     (candidates.isRefetchError && (!status || status >= 500));
