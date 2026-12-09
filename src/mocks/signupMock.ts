@@ -66,12 +66,13 @@ export const signupMock: SignupDataSource = {
     );
     return available[Math.floor(Math.random() * available.length)];
   },
-  async completeSignup({ avatar, nickname, resume }) {
+  async completeSignup({ avatar, nickname, careerId, resume }) {
     const { email } = useAuthStore.getState();
     if (!email) throw new Error('로그인 정보가 없어요.');
     const pass: IssuedPass = {
       avatar,
       nickname,
+      careerId,
       issuedAt: Date.now(),
       progress: { ...initialPassProgress },
     };

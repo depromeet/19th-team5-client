@@ -6,12 +6,18 @@ import { useRef, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Tag } from '@/components/common/Tag';
 import { useResumeAttachments } from '@/hooks/signup/useResumeAttachments';
+import { useSignupContext } from '@/hooks/signup/useSignupContext';
+import type { ResumeStore } from '@/stores/signup/resumeStore';
 import { formatFileSize, resumeLimits } from '@/utils/signup/resumeDraft';
 import * as s from '../ResumeEditorPage.css';
 
-export function PortfolioAttachments() {
+export function SignupPortfolioAttachments() {
+  return <PortfolioAttachments store={useSignupContext().resume} />;
+}
+
+export function PortfolioAttachments({ store }: { store: ResumeStore }) {
   const { files, reading, error, attach, cancelRead, removeFile } =
-    useResumeAttachments();
+    useResumeAttachments(store);
   const input = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
 

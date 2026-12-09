@@ -1,6 +1,10 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { interviewPaths, signupPaths } from '@/constants/common/paths';
+import {
+  interviewPaths,
+  myPagePaths,
+  signupPaths,
+} from '@/constants/common/paths';
 import type { AuthOperation } from '@/types/auth';
 
 type AuthMode = 'login' | 'signup';
@@ -34,9 +38,18 @@ export function useAuthForm(submit: AuthOperation, mode: AuthMode) {
       const result = await submit({ email, password }, request.signal);
       if (request.signal.aborted) return;
       if (result === 'success' || result === 'onboarding') {
-        if (mode === 'login' && result === 'success')
-          navigate(interviewPaths.lobbyHome, { replace: true, state });
-        else
+        if (mode === 'login' && result === 'success') {
+          const returnTo: unknown = state?.myPageReturnTo;
+          const destination =
+            typeof returnTo === 'string' &&
+            (returnTo === myPagePaths.profile ||
+              returnTo.startsWith(`${myPagePaths.profile}/`) ||
+              returnTo.startsWith(`${myPagePaths.profile}?`) ||
+              returnTo.startsWith(`${myPagePaths.profile}#`))
+              ? returnTo
+              : interviewPaths.lobbyHome;
+          navigate(destination, { replace: true, state });
+        } else
           navigate({ pathname: signupPaths.avatar, search, hash }, { state });
       } else {
         setFailure(result);
