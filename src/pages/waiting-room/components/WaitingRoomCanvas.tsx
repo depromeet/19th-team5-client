@@ -1,3 +1,4 @@
+import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import type { Group, Vector3Tuple } from 'three';
 import { Character } from '@/components/space/Character';
@@ -15,6 +16,10 @@ import { candWait01Stage } from '@/constants/space/stages';
 import { useProximity } from '@/hooks/space/useProximity';
 import { useScreenAnchorTracking } from '@/hooks/space/useScreenAnchorTracking';
 import { useWalkGrid } from '@/hooks/space/useWalkGrid';
+import type {
+  AvatarPosition,
+  Movement,
+} from '@/hooks/waiting-room/roomSnapshot';
 import { color } from '@/styles/token';
 import type { CameraAngle } from '@/types/space/camera';
 import type { Participant } from '@/types/waiting-room/participant';
@@ -105,6 +110,8 @@ type WaitingRoomCanvasProps = {
   onNearNpcChange: (isNear: boolean) => void;
   /** 김대리 머리 위 화면 좌표를 HUD에 알릴 곳 */
   npcAnchor: ScreenAnchor;
+  positions?: Record<string, AvatarPosition>;
+  onMove?: (movement: Movement) => void;
 };
 
 /** 3D 대기실 캔버스. 씬 안에서만 쓸 수 있는 훅(걷기 격자·거리 판정)은 WaitingRoomWorld가 맡는다. */
@@ -125,8 +132,25 @@ function WaitingRoomWorld({
   canMove,
   onNearNpcChange,
   npcAnchor,
+  positions,
+  onMove,
 }: WaitingRoomCanvasProps) {
   const myBody = useRef<Group>(null);
+  const lastMove = useRef({ time: -Infinity, x: NaN, z: NaN, yawRad: NaN });
+  useFrame(({ clock }) => {
+    const body = myBody.current;
+    if (!body || !onMove || clock.elapsedTime - lastMove.current.time < 0.1)
+      return;
+    const { x, z } = body.position;
+    const yawRad = Math.atan2(
+      Math.sin(body.rotation.y),
+      Math.cos(body.rotation.y),
+    );
+    const last = lastMove.current;
+    if (last.x === x && last.z === z && last.yawRad === yawRad) return;
+    lastMove.current = { time: clock.elapsedTime, x, z, yawRad };
+    onMove({ x, z, yawRad, pose: 'STAND' });
+  });
   const walkGrid = useWalkGrid(stage.walkGrid, characterRadius);
   const me = participants.find((participant) => participant.isMe);
   const others = participants
@@ -156,14 +180,36 @@ function WaitingRoomWorld({
         <Character
           key={participant.id}
           kind={characterKinds[participant.role][participant.avatar]}
-          placement={sittingPlacement(stage.seats[seatOrder[index]])}
-          pose='sit'
+          placement={
+            positions?.[participant.id]
+              ? {
+                  position: [
+                    positions[participant.id].x,
+                    myStart.position[1],
+                    positions[participant.id].z,
+                  ],
+                  yaw: positions[participant.id].yawRad,
+                }
+              : sittingPlacement(stage.seats[seatOrder[index]])
+          }
+          pose={positions?.[participant.id]?.pose === 'STAND' ? 'stand' : 'sit'}
         />
       ))}
       {me && (
         <PlayerCharacter
           kind={characterKinds[me.role][me.avatar]}
-          start={myStart}
+          start={
+            positions?.[me.id]
+              ? {
+                  position: [
+                    positions[me.id].x,
+                    myStart.position[1],
+                    positions[me.id].z,
+                  ],
+                  yaw: positions[me.id].yawRad,
+                }
+              : myStart
+          }
           walkGrid={walkGrid}
           forward={viewForward}
           enabled={canMove}
