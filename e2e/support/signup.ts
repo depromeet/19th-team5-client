@@ -30,6 +30,7 @@ export async function chooseAvatar(
 export async function skipResume(page: Page) {
   await page.getByRole('button', { name: '건너뛰기' }).click();
   const dialog = page.getByRole('dialog', { name: '여기까지만 작성할까요?' });
+  await dialog.getByRole('radio', { name: '신입', exact: true }).press('Space');
   await dialog.getByRole('button', { name: '완료' }).click();
   await expect(page).toHaveURL('/signup/pass');
 }

@@ -1,6 +1,10 @@
 export type AuthCredentials = { email: string; password: string };
 
-export type AuthResult = 'success' | 'duplicate-email' | 'invalid-credentials';
+export type AuthResult =
+  | 'success'
+  | 'onboarding'
+  | 'duplicate-email'
+  | 'invalid-credentials';
 export type PasswordResetTicket = {
   email: string;
   id: string;
@@ -28,5 +32,5 @@ export type AuthDataSource = {
     signal?: AbortSignal,
   ) => Promise<PasswordResetResult>;
   currentEmail: () => string | null;
-  logout: () => void;
+  logout: () => void | Promise<void>;
 };

@@ -21,6 +21,7 @@ type LandingHeroProps = {
 export function LandingHero({ entryTo }: LandingHeroProps) {
   const hero = useRef<HTMLElement>(null);
   const [pastHero, setPastHero] = useState(false);
+  const [logoutError, setLogoutError] = useState(false);
   const email = useAuthStore((state) => state.email);
   const signupProgress = useSignupProgress(email);
   const resumeSignupTo =
@@ -66,6 +67,9 @@ export function LandingHero({ entryTo }: LandingHeroProps) {
               </Link>
             )}
           </nav>
+          {logoutError && (
+            <span role='alert'>로그아웃하지 못했어요. 다시 시도해 주세요.</span>
+          )}
           {email === null ? (
             <Link className={styles.headerCta} to='/signup'>
               회원가입
@@ -74,7 +78,14 @@ export function LandingHero({ entryTo }: LandingHeroProps) {
             <button
               type='button'
               className={styles.headerCta}
-              onClick={authApi.logout}
+              onClick={async () => {
+                try {
+                  await authApi.logout();
+                  setLogoutError(false);
+                } catch {
+                  setLogoutError(true);
+                }
+              }}
             >
               로그아웃
             </button>
