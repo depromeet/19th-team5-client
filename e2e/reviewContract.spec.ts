@@ -54,4 +54,15 @@ test('Member retries pending results and reads room evaluation status', async ({
   );
   await page.goto('/write-review?roomId=15');
   await expect(page.getByText('수달 · 미제출')).toBeVisible();
+
+  for (const [status, notice] of [
+    [403, '조회 권한이 없어요.'],
+    [404, '면접 정보를 찾을 수 없어요.'],
+  ] as const) {
+    await page.route(`**/api/v1/reservations/${status}/result`, (route) =>
+      route.fulfill({ status, json: {} }),
+    );
+    await page.goto(`/received-review?reservationId=${status}`);
+    await expect(page.getByRole('status')).toContainText(notice);
+  }
 });

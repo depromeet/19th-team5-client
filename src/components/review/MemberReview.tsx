@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 import { getEvaluationStatus, getResult } from '@/apis/reviewApi';
 import { Button } from '@/components/common/Button';
 import { ResultComments } from '@/pages/received-review/components/ResultComments';
@@ -30,15 +30,13 @@ function useMemberReview<T>(
   if (!email) notice = <Link to='/login'>로그인 후 확인해 주세요.</Link>;
   else if (!valid) notice = '조회할 면접 정보를 찾을 수 없어요.';
   else if (query.isError) {
-    const response = axios.isAxiosError(query.error)
-      ? query.error.response
-      : undefined;
+    const { code, status } = getApiErrorInfo(query.error);
     const message =
-      response?.data?.code === 'RESULT_NOT_READY'
+      code === 'RESULT_NOT_READY'
         ? '피드백 집계 중이에요.'
-        : response?.status === 403
+        : status === 403
           ? '조회 권한이 없어요.'
-          : response?.status === 404
+          : status === 404
             ? '면접 정보를 찾을 수 없어요.'
             : '조회에 실패했어요.';
     notice = (
