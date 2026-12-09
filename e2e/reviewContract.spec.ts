@@ -75,3 +75,78 @@ test('Member retries pending results and reads room evaluation status', async ({
     await expect(page.getByRole('status')).toContainText(notice);
   }
 });
+
+for (const outcome of ['created', 'duplicate', 'closed'] as const) {
+  test(`submits one evaluation and handles ${outcome}`, async ({ page }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem('moing:session', 'test'),
+    );
+    const deadline = new Date(Date.now() + 240_000).toISOString();
+    let submitted = false;
+    let posts = 0;
+    await page.route('**/api/v1/**', (route) => {
+      const req = route.request();
+      const path = new URL(req.url()).pathname;
+      if (path.endsWith('/reissue'))
+        return route.fulfill({ json: { accessToken: 'token' } });
+      expect(req.headers().authorization).toBe('Bearer token');
+      if (path.endsWith('/members/me'))
+        return route.fulfill({
+          json: {
+            email: 'reader@example.test',
+            nickname: 'Member',
+            avatarId: 1,
+            createdAt: deadline,
+          },
+        });
+      expect(path).toBe('/api/v1/interview-rooms/31/evaluations');
+      if (req.method() === 'GET')
+        return route.fulfill({
+          json: {
+            deadline,
+            interviewees: [
+              { intervieweeId: 501, nickname: 'Candidate', submitted },
+            ],
+          },
+        });
+      expect(req.postDataJSON()).toEqual({
+        intervieweeId: 501,
+        goodKeywords: ['QUESTION_UNDERSTANDING'],
+        improvementKeywords: ['ANSWER_STRUCTURE'],
+        comment: null,
+      });
+      posts++;
+      submitted = outcome !== 'closed';
+      return outcome === 'created'
+        ? route.fulfill({
+            status: 201,
+            json: { submittedCount: 1, totalCount: 1, ticketGranted: 1 },
+          })
+        : route.fulfill({
+            status: 409,
+            json: {
+              code:
+                outcome === 'closed'
+                  ? 'EVALUATION_CLOSED'
+                  : 'ALREADY_EVALUATED',
+            },
+          });
+    });
+    await page.goto('/write-review?roomId=31');
+    await page.getByRole('button', { name: '평가 작성' }).click();
+    await expect(page.getByRole('button', { name: '제출하기' })).toBeDisabled();
+    await page.getByText('질문 이해', { exact: true }).click();
+    await page.getByText('답변 구조화', { exact: true }).click();
+    await page.getByRole('button', { name: '제출하기' }).click();
+    await expect(page.getByRole('status')).toContainText(
+      outcome === 'created'
+        ? '면접권 1장'
+        : outcome === 'duplicate'
+          ? '이미 제출'
+          : '제출 가능 시간',
+    );
+    if (submitted)
+      await expect(page.getByText('Candidate · 제출 완료')).toBeVisible();
+    expect(posts).toBe(1);
+  });
+}
