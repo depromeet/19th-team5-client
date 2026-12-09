@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { saveMemberProgress } from '@/apis/memberApi';
 import {
   type Career,
   editProfile,
@@ -12,7 +13,6 @@ import { Dialog } from '@/components/common/Dialog';
 import { signupProgressKey } from '@/hooks/signup/useSignupProgress';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
-import { updateSignupProgress } from '@/stores/signup/signupStorage';
 import { MemberDocuments, MemberPortfolios } from './MemberDocuments';
 import * as styles from './MyPage.css';
 
@@ -42,15 +42,7 @@ export function MemberProfile() {
         if (!email || useAuthStore.getState().email !== email) return;
         queryClient.setQueryData(key, result);
         setEditing(false);
-        const avatar = result.avatarId === 1 ? 'boy' : 'girl';
-        const progress = await updateSignupProgress(email, (current) =>
-          current.pass
-            ? {
-                avatar: { avatar, nickname: result.nickname },
-                pass: { ...current.pass, avatar, nickname: result.nickname },
-              }
-            : {},
-        );
+        const progress = await saveMemberProgress(result);
         if (useAuthStore.getState().email === email)
           queryClient.setQueryData(signupProgressKey(email), progress);
       },
@@ -134,7 +126,7 @@ function ProfileDialog({
             <select
               className={styles.select}
               value={avatarId}
-              onChange={(e) => setAvatar(Number(e.target.value))}
+              onChange={(e) => setAvatar(e.target.value === '2' ? 2 : 1)}
             >
               <option value={1}>남자 아바타</option>
               <option value={2}>여자 아바타</option>

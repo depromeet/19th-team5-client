@@ -30,6 +30,7 @@ test('Member profile, experience, free-text letter and PDF follow the member con
     const path = new URL(request.url()).pathname;
     if (path.endsWith('/reissue'))
       return route.fulfill({ json: { accessToken: 'test', expiresIn: 600 } });
+    expect(request.headers().authorization).toBe('Bearer test');
     if (path.endsWith('/members/me')) {
       if (request.method() === 'PATCH') {
         expect(request.postDataJSON()).toEqual({
@@ -84,45 +85,7 @@ test('Member profile, experience, free-text letter and PDF follow the member con
     }
     return route.fulfill({ status: id ? 200 : 201, json: items[0] });
   });
-  await page.goto('/');
-  await page.evaluate(async (email) => {
-    sessionStorage.setItem(
-      'moing:mock:auth-session:v2',
-      JSON.stringify({ email }),
-    );
-    localStorage.setItem('moing:session', 'test');
-    await new Promise<void>((resolve, reject) => {
-      const open = indexedDB.open('moing:mock:signup', 1);
-      open.onupgradeneeded = () => open.result.createObjectStore('progress');
-      open.onerror = () => reject(open.error);
-      open.onsuccess = () => {
-        const db = open.result;
-        const tx = db.transaction('progress', 'readwrite');
-        tx.objectStore('progress').put(
-          {
-            pass: {
-              nickname: '수달',
-              avatar: 'boy',
-              issuedAt: Date.now(),
-              progress: {
-                level: 1,
-                interviewCount: 0,
-                ticketCount: 2,
-                noShowCount: 0,
-                noShowLimit: 2,
-              },
-            },
-          },
-          email,
-        );
-        tx.oncomplete = () => {
-          db.close();
-          resolve();
-        };
-        tx.onerror = () => reject(tx.error);
-      };
-    });
-  }, email);
+  await page.addInitScript(() => localStorage.setItem('moing:session', 'test'));
   await page.goto('/my-page');
   await page.getByRole('button', { name: '내 정보 수정' }).click();
   const dialog = page.getByRole('dialog');

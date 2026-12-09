@@ -33,7 +33,6 @@ export type PassLevel = { level: number; label: string; minInterviews: number };
 
 export type SignupOptions = {
   careers: readonly SignupOption[];
-  defaultCareerId: string;
   questions: readonly SignupOption[];
   previewJobLabel: string;
   navigation: { ticketCount: number; hasUnreadNotifications: boolean };
@@ -41,10 +40,14 @@ export type SignupOptions = {
   initialPassProgress: PassProgress;
 };
 
-export type SignupSubmission = SignupProfile & { resume?: ResumeSubmission };
+export type SignupSubmission = SignupProfile & {
+  careerId: string;
+  resume?: ResumeSubmission;
+};
 
 export type IssuedPass = SignupProfile & {
   issuedAt: number;
+  careerId?: string;
   progress: PassProgress;
 };
 

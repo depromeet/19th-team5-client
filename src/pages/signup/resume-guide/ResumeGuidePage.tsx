@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { signupPaths } from '@/constants/common/paths';
@@ -5,6 +6,7 @@ import { useSignupCompletion } from '@/hooks/signup/useSignupCompletion';
 import { useSignupContext } from '@/hooks/signup/useSignupContext';
 import { isCompleteAvatarDraft } from '@/utils/signup/avatarDraft';
 import { SignupStep } from '../components/SignupStep';
+import { ResumeConfirmationDialog } from '../resume/components/ResumeConfirmationDialog';
 import * as styles from '../SignupLayout.css';
 import { ResumePreview } from './components/ResumePreview';
 
@@ -32,6 +34,7 @@ export function ResumeGuidePage() {
     options: { previewJobLabel },
   } = useSignupContext();
   const navigate = useNavigate();
+  const [confirming, setConfirming] = useState(false);
   const completion = useSignupCompletion();
   const { state } = useLocation();
   if (!isCompleteAvatarDraft(draft))
@@ -80,14 +83,22 @@ export function ResumeGuidePage() {
             display='block'
             variant='outline'
             disabled={completion.isPending}
-            onClick={() => completion.complete(draft)}
+            onClick={() => setConfirming(true)}
           >
             {completion.isPending ? '출입증 발급 중…' : '건너뛰기'}
           </Button>
-          {completion.isError && (
-            <p className={styles.helper} role='alert'>
-              출입증을 발급하지 못했어요. 다시 시도해 주세요.
-            </p>
+          {confirming && (
+            <ResumeConfirmationDialog
+              isOpen
+              pending={completion.isPending}
+              failed={completion.isError}
+              onClose={() => {
+                if (!completion.isPending) setConfirming(false);
+              }}
+              onConfirm={(careerId) =>
+                completion.complete({ ...draft, careerId })
+              }
+            />
           )}
         </div>
       </div>

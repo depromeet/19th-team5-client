@@ -102,7 +102,7 @@ function ProfileContent({ email, progress, options }: ContentProps) {
   const [error, setError] = useState('');
   const draft = useStore(store, (state) => state.draft);
   const pendingFiles = useStore(store, (state) => state.pendingFiles);
-  const career = resume?.careerId ?? options.careers[0]?.id ?? 'entry';
+  const career = resume?.careerId ?? pass.careerId ?? '';
   const job = progress.desiredJob ?? requestJobs[0];
   const level = options.passLevels.find(
     ({ level }) => level === pass.progress.level,
@@ -116,7 +116,7 @@ function ProfileContent({ email, progress, options }: ContentProps) {
 
   function makeStore() {
     return createResumeStore(options, {
-      careerId: resume?.careerId ?? options.careers[0]?.id ?? 'entry',
+      careerId: resume?.careerId ?? pass.careerId ?? null,
       experiences: resume?.experiences.map(savedEntry) ?? [],
       answers: resume?.answers.map(savedEntry) ?? [],
       files: resume?.files ?? [],
@@ -149,6 +149,10 @@ function ProfileContent({ email, progress, options }: ContentProps) {
   }
 
   function saveResume() {
+    if (!store.getState().draft.careerId) {
+      setError('내 정보 수정에서 경력을 선택해 주세요.');
+      return;
+    }
     const registration = store.getState().prepareRegistration();
     if (!registration || unfinished) return;
     void save(
@@ -183,16 +187,21 @@ function ProfileContent({ email, progress, options }: ContentProps) {
               },
               pass: { ...current.pass, avatar: settings.avatar },
               desiredJob: settings.job,
-              resume: {
-                experiences: [],
-                answers: [],
-                files: [],
-                ...current.resume,
-                careerId: settings.career,
-              },
+              resume: settings.career
+                ? {
+                    experiences: [],
+                    answers: [],
+                    files: [],
+                    ...current.resume,
+                    careerId: settings.career,
+                  }
+                : current.resume,
             }
           : {},
-      () => setSettings(null),
+      () => {
+        if (settings.career) store.getState().setCareer(settings.career);
+        setSettings(null);
+      },
     );
   }
 
@@ -228,7 +237,7 @@ function ProfileContent({ email, progress, options }: ContentProps) {
           </div>
           <p>
             직군 · {job} ·{' '}
-            {options.careers.find(({ id }) => id === career)?.label}
+            {options.careers.find(({ id }) => id === career)?.label ?? '미설정'}
           </p>
           <p>아이디 · {email}</p>
           <p>
@@ -375,6 +384,7 @@ function ProfileContent({ email, progress, options }: ContentProps) {
                   })
                 }
               >
+                {!career && <option value=''>미설정</option>}
                 {options.careers.map(({ id, label }) => (
                   <option key={id} value={id}>
                     {label}

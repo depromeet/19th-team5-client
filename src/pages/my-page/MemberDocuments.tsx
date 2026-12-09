@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import axios from 'axios';
 import { type FormEvent, useState } from 'react';
+import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 import {
   deleteFile,
   type Experience,
@@ -310,16 +310,14 @@ export function MemberPortfolios({ email }: { email: string }) {
           setMessage('20MB 이하의 PDF를 선택해 주세요.');
           return;
         }
-        const code = axios.isAxiosError(error)
-          ? error.response?.data?.code
-          : undefined;
+        const { code } = getApiErrorInfo(error);
         const messages: Record<string, string> = {
           INVALID_FILE_TYPE: 'PDF 파일을 선택해 주세요.',
           PORTFOLIO_TOO_LARGE: '20MB 이하의 파일을 선택해 주세요.',
           PORTFOLIO_LIMIT_REACHED: '첨부파일은 두 개까지 등록할 수 있어요.',
         };
         setMessage(
-          messages[code] ??
+          (code && messages[code]) ||
             '등록 여부를 확인할 수 없어요. 다시 올리기 전에 첨부파일 목록을 확인해 주세요.',
         );
         await files.refetch();

@@ -4,11 +4,20 @@ import { test } from './support/contract.ts';
 test('Member retries pending results and reads room evaluation status', async ({
   page,
 }) => {
-  await page.addInitScript(() =>
-    sessionStorage.setItem(
-      'moing:mock:auth-session:v2',
-      JSON.stringify({ email: 'member@example.test' }),
-    ),
+  await page.addInitScript(() => localStorage.setItem('moing:session', 'test'));
+  await page.route('**/api/v1/auth/reissue', (route) =>
+    route.fulfill({ json: { accessToken: 'test' } }),
+  );
+  await page.route('**/api/v1/members/me', (route) =>
+    route.fulfill({
+      json: {
+        email: 'member@example.test',
+        nickname: 'Member',
+        avatarId: 1,
+        careerLevel: 'UNDER_1Y',
+        createdAt: '2026-12-01T00:00:00Z',
+      },
+    }),
   );
   let ready = false;
   await page.route('**/api/v1/reservations/112/result', (route) =>

@@ -5,7 +5,7 @@ export type Career = 'UNDER_1Y' | 'Y1_TO_3' | 'OVER_3Y';
 export type Profile = {
   email: string;
   nickname: string;
-  avatarId: number;
+  avatarId: 1 | 2;
   careerLevel: Career;
   warningCount: number;
   createdAt: string;

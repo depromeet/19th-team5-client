@@ -29,7 +29,6 @@ const signupOptions: SignupOptions = {
     { id: 'one-to-three', label: '1–3년' },
     { id: 'three-plus', label: '3년 이상' },
   ],
-  defaultCareerId: 'entry',
   questions: [
     { id: 'motivation', label: '지원 동기와 입사 후 포부' },
     { id: 'problem-solving', label: '문제를 해결한 경험' },
@@ -67,12 +66,13 @@ export const signupMock: SignupDataSource = {
     );
     return available[Math.floor(Math.random() * available.length)];
   },
-  async completeSignup({ avatar, nickname, resume }) {
+  async completeSignup({ avatar, nickname, careerId, resume }) {
     const { email } = useAuthStore.getState();
     if (!email) throw new Error('로그인 정보가 없어요.');
     const pass: IssuedPass = {
       avatar,
       nickname,
+      careerId,
       issuedAt: Date.now(),
       progress: { ...initialPassProgress },
     };

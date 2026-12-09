@@ -127,10 +127,10 @@ export function createResumeStore(
     prepareRegistration: () => {
       const state = get();
       const registration = getRegistration(state);
-      if (!registration) return null;
+      if (!registration || !state.draft.careerId) return null;
       return {
         submission: {
-          careerId: state.draft.careerId ?? options.defaultCareerId,
+          careerId: state.draft.careerId,
           experiences: registration.experiences.map(({ value }) => value),
           answers: registration.answers.map(({ value }) => value),
           files: state.draft.files,
