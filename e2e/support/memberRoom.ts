@@ -1,0 +1,23 @@
+import { expect, type Page } from '@playwright/test';
+
+export async function mockRoomAccess(page: Page) {
+  await page.addInitScript(() => localStorage.setItem('moing:session', 'test'));
+  await page.route('**/api/v1/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/reissue'))
+      return route.fulfill({ json: { accessToken: 'test' } });
+    expect(route.request().headers().authorization).toBe('Bearer test');
+    if (path.endsWith('/members/me'))
+      return route.fulfill({
+        json: {
+          email: 'member@example.test',
+          nickname: 'Member',
+          avatarId: 1,
+          careerLevel: 'UNDER_1Y',
+          createdAt: '2026-12-01T00:00:00Z',
+        },
+      });
+    expect(path).toBe('/api/v1/auth/ws-ticket');
+    return route.fulfill({ json: { ticket: 'room-ticket', expiresIn: 30 } });
+  });
+}

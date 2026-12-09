@@ -1,6 +1,10 @@
 import { lazy, Suspense, useEffect, useEffectEvent, useState } from 'react';
 import { SceneBoundary } from '@/components/space/SceneBoundary';
 import { ScenePlaceholder } from '@/components/space/ScenePlaceholder';
+import type {
+  AvatarPosition,
+  Movement,
+} from '@/hooks/waiting-room/roomSnapshot';
 import type { Participant } from '@/types/waiting-room/participant';
 import type { ScreenAnchor } from '@/utils/space/screenAnchor';
 import { canRenderSpaceScene } from '@/utils/space/webgl';
@@ -26,6 +30,8 @@ type WaitingRoomSceneProps = {
    * 3D를 쓸 수 없으면 좌표를 알리지 않으므로 안내는 기본 위치에 남는다.
    */
   npcAnchor: ScreenAnchor;
+  positions?: Record<string, AvatarPosition>;
+  onMove?: (movement: Movement) => void;
 };
 
 const unavailable = <ScenePlaceholder label='3D 대기실을 표시할 수 없어요' />;
@@ -41,6 +47,8 @@ export function WaitingRoomScene({
   canMove,
   onNearbyChange,
   npcAnchor,
+  positions,
+  onMove,
 }: WaitingRoomSceneProps) {
   const notifyNearby = useEffectEvent(onNearbyChange);
   const [canRender] = useState(canRenderSpaceScene);
@@ -58,6 +66,8 @@ export function WaitingRoomScene({
         <WaitingRoomCanvas
           participants={participants}
           canMove={canMove}
+          positions={positions}
+          onMove={onMove}
           onNearNpcChange={(isNear) => onNearbyChange(isNear ? 'npc' : null)}
           npcAnchor={npcAnchor}
         />

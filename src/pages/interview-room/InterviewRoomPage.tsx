@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
+import { offlineAuth } from '@/apis/client';
 import { GNB } from '@/components/common/GNB';
 import { InteractionPrompt } from '@/components/space/InteractionPrompt';
 import {
@@ -75,6 +76,8 @@ const seatPromptInset: ScreenInset = {
 
 export function InterviewRoomPage() {
   const { interviewId = '' } = useParams();
+  if (!offlineAuth)
+    return <Navigate replace to={interviewPaths.waitingRoom(interviewId)} />;
   return <ReservedInterviewRoom key={interviewId} interviewId={interviewId} />;
 }
 

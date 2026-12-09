@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { apiClient } from '@/apis/client';
 import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 
+import { emptyRoom, roomSnapshot } from './roomSnapshot';
+
 type ConnectionState =
   | 'connecting'
   | 'joined'
@@ -14,6 +16,9 @@ type ConnectionState =
 
 export function useRoomConnection(roomId: string) {
   const [state, setState] = useState<ConnectionState>('connecting');
+
+  const [room, setRoom] = useState(emptyRoom);
+  const [channel, setChannel] = useState<WebSocket | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -69,6 +74,7 @@ export function useRoomConnection(roomId: string) {
           );
         };
         ws.onmessage = ({ data }) => {
+          if (ws !== socket || signal.aborted) return;
           try {
             const event = JSON.parse(data);
             if (
@@ -79,9 +85,14 @@ export function useRoomConnection(roomId: string) {
               joined = true;
               retries = 0;
               setState('joined');
+              setChannel(ws);
             } else if (event.type === 'room.error' && !joined) {
               invalidMessage();
             }
+            if (joined)
+              setRoom((previous) =>
+                roomSnapshot(previous, event.type, event.payload),
+              );
           } catch {
             invalidMessage();
           }
@@ -89,6 +100,7 @@ export function useRoomConnection(roomId: string) {
         ws.onclose = ({ code }) => {
           window.clearTimeout(timer);
           joined = false;
+          setChannel(null);
           if (signal.aborted) return;
           switch (code) {
             case 1000:
@@ -129,5 +141,5 @@ export function useRoomConnection(roomId: string) {
     };
   }, [roomId]);
 
-  return state;
+  return { state, room, channel: state === 'joined' ? channel : null };
 }

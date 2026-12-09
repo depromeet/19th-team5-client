@@ -5,6 +5,8 @@ import { reservationPaths } from '@/constants/common/paths';
 import { useRoomConnection } from '@/hooks/waiting-room/useRoomConnection';
 import { useAuthStore } from '@/stores/authStore';
 
+import { LiveInterview } from './LiveInterview';
+
 const messages = {
   connecting: '대기실에 연결하고 있어요.',
   joined: '대기실에 입장했어요.',
@@ -38,12 +40,15 @@ function ConnectedRoom({
   roomId: string;
   retry: () => void;
 }) {
-  const state = useRoomConnection(roomId);
+  const { state, room, channel } = useRoomConnection(roomId);
   if (state === 'login') return <Navigate to='/login' replace />;
   return (
     <main>
       <h1>면접 대기실</h1>
       <p role='status'>{messages[state]}</p>
+      {channel && (
+        <LiveInterview room={room} channel={channel} roomId={roomId} />
+      )}
       {state === 'unavailable' && <Button onClick={retry}>다시 연결</Button>}
       <Link to={reservationPaths.mine}>내 예약으로 나가기</Link>
     </main>
