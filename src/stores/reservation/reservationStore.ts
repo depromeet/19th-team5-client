@@ -1,6 +1,9 @@
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
-import { createInterviewRooms } from '@/mocks/reservation/rooms';
+import {
+  createInterviewRooms,
+  restoreRecordingFlag,
+} from '@/mocks/reservation/rooms';
 import { useAuthStore } from '@/stores/authStore';
 import type { InterviewRole } from '@/types/interview/interview';
 import type {
@@ -11,6 +14,7 @@ import type {
 } from '@/types/reservation';
 import {
   canManageReservation,
+  missingInterviewers,
   remainingRequests,
   validRoomRequest,
 } from '@/utils/reservation';
@@ -20,6 +24,7 @@ type ReservationData = {
   reservations: Reservation[];
   requests: RoomRequest[];
   readNoticeIds: string[];
+  cancelledRoomIds: string[];
   tickets: number;
 };
 type BookingResult =
@@ -32,6 +37,7 @@ type BookingResult =
 type CancellationResult = 'cancelled' | 'locked' | 'unavailable' | 'error';
 type RequestResult = 'submitted' | 'limit' | 'invalid' | 'error';
 type ReservationState = ReservationData & {
+  refundUnstaffedRooms: () => Promise<void>;
   readNotices: (ids: string[]) => Promise<void>;
   reserve: (
     roomId: string,
@@ -64,20 +70,47 @@ function createReservationStore(email: string | null) {
       reservations: [],
       requests: [],
       readNoticeIds: [],
+      cancelledRoomIds: [],
       tickets: 2,
     };
   }
 
-  function read(): ReservationData {
+  function read(settleRefunds = false): ReservationData {
     const now = Date.now();
     const raw = key ? localStorage.getItem(key) : null;
     if (!raw) return initial(now);
     const data: ReservationData = JSON.parse(raw);
-    const rooms = [...data.rooms];
+    const rooms = data.rooms.map(restoreRecordingFlag);
     for (const room of createInterviewRooms(now)) {
       if (!rooms.some((existing) => existing.id === room.id)) rooms.push(room);
     }
-    return { ...data, rooms };
+    const current = {
+      ...data,
+      rooms,
+      cancelledRoomIds: data.cancelledRoomIds ?? [],
+    };
+    if (!settleRefunds || !key) return current;
+    const cancelled = data.reservations.filter(
+      ({ roomId, role }) =>
+        role === 'interviewee' &&
+        rooms.some(
+          (room) => room.id === roomId && missingInterviewers(room, now),
+        ),
+    );
+    if (!cancelled.length) return current;
+    const settled = {
+      ...current,
+      reservations: data.reservations.filter(
+        (booking) => !cancelled.includes(booking),
+      ),
+      tickets: data.tickets + cancelled.length,
+      cancelledRoomIds: [
+        ...current.cancelledRoomIds,
+        ...cancelled.map(({ roomId }) => roomId),
+      ],
+    };
+    localStorage.setItem(key, JSON.stringify(settled));
+    return settled;
   }
 
   function restore() {
@@ -93,7 +126,7 @@ function createReservationStore(email: string | null) {
     try {
       return await navigator.locks.request(key, () => {
         if (useAuthStore.getState().email !== email) return fallback;
-        store.setState(read());
+        store.setState(read(true));
         return update();
       });
     } catch {
@@ -104,12 +137,20 @@ function createReservationStore(email: string | null) {
   const store = createStore<ReservationState>()((set, get) => {
     function commit(changes: Partial<ReservationData>) {
       if (!key) return;
-      const { rooms, reservations, requests, readNoticeIds, tickets } = get();
+      const {
+        rooms,
+        reservations,
+        requests,
+        readNoticeIds,
+        cancelledRoomIds,
+        tickets,
+      } = get();
       const data = {
         rooms,
         reservations,
         requests,
         readNoticeIds,
+        cancelledRoomIds,
         tickets,
         ...changes,
       };
@@ -119,6 +160,7 @@ function createReservationStore(email: string | null) {
 
     return {
       ...restore(),
+      refundUnstaffedRooms: () => write(() => undefined, undefined),
       readNotices: async (ids) => {
         if (ids.every((id) => get().readNoticeIds.includes(id))) return;
         await write(() => {
@@ -137,8 +179,7 @@ function createReservationStore(email: string | null) {
           if (previous && (!changeRole || previous.role === role))
             return 'already-reserved';
           if (!room || (changeRole && !previous)) return 'unavailable';
-          if (changeRole && !canManageReservation(room.startsAt, now))
-            return 'locked';
+          if (changeRole && !canManageReservation(room, now)) return 'locked';
           if (room.startsAt <= now || room.seats[role] <= 0)
             return 'unavailable';
           if (role === 'interviewee' && tickets <= 0) return 'no-tickets';
@@ -163,7 +204,7 @@ function createReservationStore(email: string | null) {
           const room = rooms.find((item) => item.id === roomId);
           const previous = reservations.find((item) => item.roomId === roomId);
           if (!room || !previous) return 'unavailable';
-          if (!canManageReservation(room.startsAt, Date.now())) return 'locked';
+          if (!canManageReservation(room, Date.now())) return 'locked';
           commit({
             rooms: rooms.map((item) =>
               item === room ? updateSeats(room, previous.role) : item,

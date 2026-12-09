@@ -29,3 +29,11 @@ export const reservationPaths = {
   mine: '/reservations/mine',
   notifications: '/notifications',
 } as const;
+
+export const myPagePaths = {
+  profile: '/my-page',
+  records: '/my-page/records',
+  record: (id: string) => `/my-page/records/${encodeURIComponent(id)}`,
+  schedule: '/my-page/schedule',
+  questions: '/my-page/questions',
+} as const;

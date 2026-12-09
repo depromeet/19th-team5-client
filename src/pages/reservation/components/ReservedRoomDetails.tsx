@@ -7,7 +7,11 @@ import { reservationPaths } from '@/constants/common/paths';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
 import type { InterviewRole } from '@/types/interview/interview';
 import type { InterviewRoom } from '@/types/reservation';
-import { canManageReservation, canPrepareQuestions } from '@/utils/reservation';
+import {
+  canChangeReservationRole,
+  canManageReservation,
+  canPrepareQuestions,
+} from '@/utils/reservation';
 import * as styles from '../ReservationLayout.css';
 import { ReservationEntryButton } from './ReservationEntryButton';
 
@@ -27,8 +31,7 @@ export function ReservedRoomDetails({
   const [confirming, setConfirming] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
-  const manageable = canManageReservation(room.startsAt, now);
-  const otherRole = role === 'interviewee' ? 'interviewer' : 'interviewee';
+  const manageable = canManageReservation(room, now);
 
   function close() {
     if (pending) return;
@@ -48,7 +51,7 @@ export function ReservedRoomDetails({
     }
     setError(
       result === 'locked'
-        ? '면접 시작 1시간 전부터 예약을 취소할 수 없어요.'
+        ? '확정됐거나 시작까지 1시간 이내인 예약은 취소할 수 없어요.'
         : '예약을 취소하지 못했어요. 다시 시도해 주세요.',
     );
   }
@@ -66,7 +69,7 @@ export function ReservedRoomDetails({
           </Button>
         )}
         <ReservationEntryButton room={room} now={now} />
-        {manageable && room.seats[otherRole] > 0 && (
+        {canChangeReservationRole(room, role, now) && (
           <Button
             variant='secondary'
             onClick={() =>

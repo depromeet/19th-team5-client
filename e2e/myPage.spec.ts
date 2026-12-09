@@ -1,0 +1,250 @@
+import { expect, type Page, test } from '@playwright/test';
+import {
+  bookReservedRoom,
+  issueVisitorPass,
+  moveToReservedRoomTime,
+  reservedRoom,
+} from './support/reservation.ts';
+import { chooseAvatar, skipResume, submitSignup } from './support/signup.ts';
+
+test('opens My Page from the lobby and persists avatar changes', async ({
+  page,
+}) => {
+  await page.goto('/signup');
+  await submitSignup(page);
+  await chooseAvatar(page);
+  await skipResume(page);
+  await page.goto('/lobby');
+  await page.getByRole('link', { name: '마이페이지' }).click();
+  await expect(
+    page.getByRole('heading', { name: '내 정보', exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: '내 정보 수정' }).click();
+  await page.getByLabel('아바타').selectOption('girl');
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: '저장하기' })
+    .click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.getByRole('link', { name: '면접 스케줄' }).click();
+  await page.reload();
+  await expect(
+    page.getByRole('heading', { name: '면접 스케줄' }),
+  ).toBeVisible();
+  await page.getByRole('link', { name: '내 정보' }).click();
+  await page.getByRole('button', { name: '내 정보 수정' }).click();
+  await expect(page.getByLabel('아바타')).toHaveValue('girl');
+});
+
+test('cancels a reservation and returns its interview ticket', async ({
+  page,
+}) => {
+  await bookReservedRoom(page, 'interviewee');
+  await page.goto('/my-page/schedule');
+  await expect(page.getByRole('banner')).toContainText('1장');
+  await page.getByRole('button', { name: '예약 수정 · 취소' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: '예약 취소', exact: true }).click();
+  await dialog.getByRole('button', { name: '예약 취소하기' }).click();
+  await expect(page.getByRole('status')).toHaveText(
+    '예약을 취소하고 면접권을 돌려드렸어요.',
+  );
+  await expect(
+    page.getByRole('button', { name: '예약 수정 · 취소' }),
+  ).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('banner')).toContainText('2장');
+  await page.goto('/reservations/mine');
+  await expect(page.getByText('예약한 면접방이 없어요.')).toBeVisible();
+});
+
+test('removes the recording from an interview record after confirmation', async ({
+  page,
+}) => {
+  await bookReservedRoom(page, 'interviewee');
+  await moveToReservedRoomTime(page, 75 * 60_000);
+  await page.goto(`/my-page/records/${reservedRoom.id}`);
+  await expect(
+    page.getByRole('heading', { name: '받은 피드백' }),
+  ).toBeVisible();
+  const audio = page.locator('audio');
+  await expect
+    .poll(() =>
+      audio.evaluate((element) => (element as HTMLAudioElement).duration),
+    )
+    .toBeGreaterThan(0);
+  await page.getByRole('button', { name: '녹음 삭제' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '취소' }).click();
+  await expect(audio).toBeVisible();
+  await page.getByRole('button', { name: '녹음 삭제' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: '삭제', exact: true })
+    .click();
+  await page.reload();
+  await expect(page.getByText('저장된 녹음이 없어요.')).toBeVisible();
+});
+
+test('keeps archived questions private between interviewers in the same room', async ({
+  page,
+  context,
+}) => {
+  await bookReservedRoom(page, 'interviewer');
+  const other = await context.newPage();
+  await bookReservedRoom(other, 'interviewer', {
+    email: 'another@example.com',
+  });
+  await moveToReservedRoomTime(page, -30 * 60_000);
+  await page.goto('/my-page/questions');
+  await page.getByRole('link', { name: '질문 카드 만들기' }).click();
+  await page
+    .getByRole('button', { name: '+ 서류를 읽으며 질문 만들기' })
+    .click();
+  await page
+    .getByRole('textbox', { name: '질문', exact: true })
+    .fill('팀원과 어떻게 협업했나요?');
+  await page
+    .getByRole('textbox', { name: '질문 의도' })
+    .fill('협업 과정을 확인해요.');
+  await page.getByRole('button', { name: '저장하고 로비로' }).click();
+  await expect(
+    page.getByRole('dialog', { name: '면접 준비해볼까요?' }),
+  ).toBeHidden();
+  await moveToReservedRoomTime(page, 35 * 60_000);
+  await page.goto('/my-page/questions');
+  await page.getByText('Q1. 팀원과 어떻게 협업했나요?').click();
+  await expect(
+    page.getByText('질문 의도 · 협업 과정을 확인해요.'),
+  ).toBeVisible();
+  await other.goto('/my-page/questions');
+  await expect(other.getByText('보관된 질문이 없어요.')).toBeVisible();
+});
+
+async function duplicateTab(page: Page) {
+  const opened = page.waitForEvent('popup');
+  await page.evaluate(() => window.open(location.href) && true);
+  return opened;
+}
+
+test('preserves the saved resume when a second tab submits an older copy', async ({
+  page,
+}) => {
+  await issueVisitorPass(page);
+  await page.goto('/my-page');
+  const other = await duplicateTab(page);
+  const save = (tab: Page) =>
+    tab.getByRole('button', { name: '저장하기', exact: true });
+  await expect(save(other)).toBeVisible();
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'portfolio.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.7 test'),
+  });
+  await expect(page.getByText('portfolio.pdf', { exact: true })).toBeVisible();
+  await save(page).click();
+  await expect(page.getByRole('status')).toHaveText('저장했어요.');
+  await save(other).click();
+  await expect(other.getByRole('alert')).toContainText('다른 탭');
+  await other.reload();
+  await expect(other.getByText('portfolio.pdf', { exact: true })).toBeVisible();
+});
+
+test('can attach a new PDF after cancelling a pending upload', async ({
+  page,
+}) => {
+  await issueVisitorPass(page);
+  await page.goto('/my-page');
+  await page.evaluate(() => {
+    const original = FileReader.prototype.readAsArrayBuffer;
+    FileReader.prototype.readAsArrayBuffer = () => {
+      FileReader.prototype.readAsArrayBuffer = original;
+    };
+  });
+  const input = page.locator('input[type=file]');
+  const file = {
+    name: 'portfolio.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.7 test'),
+  };
+  await input.setInputFiles(file);
+  await expect(page.getByRole('button', { name: '첨부 취소' })).toBeVisible();
+  await page.getByRole('button', { name: '취소', exact: true }).click();
+  await expect(page.getByRole('button', { name: '첨부 취소' })).toHaveCount(0);
+  await input.setInputFiles(file);
+  await expect(page.getByText('portfolio.pdf', { exact: true })).toBeVisible();
+});
+
+test('hands the question editor to the next tab with the latest draft', async ({
+  page,
+}) => {
+  await bookReservedRoom(page, 'interviewer');
+  await moveToReservedRoomTime(page, -30 * 60_000);
+  await page.goto(`/lobby?questionSheet=${reservedRoom.id}`);
+  const add = page.getByRole('button', { name: '+ 서류를 읽으며 질문 만들기' });
+  await add.click();
+  const other = await duplicateTab(page);
+  await expect(other.getByRole('status')).toContainText('다른 탭');
+  await page
+    .getByRole('textbox', { name: '질문', exact: true })
+    .fill('프로젝트에서 어떤 역할을 했나요?');
+  await page
+    .getByRole('textbox', { name: '질문 의도' })
+    .fill('기여도를 확인해요.');
+  await page.getByRole('button', { name: '저장하고 로비로' }).click();
+  await expect(
+    other.getByRole('button', { name: '프로젝트에서 어떤 역할을 했나요?' }),
+  ).toBeVisible();
+});
+
+test('locks changes at one hour and keeps the current interview on the calendar', async ({
+  page,
+}) => {
+  await bookReservedRoom(page, 'interviewee');
+  await moveToReservedRoomTime(page, -61 * 60_000);
+  await page.goto('/my-page/schedule');
+  await page.getByRole('button', { name: '예약 수정 · 취소' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('link', { name: '역할 변경' })).toBeVisible();
+  await moveToReservedRoomTime(page, -60 * 60_000);
+  await expect(dialog.getByRole('link', { name: '역할 변경' })).toHaveCount(0);
+  await expect(
+    dialog.getByRole('button', { name: '예약 취소', exact: true }),
+  ).toHaveCount(0);
+  await dialog.getByRole('button', { name: '닫기' }).click();
+  await moveToReservedRoomTime(page, 5 * 60_000);
+  await page.getByRole('button', { name: /11월 27일.*진행 중/ }).click();
+  await expect(page.getByRole('link', { name: '면접방 입장' })).toBeVisible();
+  await moveToReservedRoomTime(page, 30 * 60_000);
+  await expect(page.getByText('18:00 · 진행 완료')).toBeVisible();
+});
+
+test('refunds an interview without interviewers only once', async ({
+  page,
+}) => {
+  const startsAt = new Date('2026-11-28T23:00:00+09:00').getTime();
+  await bookReservedRoom(page, 'interviewee', { startsAt });
+  await page.goto('/my-page/schedule');
+  await expect(page.getByRole('banner')).toContainText('1장');
+  await page.clock.pauseAt(startsAt);
+  await page.clock.resume();
+  await expect(page.getByText(/면접관이 모이지 않아/)).toBeVisible();
+  await expect(page.getByRole('banner')).toContainText('2장');
+  await page.reload();
+  await expect(page.getByRole('banner')).toContainText('2장');
+  await page.goto('/my-page/records');
+  await expect(page.getByText('아직 면접 기록이 없어요.')).toBeVisible();
+});
+
+test('allows cancellation but hides role changes when the opposite role is full', async ({
+  page,
+}) => {
+  const startsAt = new Date('2026-11-28T19:00:00+09:00').getTime();
+  await bookReservedRoom(page, 'interviewer', { startsAt });
+  await page.goto('/my-page/schedule');
+  await page.getByRole('button', { name: '예약 수정 · 취소' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(
+    dialog.getByRole('button', { name: '예약 취소', exact: true }),
+  ).toBeVisible();
+  await expect(dialog.getByRole('link', { name: '역할 변경' })).toHaveCount(0);
+});

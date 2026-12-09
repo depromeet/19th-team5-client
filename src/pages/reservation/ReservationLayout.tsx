@@ -1,7 +1,7 @@
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { GNB } from '@/components/common/GNB';
 import { gnbLabels } from '@/constants/common/gnbLabels';
-import { reservationPaths } from '@/constants/common/paths';
+import { myPagePaths, reservationPaths } from '@/constants/common/paths';
 import { useReservationSchedule } from '@/hooks/reservation/useReservationSchedule';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
 import * as styles from './ReservationLayout.css';
@@ -22,6 +22,7 @@ export function ReservationLayout() {
           (notice) => !readIds.includes(notice.id),
         )}
         lobbyTo='/lobby'
+        myPageTo={myPagePaths.profile}
         notificationsTo={reservationPaths.notifications}
         activePage={
           pathname === reservationPaths.notifications ? 'notifications' : null

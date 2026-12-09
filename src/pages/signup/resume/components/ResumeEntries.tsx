@@ -60,7 +60,11 @@ function actionsFor<T>(
   };
 }
 
-export function ExperienceEntries(props: EntryListProps<Experience>) {
+export function ExperienceEntries(
+  props: EntryListProps<Experience> & {
+    confirmRemove?: (remove: () => void) => void;
+  },
+) {
   const { entries, onChange } = props;
   return (
     <div className={s.entries}>
@@ -75,6 +79,14 @@ export function ExperienceEntries(props: EntryListProps<Experience>) {
                 <Button variant='text' onClick={actions.edit}>
                   수정
                 </Button>
+                {props.confirmRemove && (
+                  <Button
+                    variant='text'
+                    onClick={() => props.confirmRemove?.(actions.remove)}
+                  >
+                    삭제
+                  </Button>
+                )}
               </div>
               <p className={s.meta}>
                 <strong>{saved.role}</strong> · {saved.start} – {saved.end}　(
@@ -149,7 +161,11 @@ export function ExperienceEntries(props: EntryListProps<Experience>) {
               <Button
                 variant='outline'
                 disabled={!hasExperienceInput(row)}
-                onClick={actions.remove}
+                onClick={() =>
+                  props.confirmRemove && saved
+                    ? props.confirmRemove(actions.remove)
+                    : actions.remove()
+                }
               >
                 삭제
               </Button>
