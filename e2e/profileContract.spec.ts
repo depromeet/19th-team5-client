@@ -146,5 +146,66 @@ test('Member profile, experience, free-text letter and PDF follow the member con
   await page.getByRole('button', { name: '삭제', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: '삭제' }).click();
   await expect(page.getByText(/sample\.pdf/)).toHaveCount(0);
+  await page.route('**/api/v1/reservations?status=ATTENDED', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            id: 701,
+            role: 'INTERVIEWEE',
+            status: 'ATTENDED',
+            room: {
+              id: 40,
+              title: '참석한 디자인 면접',
+              startsAt: new Date().toISOString(),
+            },
+          },
+          {
+            id: 702,
+            role: 'INTERVIEWER',
+            status: 'ATTENDED',
+            room: {
+              id: 41,
+              title: '면접관 기록',
+              startsAt: new Date().toISOString(),
+            },
+          },
+        ],
+      },
+    }),
+  );
+  await page.route('**/api/v1/reservations/701/result', (route) =>
+    route.fulfill({
+      json: {
+        room: {
+          title: '참석한 디자인 면접',
+          startsAt: new Date().toISOString(),
+        },
+        keywords: [],
+        comments: [],
+        questions: [],
+        activityLevel: { current: 1, name: '새싹' },
+        ticketBalance: 1,
+      },
+    }),
+  );
+  await page.getByRole('link', { name: '면접 기록', exact: true }).click();
+  await expect(page.getByText('면접관 기록')).toHaveCount(0);
+  await page.getByRole('link', { name: /참석한 디자인 면접/ }).click();
+  await expect(page).toHaveURL('/my-page/records/701');
+  await expect(
+    page.getByRole('heading', { name: '참석한 디자인 면접' }),
+  ).toBeVisible();
+  await expect(page.locator('audio')).toHaveCount(0);
   expect(errors).toEqual([]);
+  await page.route('**/api/v1/reservations?status=ATTENDED', (route) =>
+    route.fulfill({ status: 403, json: { code: 'FORBIDDEN' } }),
+  );
+  await page.getByRole('link', { name: '‹ 면접 기록' }).click();
+  await expect(page.getByRole('alert')).toContainText(
+    '면접 기록을 불러오지 못했어요.',
+  );
+  await expect(
+    page.getByRole('link', { name: /참석한 디자인 면접/ }),
+  ).toHaveCount(0);
 });
