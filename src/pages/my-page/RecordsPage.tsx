@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
+import { localReview } from '@/apis/reviewApi';
 import { Button } from '@/components/common/Button';
 import { button } from '@/components/common/Button.css';
 import { Dialog } from '@/components/common/Dialog';
 import { Tag } from '@/components/common/Tag';
+import { MemberResult } from '@/components/review/MemberReview';
 import { myPagePaths, reservationPaths } from '@/constants/common/paths';
 import { receivedReviewData } from '@/mocks/review/receivedReviewData';
 import { ResultComments } from '@/pages/received-review/components/ResultComments';
@@ -12,6 +14,7 @@ import { ResultQuestions } from '@/pages/received-review/components/ResultQuesti
 import { useAuthStore } from '@/stores/authStore';
 import type { InterviewRoom } from '@/types/reservation';
 import { formatRoomDate, formatRoomTime } from '@/utils/reservation';
+import { MemberRecords } from './MemberRecords';
 import * as styles from './MyPage.css';
 import { PeriodSelect, periodStart } from './PeriodSelect';
 import { sampleReview, useMyInterviewRecords } from './useMyInterviewRecords';
@@ -38,6 +41,9 @@ function hasRecording(email: string, room: InterviewRoom) {
 }
 
 export function RecordsPage() {
+  return localReview ? <LocalRecords /> : <MemberRecords />;
+}
+function LocalRecords() {
   const [months, setMonths] = useState(3);
   const { records, now, next } = useMyInterviewRecords();
   const email = useAuthStore((state) => state.email);
@@ -136,6 +142,17 @@ export function RecordsPage() {
 }
 
 export function RecordDetailPage() {
+  const { recordId } = useParams();
+  if (!localReview)
+    return (
+      <section className={styles.panel}>
+        <Link to={myPagePaths.records}>‹ 면접 기록</Link>
+        <MemberResult id={recordId ?? ''} />
+      </section>
+    );
+  return <LocalRecordDetail />;
+}
+function LocalRecordDetail() {
   const { recordId } = useParams();
   const { records, now } = useMyInterviewRecords();
   const email = useAuthStore((state) => state.email);

@@ -143,3 +143,5 @@ export const title = style({
 - Semantic 토큰은 디자인 파트와 확정되지 않아 두지 않습니다.
   컴포넌트 고유 값(폭, 그림자, Dim 등)은 각 컴포넌트의 `.css.ts`에 정의합니다.
 - Primary 색이 바뀌면 디자인 파트가 전달한 값으로 `primitives.ts`를 교체합니다.
+
+In API mode, My Page saves avatar and career settings, experience entries, free-text cover letters, and PDF portfolios to the member API. Cover-letter limits are enforced by the server. Download links are requested when a file is opened.
