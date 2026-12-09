@@ -7,8 +7,7 @@ type Result = {
   room: { title: string; startsAt: string };
   keywords: { label: string; count: number; type: 'GOOD' | 'IMPROVEMENT' }[];
   comments: { interviewerLabel: string; text: string }[];
-  questions: { question: string; intent: string; answerGuide: string }[];
-  activityLevel: { current: number; name: string };
+  questions: { question: string; intent: string; answerGuide: string | null }[];
   ticketBalance: number;
 };
 type EvaluationStatus = {

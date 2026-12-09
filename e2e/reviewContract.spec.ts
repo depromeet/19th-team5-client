@@ -25,7 +25,6 @@ test('Member retries pending results and reads room evaluation status', async ({
                 answerGuide: '경험을 설명해 주세요.',
               },
             ],
-            activityLevel: { current: 1, name: '새싹' },
             ticketBalance: 1,
           },
         })
@@ -40,6 +39,7 @@ test('Member retries pending results and reads room evaluation status', async ({
   await expect(
     page.getByRole('heading', { name: '디자인 면접' }),
   ).toBeVisible();
+  await expect(page.getByText('면접권 1장')).toBeVisible();
   await page.getByText('어떤 경험이 있나요?').click();
   await expect(page.getByText('질문 의도 · 협업')).toBeVisible();
   await page.route('**/api/v1/interview-rooms/15/evaluations', (route) =>
@@ -54,4 +54,15 @@ test('Member retries pending results and reads room evaluation status', async ({
   );
   await page.goto('/write-review?roomId=15');
   await expect(page.getByText('수달 · 미제출')).toBeVisible();
+
+  for (const [status, notice] of [
+    [403, '조회 권한이 없어요.'],
+    [404, '면접 정보를 찾을 수 없어요.'],
+  ] as const) {
+    await page.route(`**/api/v1/reservations/${status}/result`, (route) =>
+      route.fulfill({ status, json: {} }),
+    );
+    await page.goto(`/received-review?reservationId=${status}`);
+    await expect(page.getByRole('status')).toContainText(notice);
+  }
 });
