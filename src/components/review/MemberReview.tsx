@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Link } from 'react-router';
 import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 import { getEvaluationStatus, getResult } from '@/apis/reviewApi';
 import { Button } from '@/components/common/Button';
 import { ResultComments } from '@/pages/received-review/components/ResultComments';
 import { ResultKeywords } from '@/pages/received-review/components/ResultKeywords';
+import { MemberEvaluationForm } from '@/pages/write-review/components/MemberEvaluationForm';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import * as styles from './ReviewLayout.css';
@@ -46,7 +47,7 @@ function useMemberReview<T>(
       </div>
     );
   } else if (!query.data) notice = '불러오는 중이에요.';
-  return { data: query.data, notice };
+  return { data: query.data, notice, refetch: query.refetch, email };
 }
 
 export function MemberResult({ id }: { id: string }) {
@@ -90,12 +91,17 @@ export function MemberResult({ id }: { id: string }) {
 }
 
 export function MemberEvaluations({ id }: { id: string }) {
-  const { data, notice } = useMemberReview(
+  const [selected, select] = useState<number>();
+  const [message, setMessage] = useState('');
+  const { data, notice, refetch, email } = useMemberReview(
     id,
     'evaluations',
     getEvaluationStatus,
   );
   if (notice || !data) return <section>{notice}</section>;
+  const person = data.interviewees.find(
+    (person) => person.intervieweeId === selected && !person.submitted,
+  );
   return (
     <section className={styles.sheet}>
       <h1>평가 현황</h1>
@@ -108,9 +114,48 @@ export function MemberEvaluations({ id }: { id: string }) {
       {!data.interviewees.length && <p>평가할 면접자가 없어요.</p>}
       {data.interviewees.map((person) => (
         <p key={person.intervieweeId}>
-          {person.nickname} · {person.submitted ? '제출 완료' : '미제출'}
+          <span>
+            {person.nickname} · {person.submitted ? '제출 완료' : '미제출'}
+          </span>
+          {!person.submitted && (
+            <Button
+              onClick={() => {
+                select(person.intervieweeId);
+                setMessage('');
+              }}
+            >
+              평가 작성
+            </Button>
+          )}
         </p>
       ))}
+      {message && <p role='status'>{message}</p>}
+      {person && (
+        <MemberEvaluationForm
+          key={`${email}:${id}:${person.intervieweeId}`}
+          roomId={id}
+          intervieweeId={person.intervieweeId}
+          deadline={data.deadline}
+          refresh={async () => (await refetch()).isSuccess}
+          onSubmitted={(message) => {
+            if (useAuthStore.getState().email !== email) return;
+            queryClient.setQueryData<typeof data>(
+              ['review', email, 'evaluations', id],
+              (current) =>
+                current && {
+                  ...current,
+                  interviewees: current.interviewees.map((item) =>
+                    item.intervieweeId === person.intervieweeId
+                      ? { ...item, submitted: true }
+                      : item,
+                  ),
+                },
+            );
+            setMessage(message);
+            void refetch();
+          }}
+        />
+      )}
     </section>
   );
 }

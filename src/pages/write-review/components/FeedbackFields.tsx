@@ -29,6 +29,7 @@ export function FeedbackFields({
   keywords,
   disabled,
   commentError,
+  maxPerGroup,
   onChange,
 }: {
   feedback: FeedbackDraft;
@@ -36,6 +37,7 @@ export function FeedbackFields({
   disabled: boolean;
   invalidGroups: Record<KeywordGroup, boolean>;
   commentError?: string;
+  maxPerGroup?: number;
   onChange: (feedback: FeedbackDraft) => void;
 }) {
   return (
@@ -58,7 +60,12 @@ export function FeedbackFields({
                   key={option.value}
                   variant='chip'
                   checked={selected.includes(option.value)}
-                  disabled={disabled}
+                  disabled={
+                    disabled ||
+                    (maxPerGroup !== undefined &&
+                      selected.length >= maxPerGroup &&
+                      !selected.includes(option.value))
+                  }
                   aria-invalid={missing || undefined}
                   aria-describedby={missing ? `${field}-error` : undefined}
                   onChange={() =>

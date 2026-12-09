@@ -35,3 +35,24 @@ export async function getEvaluationStatus(id: string, signal: AbortSignal) {
     )
   ).data;
 }
+
+export async function submitEvaluation(
+  roomId: string,
+  input: {
+    intervieweeId: number;
+    goodKeywords: string[];
+    improvementKeywords: string[];
+    comment: string | null;
+  },
+) {
+  return (
+    await apiClient.post<{
+      submittedCount: number;
+      totalCount: number;
+      ticketGranted: number;
+    }>(
+      `/api/v1/interview-rooms/${encodeURIComponent(roomId)}/evaluations`,
+      input,
+    )
+  ).data;
+}
