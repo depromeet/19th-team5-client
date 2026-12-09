@@ -26,8 +26,6 @@ pnpm dev                    # http://localhost:5173
 
 Set `VITE_API_BASE_URL` to the API origin to use server authentication during local development. An empty value keeps the offline demo in development. Production uses the configured origin or same-origin API routes. The API must accept credentials from the frontend origin. Password recovery awaits the ownership-verification contract.
 
-Use `getApiErrorInfo(error)` from `src/apis/getApiErrorInfo.ts` to read the HTTP response status and server error code. Callers own the user message and recovery behavior.
-
 Onboarding requires a nickname, avatar and career level. When the resume is skipped, the confirmation dialog asks for a career level only if one has not already been selected. Resume drafts are stored locally.
 
 ### 스크립트
