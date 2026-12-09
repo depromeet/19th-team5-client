@@ -4,6 +4,8 @@
 
 In API mode, members book a role from the room details and manage their reservations under My Reservations. The lobby reads the same schedule. Cancellation uses the reservation ID and the cutoff returned by the server. Changing a booked role requires an atomic server operation.
 
+Interviewers can open candidate documents and preparation questions from their reservations. Questions are saved per room and interviewee reservation ID after editing.
+
 ## 실행 방법
 
 ### 요구 사항
