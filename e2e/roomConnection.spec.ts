@@ -1,0 +1,92 @@
+import { expect } from '@playwright/test';
+import { test } from './support/contract.ts';
+
+test('opens the reserved room, reconnects with a fresh ticket and leaves', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  page.on('response', (r) => {
+    if (r.status() >= 400) errors.push(String(r.status()));
+  });
+  let tickets = 0;
+  const messages: string[] = [];
+  const usedTickets: string[] = [];
+  const now = Date.now();
+  await page.addInitScript(() => localStorage.setItem('moing:session', 'test'));
+  await page.route('**/api/v1/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/reissue'))
+      return route.fulfill({ json: { accessToken: 'test' } });
+    if (path.endsWith('/members/me'))
+      return route.fulfill({
+        json: {
+          email: 'member@example.test',
+          nickname: '회원',
+          avatarId: 1,
+          ticketBalance: 1,
+          createdAt: new Date(now).toISOString(),
+        },
+      });
+    if (path.endsWith('/reservations'))
+      return route.fulfill({
+        json: {
+          items: [
+            {
+              id: 501,
+              role: 'INTERVIEWEE',
+              status: 'RESERVED',
+              waitingRoomOpensAt: new Date(now - 60000).toISOString(),
+              room: {
+                id: 31,
+                title: '면접',
+                startsAt: new Date(now + 60000).toISOString(),
+                endsAt: new Date(now + 1800000).toISOString(),
+              },
+            },
+          ],
+        },
+      });
+    expect(path).toBe('/api/v1/auth/ws-ticket');
+    expect(route.request().method()).toBe('POST');
+    expect(route.request().headers().authorization).toBe('Bearer test');
+    return route.fulfill({
+      json: { ticket: `ticket-${++tickets}`, expiresIn: 30 },
+    });
+  });
+  await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {
+    usedTickets.push(new URL(ws.url()).searchParams.get('ticket') ?? '');
+    ws.onMessage((raw) => {
+      const message = JSON.parse(String(raw));
+      messages.push(message.type);
+      if (message.type !== 'room.join') return;
+      expect(message.payload.interviewId).toBe('31');
+      if (usedTickets.length === 1) ws.close({ code: 1013 });
+      else if (usedTickets.length === 3) ws.close({ code: 4009 });
+      else
+        ws.send(
+          JSON.stringify({
+            type: 'room.joined',
+            payload: { participantId: 'p1' },
+          }),
+        );
+    });
+  });
+  await page.goto('/reservations/mine');
+  await page.getByRole('link', { name: '대기실 입장' }).click();
+  await expect(page.getByRole('status')).toHaveText('대기실에 입장했어요.');
+  await page.getByRole('link', { name: '내 예약으로 나가기' }).click();
+  await expect
+    .poll(() => messages)
+    .toEqual(['room.join', 'room.join', 'room.leave']);
+  expect(usedTickets).toEqual(['ticket-1', 'ticket-2']);
+  await page.getByRole('link', { name: '대기실 입장' }).click();
+  await expect(page.getByRole('status')).toHaveText(
+    '다른 탭에서 이 면접방에 접속했어요.',
+  );
+  await expect(page.getByRole('button', { name: '다시 연결' })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

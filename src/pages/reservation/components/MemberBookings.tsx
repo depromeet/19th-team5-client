@@ -10,7 +10,7 @@ import {
 import type { Room, RoomRole } from '@/apis/roomApi';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
-import { reservationPaths } from '@/constants/common/paths';
+import { interviewPaths, reservationPaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
 import {
   refreshBooking,
@@ -160,6 +160,13 @@ export function MemberBookings({ lobby = false }: { lobby?: boolean }) {
               >
                 예약 취소
               </Button>
+            )}
+          {item.status === 'RESERVED' &&
+            Date.parse(item.waitingRoomOpensAt) <= now &&
+            now < Date.parse(item.room.endsAt) && (
+              <Link to={interviewPaths.waitingRoom(String(item.room.id))}>
+                대기실 입장
+              </Link>
             )}
         </article>
       ))}
