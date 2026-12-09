@@ -83,13 +83,10 @@ export function MemberResult({ id }: { id: string }) {
         <details key={JSON.stringify(q)}>
           <summary>{q.question}</summary>
           <p>질문 의도 · {q.intent}</p>
-          <p>모범 답변 방향 · {q.answerGuide}</p>
+          {q.answerGuide && <p>모범 답변 방향 · {q.answerGuide}</p>}
         </details>
       ))}
-      <p>
-        활동 레벨 {data.activityLevel.current} · {data.activityLevel.name} ·
-        면접권 {data.ticketBalance}장
-      </p>
+      <p>면접권 {data.ticketBalance}장</p>
     </article>
   );
 }
