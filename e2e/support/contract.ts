@@ -4,13 +4,17 @@ import { join } from 'node:path';
 import { test as base } from '@playwright/test';
 import { build, preview } from 'vite';
 
-export const test = base.extend({
-  baseURL: async ({ browserName }, use) => {
+export const test = base.extend<{ demoRoomId: string }>({
+  demoRoomId: ['', { option: true }],
+  baseURL: async ({ browserName, demoRoomId }, use) => {
     const outDir = await mkdtemp(join(tmpdir(), `moing-auth-${browserName}-`));
     const config = {
       build: { outDir },
       logLevel: 'error' as const,
-      define: { 'import.meta.env.VITE_API_BASE_URL': JSON.stringify('/') },
+      define: {
+        'import.meta.env.VITE_API_BASE_URL': JSON.stringify('/'),
+        'import.meta.env.VITE_DEMO_ROOM_ID': JSON.stringify(demoRoomId),
+      },
     };
     await build(config);
     const server = await preview({

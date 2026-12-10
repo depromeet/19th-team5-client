@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { interviewPaths } from '@/constants/common/paths';
+import { demoRoomId } from '@/constants/demoRoom';
 import { useNow } from '@/hooks/common/useNow';
 import type { emptyRoom } from '@/hooks/waiting-room/roomSnapshot';
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
@@ -83,6 +84,15 @@ export function LiveInterview({
               onMove={(move) => send('space.move', move)}
             />
           </div>
+          {roomId === demoRoomId && self.role === 'INTERVIEWER' && (
+            <Button
+              onClick={() =>
+                send('interview.advanceStage', { expectedStage: stage })
+              }
+            >
+              면접 시작하기
+            </Button>
+          )}
           <Button onClick={() => send('room.setReady', { ready: !self.ready })}>
             {self.ready ? '준비 취소' : '준비 완료'}
           </Button>
