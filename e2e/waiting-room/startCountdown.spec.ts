@@ -12,6 +12,14 @@ const roomEntrance = {
     page.getByRole('dialog', { name: '면접관 질문 카드' }),
 };
 
+/** 역할마다 대기실 우측 하단에서 펼쳐 보는 서류 */
+const documentToggle = {
+  interviewee: (page: Page) =>
+    page.getByRole('button', { name: '내 자소서 펼치기' }),
+  interviewer: (page: Page) =>
+    page.getByRole('button', { name: '작성한 질문지 펼치기' }),
+};
+
 for (const role of ['interviewee', 'interviewer'] as const) {
   test(`시작 3초 전 카운트다운이 끝나면 ${role} 역할로 면접방에 들어간다`, async ({
     page,
@@ -19,12 +27,15 @@ for (const role of ['interviewee', 'interviewer'] as const) {
     await installFakeMicrophone(page);
     await enterWaitingRoom(page, role);
     await finishMicTest(page);
+    // 서류는 대기실에 들어온 뒤부터 카운트다운이 시작되기 전까지 볼 수 있다.
+    await expect(documentToggle[role](page)).toBeVisible();
 
     // 시작 3초 전에 시계를 멈춰 카운트다운이 시작되는 순간을 확인한다.
     await moveToReservedRoomTime(page, -3_000, { pause: true });
     await expect(page.getByText('3초뒤 면접이 시작됩니다.')).toBeVisible();
-    // 카운트다운 동안에는 하단 독과 참가자 목록을 숨긴다.
+    // 카운트다운 동안에는 하단 독과 참가자 목록, 서류를 숨긴다.
     await expect(page.getByRole('region', { name: '참가자' })).toBeHidden();
+    await expect(documentToggle[role](page)).toHaveCount(0);
 
     await page.clock.resume();
     await page.clock.fastForward(3_000);
