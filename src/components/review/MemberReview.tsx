@@ -85,6 +85,7 @@ export function MemberResult({ id }: { id: string }) {
           {q.answerGuide && <p>모범 답변 방향 · {q.answerGuide}</p>}
         </details>
       ))}
+      {data.activityLevel?.name && <p>활동 레벨 · {data.activityLevel.name}</p>}
       <p>면접권 {data.ticketBalance}장</p>
     </article>
   );
