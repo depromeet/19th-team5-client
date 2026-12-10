@@ -34,6 +34,12 @@ test('Member retries pending results and reads room evaluation status', async ({
                 answerGuide: '경험을 설명해 주세요.',
               },
             ],
+            activityLevel: {
+              current: 3,
+              name: '활동 레벨 3',
+              next: 4,
+              interviewsToNext: 2,
+            },
             ticketBalance: 1,
           },
         })
@@ -51,6 +57,9 @@ test('Member retries pending results and reads room evaluation status', async ({
   await expect(page.getByText('면접권 1장')).toBeVisible();
   await page.getByText('어떤 경험이 있나요?').click();
   await expect(page.getByText('질문 의도 · 협업')).toBeVisible();
+  await expect(page.getByText('활동 레벨 · 활동 레벨 3')).toBeVisible();
+  await page.goto('/my-page/records/112');
+  await expect(page.getByText('활동 레벨 · 활동 레벨 3')).toBeVisible();
   await page.route('**/api/v1/interview-rooms/15/evaluations', (route) =>
     route.fulfill({
       json: {

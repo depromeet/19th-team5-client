@@ -8,6 +8,7 @@ type Result = {
   keywords: { label: string; count: number; type: 'GOOD' | 'IMPROVEMENT' }[];
   comments: { interviewerLabel: string; text: string }[];
   questions: { question: string; intent: string; answerGuide: string | null }[];
+  activityLevel?: { name: string } | null;
   ticketBalance: number;
 };
 type EvaluationStatus = {
