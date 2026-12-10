@@ -42,6 +42,7 @@ import {
   QuestionPreview,
   ResumePreview,
 } from './components/DocumentPeek';
+import { InterviewerWaitingRoomScene } from './components/InterviewerWaitingRoomScene';
 import { MemberWaitingRoom } from './components/MemberWaitingRoom';
 import { MicDock } from './components/MicDock';
 import { MicPermissionDialog } from './components/MicPermissionDialog';
@@ -67,9 +68,6 @@ type WaitingRoomEntryProps = Pick<WaitingRoomProps, 'interviewId'>;
 
 /** 면접 시작 몇 초 전부터 카운트다운을 띄울지. 0초가 되면 면접방으로 들어간다. */
 const startCountdownSeconds = 3;
-
-const roomCapacity =
-  interviewMock.headcount.interviewee + interviewMock.headcount.interviewer;
 
 export function WaitingRoomPage() {
   const { interviewId = '' } = useParams();
@@ -117,8 +115,9 @@ const npcPromptInset: ScreenInset = {
 };
 
 /**
- * 면접자·면접관이 함께 쓰는 대기실. 공통으로 마이크 테스트, 참가자, 남은 시간, 연결 끊김,
- * 김대리와의 연습을 다루고, 면접관은 작성한 질문지를, 면접자는 내 자소서를 읽기 전용으로 본다.
+ * 역할마다 따로 쓰는 대기실. 면접자는 김대리가 있는 면접자 대기실에서, 면접관은 김대리가 없는
+ * 면접관 대기실에서 기다린다. 공통으로 마이크 테스트, 같은 역할 참가자, 남은 시간, 연결 끊김을 다루고,
+ * 면접자는 김대리와 연습하며 내 자소서를, 면접관은 작성한 질문지를 읽기 전용으로 본다.
  */
 function WaitingRoom({
   interviewId,
@@ -146,7 +145,10 @@ function WaitingRoom({
   const isStarting = countdownFrom !== null;
 
   const isInterviewer = role === 'interviewer';
-  const participants = getRoomParticipants(role, isMicReady);
+  // 대기실이 역할마다 따로 있어서 같은 역할 참가자만 보여준다.
+  const participants = getRoomParticipants(role, isMicReady).filter(
+    (participant) => participant.role === role,
+  );
   const isMicOn = microphone.status === 'live' && !microphone.isMuted;
   // 다이얼로그·시트가 하나도 없을 때만 단축키와 상호작용 안내를 쓴다.
   const isRoomFocused = isMicReady && panel === null && isOnline && !isStarting;
@@ -182,15 +184,24 @@ function WaitingRoom({
       <SpaceShell
         header={<GNB variant='waiting' labels={gnbLabels.waiting} />}
         scene={
-          <WaitingRoomScene
-            participants={participants}
-            canMove={isRoomFocused}
-            onNearbyChange={setNearby}
-            npcAnchor={npcAnchor}
-          />
+          isInterviewer ? (
+            <InterviewerWaitingRoomScene
+              participants={participants}
+              canMove={isRoomFocused}
+            />
+          ) : (
+            <WaitingRoomScene
+              participants={participants}
+              canMove={isRoomFocused}
+              onNearbyChange={setNearby}
+              npcAnchor={npcAnchor}
+            />
+          )
         }
       >
-        <h1 className={visuallyHidden}>면접 대기실</h1>
+        <h1 className={visuallyHidden}>
+          {isInterviewer ? '면접관 대기실' : '면접 대기실'}
+        </h1>
         {isStarting ? (
           <div className={styles.startCountdown}>
             <CountDown
@@ -202,7 +213,7 @@ function WaitingRoom({
           <ParticipantsPanel
             className={styles.participants}
             participants={participants}
-            capacity={roomCapacity}
+            capacity={interviewMock.headcount[role]}
           />
         )}
         <RoomStatus
@@ -210,8 +221,9 @@ function WaitingRoom({
           title={title}
           remainingSeconds={untilStart}
         />
-        {/* 김대리를 지나치지 않도록 안내는 늘 김대리 머리 위에 두고, 가까이 가야 누를 수 있다. */}
-        {isRoomFocused && (
+        {/* 김대리를 지나치지 않도록 안내는 늘 김대리 머리 위에 두고, 가까이 가야 누를 수 있다.
+            면접관 대기실에는 김대리가 없다. */}
+        {isRoomFocused && !isInterviewer && (
           <ScreenAnchored
             anchor={npcAnchor}
             fallbackClassName={styles.npcPrompt}
@@ -285,12 +297,14 @@ function WaitingRoom({
         isChecking={microphone.status === 'requesting'}
         onRetry={microphone.retry}
       />
-      <NpcPracticeSheet
-        isOpen={!isStarting && panel === 'npc'}
-        npc={npc}
-        questions={npcQuestions}
-        onClose={closePanel}
-      />
+      {!isInterviewer && (
+        <NpcPracticeSheet
+          isOpen={!isStarting && panel === 'npc'}
+          npc={npc}
+          questions={npcQuestions}
+          onClose={closePanel}
+        />
+      )}
       {isInterviewer ? (
         <WrittenQuestionsOverlay
           isOpen={!isStarting && panel === 'document'}

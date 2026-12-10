@@ -9,6 +9,7 @@ import {
   finishMicTest,
   waitingRoomUrl,
 } from '../support/waitingRoom.ts';
+import { disableWebGL } from '../support/webgl.ts';
 
 test('면접관은 로비에서 쓴 질문지를 대기실에서 읽기 전용으로 본다', async ({
   page,
@@ -72,19 +73,22 @@ test('면접관은 로비에서 쓴 질문지를 대기실에서 읽기 전용�
   await expect(sheet).toBeHidden();
 });
 
-test('면접관도 같은 대기실에서 Space로 김대리에게 말을 건다', async ({
+test('면접관 대기실에는 김대리가 없어 말 걸기 안내가 없고 Space로 아무것도 열리지 않는다', async ({
   page,
 }) => {
   await installFakeMicrophone(page);
+  await disableWebGL(page);
   await enterWaitingRoom(page, 'interviewer');
   await finishMicTest(page);
 
   await expect(
-    page.getByRole('button', { name: 'Space 김대리에게 말 걸기' }),
+    page.getByRole('heading', { name: '면접관 대기실' }),
+  ).toBeAttached();
+  // 3D 장면도 김대리가 있는 면접자 대기실이 아니라 면접관 대기실을 고른다.
+  await expect(
+    page.getByText('3D 면접관 대기실을 표시할 수 없어요', { exact: true }),
   ).toBeVisible();
+  await expect(page.getByRole('button', { name: /김대리/ })).toHaveCount(0);
   await page.keyboard.press('Space');
-  const sheet = page.getByRole('dialog', { name: '김대리' });
-  await expect(sheet).toBeVisible();
-  await sheet.getByRole('button', { name: '김대리와 대화 닫기' }).click();
-  await expect(sheet).toBeHidden();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });

@@ -4,7 +4,9 @@ import { Button } from '@/components/common/Button';
 import { interviewPaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
 import type { emptyRoom } from '@/hooks/waiting-room/roomSnapshot';
+import type { Participant } from '@/types/waiting-room/participant';
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
+import { InterviewerWaitingRoomScene } from './InterviewerWaitingRoomScene';
 import { WaitingRoomScene } from './WaitingRoomScene';
 
 const stages: Record<string, string> = {
@@ -37,6 +39,19 @@ export function LiveInterview({
   const recipient =
     candidates.find((p) => p.participantId === target) ?? candidates[0];
   const question = interview.currentQuestion;
+  // 3D 대기실은 역할마다 따로 있어서 나와 같은 역할 참가자만 둔다.
+  const sceneParticipants = room.participants
+    .filter((p) => p.role === self.role)
+    .map(
+      (p): Participant => ({
+        id: p.participantId,
+        nickname: p.nickname,
+        role: p.role === 'INTERVIEWER' ? 'interviewer' : 'interviewee',
+        avatar: p.avatar === '2' || p.avatar === 'girl' ? 'girl' : 'boy',
+        isMe: p.participantId === room.selfId,
+        isReady: p.ready,
+      }),
+    );
   function send(type: string, payload?: object) {
     if (channel.readyState === WebSocket.OPEN)
       channel.send(JSON.stringify({ type, payload }));
@@ -66,22 +81,23 @@ export function LiveInterview({
       {stage === 'WAITING' && (
         <>
           <div style={{ height: '40vh' }}>
-            <WaitingRoomScene
-              participants={room.participants.map((p) => ({
-                id: p.participantId,
-                nickname: p.nickname,
-                role: p.role === 'INTERVIEWER' ? 'interviewer' : 'interviewee',
-                avatar:
-                  p.avatar === '2' || p.avatar === 'girl' ? 'girl' : 'boy',
-                isMe: p.participantId === room.selfId,
-                isReady: p.ready,
-              }))}
-              canMove
-              onNearbyChange={() => {}}
-              npcAnchor={anchor}
-              positions={room.positions}
-              onMove={(move) => send('space.move', move)}
-            />
+            {self.role === 'INTERVIEWER' ? (
+              <InterviewerWaitingRoomScene
+                participants={sceneParticipants}
+                canMove
+                positions={room.positions}
+                onMove={(move) => send('space.move', move)}
+              />
+            ) : (
+              <WaitingRoomScene
+                participants={sceneParticipants}
+                canMove
+                onNearbyChange={() => {}}
+                npcAnchor={anchor}
+                positions={room.positions}
+                onMove={(move) => send('space.move', move)}
+              />
+            )}
           </div>
           <Button onClick={() => send('room.setReady', { ready: !self.ready })}>
             {self.ready ? '준비 취소' : '준비 완료'}
