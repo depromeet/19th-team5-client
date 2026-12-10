@@ -1,0 +1,69 @@
+import { expect, type Page } from '@playwright/test';
+import { test } from '../support/contract.ts';
+import { mockRoomAccess } from '../support/memberRoom.ts';
+import { disableWebGL } from '../support/webgl.ts';
+
+/** 대기 중인 면접방에 함께 있는 면접관과 면접자 */
+const participants = [
+  {
+    participantId: 'interviewer',
+    nickname: 'Interviewer',
+    avatar: '1',
+    role: 'INTERVIEWER',
+    ready: false,
+    state: 'CONNECTED',
+  },
+  {
+    participantId: 'candidate',
+    nickname: 'Candidate',
+    avatar: '2',
+    role: 'INTERVIEWEE',
+    ready: false,
+    state: 'CONNECTED',
+  },
+];
+
+/** WebGL2를 끄면 3D 대기실 대신 보이는 대체 화면 문구. 장면마다 다르다. */
+const interviewerScene = '3D 면접관 대기실을 표시할 수 없어요';
+const candidateScene = '3D 대기실을 표시할 수 없어요';
+
+/** 실시간 서버 대신, 대기실에 들어오면 participantId로 입장시키고 대기 중 상태를 보낸다. */
+async function joinWaitingRoomAs(page: Page, participantId: string) {
+  await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {
+    const send = (type: string, payload: object) =>
+      ws.send(JSON.stringify({ type, payload }));
+    ws.onMessage((raw) => {
+      if (JSON.parse(String(raw)).type !== 'room.join') return;
+      send('room.joined', { participantId });
+      send('room.participants', { participants });
+      send('interview.state', { stage: 'WAITING', seatedParticipantIds: [] });
+    });
+  });
+}
+
+test('실시간 대기실도 면접관에게는 면접관 대기실을, 면접자에게는 면접자 대기실을 보여준다', async ({
+  browser,
+  baseURL,
+}) => {
+  for (const [participantId, scene, otherScene] of [
+    ['interviewer', interviewerScene, candidateScene],
+    ['candidate', candidateScene, interviewerScene],
+  ] as const) {
+    const context = await browser.newContext({ baseURL });
+    try {
+      const page = await context.newPage();
+      await disableWebGL(page);
+      await mockRoomAccess(page);
+      await joinWaitingRoomAs(page, participantId);
+      await page.goto('/interviews/31/waiting-room');
+
+      await expect(
+        page.getByRole('heading', { name: '대기 중' }),
+      ).toBeVisible();
+      await expect(page.getByText(scene, { exact: true })).toBeVisible();
+      await expect(page.getByText(otherScene, { exact: true })).toHaveCount(0);
+    } finally {
+      await context.close();
+    }
+  }
+});
