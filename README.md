@@ -2,10 +2,6 @@
 
 현직자의 질문으로 면접자와 면접관을 오가며 연습하는 메타버스 모의면접 서비스의 프론트엔드입니다.
 
-In API mode, members book a role from the room details and manage their reservations under My Reservations. The lobby reads the same schedule. Cancellation uses the reservation ID and the cutoff returned by the server. Changing a booked role requires an atomic server operation.
-
-Interviewers can open candidate documents and preparation questions from their reservations. Questions are saved per room and interviewee reservation ID after editing.
-
 ## 실행 방법
 
 ### 요구 사항
@@ -26,47 +22,20 @@ pnpm dev                    # http://localhost:5173
 
 랜딩과 로그인·회원가입 진입점은 `/`에 있습니다.
 
-회원가입 이력서에서 경력 구분은 미선택으로 시작합니다. 경력을 고르면 작성 현황의 ‘지원 정보’에 체크가 표시됩니다.
-
-Password recovery awaits the ownership-verification contract.
-
-Onboarding requires a nickname, avatar and career level. When the resume is skipped, the confirmation dialog asks for a career level only if one has not already been selected. Resume drafts are stored locally.
-
-### API and realtime connection
-
-Set these values in `.env.local` before running `pnpm dev`:
-
-| Variable            | When to set it                                                                                                                                                                                                         |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VITE_API_BASE_URL` | Set to the API origin for server-backed login and reservations. The API must accept credentials from the frontend origin. An empty value selects offline mode in development and same-origin API routes in production. |
-| `VITE_REALTIME_URL` | Set if the realtime server is hosted separately (for example, `ws://localhost:8081/ws` with local Compose). Otherwise the client uses the current origin's `/ws` endpoint.                                             |
-| `VITE_DEMO_ROOM_ID` | **Temporary, local or demo builds only.** Set to one reserved room's numeric ID to enable early waiting-room entry and interviewer start controls. Leave empty for normal scheduling.                                  |
-
-Restart the dev server after changing these values. For a deployed frontend, set them before building and rebuild when they change.
-
-### Test an early interview start
-
-1. Create and publish a room scheduled well after the demo (for example, one month ahead) through the admin API. Have two accounts reserve it, one as interviewer and one as interviewee, more than one hour before its scheduled start.
-2. Set the realtime server's `REALTIME_DEMO_INTERVIEW_ID` and the frontend's `VITE_DEMO_ROOM_ID` to the same room ID. With the accounts in separate browser sessions, open My Reservations and enter the waiting room before the normal 15-minute window.
-3. Click the start button as the interviewer. Both clients should receive `SEATING`; when the interviewee takes their seat, both should receive `INTERVIEWING`. The interview timer counts from actual seating.
-4. End the interview and have everyone leave via My Reservations. Once the room is empty, re-enter to run the demo again. Evaluation and results are unavailable for this early session. See the [server demo setup](https://github.com/depromeet/19th-team5-server/blob/develop/docs/design/infra.md#시연방).
-
-To check the frontend without a live backend, run `pnpm test:e2e e2e/demoRoom.spec.ts`. This Chromium test supplies its own room ID and mocks the reservation API and WebSocket.
+`VITE_API_BASE_URL` · `VITE_REALTIME_URL` → [`.env.example`](.env.example)
 
 ### 스크립트
 
-| 명령                    | 설명                                         |
-| ----------------------- | -------------------------------------------- |
-| `pnpm dev`              | 개발 서버                                    |
-| `pnpm build`            | 타입 검사 후 프로덕션 빌드                   |
-| `pnpm preview`          | Serve the output of `pnpm build` locally.    |
-| `pnpm lint`             | Biome 검사 + 타입 검사                       |
-| `pnpm lint:biome`       | Biome 검사만                                 |
-| `pnpm lint:fix`         | Biome 자동 수정                              |
-| `pnpm typecheck`        | 타입 검사                                    |
-| `pnpm test`             | E2E 테스트 (Playwright)                      |
-| `pnpm test:e2e`         | Run Playwright, optionally with a spec path. |
-| `pnpm test:e2e:install` | Playwright 브라우저 설치 (최초 1회)          |
+| 명령                          | 설명                                |
+| ----------------------------- | ----------------------------------- |
+| `pnpm dev`                    | 개발 서버                           |
+| `pnpm build`                  | 타입 검사 후 프로덕션 빌드          |
+| `pnpm lint`                   | Biome 검사 + 타입 검사              |
+| `pnpm lint:biome`             | Biome 검사만                        |
+| `pnpm lint:fix`               | Biome 자동 수정                     |
+| `pnpm typecheck`              | 타입 검사                           |
+| `pnpm test` · `pnpm test:e2e` | E2E 테스트 (Playwright)             |
+| `pnpm test:e2e:install`       | Playwright 브라우저 설치 (최초 1회) |
 
 ### Git hook
 
@@ -170,7 +139,3 @@ export const title = style({
 - Semantic 토큰은 디자인 파트와 확정되지 않아 두지 않습니다.
   컴포넌트 고유 값(폭, 그림자, Dim 등)은 각 컴포넌트의 `.css.ts`에 정의합니다.
 - Primary 색이 바뀌면 디자인 파트가 전달한 값으로 `primitives.ts`를 교체합니다.
-
-In API mode, the reservation kiosk lists rooms by participation role and Seoul calendar date. Room links open the server room ID directly. Requests send a title, a whole-hour start time in UTC and a reason. The server returns the updated weekly quota.
-
-In API mode, My Page saves avatar and career settings, experience entries, free-text cover letters, and PDF portfolios to the member API. Cover-letter limits are enforced by the server. Download links are requested when a file is opened.
