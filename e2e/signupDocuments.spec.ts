@@ -1,0 +1,86 @@
+import { expect } from '@playwright/test';
+import { test } from './support/contract.ts';
+import { chooseAvatar, submitSignup } from './support/signup.ts';
+
+test('retries an interrupted signup without duplicating saved documents', async ({
+  page,
+}) => {
+  const email = 'member@example.test';
+  const member = {
+    email,
+    nickname: null,
+    avatarId: null,
+    careerLevel: null,
+    createdAt: '2026-01-01T00:00:00Z',
+  };
+  const documents: Record<string, object[]> = {
+    experiences: [],
+    'cover-letters': [],
+  };
+  const requests: string[] = [];
+  await page.route('**/api/v1/**', async (route) => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    if (path.endsWith('/signup') || path.endsWith('/reissue'))
+      return route.fulfill({ json: { accessToken: 'test' } });
+    expect(req.headers().authorization).toBe('Bearer test');
+    if (path.endsWith('/members/me')) return route.fulfill({ json: member });
+    if (path.endsWith('/onboarding')) {
+      requests.push('onboarding');
+      return route.fulfill({ json: { ...member, ...req.postDataJSON() } });
+    }
+    const kind = path.slice('/api/v1/members/me/'.length);
+    const items = documents[kind];
+    expect(items).toBeDefined();
+    if (req.method() === 'GET') return route.fulfill({ json: { items } });
+    expect(req.method()).toBe('POST');
+    const data = req.postDataJSON();
+    if (kind === 'experiences')
+      expect(data).toEqual({
+        title: '공모전',
+        role: '개발',
+        description: '팀 프로젝트',
+        startMonth: '2025-03',
+        endMonth: '2025-06',
+      });
+    else expect(data).toEqual({ content: '협업 경험' });
+    if (kind === 'cover-letters' && !requests.includes(kind)) {
+      requests.push(kind);
+      return route.fulfill({ status: 503, json: {} });
+    }
+    const saved = { ...data, id: items.length + 1 };
+    items.push(saved);
+    requests.push(kind);
+    // The server committed the letter, but the client never received its response.
+    if (kind === 'cover-letters') return route.abort();
+    return route.fulfill({ status: 201, json: saved });
+  });
+  await page.goto('/signup');
+  await submitSignup(page, email);
+  await chooseAvatar(page);
+  await page.getByRole('textbox', { name: '경험 제목' }).fill('공모전');
+  await page.getByRole('textbox', { name: '시작' }).fill('2025.03');
+  await page.getByRole('textbox', { name: '종료' }).fill('2025.06');
+  await page.getByRole('textbox', { name: '역할' }).fill('개발');
+  await page.getByRole('textbox', { name: '내용' }).fill('팀 프로젝트');
+  await page
+    .getByRole('textbox', { name: '문항 1 답변', exact: true })
+    .fill('협업 경험');
+  await page.getByRole('radio', { name: '신입', exact: true }).press('Space');
+  await page.getByRole('button', { name: '등록하고 시작하기' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: '완료' }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  expect(requests).toEqual(['experiences', 'cover-letters']);
+  await dialog.getByRole('button', { name: '완료' }).click();
+  await expect.poll(() => documents['cover-letters'].length).toBe(1);
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await dialog.getByRole('button', { name: '완료' }).click();
+  await expect(page).toHaveURL('/signup/pass');
+  expect(requests).toEqual([
+    'experiences',
+    'cover-letters',
+    'cover-letters',
+    'onboarding',
+  ]);
+});
