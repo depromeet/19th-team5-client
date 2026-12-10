@@ -4,8 +4,10 @@ import * as styles from './MyPage.css';
 export function PeriodSelect({
   months,
   onChange,
+  maxMonths,
 }: {
   months: number;
+  maxMonths?: 12;
   onChange: (months: number) => void;
 }) {
   return (
@@ -18,7 +20,11 @@ export function PeriodSelect({
       <option value={1}>최근 1개월</option>
       <option value={3}>최근 3개월</option>
       <option value={6}>최근 6개월</option>
-      <option value={0}>전체 기간</option>
+      {maxMonths ? (
+        <option value={maxMonths}>최근 {maxMonths}개월</option>
+      ) : (
+        <option value={0}>전체 기간</option>
+      )}
     </select>
   );
 }

@@ -1,0 +1,92 @@
+import { expect } from '@playwright/test';
+import { test } from './support/contract.ts';
+
+test('shows the member archive by period and recovers from a denied request', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('moing:session', 'test'));
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (
+      ['warning', 'error'].includes(message.type()) &&
+      !message.text().includes('403')
+    )
+      errors.push(message.text());
+  });
+  let deny = true;
+  await page.route('**/api/v1/**', (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.pathname.endsWith('/reissue'))
+      return route.fulfill({ json: { accessToken: 'member-token' } });
+    expect(request.headers().authorization).toBe('Bearer member-token');
+    if (url.pathname.endsWith('/members/me'))
+      return route.fulfill({
+        json: {
+          email: 'archive@example.test',
+          nickname: 'Member',
+          avatarId: 1,
+          careerLevel: 'UNDER_1Y',
+          createdAt: '2026-01-01T00:00:00Z',
+        },
+      });
+    if (url.pathname.endsWith('/reservations'))
+      return route.fulfill({
+        json: {
+          items: [
+            {
+              id: 10,
+              role: 'INTERVIEWER',
+              status: 'RESERVED',
+              room: {
+                id: 19,
+                title: 'Upcoming',
+                startsAt: new Date(Date.now() + 1800000).toISOString(),
+              },
+            },
+          ],
+        },
+      });
+    expect(url.pathname).toBe('/api/v1/members/me/questions');
+    const months = url.searchParams.get('months');
+    if (months === '12') return route.fulfill({ json: { groups: [] } });
+    if (months === '1' && deny) return route.fulfill({ status: 403, json: {} });
+    expect(['1', '3']).toContain(months);
+    const question = {
+      question: 'Describe a project',
+      intent: 'Collaboration',
+      answerGuide: null,
+    };
+    return route.fulfill({
+      json: {
+        groups: [
+          {
+            roomId: 19,
+            startsAt: '2026-12-15T12:00:00Z',
+            intervieweeLabel: 'Candidate A',
+            questions: [question, question],
+          },
+        ],
+      },
+    });
+  });
+  await page.goto('/my-page/questions');
+  await expect(page.getByText(/Candidate A/)).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: '질문 카드 만들기' }),
+  ).toHaveAttribute('href', '/reservations/rooms/19/preparation');
+  await page.getByText('Q2. Describe a project').click();
+  await expect(page.getByText(/Collaboration/).last()).toBeVisible();
+  await expect(page.getByText(/모범 답변 방향/)).toHaveCount(0);
+  const period = page.getByLabel('조회 기간');
+  await period.selectOption('12');
+  await expect(page.getByText('보관된 질문이 없어요.')).toBeVisible();
+  await period.selectOption('1');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByText(/Candidate A/)).toHaveCount(0);
+  deny = false;
+  await page.getByRole('button', { name: '다시 조회' }).click();
+  await expect(page.getByText(/Candidate A/)).toBeVisible();
+  expect(errors).toEqual([]);
+});

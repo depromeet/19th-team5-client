@@ -1,5 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter } from 'react-router';
+import { offlineAuth } from '@/apis/client';
 import { ReviewLoadState } from '@/components/review/ReviewLoadState';
 import { myPagePaths, reservationPaths } from '@/constants/common/paths';
 import {
@@ -20,6 +21,8 @@ import { ProfilePage } from '@/pages/my-page/ProfilePage';
 import { QuestionsPage } from '@/pages/my-page/QuestionsPage';
 import { RecordDetailPage, RecordsPage } from '@/pages/my-page/RecordsPage';
 import { SchedulePage } from '@/pages/my-page/SchedulePage';
+import { MemberPreparation } from '@/pages/reservation/components/MemberPreparation';
+import { MemberRoomDetail } from '@/pages/reservation/components/MemberRooms';
 import { MyReservationsPage } from '@/pages/reservation/MyReservationsPage';
 import { RequireReservationAccount } from '@/pages/reservation/RequireReservationAccount';
 import { ReservationLayout } from '@/pages/reservation/ReservationLayout';
@@ -93,7 +96,14 @@ export const router = createBrowserRouter([
             path: reservationPaths.request,
             element: <ReservationPage request />,
           },
-          { path: '/reservations/rooms/:roomId', Component: RoleSelectionPage },
+          {
+            path: '/reservations/rooms/:roomId',
+            Component: offlineAuth ? RoleSelectionPage : MemberRoomDetail,
+          },
+          {
+            path: '/reservations/rooms/:roomId/preparation',
+            Component: MemberPreparation,
+          },
           { path: reservationPaths.mine, Component: MyReservationsPage },
           {
             path: reservationPaths.notifications,

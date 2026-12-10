@@ -10,6 +10,7 @@ const levels = new Map([
 ]);
 
 export type Member = {
+  ticketBalance?: number;
   email: string;
   avatarId: 1 | 2 | null;
   nickname: string | null;

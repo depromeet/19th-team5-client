@@ -4,6 +4,7 @@ import {
 } from '@karrotmarket/react-monochrome-icon';
 import { useReducer, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
+import { offlineAuth } from '@/apis/client';
 import { CountDown } from '@/components/common/CountDown';
 import { GNB } from '@/components/common/GNB';
 import { WrittenQuestionsOverlay } from '@/components/question-sheet/WrittenQuestionsOverlay';
@@ -41,6 +42,7 @@ import {
   QuestionPreview,
   ResumePreview,
 } from './components/DocumentPeek';
+import { MemberWaitingRoom } from './components/MemberWaitingRoom';
 import { MicDock } from './components/MicDock';
 import { MicPermissionDialog } from './components/MicPermissionDialog';
 import { MicTestDialog } from './components/MicTestDialog';
@@ -71,6 +73,7 @@ const roomCapacity =
 
 export function WaitingRoomPage() {
   const { interviewId = '' } = useParams();
+  if (!offlineAuth) return <MemberWaitingRoom roomId={interviewId} />;
   return <ReservedWaitingRoom key={interviewId} interviewId={interviewId} />;
 }
 

@@ -2,6 +2,10 @@
 
 현직자의 질문으로 면접자와 면접관을 오가며 연습하는 메타버스 모의면접 서비스의 프론트엔드입니다.
 
+In API mode, members book a role from the room details and manage their reservations under My Reservations. The lobby reads the same schedule. Cancellation uses the reservation ID and the cutoff returned by the server. Changing a booked role requires an atomic server operation.
+
+Interviewers can open candidate documents and preparation questions from their reservations. Questions are saved per room and interviewee reservation ID after editing.
+
 ## 실행 방법
 
 ### 요구 사항
@@ -143,5 +147,7 @@ export const title = style({
 - Semantic 토큰은 디자인 파트와 확정되지 않아 두지 않습니다.
   컴포넌트 고유 값(폭, 그림자, Dim 등)은 각 컴포넌트의 `.css.ts`에 정의합니다.
 - Primary 색이 바뀌면 디자인 파트가 전달한 값으로 `primitives.ts`를 교체합니다.
+
+In API mode, the reservation kiosk lists rooms by participation role and Seoul calendar date. Room links open the server room ID directly. Requests send a title, a whole-hour start time in UTC and a reason. The server returns the updated weekly quota.
 
 In API mode, My Page saves avatar and career settings, experience entries, free-text cover letters, and PDF portfolios to the member API. Cover-letter limits are enforced by the server. Download links are requested when a file is opened.

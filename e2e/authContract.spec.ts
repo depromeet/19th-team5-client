@@ -1,34 +1,6 @@
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { test as base, expect } from '@playwright/test';
-import { build, preview } from 'vite';
+import { expect } from '@playwright/test';
+import { test } from './support/contract.ts';
 import { chooseAvatar, submitSignup } from './support/signup.ts';
-
-const test = base.extend({
-  baseURL: async ({ browserName }, use) => {
-    const outDir = await mkdtemp(join(tmpdir(), `moing-auth-${browserName}-`));
-    const config = {
-      build: { outDir },
-      logLevel: 'error' as const,
-      define: { 'import.meta.env.VITE_API_BASE_URL': JSON.stringify('/') },
-    };
-    await build(config);
-    const server = await preview({
-      ...config,
-      preview: { port: 0, host: '127.0.0.1' },
-    });
-    try {
-      const address = server.httpServer?.address();
-      if (!address || typeof address === 'string')
-        throw new Error('Missing port');
-      await use(`http://127.0.0.1:${address.port}`);
-    } finally {
-      await server.close();
-      await rm(outDir, { recursive: true, force: true });
-    }
-  },
-});
 
 test('Guest kiosk, server onboarding, token refresh and returning member login', async ({
   page,
@@ -80,6 +52,10 @@ test('Guest kiosk, server onboarding, token refresh and returning member login',
       return route.fulfill({ status: 204 });
     }
     expect(req.headers().authorization).toBe(`Bearer ${token}`);
+    if (path.endsWith('/reservations'))
+      return route.fulfill({ json: { items: [] } });
+    if (path.endsWith('/interview-rooms'))
+      return route.fulfill({ json: { items: [] } });
     if (path.endsWith('/onboarding')) {
       if (refreshCount === 0)
         return route.fulfill({ status: 401, json: { code: 'INVALID_TOKEN' } });

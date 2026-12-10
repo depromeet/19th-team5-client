@@ -1,0 +1,186 @@
+import { expect } from '@playwright/test';
+import { test } from './support/contract.ts';
+
+test('Books a server room, shows the schedule, and cancels by reservation ID', async ({
+  page,
+}) => {
+  const room = {
+    id: 31,
+    title: 'Contract room',
+    startsAt: '2026-12-13T11:00:00Z',
+    endsAt: '2026-12-13T11:30:00Z',
+    status: 'OPEN',
+    myReservationId: null,
+    seats: {
+      INTERVIEWER: { remaining: 1, total: 2 },
+      INTERVIEWEE: { remaining: 1, total: 2 },
+    },
+  };
+  const reservation = {
+    id: 501,
+    status: 'RESERVED',
+    role: 'INTERVIEWEE',
+    room,
+    cancelableUntil: '2026-12-13T10:00:00Z',
+    waitingRoomOpensAt: '2026-12-13T10:45:00Z',
+  };
+  let questions: { question: string; intent: string }[] = [];
+  let documentsUnavailable = false;
+  let includeActivityLevel = false;
+  let booked = false;
+  let conflict = true;
+  let posts = 0;
+  let deletes = 0;
+  const unexpected: string[] = [];
+  page.on('pageerror', (e) => unexpected.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error' && !/409|503|WebGL/i.test(m.text()))
+      unexpected.push(m.text());
+  });
+  await page.clock.setFixedTime(new Date('2026-12-12T00:00:00Z'));
+  await page.route('**/api/v1/**', async (route) => {
+    const req = route.request(),
+      path = new URL(req.url()).pathname;
+    if (path.endsWith('/reissue'))
+      return route.fulfill({ json: { accessToken: 'sample' } });
+    expect(req.headers().authorization).toBe('Bearer sample');
+    if (path.endsWith('/members/me'))
+      return route.fulfill({
+        json: {
+          email: 'member@example.test',
+          nickname: '회원',
+          avatarId: 1,
+          createdAt: '2026-12-01T00:00:00Z',
+          ticketBalance: booked ? 1 : 2,
+        },
+      });
+    if (documentsUnavailable && path.endsWith('/31/interviewees'))
+      return route.fulfill({ status: 503, json: {} });
+    if (path.endsWith('/31/interviewees'))
+      return route.fulfill({
+        json: {
+          items: [
+            {
+              intervieweeId: 97,
+              nickname: '수달',
+              careerLevel: 'UNDER_1Y',
+              ...(includeActivityLevel && {
+                activityLevel: {
+                  current: 2,
+                  name: 'Level 2',
+                  next: 3,
+                  interviewsToNext: 5,
+                },
+              }),
+              experiences: [],
+              coverLetters: [{ content: '디자인 경험' }],
+              portfolios: [
+                {
+                  fileName: 'sample.pdf',
+                  downloadUrl: 'https://example.test/file',
+                  expiresAt: '2020-01-01T00:00:00Z',
+                },
+              ],
+            },
+          ],
+        },
+      });
+    if (path.endsWith('/31/interviewees/97/questions')) {
+      if (req.method() === 'PUT') questions = req.postDataJSON().items;
+      return route.fulfill({ json: { items: questions } });
+    }
+    if (path.endsWith('/interview-rooms/31'))
+      return route.fulfill({
+        json: { ...room, myReservationId: booked ? 501 : null },
+      });
+    if (path.endsWith('/reservations') && req.method() === 'GET')
+      return route.fulfill({ json: { items: booked ? [reservation] : [] } });
+    if (path.endsWith('/reservations') && req.method() === 'POST') {
+      posts++;
+      expect(req.postDataJSON()).toEqual({ roomId: 31, role: 'INTERVIEWEE' });
+      if (conflict) {
+        conflict = false;
+        return route.fulfill({
+          status: 409,
+          json: { code: 'PROFILE_INCOMPLETE' },
+        });
+      }
+      booked = true;
+      return route.fulfill({ status: 201, json: reservation });
+    }
+    if (path.endsWith('/reservations/501') && req.method() === 'DELETE') {
+      booked = false;
+      deletes++;
+      return route.fulfill({ status: 204 });
+    }
+    unexpected.push(path);
+    return route.abort();
+  });
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('moing:session', 'test'));
+  await page.goto('/reservations/rooms/31');
+  const confirm = page
+    .getByRole('dialog')
+    .getByRole('button', { name: '예약하기', exact: true });
+  await page.getByRole('button', { name: '면접자로 예약' }).click();
+  await confirm.click();
+  await expect(page.getByRole('alert')).toContainText('마이페이지');
+  await page.getByRole('button', { name: '면접자로 예약' }).click();
+  await confirm.click();
+  await expect(page).toHaveURL('/reservations/mine');
+  await expect(page.getByRole('banner')).toContainText('1장');
+  await page.goto('/lobby');
+  await expect(page.getByRole('heading', { name: room.title })).toBeVisible();
+  await page.getByRole('link', { name: '내 예약 보기' }).click();
+  await page.getByRole('button', { name: '예약 취소' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: '취소하기' })
+    .click();
+  await expect(page.getByText('예약된 면접이 없습니다')).toBeVisible();
+  await expect(page.getByRole('banner')).toContainText('2장');
+  reservation.role = 'INTERVIEWER';
+  booked = true;
+  await page.goto('/reservations/mine');
+  await page.getByRole('link', { name: '면접 준비' }).click();
+  await expect(page.getByText('디자인 경험')).toBeVisible();
+  await page.getByRole('button', { name: '질문 추가' }).click();
+  await page.getByLabel('질문', { exact: true }).fill('어떤 경험이 있나요?');
+  await page.getByRole('link', { name: '내 예약', exact: true }).last().click();
+  await page.getByRole('button', { name: '계속 작성' }).click();
+  documentsUnavailable = true;
+  await page.getByRole('button', { name: 'sample.pdf 링크 갱신' }).click();
+  await expect(page.getByRole('alert')).toContainText(
+    '서류를 불러오지 못했어요.',
+  );
+  await expect(page.getByLabel('질문', { exact: true })).toHaveValue(
+    '어떤 경험이 있나요?',
+  );
+  documentsUnavailable = false;
+  await page.getByRole('button', { name: '다시 조회' }).click();
+  await page.getByLabel('의도', { exact: true }).fill('협업 경험');
+  await expect(page.getByText('저장했어요.')).toBeVisible();
+  expect(questions).toEqual([
+    { question: '어떤 경험이 있나요?', intent: '협업 경험' },
+  ]);
+  includeActivityLevel = true;
+  await page.reload();
+  await expect(page.getByText('Level 2', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('의도', { exact: true })).toHaveValue(
+    '협업 경험',
+  );
+  expect({ posts, deletes, unexpected }).toEqual({
+    posts: 2,
+    deletes: 1,
+    unexpected: [],
+  });
+
+  await page.route('**/31/interviewees', (route) =>
+    route.fulfill({ status: 403, json: { code: 'DOCUMENTS_NOT_OPEN' } }),
+  );
+  await page.getByRole('button', { name: 'sample.pdf 링크 갱신' }).click();
+  await expect(page.getByRole('alert')).toContainText(
+    '서류 열람 시간이 아니에요.',
+  );
+  await expect(page.getByText('디자인 경험')).toHaveCount(0);
+});

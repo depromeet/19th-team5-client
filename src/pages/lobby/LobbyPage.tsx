@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { offlineAuth } from '@/apis/client';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
 import { GNB } from '@/components/common/GNB';
@@ -13,10 +14,12 @@ import {
   signupPaths,
 } from '@/constants/common/paths';
 import { shortcuts } from '@/constants/space/shortcuts';
+import { useTicketBalance } from '@/hooks/reservation/useMemberReservations';
 import { useReservationSchedule } from '@/hooks/reservation/useReservationSchedule';
 import { useKeyboardShortcut } from '@/hooks/space/useKeyboardShortcut';
 import { candidates } from '@/mocks/question-sheet/candidates';
 import { myAvatar } from '@/mocks/waiting-room/participants';
+import { MemberBookings } from '@/pages/reservation/components/MemberBookings';
 import * as bookingStyles from '@/pages/reservation/ReservationLayout.css';
 import { useAuthStore } from '@/stores/authStore';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
@@ -41,26 +44,31 @@ export function LobbyPage() {
   const location = useLocation();
   const email = useAuthStore((state) => state.email);
   const { now, upcoming, notices } = useReservationSchedule();
+  const balance = useTicketBalance();
   const tickets = useReservationStore((state) => state.tickets);
   const rooms = useReservationStore((state) => state.rooms);
   const reservations = useReservationStore((state) => state.reservations);
   const room = rooms.find(
     (item) => item.id === location.state?.confirmedRoomId,
   );
-  const booking = reservations.find((item) => item.roomId === room?.id);
+  const booking =
+    offlineAuth && reservations.find((item) => item.roomId === room?.id);
   const next = upcoming[0];
   const sheetRoomId = new URLSearchParams(location.search).get('questionSheet');
-  const sheet = upcoming.find(
-    (item) =>
-      item.room.id === sheetRoomId &&
-      canPrepareQuestions(item.role, item.room.startsAt, now),
-  );
+  const sheet =
+    offlineAuth &&
+    upcoming.find(
+      (item) =>
+        item.room.id === sheetRoomId &&
+        canPrepareQuestions(item.role, item.room.startsAt, now),
+    );
   const readNoticeIds = useReservationStore((state) => state.readNoticeIds);
   const readNotices = useReservationStore((state) => state.readNotices);
   const [nearby, setNearby] = useState<LobbyInteractable | null>(null);
   // 3D 씬이 키오스크 위 화면 좌표를 알려주면, 키오스크 사용 안내를 그 위에 띄운다.
   const [kioskAnchor] = useState(createScreenAnchor);
-  const notice = notices.find((item) => !readNoticeIds.includes(item.id));
+  const notice =
+    offlineAuth && notices.find((item) => !readNoticeIds.includes(item.id));
   const openRooms = () => navigate(reservationPaths.rooms);
   // 출입증·질문지가 떠 있는 동안에는 캐릭터 이동과 공간의 단축키, 상호작용 안내를 쓰지 않는다.
   const isLobbyFocused = !booking && !sheet;
@@ -82,7 +90,7 @@ export function LobbyPage() {
               lobbyTo='/lobby'
               myPageTo={myPagePaths.profile}
               notificationsTo={reservationPaths.notifications}
-              ticketCount={tickets}
+              ticketCount={offlineAuth ? tickets : balance}
               hasUnreadNotifications={Boolean(notice)}
               onBookInterview={openRooms}
             />
@@ -135,7 +143,9 @@ export function LobbyPage() {
               }
             />
           )}
-          {next ? (
+          {!offlineAuth && email ? (
+            <MemberBookings lobby />
+          ) : next ? (
             <BookedInterviewCard
               key={next.room.id}
               room={next.room}
