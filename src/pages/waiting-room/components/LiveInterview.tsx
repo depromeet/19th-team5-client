@@ -8,6 +8,7 @@ import type { emptyRoom } from '@/hooks/waiting-room/roomSnapshot';
 import type { Participant } from '@/types/waiting-room/participant';
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
 import { InterviewerWaitingRoomScene } from './InterviewerWaitingRoomScene';
+import { MemberWrittenQuestions } from './MemberWrittenQuestions';
 import { WaitingRoomScene } from './WaitingRoomScene';
 
 const stages: Record<string, string> = {
@@ -112,6 +113,16 @@ export function LiveInterview({
           <Button onClick={() => send('room.setReady', { ready: !self.ready })}>
             {self.ready ? '준비 취소' : '준비 완료'}
           </Button>
+          {self.role === 'INTERVIEWER' && (
+            <MemberWrittenQuestions
+              roomId={roomId}
+              remainingSeconds={
+                interview.endsAt === null
+                  ? undefined
+                  : Math.max(0, Math.ceil((interview.endsAt - now) / 1000))
+              }
+            />
+          )}
         </>
       )}
       {stage === 'SEATING' &&
