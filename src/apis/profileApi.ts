@@ -30,7 +30,7 @@ export const editProfile = async (
 function documents<T>(path: string) {
   const url = `${me}/${path}`;
   return {
-    list: async (signal: AbortSignal) =>
+    list: async (signal?: AbortSignal) =>
       (await apiClient.get<{ items: Saved<T>[] }>(url, { signal })).data.items,
     save: async (id: number | undefined, data: T) =>
       id === undefined
