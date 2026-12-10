@@ -28,22 +28,44 @@ pnpm dev                    # http://localhost:5173
 
 회원가입 이력서에서 경력 구분은 미선택으로 시작합니다. 경력을 고르면 작성 현황의 ‘지원 정보’에 체크가 표시됩니다.
 
-Set `VITE_API_BASE_URL` to the API origin to use server authentication during local development. An empty value keeps the offline demo in development. Production uses the configured origin or same-origin API routes. The API must accept credentials from the frontend origin. Password recovery awaits the ownership-verification contract.
+Password recovery awaits the ownership-verification contract.
 
 Onboarding requires a nickname, avatar and career level. When the resume is skipped, the confirmation dialog asks for a career level only if one has not already been selected. Resume drafts are stored locally.
 
+### API and realtime connection
+
+Set these values in `.env.local` before running `pnpm dev`:
+
+| Variable            | When to set it                                                                                                                                                                                                         |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_API_BASE_URL` | Set to the API origin for server-backed login and reservations. The API must accept credentials from the frontend origin. An empty value selects offline mode in development and same-origin API routes in production. |
+| `VITE_REALTIME_URL` | Set if the realtime server is hosted separately (for example, `ws://localhost:8081/ws` with local Compose). Otherwise the client uses the current origin's `/ws` endpoint.                                             |
+| `VITE_DEMO_ROOM_ID` | **Temporary, local or demo builds only.** Set to one reserved room's numeric ID to enable early waiting-room entry and interviewer start controls. Leave empty for normal scheduling.                                  |
+
+Restart the dev server after changing these values. For a deployed frontend, set them before building and rebuild when they change.
+
+### Test an early interview start
+
+1. Create and publish a future room through the admin API. Have two accounts reserve it, one as interviewer and one as interviewee, more than one hour before its scheduled start.
+2. Set `VITE_DEMO_ROOM_ID` to that room's ID in the API-connected frontend. With the accounts in separate browser sessions, open My Reservations and enter the waiting room before the normal 15-minute window.
+3. Click the start button as the interviewer. Both clients should receive `SEATING`; when the interviewee takes their seat, both should receive `INTERVIEWING`. Early start requires [server support for the waiting-stage transition](https://github.com/depromeet/19th-team5-server/issues/102).
+
+To check the frontend without a live backend, run `pnpm test:e2e e2e/demoRoom.spec.ts`. This Chromium test supplies its own room ID and mocks the reservation API and WebSocket.
+
 ### 스크립트
 
-| 명령                    | 설명                                |
-| ----------------------- | ----------------------------------- |
-| `pnpm dev`              | 개발 서버                           |
-| `pnpm build`            | 타입 검사 후 프로덕션 빌드          |
-| `pnpm lint`             | Biome 검사 + 타입 검사              |
-| `pnpm lint:biome`       | Biome 검사만                        |
-| `pnpm lint:fix`         | Biome 자동 수정                     |
-| `pnpm typecheck`        | 타입 검사                           |
-| `pnpm test`             | E2E 테스트 (Playwright)             |
-| `pnpm test:e2e:install` | Playwright 브라우저 설치 (최초 1회) |
+| 명령                    | 설명                                         |
+| ----------------------- | -------------------------------------------- |
+| `pnpm dev`              | 개발 서버                                    |
+| `pnpm build`            | 타입 검사 후 프로덕션 빌드                   |
+| `pnpm preview`          | Serve the output of `pnpm build` locally.    |
+| `pnpm lint`             | Biome 검사 + 타입 검사                       |
+| `pnpm lint:biome`       | Biome 검사만                                 |
+| `pnpm lint:fix`         | Biome 자동 수정                              |
+| `pnpm typecheck`        | 타입 검사                                    |
+| `pnpm test`             | E2E 테스트 (Playwright)                      |
+| `pnpm test:e2e`         | Run Playwright, optionally with a spec path. |
+| `pnpm test:e2e:install` | Playwright 브라우저 설치 (최초 1회)          |
 
 ### Git hook
 
