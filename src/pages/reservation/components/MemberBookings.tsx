@@ -11,6 +11,7 @@ import type { Room, RoomRole } from '@/apis/roomApi';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
 import { interviewPaths, reservationPaths } from '@/constants/common/paths';
+import { demoRoomId } from '@/constants/demoRoom';
 import { useNow } from '@/hooks/common/useNow';
 import {
   refreshBooking,
@@ -133,7 +134,10 @@ export function MemberBookings({ lobby = false }: { lobby?: boolean }) {
   const items = lobby
     ? bookings.data
         .filter(
-          (b) => b.status === 'RESERVED' && Date.parse(b.room.endsAt) > now,
+          (b) =>
+            b.status === 'RESERVED' &&
+            (String(b.room.id) === demoRoomId ||
+              Date.parse(b.room.endsAt) > now),
         )
         .slice(0, 1)
     : bookings.data;
@@ -167,8 +171,9 @@ export function MemberBookings({ lobby = false }: { lobby?: boolean }) {
               </Button>
             )}
           {item.status === 'RESERVED' &&
-            Date.parse(item.waitingRoomOpensAt) <= now &&
-            now < Date.parse(item.room.endsAt) && (
+            (String(item.room.id) === demoRoomId ||
+              (Date.parse(item.waitingRoomOpensAt) <= now &&
+                now < Date.parse(item.room.endsAt))) && (
               <Link to={interviewPaths.waitingRoom(String(item.room.id))}>
                 대기실 입장
               </Link>

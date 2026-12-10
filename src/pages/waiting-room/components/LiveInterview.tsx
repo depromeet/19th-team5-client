@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { interviewPaths } from '@/constants/common/paths';
+import { demoRoomId } from '@/constants/demoRoom';
 import { useNow } from '@/hooks/common/useNow';
 import type { emptyRoom } from '@/hooks/waiting-room/roomSnapshot';
 import type { Participant } from '@/types/waiting-room/participant';
@@ -99,6 +100,15 @@ export function LiveInterview({
               />
             )}
           </div>
+          {roomId === demoRoomId && self.role === 'INTERVIEWER' && (
+            <Button
+              onClick={() =>
+                send('interview.advanceStage', { expectedStage: stage })
+              }
+            >
+              면접 시작하기
+            </Button>
+          )}
           <Button onClick={() => send('room.setReady', { ready: !self.ready })}>
             {self.ready ? '준비 취소' : '준비 완료'}
           </Button>
@@ -163,11 +173,13 @@ export function LiveInterview({
           </Button>
         </>
       )}
-      {stage === 'FINISHED' && self.role === 'INTERVIEWER' && (
-        <Link to={`${interviewPaths.writeReview}?roomId=${roomId}`}>
-          평가 작성하기
-        </Link>
-      )}
+      {stage === 'FINISHED' &&
+        roomId !== demoRoomId &&
+        self.role === 'INTERVIEWER' && (
+          <Link to={`${interviewPaths.writeReview}?roomId=${roomId}`}>
+            평가 작성하기
+          </Link>
+        )}
       {room.notice && <p role='alert'>{room.notice}</p>}
     </section>
   );

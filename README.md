@@ -2,10 +2,6 @@
 
 현직자의 질문으로 면접자와 면접관을 오가며 연습하는 메타버스 모의면접 서비스의 프론트엔드입니다.
 
-In API mode, members book a role from the room details and manage their reservations under My Reservations. The lobby reads the same schedule. Cancellation uses the reservation ID and the cutoff returned by the server. Changing a booked role requires an atomic server operation.
-
-Interviewers can open candidate documents and preparation questions from their reservations. Questions are saved per room and interviewee reservation ID after editing.
-
 ## 실행 방법
 
 ### 요구 사항
@@ -26,24 +22,20 @@ pnpm dev                    # http://localhost:5173
 
 랜딩과 로그인·회원가입 진입점은 `/`에 있습니다.
 
-회원가입 이력서에서 경력 구분은 미선택으로 시작합니다. 경력을 고르면 작성 현황의 ‘지원 정보’에 체크가 표시됩니다.
-
-Set `VITE_API_BASE_URL` to the API origin to use server authentication during local development. An empty value keeps the offline demo in development. Production uses the configured origin or same-origin API routes. The API must accept credentials from the frontend origin. Password recovery awaits the ownership-verification contract.
-
-Onboarding requires a nickname, avatar and career level. When the resume is skipped, the confirmation dialog asks for a career level only if one has not already been selected. Resume drafts are stored locally.
+`VITE_API_BASE_URL` · `VITE_REALTIME_URL` → [`.env.example`](.env.example)
 
 ### 스크립트
 
-| 명령                    | 설명                                |
-| ----------------------- | ----------------------------------- |
-| `pnpm dev`              | 개발 서버                           |
-| `pnpm build`            | 타입 검사 후 프로덕션 빌드          |
-| `pnpm lint`             | Biome 검사 + 타입 검사              |
-| `pnpm lint:biome`       | Biome 검사만                        |
-| `pnpm lint:fix`         | Biome 자동 수정                     |
-| `pnpm typecheck`        | 타입 검사                           |
-| `pnpm test`             | E2E 테스트 (Playwright)             |
-| `pnpm test:e2e:install` | Playwright 브라우저 설치 (최초 1회) |
+| 명령                          | 설명                                |
+| ----------------------------- | ----------------------------------- |
+| `pnpm dev`                    | 개발 서버                           |
+| `pnpm build`                  | 타입 검사 후 프로덕션 빌드          |
+| `pnpm lint`                   | Biome 검사 + 타입 검사              |
+| `pnpm lint:biome`             | Biome 검사만                        |
+| `pnpm lint:fix`               | Biome 자동 수정                     |
+| `pnpm typecheck`              | 타입 검사                           |
+| `pnpm test` · `pnpm test:e2e` | E2E 테스트 (Playwright)             |
+| `pnpm test:e2e:install`       | Playwright 브라우저 설치 (최초 1회) |
 
 ### Git hook
 
@@ -147,7 +139,3 @@ export const title = style({
 - Semantic 토큰은 디자인 파트와 확정되지 않아 두지 않습니다.
   컴포넌트 고유 값(폭, 그림자, Dim 등)은 각 컴포넌트의 `.css.ts`에 정의합니다.
 - Primary 색이 바뀌면 디자인 파트가 전달한 값으로 `primitives.ts`를 교체합니다.
-
-In API mode, the reservation kiosk lists rooms by participation role and Seoul calendar date. Room links open the server room ID directly. Requests send a title, a whole-hour start time in UTC and a reason. The server returns the updated weekly quota.
-
-In API mode, My Page saves avatar and career settings, experience entries, free-text cover letters, and PDF portfolios to the member API. Cover-letter limits are enforced by the server. Download links are requested when a file is opened.

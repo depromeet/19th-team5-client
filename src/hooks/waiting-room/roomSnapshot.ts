@@ -50,6 +50,7 @@ export function roomSnapshot(
   room: typeof emptyRoom,
   type: string,
   payload: unknown,
+  isDemoRoom: boolean,
 ): typeof emptyRoom {
   if (!object(payload)) return room;
   switch (type) {
@@ -127,8 +128,18 @@ export function roomSnapshot(
       };
     }
     case 'room.error':
-    case 'interview.error':
     case 'space.error':
+    case 'interview.error':
+      // A second interviewer can receive this after the successful start snapshot.
+      if (
+        type === 'interview.error' &&
+        isDemoRoom &&
+        room.interview?.stage === 'SEATING' &&
+        payload.reason === 'FAILED_PRECONDITION' &&
+        object(payload.metadata) &&
+        payload.metadata.cause === 'stage-mismatch'
+      )
+        return room;
       return {
         ...room,
         notice: '요청을 적용하지 못했어요. 현재 방 상태를 확인해 주세요.',
