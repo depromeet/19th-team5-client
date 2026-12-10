@@ -157,11 +157,13 @@ export function LiveInterview({
           </Button>
         </>
       )}
-      {stage === 'FINISHED' && self.role === 'INTERVIEWER' && (
-        <Link to={`${interviewPaths.writeReview}?roomId=${roomId}`}>
-          평가 작성하기
-        </Link>
-      )}
+      {stage === 'FINISHED' &&
+        roomId !== demoRoomId &&
+        self.role === 'INTERVIEWER' && (
+          <Link to={`${interviewPaths.writeReview}?roomId=${roomId}`}>
+            평가 작성하기
+          </Link>
+        )}
       {room.notice && <p role='alert'>{room.notice}</p>}
     </section>
   );

@@ -22,6 +22,7 @@ for (const role of ['INTERVIEWER', 'INTERVIEWEE']) {
     });
     await mockRoomAccess(page);
     const future = new Date(Date.now() + 7200000).toISOString();
+    const past = new Date(Date.now() - 7200000).toISOString();
     await page.route('**/api/v1/reservations', (route) =>
       route.fulfill({
         json: {
@@ -29,17 +30,31 @@ for (const role of ['INTERVIEWER', 'INTERVIEWEE']) {
             id,
             role,
             status: 'RESERVED',
-            waitingRoomOpensAt: future,
-            room: { id, title: 'Interview', startsAt: future, endsAt: future },
+            waitingRoomOpensAt:
+              id === 31 && role === 'INTERVIEWER' ? past : future,
+            room: {
+              id,
+              title: 'Interview',
+              startsAt: id === 31 && role === 'INTERVIEWER' ? past : future,
+              endsAt: id === 31 && role === 'INTERVIEWER' ? past : future,
+            },
           })),
         },
       }),
     );
+    let finishInterview: (() => void) | undefined;
+    let left = false;
     await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {
       const send = (type: string, payload: object) =>
         ws.send(JSON.stringify({ type, payload }));
+      finishInterview = () =>
+        send('interview.state', {
+          stage: 'FINISHED',
+          seatedParticipantIds: [],
+        });
       ws.onMessage((raw) => {
         const { type, payload } = JSON.parse(String(raw));
+        if (type === 'room.leave') left = true;
         if (type === 'room.join') {
           send('room.joined', { participantId: 'self' });
           send('room.participants', {
@@ -65,6 +80,10 @@ for (const role of ['INTERVIEWER', 'INTERVIEWEE']) {
             stage: 'SEATING',
             seatedParticipantIds: [],
           });
+          send('interview.error', {
+            reason: 'FAILED_PRECONDITION',
+            metadata: { cause: 'stage-mismatch' },
+          });
         }
       });
     });
@@ -74,12 +93,23 @@ for (const role of ['INTERVIEWER', 'INTERVIEWEE']) {
     await expect(entry).toHaveAttribute('href', '/interviews/31/waiting-room');
     await entry.click();
     await expect(page.getByRole('heading', { name: '대기 중' })).toBeVisible();
+    await expect(page.getByText(/남은 시간/)).toHaveCount(0);
     const start = page.getByRole('button', { name: '면접 시작하기' });
     if (role === 'INTERVIEWER') {
       await start.click();
       await expect(page.getByRole('heading', { name: '착석' })).toBeVisible();
     }
     await expect(start).toHaveCount(0);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    finishInterview?.();
+    await expect(
+      page.getByRole('heading', { name: '면접 종료' }),
+    ).toBeVisible();
+    await expect(page.getByRole('link', { name: '평가 작성하기' })).toHaveCount(
+      0,
+    );
+    await page.getByRole('link', { name: '내 예약으로 나가기' }).click();
+    await expect.poll(() => left).toBe(true);
     expect(errors).toEqual([]);
   });
 }

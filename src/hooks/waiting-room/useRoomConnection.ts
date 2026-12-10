@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { apiClient } from '@/apis/client';
 import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 
+import { demoRoomId } from '@/constants/demoRoom';
 import { emptyRoom, roomSnapshot } from './roomSnapshot';
 
 type ConnectionState =
@@ -91,7 +92,12 @@ export function useRoomConnection(roomId: string) {
             }
             if (joined)
               setRoom((previous) =>
-                roomSnapshot(previous, event.type, event.payload),
+                roomSnapshot(
+                  previous,
+                  event.type,
+                  event.payload,
+                  roomId === demoRoomId,
+                ),
               );
           } catch {
             invalidMessage();

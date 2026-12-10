@@ -46,9 +46,10 @@ Restart the dev server after changing these values. For a deployed frontend, set
 
 ### Test an early interview start
 
-1. Create and publish a future room through the admin API. Have two accounts reserve it, one as interviewer and one as interviewee, more than one hour before its scheduled start.
-2. Set `VITE_DEMO_ROOM_ID` to that room's ID in the API-connected frontend. With the accounts in separate browser sessions, open My Reservations and enter the waiting room before the normal 15-minute window.
-3. Click the start button as the interviewer. Both clients should receive `SEATING`; when the interviewee takes their seat, both should receive `INTERVIEWING`. Early start requires [server support for the waiting-stage transition](https://github.com/depromeet/19th-team5-server/issues/102).
+1. Create and publish a room scheduled well after the demo (for example, one month ahead) through the admin API. Have two accounts reserve it, one as interviewer and one as interviewee, more than one hour before its scheduled start.
+2. Set the realtime server's `REALTIME_DEMO_INTERVIEW_ID` and the frontend's `VITE_DEMO_ROOM_ID` to the same room ID. With the accounts in separate browser sessions, open My Reservations and enter the waiting room before the normal 15-minute window.
+3. Click the start button as the interviewer. Both clients should receive `SEATING`; when the interviewee takes their seat, both should receive `INTERVIEWING`. The interview timer counts from actual seating.
+4. End the interview and have everyone leave via My Reservations. Once the room is empty, re-enter to run the demo again. Evaluation and results are unavailable for this early session. See the [server demo setup](https://github.com/depromeet/19th-team5-server/blob/develop/docs/design/infra.md#시연방).
 
 To check the frontend without a live backend, run `pnpm test:e2e e2e/demoRoom.spec.ts`. This Chromium test supplies its own room ID and mocks the reservation API and WebSocket.
 
