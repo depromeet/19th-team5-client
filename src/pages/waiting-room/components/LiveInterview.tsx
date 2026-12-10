@@ -10,9 +10,7 @@ import { WaitingRoomScene } from './WaitingRoomScene';
 const stages: Record<string, string> = {
   WAITING: '대기 중',
   SEATING: '착석',
-  COMMON: '공통 질문',
-  CUSTOM: '맞춤 질문',
-  FREE: '자유 질문',
+  INTERVIEWING: '면접 진행 중',
   FINISHED: '면접 종료',
 };
 export function LiveInterview({
@@ -32,7 +30,7 @@ export function LiveInterview({
   const interview = room.interview;
   if (!self || !interview) return null;
   const stage = interview.stage;
-  const active = ['COMMON', 'CUSTOM', 'FREE'].includes(stage);
+  const active = stage === 'INTERVIEWING';
   const candidates = room.participants.filter(
     (p) => p.role === 'INTERVIEWEE' && p.state === 'CONNECTED',
   );
@@ -145,7 +143,7 @@ export function LiveInterview({
               send('interview.advanceStage', { expectedStage: stage })
             }
           >
-            {stage === 'FREE' ? '면접 종료하기' : '다음 단계'}
+            면접 종료하기
           </Button>
         </>
       )}

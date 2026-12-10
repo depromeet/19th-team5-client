@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { offlineAuth } from '@/apis/client';
+import { localReview } from '@/apis/reviewApi';
 import { GNB } from '@/components/common/GNB';
 import { InteractionPrompt } from '@/components/space/InteractionPrompt';
 import {
@@ -297,6 +298,7 @@ function getIntervieweeCard(
  * 면접방으로 뒤로 돌아오지 않도록 기록을 바꾼다.
  */
 function InterviewEnd({ role }: { role: InterviewRole }) {
+  const { interviewId } = useParams();
   const navigate = useNavigate();
   const [isReviewingInterviewers, setIsReviewingInterviewers] = useState(false);
   const backToLobby = () =>
@@ -309,8 +311,12 @@ function InterviewEnd({ role }: { role: InterviewRole }) {
         avatarImageUrl={myAvatarImageUrl}
         evaluationSeconds={mockSchedule.evaluationSeconds}
         onWriteEvaluation={() => {
-          startWriteReviewSession();
-          navigate(interviewPaths.writeReview, { replace: true });
+          if (localReview) startWriteReviewSession();
+          const search =
+            !localReview && interviewId
+              ? `?${new URLSearchParams({ roomId: interviewId })}`
+              : '';
+          navigate(interviewPaths.writeReview + search, { replace: true });
         }}
       />
     );

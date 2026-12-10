@@ -1,4 +1,3 @@
-import axios from 'axios';
 import { authMock } from '@/mocks/authMock';
 import { useAuthStore } from '@/stores/authStore';
 import { updateSignupProgress } from '@/stores/signup/signupStorage';
@@ -11,6 +10,7 @@ import {
   sessionKey,
   startSession,
 } from './client';
+import { getApiErrorInfo } from './getApiErrorInfo';
 import { getMember, saveMemberProgress } from './memberApi';
 
 async function loadMember(signal?: AbortSignal) {
@@ -37,12 +37,9 @@ async function authenticate(
     );
     startSession(data.accessToken);
   } catch (error) {
-    if (axios.isAxiosError(error)) {
-      if (mode === 'signup' && error.response?.status === 409)
-        return 'duplicate-email';
-      if (mode === 'login' && error.response?.status === 401)
-        return 'invalid-credentials';
-    }
+    const { status } = getApiErrorInfo(error);
+    if (mode === 'signup' && status === 409) return 'duplicate-email';
+    if (mode === 'login' && status === 401) return 'invalid-credentials';
     throw error;
   }
   const member = await loadMember(signal);

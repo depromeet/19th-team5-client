@@ -32,6 +32,7 @@ import type {
 } from '@/types/signup';
 import { requestJobs } from '@/utils/reservation';
 import { newEntry } from '@/utils/signup/resumeDraft';
+import { MemberProfile } from './MemberProfile';
 import * as styles from './MyPage.css';
 import { sampleReview, useMyInterviewRecords } from './useMyInterviewRecords';
 
@@ -48,6 +49,14 @@ type ContentProps = {
 };
 
 export function ProfilePage() {
+  return import.meta.env.DEV && !import.meta.env.VITE_API_BASE_URL ? (
+    <OfflineProfile />
+  ) : (
+    <MemberProfile />
+  );
+}
+
+function OfflineProfile() {
   const email = useAuthStore((state) => state.email);
   const progress = useSignupProgress(email);
   const options = useQuery(

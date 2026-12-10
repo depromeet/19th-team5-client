@@ -42,20 +42,20 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER']) {
             break;
           case 'room.setReady':
             expect(payload.ready).toBe(true);
-            stage(role === 'INTERVIEWER' ? 'COMMON' : 'SEATING');
+            stage(role === 'INTERVIEWER' ? 'INTERVIEWING' : 'SEATING');
             break;
           case 'interview.sit':
-            stage('COMMON', { seatedParticipantIds: ['self'] });
+            stage('INTERVIEWING', { seatedParticipantIds: ['self'] });
             break;
           case 'interview.askQuestion':
             expect(payload).toEqual({
               targetParticipantId: 'other',
               text: 'Example question',
             });
-            stage('COMMON', { currentQuestion: payload });
+            stage('INTERVIEWING', { currentQuestion: payload });
             break;
           case 'interview.advanceStage':
-            expect(payload.expectedStage).toBe('COMMON');
+            expect(payload.expectedStage).toBe('INTERVIEWING');
             stage('FINISHED');
             break;
         }
@@ -66,11 +66,11 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER']) {
     if (role === 'INTERVIEWEE') {
       await page.getByRole('button', { name: '착석하기' }).click();
       await expect(
-        page.getByRole('heading', { name: '공통 질문' }),
+        page.getByRole('heading', { name: '면접 진행 중' }),
       ).toBeVisible();
-      await expect(page.getByRole('button', { name: '다음 단계' })).toHaveCount(
-        0,
-      );
+      await expect(
+        page.getByRole('button', { name: '면접 종료하기' }),
+      ).toHaveCount(0);
     } else {
       await page
         .getByRole('textbox', { name: '질문' })
@@ -79,7 +79,7 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER']) {
       await expect(
         page.getByText('Candidate · Example question'),
       ).toBeVisible();
-      await page.getByRole('button', { name: '다음 단계' }).click();
+      await page.getByRole('button', { name: '면접 종료하기' }).click();
       await expect(
         page.getByRole('link', { name: '평가 작성하기' }),
       ).toHaveAttribute('href', '/write-review?roomId=31');
@@ -87,3 +87,60 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER']) {
     expect(received).toContain('room.setReady');
   });
 }
+
+test('uses the realtime-dev interview stage for questions and completion', async ({
+  browser,
+  baseURL,
+}) => {
+  test.skip(
+    process.env.E2E_REALTIME_DEV !== '1',
+    'Requires local realtime-dev.',
+  );
+  test.setTimeout(90_000);
+  expect(new URL(process.env.VITE_REALTIME_URL ?? '').hostname).toBe(
+    '127.0.0.1',
+  );
+  const roomId = String(Date.now());
+  const contexts = await Promise.all(
+    ['m1', 'm3', 'm4'].map(() => browser.newContext({ baseURL })),
+  );
+  try {
+    const errors: string[] = [];
+    const pages = await Promise.all(
+      contexts.map((context) => context.newPage()),
+    );
+    await Promise.all(
+      pages.map(async (page, index) => {
+        page.on('pageerror', (error) => errors.push(error.message));
+        page.on('response', (response) => {
+          if (response.status() >= 400) errors.push(String(response.status()));
+        });
+        await mockRoomAccess(page, ['m1', 'm3', 'm4'][index]);
+        await page.goto(`/interviews/${roomId}/waiting-room`);
+        await expect(
+          page.getByRole('heading', { name: '대기 중' }),
+        ).toBeVisible();
+      }),
+    );
+    const [interviewer, ...candidates] = pages;
+    await Promise.all(
+      candidates.map((page) =>
+        page
+          .getByRole('button', { name: '착석하기' })
+          .click({ timeout: 45_000 }),
+      ),
+    );
+    await interviewer
+      .getByRole('textbox', { name: '질문' })
+      .fill('Example question');
+    await interviewer.getByRole('button', { name: '질문 보내기' }).click();
+    await expect(candidates[0].getByText(/· Example question/)).toBeVisible();
+    await interviewer.getByRole('button', { name: '면접 종료하기' }).click();
+    await expect(
+      interviewer.getByRole('link', { name: '평가 작성하기' }),
+    ).toHaveAttribute('href', `/write-review?roomId=${roomId}`);
+    expect(errors).toEqual([]);
+  } finally {
+    await Promise.all(contexts.map((context) => context.close()));
+  }
+});

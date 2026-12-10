@@ -1,4 +1,7 @@
+import { useSearchParams } from 'react-router';
+import { localReview } from '@/apis/reviewApi';
 import { GNB } from '@/components/common/GNB';
+import { MemberResult } from '@/components/review/MemberReview';
 import { PageHeading } from '@/components/review/PageHeading';
 import { ReviewLayout } from '@/components/review/ReviewLayout';
 import * as styles from '@/components/review/ReviewLayout.css';
@@ -11,6 +14,15 @@ import { ResultSummary } from './components/ResultSummary';
 import { reviewSheet } from './ReceivedReviewPage.css';
 
 export function ReceivedReviewPage() {
+  const [params] = useSearchParams();
+  if (!localReview)
+    return (
+      <ReviewLayout>
+        <main className={styles.layout}>
+          <MemberResult id={params.get('reservationId') ?? ''} />
+        </main>
+      </ReviewLayout>
+    );
   return (
     <ReviewLayout
       header={
