@@ -50,7 +50,7 @@ export const light = style({
 });
 
 export const statusTitle = style({
-  ...typography.title,
+  ...typography.bodyLStrong,
   display: 'inline-flex',
   alignItems: 'center',
   gap: space[4],
@@ -68,7 +68,7 @@ export const infoIcon = style({
 export const timer = style({
   selectors: {
     'div&': {
-      ...typography.title,
+      ...typography.bodyLStrong,
       padding: `${space[8]} ${space[12]}`,
       background: `linear-gradient(90deg, ${color.primary[700]}, ${color.primary[500]})`,
     },
