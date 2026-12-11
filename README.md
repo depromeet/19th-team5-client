@@ -22,6 +22,10 @@ pnpm dev                    # http://localhost:5173
 
 랜딩과 로그인·회원가입 진입점은 `/`에 있습니다.
 
+API 주소를 비운 로컬 개발 모드에서는 `/interviews/ui-preview/waiting-room`으로
+예약 없이 대기실 UI를 확인할 수 있습니다. 방 ID는 `ui-preview`이며, 남은 시간은
+10분으로 고정되어 자동 입장하지 않습니다. 실제 서버·프로덕션에서는 제공하지 않습니다.
+
 `VITE_API_BASE_URL` · `VITE_REALTIME_URL` → [`.env.example`](.env.example)
 
 ### 스크립트

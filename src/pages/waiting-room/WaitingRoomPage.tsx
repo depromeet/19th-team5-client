@@ -59,7 +59,7 @@ import * as styles from './WaitingRoomPage.css';
 
 type WaitingRoomProps = {
   interviewId: string;
-  role: InterviewRole;
+  interviewRole: InterviewRole;
   title: string;
   untilStart: number;
   lobbyPath: string;
@@ -72,6 +72,19 @@ const startCountdownSeconds = 3;
 export function WaitingRoomPage() {
   const { interviewId = '' } = useParams();
   if (!offlineAuth) return <MemberWaitingRoom roomId={interviewId} />;
+  // 로컬 디자인 확인용 방. 실제 예약·서버 방과 분리하고 자동 입장은 진행하지 않는다.
+  if (interviewId === 'ui-preview') {
+    return (
+      <WaitingRoom
+        key={interviewId}
+        interviewId={interviewId}
+        interviewRole='interviewee'
+        title='대기실 미리보기'
+        untilStart={10 * 60}
+        lobbyPath='/lobby'
+      />
+    );
+  }
   return <ReservedWaitingRoom key={interviewId} interviewId={interviewId} />;
 }
 
@@ -92,7 +105,7 @@ function ReservedWaitingRoom({ interviewId }: WaitingRoomEntryProps) {
   return (
     <WaitingRoom
       interviewId={interviewId}
-      role={reservation.role}
+      interviewRole={reservation.role}
       title={`${formatRoomTime(room.startsAt)} ${room.title}`}
       untilStart={Math.ceil((room.startsAt - now) / 1000)}
       lobbyPath='/lobby'
@@ -121,7 +134,7 @@ const npcPromptInset: ScreenInset = {
  */
 function WaitingRoom({
   interviewId,
-  role,
+  interviewRole: role,
   title,
   untilStart,
   lobbyPath,
