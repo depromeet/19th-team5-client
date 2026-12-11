@@ -87,9 +87,15 @@ test('Guest kiosk, server onboarding, token refresh and returning member login',
   await page.getByRole('link', { name: '로비로 입장하기' }).click();
   expect(refreshCount).toBe(2);
   await page
+    .getByRole('dialog')
+    .getByRole('button', { name: '건너뛰기' })
+    .click();
+  await page
     .getByRole('button', { name: 'Space 예약 키오스크 사용하기' })
     .press('Space');
-  await expect(page).toHaveURL('/reservations');
+  await expect(page).toHaveURL('/lobby/booking');
+  await page.getByRole('button', { name: '면접자로 참여' }).click();
+  await expect(page.getByText('이 조건에 맞는 면접방이 없어요.')).toBeVisible();
   await page.goto('/');
   await page.getByRole('button', { name: '로그아웃' }).click();
   await page.getByRole('link', { name: '로그인', exact: true }).click();

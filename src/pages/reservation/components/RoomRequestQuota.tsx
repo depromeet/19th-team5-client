@@ -10,9 +10,10 @@ import { useAuthStore } from '@/stores/authStore';
 import { formatRoomDate, formatRoomTime } from '@/utils/reservation';
 import * as styles from '../ReservationLayout.css';
 
-export function RoomRequestQuota() {
+export function RoomRequestQuota({ onDone }: { onDone?: () => void } = {}) {
   const email = useAuthStore((s) => s.email);
   const [message, setMessage] = useState('');
+  const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const quota = useQuery(
     {
@@ -33,6 +34,21 @@ export function RoomRequestQuota() {
   );
   if (!quota.data) return reloadQuota;
   const reset = Date.parse(quota.data.resetsAt);
+  if (onDone && (submitted || (quota.isSuccess && quota.data.remaining === 0)))
+    return (
+      <section className={styles.info}>
+        <h2>
+          {submitted
+            ? '개설 요청이 완료되었어요'
+            : '이번 주 요청권을 모두 사용했어요'}
+        </h2>
+        <p>
+          이번 주 남은 요청 {quota.data.remaining}회 · {formatRoomDate(reset)}{' '}
+          {formatRoomTime(reset)} 초기화
+        </p>
+        <Button onClick={onDone}>확인</Button>
+      </section>
+    );
   return (
     <section className={styles.info}>
       <h2 className={styles.sectionTitle}>
@@ -82,6 +98,7 @@ export function RoomRequestQuota() {
               result.quota,
             );
             form.reset();
+            setSubmitted(true);
             setMessage('개설 요청을 접수했어요.');
           } catch (error) {
             const response = axios.isAxiosError(error)

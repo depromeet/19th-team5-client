@@ -51,3 +51,35 @@ export const expandIcon = style({
   flexShrink: 0,
   color: color.neutral[300],
 });
+export const panel = style({
+  background: color.neutral[800],
+  color: 'white',
+  width: 360,
+  maxWidth: '100%',
+  padding: 16,
+  borderRadius: 16,
+  boxShadow: '0 8px 28px #16243633',
+});
+export const tabs = style({ display: 'flex', gap: 8 });
+export const tabButton = style({
+  border: 0,
+  borderRadius: radius.full,
+  padding: '6px 12px',
+  fontWeight: 700,
+  background: 'transparent',
+  color: color.neutral[200],
+  cursor: 'pointer',
+  selectors: {
+    '&[aria-pressed=true]': {
+      background: color.neutral[0],
+      color: color.neutral[800],
+    },
+  },
+});
+export const full = style({
+  width: 'min(960px,96vw)',
+  minHeight: '70dvh',
+  selectors: {
+    'dialog&': { background: color.neutral[800], color: color.neutral[0] },
+  },
+});

@@ -17,18 +17,21 @@ export function useMemberReservations() {
     queryClient,
   );
 }
-export function useTicketBalance() {
+export function useCurrentMember() {
   const email = useAuthStore((s) => s.email);
   return useQuery(
     {
       queryKey: ['ticket-balance', email],
       enabled: !!email && !offlineAuth,
       queryFn: ({ signal }) => getMember(signal),
-      select: (member) => member.ticketBalance,
+
       retry: false,
     },
     queryClient,
   ).data;
+}
+export function useTicketBalance() {
+  return useCurrentMember()?.ticketBalance;
 }
 export async function refreshBooking(email: string | null, roomId: number) {
   await Promise.all(

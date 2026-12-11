@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { offlineAuth } from '@/apis/client';
 import { Button } from '@/components/common/Button';
 import { button } from '@/components/common/Button.css';
 import { Dialog } from '@/components/common/Dialog';
 import { Tag } from '@/components/common/Tag';
 import { reservationPaths } from '@/constants/common/paths';
+import { useMemberReservations } from '@/hooks/reservation/useMemberReservations';
 import { useReservationSchedule } from '@/hooks/reservation/useReservationSchedule';
+import { MemberBookings } from '@/pages/reservation/components/MemberBookings';
 import { ReservationEntryButton } from '@/pages/reservation/components/ReservationEntryButton';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
 import {
@@ -31,6 +34,7 @@ const monthLabel = new Intl.DateTimeFormat('ko-KR', {
 });
 
 export function SchedulePage() {
+  const apiBookings = useMemberReservations();
   const { now, upcoming } = useReservationSchedule();
   const rooms = useReservationStore((state) => state.rooms);
   const reservations = useReservationStore((state) => state.reservations);
@@ -128,110 +132,121 @@ export function SchedulePage() {
         <p className={styles.notice}>
           면접 1시간 전부터 예약이 잠기고, 15분 전에 대기실이 열려요.
         </p>
-        {message && <p role='status'>{message}</p>}
-        <h2>
-          {selectedDay === null
-            ? visibleOngoing.length || visibleCancelled.length
-              ? '내 면접 일정'
-              : '다가오는 면접'
-            : formatRoomDate(selectedDay)}{' '}
-          ·{' '}
-          {shown.length +
-            selectedPast.length +
-            visibleOngoing.length +
-            visibleCancelled.length}
-          개
-        </h2>
-        {shown.map(({ room, role }) => {
-          const manageable = canManageReservation(room, now);
-          const confirmed = isRoomConfirmed(room);
-          return (
-            <article key={room.id} className={styles.card}>
-              <div>
-                <Tag tone={confirmed ? 'green' : 'gray'}>
-                  {confirmed
-                    ? '예약 확정'
-                    : manageable
-                      ? '모집 중'
-                      : '예약 잠금'}
-                </Tag>
-              </div>
-              <h2>
-                {formatRoomDate(room.startsAt)} {formatRoomTime(room.startsAt)}
-              </h2>
-              <p className={styles.muted}>
-                {role === 'interviewee' ? '면접자' : '면접관'} · {room.title}
-              </p>
-              <p className={styles.notice}>
-                {confirmed
-                  ? '정원이 차서 확정됐어요. 수정 · 취소할 수 없어요.'
-                  : manageable
-                    ? `${formatRoomTime(room.startsAt - preparationLeadTime)}까지 수정 · 취소할 수 있어요.`
-                    : '면접 시작 1시간 전부터 수정 · 취소할 수 없어요.'}
-              </p>
-              <div className={styles.actions}>
-                {manageable && (
-                  <Button
-                    variant='outline'
-                    onClick={() => {
-                      setMessage('');
-                      setEditing(room.id);
-                    }}
-                  >
-                    예약 수정 · 취소
-                  </Button>
-                )}
-                {canPrepareQuestions(role, room.startsAt, now) && (
-                  <Link
-                    className={button()}
-                    to={reservationPaths.questionSheet(room.id)}
-                  >
-                    질문 카드 만들기
-                  </Link>
-                )}
+        {!offlineAuth ? (
+          <MemberBookings day={selectedDay} />
+        ) : (
+          <>
+            {message && <p role='status'>{message}</p>}
+            <h2>
+              {selectedDay === null
+                ? visibleOngoing.length || visibleCancelled.length
+                  ? '내 면접 일정'
+                  : '다가오는 면접'
+                : formatRoomDate(selectedDay)}{' '}
+              ·{' '}
+              {shown.length +
+                selectedPast.length +
+                visibleOngoing.length +
+                visibleCancelled.length}
+              개
+            </h2>
+            {shown.map(({ room, role }) => {
+              const manageable = canManageReservation(room, now);
+              const confirmed = isRoomConfirmed(room);
+              return (
+                <article key={room.id} className={styles.card}>
+                  <div>
+                    <Tag tone={confirmed ? 'green' : 'gray'}>
+                      {confirmed
+                        ? '예약 확정'
+                        : manageable
+                          ? '모집 중'
+                          : '예약 잠금'}
+                    </Tag>
+                  </div>
+                  <h2>
+                    {formatRoomDate(room.startsAt)}{' '}
+                    {formatRoomTime(room.startsAt)}
+                  </h2>
+                  <p className={styles.muted}>
+                    {role === 'interviewee' ? '면접자' : '면접관'} ·{' '}
+                    {room.title}
+                  </p>
+                  <p className={styles.notice}>
+                    {confirmed
+                      ? '정원이 차서 확정됐어요. 수정 · 취소할 수 없어요.'
+                      : manageable
+                        ? `${formatRoomTime(room.startsAt - preparationLeadTime)}까지 수정 · 취소할 수 있어요.`
+                        : '면접 시작 1시간 전부터 수정 · 취소할 수 없어요.'}
+                  </p>
+                  <div className={styles.actions}>
+                    {manageable && (
+                      <Button
+                        variant='outline'
+                        onClick={() => {
+                          setMessage('');
+                          setEditing(room.id);
+                        }}
+                      >
+                        예약 수정 · 취소
+                      </Button>
+                    )}
+                    {canPrepareQuestions(role, room.startsAt, now) && (
+                      <Link
+                        className={button()}
+                        to={reservationPaths.questionSheet(room.id)}
+                      >
+                        질문 카드 만들기
+                      </Link>
+                    )}
+                    <ReservationEntryButton room={room} now={now} />
+                  </div>
+                </article>
+              );
+            })}
+            {visibleOngoing.map((room) => (
+              <article key={room.id} className={styles.card}>
+                <strong>{room.title} · 진행 중</strong>
+                <p>
+                  {formatRoomDate(room.startsAt)}{' '}
+                  {formatRoomTime(room.startsAt)}
+                </p>
                 <ReservationEntryButton room={room} now={now} />
+              </article>
+            ))}
+            {visibleCancelled.map((room) => (
+              <article key={room.id} className={styles.card}>
+                <strong>{room.title} · 예약 취소</strong>
+                <p>
+                  {formatRoomDate(room.startsAt)}{' '}
+                  {formatRoomTime(room.startsAt)}
+                </p>
+                <p>
+                  면접관이 모이지 않아 면접이 취소됐어요. 면접권 1장을
+                  돌려드렸어요.
+                </p>
+              </article>
+            ))}
+            {selectedPast.map((room) => (
+              <article className={styles.card} key={room.id}>
+                <strong>{room.title}</strong>
+                <p>{formatRoomTime(room.startsAt)} · 진행 완료</p>
+              </article>
+            ))}
+            {!shown.length &&
+              !selectedPast.length &&
+              !visibleOngoing.length &&
+              !visibleCancelled.length && (
+                <p className={styles.notice}>표시할 면접 일정이 없어요.</p>
+              )}
+            {!upcoming.length && (
+              <div>
+                <Link className={button()} to={reservationPaths.rooms}>
+                  면접방 예약
+                </Link>
               </div>
-            </article>
-          );
-        })}
-        {visibleOngoing.map((room) => (
-          <article key={room.id} className={styles.card}>
-            <strong>{room.title} · 진행 중</strong>
-            <p>
-              {formatRoomDate(room.startsAt)} {formatRoomTime(room.startsAt)}
-            </p>
-            <ReservationEntryButton room={room} now={now} />
-          </article>
-        ))}
-        {visibleCancelled.map((room) => (
-          <article key={room.id} className={styles.card}>
-            <strong>{room.title} · 예약 취소</strong>
-            <p>
-              {formatRoomDate(room.startsAt)} {formatRoomTime(room.startsAt)}
-            </p>
-            <p>
-              면접관이 모이지 않아 면접이 취소됐어요. 면접권 1장을 돌려드렸어요.
-            </p>
-          </article>
-        ))}
-        {selectedPast.map((room) => (
-          <article className={styles.card} key={room.id}>
-            <strong>{room.title}</strong>
-            <p>{formatRoomTime(room.startsAt)} · 진행 완료</p>
-          </article>
-        ))}
-        {!shown.length &&
-          !selectedPast.length &&
-          !visibleOngoing.length &&
-          !visibleCancelled.length && (
-            <p className={styles.notice}>표시할 면접 일정이 없어요.</p>
-          )}
-        {!upcoming.length && (
-          <div>
-            <Link className={button()} to={reservationPaths.rooms}>
-              면접방 예약
-            </Link>
-          </div>
+            )}
+          </>
         )}
       </section>
       <aside className={styles.aside} aria-label='예약 달력'>
@@ -279,12 +294,43 @@ export function SchedulePage() {
             const refunded = cancelled.some(
               ({ startsAt }) => seoulDayStart(startsAt) === date,
             );
-            const status =
+            const offlineStatus =
               active || hasBooking
                 ? 'reserved'
                 : hasPast || refunded
                   ? 'complete'
                   : undefined;
+            const apiDay = apiBookings.data?.filter(
+              (b) => seoulDayStart(Date.parse(b.room.startsAt)) === date,
+            );
+            const status = offlineAuth
+              ? offlineStatus
+              : apiDay?.some((b) => b.status === 'RESERVED')
+                ? 'reserved'
+                : apiDay?.length
+                  ? 'complete'
+                  : undefined;
+            const dayLabel = offlineAuth
+              ? active
+                ? ' 진행 중'
+                : refunded
+                  ? ' 예약 취소'
+                  : hasBooking
+                    ? ' 예약'
+                    : hasPast
+                      ? ' 진행 완료'
+                      : ''
+              : apiDay
+                  ?.map(
+                    (b) =>
+                      ({
+                        RESERVED: '예약',
+                        CANCELED: '예약 취소',
+                        ATTENDED: '참여 완료',
+                        NO_SHOW: '미참여',
+                      })[b.status],
+                  )
+                  .join(', ');
             return (
               <button
                 type='button'
@@ -292,7 +338,7 @@ export function SchedulePage() {
                 key={date}
                 data-status={status}
                 aria-pressed={selectedDay === date}
-                aria-label={`${formatRoomDate(date)}${active ? ' 진행 중' : refunded ? ' 예약 취소' : hasBooking ? ' 예약' : hasPast ? ' 진행 완료' : ''}`}
+                aria-label={`${formatRoomDate(date)} ${dayLabel ?? ''}`}
                 onClick={() =>
                   setSelectedDay(selectedDay === date ? null : date)
                 }

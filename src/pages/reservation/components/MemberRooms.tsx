@@ -30,7 +30,7 @@ const statusLabels = {
   CANCELED: '취소',
 };
 
-function RoomSummary({ room }: { room: Room }) {
+export function RoomSummary({ room }: { room: Room }) {
   const start = Date.parse(room.startsAt);
   return (
     <>
@@ -50,9 +50,17 @@ function RoomSummary({ room }: { room: Room }) {
   );
 }
 
-export function MemberRoomList() {
-  const [role, setRole] = useState<RoomRole>('INTERVIEWEE');
+export function MemberRoomList({
+  selectedRole,
+  onChoose,
+}: {
+  selectedRole?: RoomRole;
+  onChoose?: (room: Room) => void;
+} = {}) {
+  const [filterRole, setRole] = useState<RoomRole>('INTERVIEWEE');
+  const role = selectedRole ?? filterRole;
   const [date, setDate] = useState(() => dates.format(new Date()));
+  const [hour, setHour] = useState('');
   const email = useAuthStore((s) => s.email);
   const rooms = useQuery(
     {
@@ -62,33 +70,61 @@ export function MemberRoomList() {
     },
     queryClient,
   );
+  const hours = [
+    ...new Set(
+      rooms.data?.map((room) => formatRoomTime(Date.parse(room.startsAt))),
+    ),
+  ].sort();
+  const filtered = rooms.data?.filter(
+    (room) => !hour || formatRoomTime(Date.parse(room.startsAt)) === hour,
+  );
   return (
     <>
       <div className={styles.row}>
-        <fieldset className={styles.chips}>
-          <legend>참여 역할</legend>
-          <Radio
-            name='role'
-            checked={role === 'INTERVIEWEE'}
-            onChange={() => setRole('INTERVIEWEE')}
-          >
-            면접자
-          </Radio>
-          <Radio
-            name='role'
-            checked={role === 'INTERVIEWER'}
-            onChange={() => setRole('INTERVIEWER')}
-          >
-            면접관
-          </Radio>
-        </fieldset>
+        {!selectedRole && (
+          <fieldset className={styles.chips}>
+            <legend>참여 역할</legend>
+            <Radio
+              name='role'
+              checked={role === 'INTERVIEWEE'}
+              onChange={() => setRole('INTERVIEWEE')}
+            >
+              면접자
+            </Radio>
+            <Radio
+              name='role'
+              checked={role === 'INTERVIEWER'}
+              onChange={() => setRole('INTERVIEWER')}
+            >
+              면접관
+            </Radio>
+          </fieldset>
+        )}
         <TextField
           label='면접 날짜 (한국 시간)'
           type='date'
           value={date}
-          onChange={(e) => setDate(e.target.value)}
+          onChange={(e) => {
+            setDate(e.target.value);
+            setHour('');
+          }}
         />
       </div>
+      {selectedRole && hours.length > 0 && (
+        <fieldset className={styles.chips}>
+          <legend>시간대</legend>
+          {['', ...hours].map((value) => (
+            <Radio
+              key={value}
+              name='time'
+              checked={hour === value}
+              onChange={() => setHour(value)}
+            >
+              {value || '전체'}
+            </Radio>
+          ))}
+        </fieldset>
+      )}
       {!date ? (
         <p>날짜를 선택해 주세요.</p>
       ) : rooms.isPending ? (
@@ -98,14 +134,18 @@ export function MemberRoomList() {
           면접방을 불러오지 못했어요.{' '}
           <Button onClick={() => void rooms.refetch()}>다시 시도</Button>
         </div>
-      ) : rooms.data.length ? (
+      ) : filtered?.length ? (
         <div className={styles.grid}>
-          {rooms.data.map((room) => (
+          {filtered.map((room) => (
             <article key={room.id} className={card.card}>
               <RoomSummary room={room} />
-              <Link to={reservationPaths.room(String(room.id))}>
-                방 살펴보기
-              </Link>
+              {onChoose ? (
+                <Button onClick={() => onChoose(room)}>방 살펴보기</Button>
+              ) : (
+                <Link to={reservationPaths.room(String(room.id))}>
+                  방 살펴보기
+                </Link>
+              )}
             </article>
           ))}
         </div>
