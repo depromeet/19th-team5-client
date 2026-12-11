@@ -56,7 +56,7 @@ export function MemberResume({
       <ResumePeek
         resume={resume}
         failed={query.isError}
-        onExpand={() => setExpanded(true)}
+        onExpandedChange={setExpanded}
         onOpenDetail={onOpen}
       />
       {resume ? (

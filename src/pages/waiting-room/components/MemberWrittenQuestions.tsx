@@ -71,13 +71,13 @@ export function MemberWrittenQuestions({
   onOpen: () => void;
   onClose: () => void;
 }) {
-  const [requested, setRequested] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const email = useAuthStore((session) => session.email);
   const id = Number(roomId);
   const sheet = useQuery(
     {
       queryKey: ['waiting-room', email, id, 'written-questions'],
-      enabled: requested && !!email,
+      enabled: (expanded || isOpen) && !!email,
       queryFn: ({ signal }) => getWrittenQuestions(id, signal),
       retry: false,
     },
@@ -108,7 +108,7 @@ export function MemberWrittenQuestions({
               ? '작성한 질문지를 불러오고 있어요.'
               : undefined
         }
-        onExpand={() => setRequested(true)}
+        onExpandedChange={setExpanded}
         onOpen={onOpen}
       />
       {data?.candidates.length ? (

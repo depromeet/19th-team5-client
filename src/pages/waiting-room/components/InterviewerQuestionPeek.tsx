@@ -7,14 +7,14 @@ export function InterviewerQuestionPeek({
   candidates,
   counts,
   onOpen,
-  onExpand,
+  onExpandedChange,
   status,
   className,
 }: {
   candidates: readonly Candidate[];
   counts: Record<string, number>;
   onOpen: () => void;
-  onExpand?: () => void;
+  onExpandedChange?: (expanded: boolean) => void;
   status?: string;
   className?: string;
 }) {
@@ -52,7 +52,7 @@ export function InterviewerQuestionPeek({
         )
       }
       onOpenDetail={onOpen}
-      onExpand={onExpand}
+      onExpandedChange={onExpandedChange}
     />
   );
 }

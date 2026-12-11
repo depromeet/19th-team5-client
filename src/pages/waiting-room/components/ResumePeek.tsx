@@ -6,12 +6,12 @@ import { DocumentPeek, ResumePreview } from './DocumentPeek';
 export function ResumePeek({
   resume,
   failed,
-  onExpand,
+  onExpandedChange,
   onOpenDetail,
 }: {
   resume?: Candidate;
   failed?: boolean;
-  onExpand?: () => void;
+  onExpandedChange?: (expanded: boolean) => void;
   onOpenDetail: () => void;
 }) {
   const first = resume?.resume[0];
@@ -41,7 +41,7 @@ export function ResumePeek({
           />
         )
       }
-      onExpand={onExpand}
+      onExpandedChange={onExpandedChange}
       onOpenDetail={onOpenDetail}
     />
   );
