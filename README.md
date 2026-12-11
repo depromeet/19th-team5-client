@@ -111,6 +111,12 @@ import { IconBellLine } from '@karrotmarket/react-monochrome-icon';
 
 프로젝트 SVG 아이콘은 `src/assets/icons/`에 camelCase 파일명으로 저장합니다. `index.ts`에서 SVGR의 `?react`로 불러와 `IconIdMini`처럼 PascalCase 이름으로 내보내고, 사용하는 컴포넌트에서는 `@/assets/icons`에서 가져옵니다.
 
+서비스 전용 Glyph는 `@/components/common/Glyph`에서 가져옵니다. `name`으로 도형을 고르고 `color`로 `neutral`·`gradient`·`violet`·`blue`를 지정합니다. 기본 크기는 28px이며 `tile`을 주면 48px 타일 중앙에 표시합니다. 의미를 전달하는 단독 아이콘에는 `aria-label`을 지정합니다.
+
+```tsx
+<Glyph name='ticket' color='gradient' tile aria-label='면접권' />;
+```
+
 ## 디자인 토큰
 
 Figma 「디자인 시스템」(DS/01~03)의 값을 `src/styles/token/`에 `as const` 상수로 정의합니다.
@@ -140,3 +146,4 @@ export const title = style({
   컴포넌트 고유 값(폭, 그림자, Dim 등)은 각 컴포넌트의 `.css.ts`에 정의합니다.
 - DS v2.0의 기본 배경은 `color.neutral[25]`, 브랜드 바이올렛은 `color.primary[500]`입니다.
   Neutral은 0·25·50과 100~900(100 단위), Primary·Periwinkle·Sky·Danger·Success는 50과 100~800(100 단위)을 사용합니다.
+  컴포넌트도 이 팔레트를 직접 사용하며, 이전 `ink`·`violet`·`rose`·`mint` 이름은 각각 `neutral`·`primary`·`danger`·`success`로 대응합니다. 단계 번호는 동일한 색상값에 맞춥니다.

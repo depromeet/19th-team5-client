@@ -123,7 +123,7 @@ function LocalRecords() {
                     review.keywords.map((keyword) => (
                       <Tag
                         key={keyword.label}
-                        tone={keyword.positive ? 'green' : 'red'}
+                        tone={keyword.positive ? 'good' : 'bad'}
                       >
                         {keyword.label}
                       </Tag>

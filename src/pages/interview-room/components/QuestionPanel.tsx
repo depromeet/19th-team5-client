@@ -2,7 +2,7 @@ import {
   IconChevronLeftLine,
   IconChevronRightLine,
 } from '@karrotmarket/react-monochrome-icon';
-import { Button } from '@/components/common/Button';
+import { IconButton } from '@/components/common/IconButton';
 import { Tag } from '@/components/common/Tag';
 import type { QuestionCard } from '@/types/interview-room/question';
 import * as styles from './QuestionPanel.css';
@@ -38,24 +38,22 @@ export function QuestionPanel({
         </div>
         <div className={styles.controls}>
           <span className={styles.controlsLabel}>다른 질문</span>
-          <Button
-            variant='secondary'
-            className={styles.arrowButton}
+          <IconButton
+            variant='filled'
             aria-label='이전 질문'
             disabled={!onPrevious}
             onClick={onPrevious}
           >
             <IconChevronLeftLine size={20} aria-hidden='true' />
-          </Button>
-          <Button
-            variant='secondary'
-            className={styles.arrowButton}
+          </IconButton>
+          <IconButton
+            variant='filled'
             aria-label='다음 질문'
             disabled={!onNext}
             onClick={onNext}
           >
             <IconChevronRightLine size={20} aria-hidden='true' />
-          </Button>
+          </IconButton>
         </div>
       </div>
       <h2 className={styles.question}>{question.text}</h2>

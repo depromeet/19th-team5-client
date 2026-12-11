@@ -204,7 +204,7 @@ function InterviewInProgress({
             commonQuestions={commonQuestions}
             customQuestions={customQuestions}
             fallbackMemos={pastMemos}
-            dock={<InterviewDock {...dockProps} />}
+            dock={<InterviewDock {...dockProps} micSize='sheet' />}
             onSkipPart={session.skipPart}
             onFinish={session.finish}
           />

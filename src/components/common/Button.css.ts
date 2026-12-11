@@ -1,5 +1,7 @@
 import { type RecipeVariants, recipe } from '@vanilla-extract/recipes';
-import { color, typography } from '@/styles/token';
+import { color, radius, space, typography } from '@/styles/token';
+
+const ghost = { background: 'transparent', color: color.neutral[500] };
 
 export const button = recipe({
   base: {
@@ -11,43 +13,53 @@ export const button = recipe({
     cursor: 'pointer',
     selectors: {
       '&:disabled': {
-        background: color.neutral[100],
-        color: color.neutral[400],
+        background: color.neutral[25],
+        color: color.neutral[300],
         boxShadow: 'none',
+        borderColor: 'transparent',
         cursor: 'not-allowed',
       },
     },
   },
   variants: {
     variant: {
-      primary: { background: color.neutral[900], color: color.neutral[0] },
-      secondary: { background: color.neutral[100], color: color.neutral[900] },
+      primary: {
+        background: `linear-gradient(90deg, ${color.primary[500]}, ${color.periwinkle[500]})`,
+        color: color.neutral[0],
+      },
+      dark: { background: color.neutral[800], color: color.neutral[0] },
+      tinted: { background: color.primary[50], color: color.primary[600] },
+      secondary: { background: color.neutral[25], color: color.neutral[900] },
       danger: { background: color.danger[500], color: color.neutral[0] },
       outline: {
         background: color.neutral[0],
         color: color.neutral[900],
-        boxShadow: `inset 0 0 0 1px ${color.neutral[300]}`,
+        border: `1px solid ${color.neutral[100]}`,
       },
-      text: { background: 'transparent', color: color.primary[500] },
+      ghost,
+      text: ghost,
     },
     size: {
       large: {
         ...typography.bodyMStrong,
-        paddingBlock: '16px',
-        paddingInline: '24px',
-        borderRadius: '16px',
+        minHeight: '56px',
+        paddingBlock: 0,
+        paddingInline: space[24],
+        borderRadius: radius[16],
       },
       medium: {
         ...typography.bodySStrong,
-        paddingBlock: '12px',
-        paddingInline: '16px',
-        borderRadius: '12px',
+        minHeight: '44px',
+        paddingBlock: 0,
+        paddingInline: space[16],
+        borderRadius: radius[12],
       },
       small: {
         ...typography.bodySStrong,
-        paddingBlock: '6px',
-        paddingInline: '12px',
-        borderRadius: '8px',
+        minHeight: space[32],
+        paddingBlock: 0,
+        paddingInline: space[12],
+        borderRadius: radius[8],
       },
     },
     display: {

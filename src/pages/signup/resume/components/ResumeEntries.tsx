@@ -177,12 +177,12 @@ export function ExperienceEntries(
         );
       })}
       <AddButton
-        className={s.add}
+        aria-label='+ 경험 추가'
         onClick={() =>
           onChange((current) => [...current, newEntry(emptyExperience)])
         }
       >
-        + 경험 추가
+        경험 추가
       </AddButton>
     </div>
   );
@@ -266,7 +266,7 @@ export function AnswerEntries(
         );
       })}
       <AddButton
-        className={s.add}
+        aria-label='+ 문항 추가'
         disabled={!nextQuestion || entries.length >= resumeLimits.questions}
         onClick={() =>
           onChange((current) => {
@@ -280,7 +280,7 @@ export function AnswerEntries(
           })
         }
       >
-        + 문항 추가
+        문항 추가
       </AddButton>
     </div>
   );

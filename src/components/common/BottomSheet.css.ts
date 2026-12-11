@@ -68,17 +68,6 @@ export const candidateTabs = style({
   border: 0,
 });
 
-export const candidateButton = style({
-  flexShrink: 0,
-  selectors: {
-    'button&': { borderRadius: radius.full },
-    '&[aria-pressed="false"]': {
-      boxShadow: `inset 0 0 0 1px ${color.neutral[200]}`,
-    },
-    '&:focus-visible': { outlineOffset: '-2px' },
-  },
-});
-
 export const avatar = style({
   display: 'inline-grid',
   placeItems: 'center',

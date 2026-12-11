@@ -1,18 +1,14 @@
-import {
-  IconReviewDelivery,
-  IconReviewExample,
-  IconReviewImprovement,
-} from '@/assets/icons';
+import { Glyph, type GlyphName } from '@/components/common/Glyph';
 import { Tag } from '@/components/common/Tag';
 import * as styles from '@/components/review/ReviewLayout.css';
 import type { ReceivedKeyword } from '@/types/review';
 import * as resultStyles from '../ReceivedReviewPage.css';
 
 const keywordIcons = {
-  example: IconReviewExample,
-  delivery: IconReviewDelivery,
-  improvement: IconReviewImprovement,
-};
+  example: 'example',
+  delivery: 'delivery',
+  improvement: 'insufficientEvidence',
+} satisfies Record<ReceivedKeyword['icon'], GlyphName>;
 export function ResultKeywords({ keywords }: { keywords: ReceivedKeyword[] }) {
   return (
     <section className={resultStyles.section}>
@@ -25,13 +21,17 @@ export function ResultKeywords({ keywords }: { keywords: ReceivedKeyword[] }) {
       ) : (
         <div className={resultStyles.keywords}>
           {keywords.map(({ label, positive, count, icon }) => {
-            const Icon = keywordIcons[icon];
             return (
               <div className={resultStyles.keyword} key={label}>
-                <Tag tone={positive ? 'green' : 'red'}>
+                <Tag tone={positive ? 'good' : 'bad'}>
                   {positive ? '좋았던 점' : '아쉬운 점'}
                 </Tag>
-                <Icon className={resultStyles.keywordIcon} aria-hidden />
+                <Glyph
+                  name={keywordIcons[icon]}
+                  color={positive ? 'violet' : 'neutral'}
+                  tile
+                  className={resultStyles.keywordIcon}
+                />
                 <div className={resultStyles.keywordCaption}>
                   <strong className={styles.cardTitle}>{label}</strong>
                   <span className={styles.note}>

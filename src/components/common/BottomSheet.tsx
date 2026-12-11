@@ -10,7 +10,7 @@ import {
 import { createPortal } from 'react-dom';
 import type { PanelVariants } from './BottomSheet.css';
 import * as styles from './BottomSheet.css';
-import { Button } from './Button';
+import { SelectButton } from './SelectButton';
 
 type AccessibleName = { 'aria-label': string } | { 'aria-labelledby': string };
 
@@ -92,15 +92,14 @@ function BottomSheetCandidateTabs({
     <fieldset className={styles.candidateTabs} aria-label='면접자 선택'>
       {candidates.length === 0 && <span>참여한 면접자가 없습니다.</span>}
       {candidates.map(({ id, name }) => (
-        <Button
+        <SelectButton
           key={id}
-          className={styles.candidateButton}
-          variant={selectedId === id ? 'primary' : 'outline'}
-          aria-pressed={selectedId === id}
+          tone='sky'
+          selected={selectedId === id}
           onClick={() => onSelect(id)}
         >
           {name}
-        </Button>
+        </SelectButton>
       ))}
     </fieldset>
   );

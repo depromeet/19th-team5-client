@@ -32,15 +32,3 @@ export const micStatus = style({
 });
 
 export const micDot = dot;
-
-export const micButton = style({
-  selectors: {
-    'button&': {
-      width: space[48],
-      height: space[48],
-      padding: 0,
-      borderRadius: radius[12],
-    },
-    'button&[aria-pressed="false"]': { color: color.neutral[500] },
-  },
-});

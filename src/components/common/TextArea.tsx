@@ -6,6 +6,7 @@ import {
   useState,
 } from 'react';
 import * as styles from './TextArea.css';
+import * as field from './TextField.css';
 
 function joinClassNames(...classNames: (string | false | undefined)[]) {
   return classNames.filter(Boolean).join(' ');
@@ -59,14 +60,15 @@ export const TextArea = ({
 
   return (
     <div
-      className={joinClassNames(styles.root, className)}
+      className={joinClassNames(field.root, className)}
       data-invalid={isInvalid || undefined}
+      data-disabled={textareaProps.disabled || undefined}
     >
       {hasLabel && (
-        <label htmlFor={textareaId} className={styles.label}>
+        <label htmlFor={textareaId} className={field.label}>
           {label}
           {required && (
-            <span className={styles.requiredMark} aria-hidden>
+            <span className={field.requiredMark} aria-hidden>
               *
             </span>
           )}
@@ -96,7 +98,7 @@ export const TextArea = ({
         )}
       </div>
       {hasHelper && (
-        <p id={helperId} className={styles.helper}>
+        <p id={helperId} className={field.helper}>
           {helperText}
         </p>
       )}

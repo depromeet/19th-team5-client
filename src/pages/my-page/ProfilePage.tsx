@@ -464,7 +464,7 @@ function ProfileKeywords() {
       {keywords.length ? (
         <div className={styles.tags}>
           {keywords.map(({ label, count, positive }) => (
-            <Tag key={label} tone={positive ? 'green' : 'red'}>
+            <Tag key={label} tone={positive ? 'good' : 'bad'}>
               {label} {count}
             </Tag>
           ))}

@@ -1,5 +1,4 @@
 import { globalStyle, style } from '@vanilla-extract/css';
-import { box } from '@/components/common/TextField.css';
 import { color, radius, space, typography } from '@/styles/token';
 
 const mobile = '(max-width: 640px)';
@@ -54,11 +53,6 @@ export const fields = style({
 
 // 각 입력 아래에 한 줄의 검증 문구가 들어갈 자리를 둔다.
 export const field = style({ minHeight: '108px' });
-globalStyle(`${field} label`, { color: color.neutral[700] });
-globalStyle(`${field}:not([data-invalid]) ${box}:not(:focus-within)`, {
-  borderColor: color.neutral[300],
-});
-
 export const submit = style({
   selectors: { 'button&': { borderRadius: '14px' } },
 });
