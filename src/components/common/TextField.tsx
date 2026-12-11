@@ -67,6 +67,7 @@ export const TextField = ({
     <div
       className={joinClassNames(styles.root, className)}
       data-invalid={isInvalid || undefined}
+      data-disabled={inputProps.disabled || undefined}
     >
       {hasLabel && (
         <label htmlFor={inputId} className={styles.label}>
