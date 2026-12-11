@@ -21,7 +21,7 @@ export function MicPermissionDialog({
   onRetry,
 }: MicPermissionDialogProps) {
   return (
-    <Dialog isOpen={isOpen}>
+    <Dialog isOpen={isOpen} className={styles.dialog}>
       <Dialog.Header className={styles.centeredText}>
         마이크 권한이 꺼져 있어요
       </Dialog.Header>
@@ -42,6 +42,7 @@ export function MicPermissionDialog({
       </Dialog.Body>
       <Dialog.Footer>
         <Button
+          variant='dark'
           size='large'
           display='block'
           disabled={isChecking}

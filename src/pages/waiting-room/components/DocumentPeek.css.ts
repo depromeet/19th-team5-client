@@ -5,18 +5,18 @@ import { hudShadow } from './Hud.css';
 /** 카드는 접힌 버튼 자리에서 왼쪽 위로 펼친다. 카드가 바깥으로 나가도 호버가 이어지도록 같은 상자 안에 둔다. */
 export const peek = style({
   position: 'relative',
-  width: space[64],
-  height: space[64],
+  width: space[80],
+  height: space[80],
 });
 
 export const toggle = style({
   selectors: {
     'button&': {
-      width: space[64],
-      height: space[64],
+      width: space[80],
+      height: space[80],
       padding: 0,
-      borderRadius: radius[16],
-      background: color.success[400],
+      borderRadius: radius[24],
+      background: `linear-gradient(135deg, ${color.primary[800]}, ${color.sky[600]})`,
       color: color.neutral[0],
       boxShadow: hudShadow,
     },
@@ -24,7 +24,7 @@ export const toggle = style({
   },
 });
 
-/** 64px 상자 기준 100%가 되지 않도록 FloatingCard의 최대 너비를 화면 기준으로 바꾼다. */
+/** 버튼 상자 기준 100%가 되지 않도록 FloatingCard의 최대 너비를 화면 기준으로 바꾼다. */
 export const card = style({
   position: 'absolute',
   right: 0,

@@ -1,6 +1,10 @@
 import { style } from '@vanilla-extract/css';
 import { color, radius, space, typography } from '@/styles/token';
 
+export const dialog = style({
+  maxWidth: `calc(100vw - 2 * ${space[16]})`,
+});
+
 export const steps = style({
   ...typography.bodyM,
   display: 'flex',
@@ -9,7 +13,7 @@ export const steps = style({
   margin: 0,
   padding: space[24],
   borderRadius: radius[12],
-  background: color.neutral[50],
+  background: color.neutral[25],
   color: color.neutral[800],
   listStyle: 'none',
 });

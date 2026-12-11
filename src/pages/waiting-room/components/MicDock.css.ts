@@ -6,7 +6,7 @@ const dot = style({
   width: space[8],
   height: space[8],
   borderRadius: radius.full,
-  background: color.neutral[400],
+  background: color.neutral[300],
   selectors: {
     '&[data-on="true"]': { background: color.success[500] },
   },

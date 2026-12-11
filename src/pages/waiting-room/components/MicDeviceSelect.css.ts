@@ -17,7 +17,7 @@ export const deviceRow = style({
   paddingInline: space[24],
   border: 0,
   borderRadius: radius[12],
-  background: color.neutral[50],
+  background: color.neutral[25],
   color: color.neutral[800],
   textAlign: 'start',
   cursor: 'pointer',
@@ -61,6 +61,9 @@ export const deviceList = style({
   display: 'flex',
   flexDirection: 'column',
   width: '240px',
+  maxWidth: '100%',
+  maxHeight: '240px',
+  overflowY: 'auto',
   padding: space[8],
   border: `1px solid ${color.neutral[200]}`,
   borderRadius: radius[12],
@@ -86,10 +89,10 @@ export const deviceOption = style({
   selectors: {
     '&[aria-selected="true"]': {
       ...typography.bodySStrong,
-      background: color.neutral[100],
+      background: color.primary[50],
     },
-    '&:hover': { background: color.neutral[50] },
-    '&[aria-selected="true"]:hover': { background: color.neutral[100] },
+    '&:hover': { background: color.neutral[25] },
+    '&[aria-selected="true"]:hover': { background: color.primary[50] },
     '&:focus-visible': {
       outline: `2px solid ${color.primary[500]}`,
       outlineOffset: '-2px',

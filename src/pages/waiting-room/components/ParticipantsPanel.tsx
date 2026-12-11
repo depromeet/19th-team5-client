@@ -1,6 +1,6 @@
 import { useId } from 'react';
-import { IconIdMini, IconIdMiniEmployee } from '@/assets/icons';
 import { Tag } from '@/components/common/Tag';
+import { AvatarPortrait } from '@/components/interview/AvatarPortrait';
 import { largeTag } from '@/components/interview/LargeTag.css';
 import { roleLabels } from '@/constants/interview/roleLabels';
 import type { Participant } from '@/types/waiting-room/participant';
@@ -12,7 +12,7 @@ type ParticipantsPanelProps = {
   className?: string;
 };
 
-/** 대기실 좌측 상단 참가자 목록. 면접자는 방문증, 면접관은 사원증 아이콘을 쓴다. */
+/** 대기실 좌측 상단 참가자 목록. 아바타 아래에 참여 역할을 표시한다. */
 export function ParticipantsPanel({
   participants,
   capacity,
@@ -35,15 +35,9 @@ export function ParticipantsPanel({
       </div>
       <ul className={styles.participantList}>
         {participants.map(({ id, nickname, role, isMe, isReady }) => {
-          const Icon = role === 'interviewer' ? IconIdMiniEmployee : IconIdMini;
           return (
             <li key={id} className={styles.participant}>
-              <Icon
-                className={styles.participantIcon}
-                width={20}
-                height={26}
-                aria-hidden='true'
-              />
+              <AvatarPortrait size='small' className={styles.participantIcon} />
               <span className={styles.participantText}>
                 <span className={styles.participantName}>
                   {isMe ? `${nickname} (나)` : nickname}
