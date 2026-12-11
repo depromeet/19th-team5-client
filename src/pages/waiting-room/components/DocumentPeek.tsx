@@ -19,6 +19,7 @@ type DocumentPeekProps = {
   preview: ReactNode;
   /** 자세히 보기를 누르면 부른다. */
   onOpenDetail: () => void;
+  onExpandedChange?: (expanded: boolean) => void;
   className?: string;
 };
 
@@ -35,6 +36,7 @@ export function DocumentPeek({
   detailLabel = '자세히 보기',
   preview,
   onOpenDetail,
+  onExpandedChange,
   className,
 }: DocumentPeekProps) {
   const cardId = useId();
@@ -55,6 +57,7 @@ export function DocumentPeek({
 
   function expand(moveFocus: boolean) {
     if (moveFocus) focusTarget.current = 'card';
+    onExpandedChange?.(true);
     setIsExpanded(true);
   }
 
@@ -64,6 +67,7 @@ export function DocumentPeek({
       focusTarget.current = 'toggle';
     }
     setIsExpanded(false);
+    onExpandedChange?.(false);
   }
 
   function openDetail() {

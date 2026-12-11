@@ -61,11 +61,15 @@ export async function uploadFile(
     })
   ).data;
 }
-export async function openFile(id: number) {
+export async function getFileLink(id: number, signal?: AbortSignal) {
   const { data } = await apiClient.get<{
     downloadUrl: string;
     expiresAt: string;
-  }>(`${portfolios}/${id}/file`);
+  }>(`${portfolios}/${id}/file`, { signal });
+  return data;
+}
+export async function openFile(id: number) {
+  const data = await getFileLink(id);
   const target = new URL(data.downloadUrl);
   if (
     target.protocol !== 'https:' ||

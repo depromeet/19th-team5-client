@@ -27,6 +27,9 @@ type MicTestDialogProps = {
   isOpen: boolean;
   microphone: RoomMicrophone;
   onComplete: () => void;
+  onSkip?: () => void;
+  onStart?: () => void;
+  showRecordingOption?: boolean;
 };
 
 export function MicTestDialog({ isOpen, ...props }: MicTestDialogProps) {
@@ -48,6 +51,9 @@ export function MicTestDialog({ isOpen, ...props }: MicTestDialogProps) {
 function MicTestSession({
   microphone,
   onComplete,
+  onStart,
+  onSkip,
+  showRecordingOption = true,
   recordingSelected,
   setRecordingSelected,
   onRetest,
@@ -166,16 +172,23 @@ function MicTestSession({
             onSelect={microphone.selectDevice}
             onRetry={microphone.retry}
           />
-          <RecordingOption
-            checked={recordingSelected}
-            onChange={(selected) => {
-              if (selected)
-                setConsentOpenedFrom(playback ? 'playback' : 'capture');
-              else setRecordingSelected(false);
-            }}
-          />
+          {showRecordingOption && (
+            <RecordingOption
+              checked={recordingSelected}
+              onChange={(selected) => {
+                if (selected)
+                  setConsentOpenedFrom(playback ? 'playback' : 'capture');
+                else setRecordingSelected(false);
+              }}
+            />
+          )}
         </Dialog.Body>
         <Dialog.Footer>
+          {onSkip && !playback && !failed && (
+            <Button variant='secondary' size='large' onClick={onSkip}>
+              나중에 하기
+            </Button>
+          )}
           {(playback || failed) && (
             <Button
               variant='secondary'
@@ -190,10 +203,16 @@ function MicTestSession({
             variant='dark'
             size='large'
             display='block'
-            disabled={!canConfirm}
-            onClick={confirm}
+            disabled={!onStart && !canConfirm}
+            onClick={onStart ?? confirm}
           >
-            {failed ? '대기실로' : isMissing ? '완료' : '확인'}
+            {onStart
+              ? '마이크 테스트 시작'
+              : failed
+                ? '대기실로'
+                : isMissing
+                  ? '완료'
+                  : '확인'}
           </Button>
         </Dialog.Footer>
       </Dialog>

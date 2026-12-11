@@ -7,7 +7,7 @@ import * as styles from './MyResumeOverlay.css';
 type MyResumeOverlayProps = {
   isOpen: boolean;
   resume: Candidate;
-  remainingSeconds: number;
+  remainingSeconds?: number;
   onClose: () => void;
 };
 

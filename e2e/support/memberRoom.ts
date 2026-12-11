@@ -30,3 +30,9 @@ export async function mockRoomAccess(page: Page, memberId = 'room-ticket') {
     return route.fulfill({ json: { ticket: memberId, expiresIn: 30 } });
   });
 }
+
+/** 마이크 테스트와 역할별 안내를 건너뛰고 대기실로 들어간다. */
+export async function skipWaitingRoomIntro(page: Page) {
+  await page.getByRole('button', { name: '나중에 하기' }).click();
+  await page.getByRole('button', { name: '대기실 안내 닫기' }).click();
+}

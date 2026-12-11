@@ -7,10 +7,13 @@ import {
   getQuestions,
 } from '@/apis/preparationApi';
 import { Button } from '@/components/common/Button';
+import { DocumentOverlay } from '@/components/interview/DocumentOverlay';
 import { WrittenQuestionsOverlay } from '@/components/question-sheet/WrittenQuestionsOverlay';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import type { Candidate } from '@/types/question-sheet/candidate';
+
+import { InterviewerQuestionPeek } from './InterviewerQuestionPeek';
 
 const careers: Record<string, string> = {
   UNDER_1Y: '신입',
@@ -52,54 +55,90 @@ export async function getWrittenQuestions(roomId: number, signal: AbortSignal) {
   };
 }
 
-/**
- * 실시간 대기실에서 면접관이 보는 작성한 질문지. 면접 준비에서 저장한 질문과 면접자 서류를 읽기만 한다.
- * 버튼을 눌렀을 때만 불러오고, 대기 단계가 끝나 이 컴포넌트가 사라지면 함께 닫힌다.
- */
+/** 요약 카드를 펼친 면접관만 서류를 조회한다. 대기 단계가 끝나면 상세 화면도 함께 닫힌다. */
 export function MemberWrittenQuestions({
   roomId,
   remainingSeconds,
+  className,
+  isOpen,
+  onOpen,
+  onClose,
 }: {
   roomId: string;
-  /** 면접 시작까지 남은 초. 시연방처럼 시작 시각이 없으면 비워 둔다. */
   remainingSeconds?: number;
+  className?: string;
+  isOpen: boolean;
+  onOpen: () => void;
+  onClose: () => void;
 }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const email = useAuthStore((session) => session.email);
   const id = Number(roomId);
   const sheet = useQuery(
     {
       queryKey: ['waiting-room', email, id, 'written-questions'],
-      enabled: isOpen && !!email,
+      enabled: (expanded || isOpen) && !!email,
       queryFn: ({ signal }) => getWrittenQuestions(id, signal),
       retry: false,
     },
     queryClient,
   );
   const { code } = getApiErrorInfo(sheet.error);
+  const errorMessage =
+    code === 'DOCUMENTS_NOT_OPEN'
+      ? '서류 열람 시간이 아니에요.'
+      : code === 'FORBIDDEN'
+        ? '서류를 열람할 권한이 없어요.'
+        : '작성한 질문지를 불러오지 못했어요.';
+  const data = sheet.isSuccess ? sheet.data : undefined;
   return (
     <>
-      <Button onClick={() => setIsOpen(true)}>작성한 질문지 보기</Button>
-      {isOpen && sheet.isPending && <p>작성한 질문지를 불러오고 있어요.</p>}
-      {isOpen && sheet.isError && (
-        <div role='alert'>
-          {code === 'DOCUMENTS_NOT_OPEN'
-            ? '서류 열람 시간이 아니에요.'
-            : code === 'FORBIDDEN'
-              ? '서류를 열람할 권한이 없어요.'
-              : '작성한 질문지를 불러오지 못했어요.'}{' '}
-          <Button onClick={() => void sheet.refetch()}>다시 조회</Button>
-          <Button onClick={() => setIsOpen(false)}>닫기</Button>
-        </div>
-      )}
-      {sheet.data && (
+      <InterviewerQuestionPeek
+        className={className}
+        candidates={data?.candidates ?? []}
+        counts={Object.fromEntries(
+          Object.entries(data?.questionsByCandidate ?? {}).map(
+            ([id, questions]) => [id, questions.length],
+          ),
+        )}
+        status={
+          sheet.isError
+            ? errorMessage
+            : !data
+              ? '작성한 질문지를 불러오고 있어요.'
+              : undefined
+        }
+        onExpandedChange={setExpanded}
+        onOpen={onOpen}
+      />
+      {data?.candidates.length ? (
         <WrittenQuestionsOverlay
           isOpen={isOpen}
-          candidates={sheet.data.candidates}
-          questionsByCandidate={sheet.data.questionsByCandidate}
+          candidates={data.candidates}
+          questionsByCandidate={data.questionsByCandidate}
           remainingSeconds={remainingSeconds}
-          onClose={() => setIsOpen(false)}
+          onClose={onClose}
         />
+      ) : (
+        <DocumentOverlay
+          isOpen={isOpen}
+          title='작성한 질문지'
+          remainingSeconds={remainingSeconds}
+          onClose={onClose}
+        >
+          {sheet.isError ? (
+            <div role='alert'>
+              <p>{errorMessage}</p>
+              <Button onClick={() => void sheet.refetch()}>다시 조회</Button>
+            </div>
+          ) : (
+            <p role='status'>
+              {data
+                ? '아직 대기실에서 확인할 면접자 서류가 없어요.'
+                : '작성한 질문지를 불러오고 있어요.'}
+            </p>
+          )}
+        </DocumentOverlay>
       )}
     </>
   );

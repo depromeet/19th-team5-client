@@ -58,10 +58,10 @@ const intervieweeSteps = [
 ] as const;
 
 export function WaitingRoomOnboarding({
-  role,
+  interviewRole: role,
   onClose,
 }: {
-  role: InterviewRole;
+  interviewRole: InterviewRole;
   onClose: () => void;
 }) {
   const steps = role === 'interviewer' ? interviewerSteps : intervieweeSteps;

@@ -4,7 +4,7 @@ import { Button } from '@/components/common/Button';
 import { Tabs } from '@/components/common/Tabs';
 import type {
   Candidate,
-  ResumePortfolio,
+  CandidatePortfolio,
 } from '@/types/question-sheet/candidate';
 import { isPortfolioLinkAvailable } from '@/utils/portfolioLink';
 import { AvatarPortrait } from './AvatarPortrait';
@@ -132,7 +132,7 @@ function History({
 }) {
   const experiences = candidate.experiences ?? [];
   const portfolios = candidate.portfolios ?? [];
-  const [openedFile, setOpenedFile] = useState<ResumePortfolio | null>(null);
+  const [openedFile, setOpenedFile] = useState<CandidatePortfolio | null>(null);
   if (experiences.length === 0 && portfolios.length === 0)
     return (
       <div className={styles.empty}>
@@ -195,7 +195,7 @@ function History({
                       열어보기
                     </Button>
                   </>
-                ) : isPortfolioLinkAvailable(file) ? (
+                ) : 'downloadUrl' in file && isPortfolioLinkAvailable(file) ? (
                   <a
                     className={styles.link}
                     href={file.downloadUrl}

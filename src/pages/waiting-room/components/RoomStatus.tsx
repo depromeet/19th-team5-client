@@ -6,7 +6,7 @@ import * as styles from './RoomStatus.css';
 
 type RoomStatusProps = {
   title: string;
-  remainingSeconds: number;
+  remainingSeconds?: number;
   className?: string;
 };
 
@@ -129,20 +129,22 @@ export function RoomStatus({
     >
       <span ref={lightRef} className={styles.light} aria-hidden='true' />
       <span className={visuallyHidden}>{title}</span>
-      <span className={styles.statusTitle}>
+      <h2 className={styles.statusTitle}>
         <IconILowercaseSerifCircleLine
           className={styles.infoIcon}
           size={20}
           aria-hidden='true'
         />
         잠시 면접 대기 중입니다
-      </span>
-      <Timer
-        className={styles.timer}
-        tone='dark'
-        label='면접 시작까지'
-        seconds={remainingSeconds}
-      />
+      </h2>
+      {remainingSeconds !== undefined && (
+        <Timer
+          className={styles.timer}
+          tone='dark'
+          label='면접 시작까지'
+          seconds={remainingSeconds}
+        />
+      )}
     </div>
   );
 }

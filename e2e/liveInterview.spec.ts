@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import { test } from './support/contract.ts';
-import { mockRoomAccess } from './support/memberRoom.ts';
+import { mockRoomAccess, skipWaitingRoomIntro } from './support/memberRoom.ts';
 
 for (const role of ['INTERVIEWEE', 'INTERVIEWER']) {
   test(`applies room snapshots and sends actions as ${role}`, async ({
@@ -62,6 +62,7 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER']) {
       });
     });
     await page.goto('/interviews/31/waiting-room');
+    await skipWaitingRoomIntro(page);
     const scene = page.getByRole('region', { name: '3D 면접장' });
     await expect(scene).toHaveCount(0);
     await page.getByRole('button', { name: '준비 완료' }).click();
@@ -122,6 +123,7 @@ test('uses the realtime-dev interview stage for questions and completion', async
         });
         await mockRoomAccess(page, ['m1', 'm3', 'm4'][index]);
         await page.goto(`/interviews/${roomId}/waiting-room`);
+        await skipWaitingRoomIntro(page);
         await expect(
           page.getByRole('heading', { name: '대기 중' }),
         ).toBeVisible();

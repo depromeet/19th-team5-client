@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import { test } from './support/contract.ts';
-import { mockRoomAccess } from './support/memberRoom.ts';
+import { mockRoomAccess, skipWaitingRoomIntro } from './support/memberRoom.ts';
 
 test.use({
   launchOptions: {
@@ -97,6 +97,7 @@ test('대기 중에는 누구와도 음성을 주고받지 않고, 면접이 시
   });
   await page.goto('/interviews/31/waiting-room');
 
+  await skipWaitingRoomIntro(page);
   await expect(page.getByRole('heading', { name: '대기 중' })).toBeVisible();
   await expect(
     page.getByText('대기실에서는 서로의 목소리가 들리지 않아요.', {
@@ -112,7 +113,9 @@ test('대기 중에는 누구와도 음성을 주고받지 않고, 면접이 시
       exact: false,
     }),
   ).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '마이크' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: '마이크', exact: true }),
+  ).toBeVisible();
   const micRequests = await page.evaluate(() =>
     Number(Reflect.get(window, 'micRequests') ?? 0),
   );
@@ -165,10 +168,10 @@ test.describe('realtime-dev audio', () => {
         await page.goto(`/interviews/${roomId}/waiting-room`);
         // 음성은 대기 단계가 끝나 착석 단계가 되어야 열린다.
         await page
-          .getByRole('button', { name: '마이크' })
+          .getByRole('button', { name: '마이크', exact: true })
           .click({ timeout: 45_000 });
         await expect(
-          page.getByRole('button', { name: '마이크' }),
+          page.getByRole('button', { name: '마이크', exact: true }),
         ).toHaveAttribute('aria-pressed', 'true', {
           timeout: 15_000,
         });
@@ -217,9 +220,9 @@ test.describe('realtime-dev audio', () => {
         .getByRole('listitem')
         .filter({ hasText: '면접관1' })
         .getByRole('img', { name: /^마이크/ });
-      await one.getByRole('button', { name: '마이크' }).click();
+      await one.getByRole('button', { name: '마이크', exact: true }).click();
       await expect(interviewerMic).toHaveAccessibleName('마이크 꺼짐');
-      await one.getByRole('button', { name: '마이크' }).click();
+      await one.getByRole('button', { name: '마이크', exact: true }).click();
       await expect(interviewerMic).toHaveAccessibleName('마이크 켜짐');
       await one.evaluate(() => {
         const peers: RTCPeerConnection[] = Reflect.get(
