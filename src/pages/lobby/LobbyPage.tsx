@@ -135,7 +135,7 @@ export function LobbyPage() {
               title={notice.title}
               description={
                 notice.action === '질문지 작성'
-                  ? '대기실이 열리기 전까지 2부 질문을 만들어 두세요.'
+                  ? '대기실이 열리기 전까지 질문을 만들어 두세요.'
                   : notice.detail
               }
               onClose={() => void readNotices([notice.id])}
