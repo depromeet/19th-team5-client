@@ -7,8 +7,8 @@ import * as styles from './DocumentOverlay.css';
 type DocumentOverlayProps = {
   isOpen: boolean;
   title: string;
-  /** 면접 시작까지 남은 초 */
-  remainingSeconds: number;
+  /** 면접 시작까지 남은 초. 시작 시각을 모르면 비워 두고 남은 시간을 숨긴다. */
+  remainingSeconds?: number;
   /** 뒤로 가기·Esc로 닫을 때 부른다. */
   onClose: () => void;
   children: ReactNode;
@@ -62,10 +62,12 @@ export function DocumentOverlay({
                 {title}
               </h2>
             </div>
-            <div className={styles.timerGroup}>
-              면접 시작까지
-              <Timer tone='default' seconds={remainingSeconds} />
-            </div>
+            {remainingSeconds !== undefined && (
+              <div className={styles.timerGroup}>
+                면접 시작까지
+                <Timer tone='default' seconds={remainingSeconds} />
+              </div>
+            )}
           </div>
           {children}
         </div>

@@ -113,6 +113,7 @@ export const answer = style({
 
 export const answerQuestion = style({
   ...typography.bodySStrong,
+  margin: 0,
   color: color.neutral[500],
 });
 
@@ -122,4 +123,19 @@ export const answerText = style({
   color: color.neutral[800],
   wordBreak: 'keep-all',
   overflowWrap: 'anywhere',
+});
+
+export const list = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: space[16],
+  margin: 0,
+  padding: 0,
+  listStyle: 'none',
+});
+
+export const link = style({
+  color: color.neutral[900],
+  textDecoration: 'underline',
+  textUnderlineOffset: '2px',
 });

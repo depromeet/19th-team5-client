@@ -13,7 +13,7 @@ type WrittenQuestionsOverlayProps = {
     Record<string, ComponentProps<typeof WrittenQuestionPanel>['questions']>
   >;
   candidates: readonly Candidate[];
-  remainingSeconds: number;
+  remainingSeconds?: number;
   onClose: () => void;
 };
 

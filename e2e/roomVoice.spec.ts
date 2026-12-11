@@ -24,13 +24,21 @@ test('keeps the room available after microphone permission is denied', async ({
     ws.onMessage((raw) => {
       const { type } = JSON.parse(String(raw));
       sent.push(type);
-      if (type === 'room.join')
+      if (type === 'room.join') {
         ws.send(
           JSON.stringify({
             type: 'room.joined',
             payload: { participantId: 'p1' },
           }),
         );
+        // 음성은 대기 단계가 끝난 뒤에만 열린다.
+        ws.send(
+          JSON.stringify({
+            type: 'interview.state',
+            payload: { stage: 'SEATING', seatedParticipantIds: [] },
+          }),
+        );
+      }
     }),
   );
   await page.goto('/interviews/31/waiting-room');
@@ -44,6 +52,75 @@ test('keeps the room available after microphone permission is denied', async ({
   expect(sent).not.toContain('voice.join');
 });
 
+test('대기 중에는 누구와도 음성을 주고받지 않고, 면접이 시작되면 음성에 참여할 수 있다', async ({
+  page,
+}) => {
+  await mockRoomAccess(page);
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+      value: async () => {
+        Reflect.set(
+          window,
+          'micRequests',
+          Number(Reflect.get(window, 'micRequests') ?? 0) + 1,
+        );
+        throw new DOMException('denied', 'NotAllowedError');
+      },
+    }),
+  );
+  const sent: string[] = [];
+  let startInterview: (() => void) | undefined;
+  await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {
+    const send = (type: string, payload: object) =>
+      ws.send(JSON.stringify({ type, payload }));
+    startInterview = () =>
+      send('interview.state', { stage: 'SEATING', seatedParticipantIds: [] });
+    ws.onMessage((raw) => {
+      const { type } = JSON.parse(String(raw));
+      sent.push(type);
+      if (type !== 'room.join') return;
+      send('room.joined', { participantId: 'self' });
+      send('room.participants', {
+        participants: [
+          {
+            participantId: 'self',
+            nickname: 'Member',
+            avatar: '1',
+            role: 'INTERVIEWER',
+            ready: false,
+            state: 'CONNECTED',
+          },
+        ],
+      });
+      send('interview.state', { stage: 'WAITING', seatedParticipantIds: [] });
+    });
+  });
+  await page.goto('/interviews/31/waiting-room');
+
+  await expect(page.getByRole('heading', { name: '대기 중' })).toBeVisible();
+  await expect(
+    page.getByText('대기실에서는 서로의 목소리가 들리지 않아요.', {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: '음성 참여' })).toHaveCount(0);
+
+  startInterview?.();
+  await expect(page.getByRole('heading', { name: '착석' })).toBeVisible();
+  await expect(
+    page.getByText('대기실에서는 서로의 목소리가 들리지 않아요.', {
+      exact: false,
+    }),
+  ).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '음성 참여' })).toBeVisible();
+  const micRequests = await page.evaluate(() =>
+    Number(Reflect.get(window, 'micRequests') ?? 0),
+  );
+  // 대기 중에는 마이크를 켜지도, 음성 참여를 보내지도 않았다.
+  expect(micRequests).toBe(0);
+  expect(sent).not.toContain('voice.join');
+});
+
 test.describe('realtime-dev audio', () => {
   test.skip(
     process.env.E2E_REALTIME_DEV !== '1',
@@ -53,7 +130,7 @@ test.describe('realtime-dev audio', () => {
     browser,
     baseURL,
   }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(90_000);
     const endpoint = new URL(process.env.VITE_REALTIME_URL ?? '');
     expect(endpoint.hostname).toBe('127.0.0.1');
     const roomId = String(Date.now());
@@ -86,7 +163,10 @@ test.describe('realtime-dev audio', () => {
           Object.defineProperty(window, 'voiceTestPeers', { value: peers });
         });
         await page.goto(`/interviews/${roomId}/waiting-room`);
-        await page.getByRole('button', { name: '음성 참여' }).click();
+        // 음성은 대기 단계가 끝나 착석 단계가 되어야 열린다.
+        await page
+          .getByRole('button', { name: '음성 참여' })
+          .click({ timeout: 45_000 });
         await expect(page.getByText('음성이 연결됐어요.')).toBeVisible({
           timeout: 15_000,
         });
