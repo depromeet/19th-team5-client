@@ -24,6 +24,7 @@ export const color = {
   sky: {
     50: '#F2FAFE',
     100: '#E5F3FF',
+    400: '#55ADF5',
     600: '#2870BE',
   },
   mint: {
