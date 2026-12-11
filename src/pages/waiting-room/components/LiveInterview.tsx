@@ -5,9 +5,11 @@ import { interviewPaths } from '@/constants/common/paths';
 import { demoRoomId } from '@/constants/demoRoom';
 import { useNow } from '@/hooks/common/useNow';
 import type { emptyRoom } from '@/hooks/waiting-room/roomSnapshot';
+import { InterviewRoomScene } from '@/pages/interview-room/components/InterviewRoomScene';
 import type { Participant } from '@/types/waiting-room/participant';
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
 import { InterviewerWaitingRoomScene } from './InterviewerWaitingRoomScene';
+import * as styles from './LiveInterview.css';
 import { MemberWrittenQuestions } from './MemberWrittenQuestions';
 import { WaitingRoomScene } from './WaitingRoomScene';
 
@@ -41,19 +43,24 @@ export function LiveInterview({
   const recipient =
     candidates.find((p) => p.participantId === target) ?? candidates[0];
   const question = interview.currentQuestion;
-  // 3D 대기실은 역할마다 따로 있어서 나와 같은 역할 참가자만 둔다.
-  const sceneParticipants = room.participants
-    .filter((p) => p.role === self.role)
-    .map(
-      (p): Participant => ({
-        id: p.participantId,
-        nickname: p.nickname,
-        role: p.role === 'INTERVIEWER' ? 'interviewer' : 'interviewee',
-        avatar: p.avatar === '2' || p.avatar === 'girl' ? 'girl' : 'boy',
-        isMe: p.participantId === room.selfId,
-        isReady: p.ready,
-      }),
-    );
+  const participants = room.participants.map(
+    (p): Participant => ({
+      id: p.participantId,
+      nickname: p.nickname,
+      role: p.role === 'INTERVIEWER' ? 'interviewer' : 'interviewee',
+      avatar: p.avatar === '2' || p.avatar === 'girl' ? 'girl' : 'boy',
+      isMe: p.participantId === room.selfId,
+      isReady: p.ready,
+    }),
+  );
+  const waitingParticipants = participants.filter(
+    (p) =>
+      p.role === (self.role === 'INTERVIEWER' ? 'interviewer' : 'interviewee'),
+  );
+  const isSeated =
+    active ||
+    self.role === 'INTERVIEWER' ||
+    interview.seatedParticipantIds.includes(self.participantId);
   function send(type: string, payload?: object) {
     if (channel.readyState === WebSocket.OPEN)
       channel.send(JSON.stringify({ type, payload }));
@@ -85,14 +92,14 @@ export function LiveInterview({
           <div style={{ height: '40vh' }}>
             {self.role === 'INTERVIEWER' ? (
               <InterviewerWaitingRoomScene
-                participants={sceneParticipants}
+                participants={waitingParticipants}
                 canMove
                 positions={room.positions}
                 onMove={(move) => send('space.move', move)}
               />
             ) : (
               <WaitingRoomScene
-                participants={sceneParticipants}
+                participants={waitingParticipants}
                 canMove
                 onNearbyChange={() => {}}
                 npcAnchor={anchor}
@@ -125,20 +132,30 @@ export function LiveInterview({
           )}
         </>
       )}
-      {stage === 'SEATING' &&
-        self.role === 'INTERVIEWEE' &&
-        !interview.seatedParticipantIds.includes(self.participantId) && (
-          <Button onClick={() => send('interview.sit')}>착석하기</Button>
-        )}
-      {active && question && (
-        <p>
-          {
-            room.participants.find(
-              (p) => p.participantId === question.targetParticipantId,
-            )?.nickname
-          }{' '}
-          · {question.text}
-        </p>
+      {(stage === 'SEATING' || active) && (
+        <section aria-label='3D 면접장' className={styles.room}>
+          <div className={styles.scene}>
+            <InterviewRoomScene
+              participants={participants}
+              isSeated={isSeated}
+              onNearbyChange={() => {}}
+              seatAnchor={anchor}
+            />
+          </div>
+          {active && question && (
+            <p className={styles.question} aria-live='polite'>
+              {
+                room.participants.find(
+                  (p) => p.participantId === question.targetParticipantId,
+                )?.nickname
+              }{' '}
+              · {question.text}
+            </p>
+          )}
+        </section>
+      )}
+      {stage === 'SEATING' && !isSeated && (
+        <Button onClick={() => send('interview.sit')}>착석하기</Button>
       )}
       {active && self.role === 'INTERVIEWER' && (
         <>
