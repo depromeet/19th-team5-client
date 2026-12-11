@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { color, radius, space, typography } from '@/styles/token';
+import { color, space, typography } from '@/styles/token';
 
 export const navigation = style({
   display: 'flex',
@@ -27,17 +27,6 @@ export const controls = style({
 export const controlsLabel = style({
   ...typography.bodyS,
   color: color.neutral[500],
-});
-
-export const arrowButton = style({
-  selectors: {
-    'button&': {
-      width: '44px',
-      height: '44px',
-      padding: 0,
-      borderRadius: radius[12],
-    },
-  },
 });
 
 export const question = style({

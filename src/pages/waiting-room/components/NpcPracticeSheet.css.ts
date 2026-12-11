@@ -45,19 +45,7 @@ export const greeting = style({
   },
 });
 
-export const closeButton = style({
-  selectors: {
-    'button&': {
-      width: '44px',
-      height: '44px',
-      padding: 0,
-      flexShrink: 0,
-      color: color.neutral[700],
-      gridColumn: 3,
-      gridRow: 1,
-    },
-  },
-});
+export const closeButton = style({ gridColumn: 3, gridRow: 1 });
 
 export const card = style({
   display: 'flex',

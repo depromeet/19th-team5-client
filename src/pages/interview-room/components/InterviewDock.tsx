@@ -4,6 +4,7 @@ import {
   IconMicrophoneSlashFill,
 } from '@karrotmarket/react-monochrome-icon';
 import { Button } from '@/components/common/Button';
+import { IconButton } from '@/components/common/IconButton';
 import { Pulse } from '@/components/common/Pulse';
 import * as styles from './InterviewDock.css';
 
@@ -47,14 +48,14 @@ export function InterviewDock({
         )}
       </Button>
       {onLeave && (
-        <Button
-          variant='secondary'
-          className={styles.leaveButton}
+        <IconButton
+          variant='filled'
+          size='large'
           aria-label='면접 나가기'
           onClick={onLeave}
         >
           <IconBracketLeftArrowRightLine size={24} aria-hidden='true' />
-        </Button>
+        </IconButton>
       )}
     </div>
   );

@@ -8,6 +8,7 @@ import { useId, useState } from 'react';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
+import { IconButton } from '@/components/common/IconButton';
 import { Tag } from '@/components/common/Tag';
 import type { Npc, NpcQuestion } from '@/types/waiting-room/npc';
 import * as styles from './NpcPracticeSheet.css';
@@ -75,14 +76,13 @@ export function NpcPracticeSheet({
               </h2>
               <p className={styles.greeting}>{npc.greeting}</p>
             </div>
-            <Button
-              variant='text'
+            <IconButton
               className={styles.closeButton}
               aria-label={`${npc.name}와 대화 닫기`}
               onClick={requestClose}
             >
               <IconXmarkLine size={20} aria-hidden='true' />
-            </Button>
+            </IconButton>
           </div>
         </BottomSheet.Header>
         <BottomSheet.Body

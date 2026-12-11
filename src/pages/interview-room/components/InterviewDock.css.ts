@@ -45,12 +45,3 @@ export const iconButton = style({
     'button&[aria-pressed="false"]': { color: color.neutral[500] },
   },
 });
-
-export const leaveButton = style([
-  iconButton,
-  {
-    selectors: {
-      'button&': { color: color.neutral[700] },
-    },
-  },
-]);
