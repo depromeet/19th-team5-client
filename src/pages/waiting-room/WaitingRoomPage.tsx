@@ -1,10 +1,7 @@
-import {
-  IconDocumentFill,
-  IconDocumentMagnifyingglassFill,
-} from '@karrotmarket/react-monochrome-icon';
 import { useReducer, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { offlineAuth } from '@/apis/client';
+import { IconIdCard } from '@/assets/icons';
 import { CountDown } from '@/components/common/CountDown';
 import { GNB } from '@/components/common/GNB';
 import { WrittenQuestionsOverlay } from '@/components/question-sheet/WrittenQuestionsOverlay';
@@ -30,6 +27,7 @@ import { getRoomParticipants } from '@/mocks/waiting-room/participants';
 import { useQuestionSheetStore } from '@/stores/question-sheet/questionSheetStore';
 import { visuallyHidden } from '@/styles/a11y.css';
 import type { InterviewRole } from '@/types/interview/interview';
+import { isFinishedQuestion } from '@/utils/question-sheet/questionDraft';
 import {
   formatRoomTime,
   interviewDuration,
@@ -37,11 +35,8 @@ import {
 } from '@/utils/reservation';
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
 import { ConnectionLostDialog } from './components/ConnectionLostDialog';
-import {
-  DocumentPeek,
-  QuestionPreview,
-  ResumePreview,
-} from './components/DocumentPeek';
+import { DocumentPeek, ResumePreview } from './components/DocumentPeek';
+import { InterviewerQuestionPeek } from './components/InterviewerQuestionPeek';
 import { InterviewerWaitingRoomScene } from './components/InterviewerWaitingRoomScene';
 import { MemberWaitingRoom } from './components/MemberWaitingRoom';
 import { MicDock } from './components/MicDock';
@@ -51,6 +46,7 @@ import { MyResumeOverlay } from './components/MyResumeOverlay';
 import { NpcPracticeSheet } from './components/NpcPracticeSheet';
 import { ParticipantsPanel } from './components/ParticipantsPanel';
 import { RoomStatus } from './components/RoomStatus';
+import { WaitingRoomOnboarding } from './components/WaitingRoomOnboarding';
 import {
   type WaitingRoomInteractable,
   WaitingRoomScene,
@@ -59,7 +55,7 @@ import * as styles from './WaitingRoomPage.css';
 
 type WaitingRoomProps = {
   interviewId: string;
-  role: InterviewRole;
+  interviewRole: InterviewRole;
   title: string;
   untilStart: number;
   lobbyPath: string;
@@ -92,16 +88,13 @@ function ReservedWaitingRoom({ interviewId }: WaitingRoomEntryProps) {
   return (
     <WaitingRoom
       interviewId={interviewId}
-      role={reservation.role}
+      interviewRole={reservation.role}
       title={`${formatRoomTime(room.startsAt)} ${room.title}`}
       untilStart={Math.ceil((room.startsAt - now) / 1000)}
       lobbyPath='/lobby'
     />
   );
 }
-
-/** 플로팅 카드에서 미리 보여줄 질문 수 */
-const previewQuestionCount = 3;
 
 /**
  * 말 걸기 안내가 김대리를 따라 움직일 때 비워 둘 화면 가장자리(px).
@@ -117,17 +110,18 @@ const npcPromptInset: ScreenInset = {
 /**
  * 역할마다 따로 쓰는 대기실. 면접자는 김대리가 있는 면접자 대기실에서, 면접관은 김대리가 없는
  * 면접관 대기실에서 기다린다. 공통으로 마이크 테스트, 같은 역할 참가자, 남은 시간, 연결 끊김을 다루고,
- * 면접자는 김대리와 연습하며 내 자소서를, 면접관은 작성한 질문지를 읽기 전용으로 본다.
+ * 면접자는 김대리와 연습하고 내 자소서를 본다. 면접관은 미리 작성한 질문지를 읽기만 한다.
  */
 function WaitingRoom({
   interviewId,
-  role,
+  interviewRole: role,
   title,
   untilStart,
   lobbyPath,
 }: WaitingRoomProps) {
   const navigate = useNavigate();
   const [isMicReady, setIsMicReady] = useState(false);
+  const [onboardingDone, setOnboardingDone] = useState(false);
   // 마이크는 꺼진 채로 들어오지만, 마이크 테스트 동안에는 목소리 크기를 보여주려고 입력을 받는다.
   const microphone = useRoomMicrophone({ isTesting: !isMicReady });
   const isOnline = useNetworkStatus();
@@ -151,7 +145,8 @@ function WaitingRoom({
   );
   const isMicOn = microphone.status === 'live' && !microphone.isMuted;
   // 다이얼로그·시트가 하나도 없을 때만 단축키와 상호작용 안내를 쓴다.
-  const isRoomFocused = isMicReady && panel === null && isOnline && !isStarting;
+  const isRoomFocused =
+    isMicReady && onboardingDone && panel === null && isOnline && !isStarting;
   const canTalkToNpc = nearby === 'npc';
   const questionSheet = useQuestionSheetStore(
     (state) => state.sheets[interviewId],
@@ -159,11 +154,9 @@ function WaitingRoom({
   const questionsByCandidate = Object.fromEntries(
     candidates.map(({ id }) => [
       id,
-      (questionSheet?.[id] ?? []).filter(({ text }) => text.trim()),
+      (questionSheet?.[id] ?? []).filter(isFinishedQuestion),
     ]),
   );
-  // 면접자 순서대로 이어 붙여 미리보기에 쓴다.
-  const writtenQuestions = Object.values(questionsByCandidate).flat();
 
   const openNpc = () => setPanel('npc');
   const openDocument = () => setPanel('document');
@@ -251,26 +244,24 @@ function WaitingRoom({
         )}
         {!isStarting &&
           (isInterviewer ? (
-            <DocumentPeek
+            <InterviewerQuestionPeek
               className={styles.documentPeek}
-              icon={
-                <IconDocumentMagnifyingglassFill size={28} aria-hidden='true' />
-              }
-              label='작성한 질문지'
-              title={`2부 질문 ${writtenQuestions.length}개`}
-              description='대기실에서는 볼 수만 있어요'
-              preview={
-                <QuestionPreview
-                  questions={writtenQuestions.slice(0, previewQuestionCount)}
-                  emptyText='아직 작성한 질문이 없어요'
-                />
-              }
-              onOpenDetail={openDocument}
+              candidates={candidates}
+              counts={Object.fromEntries(
+                Object.entries(questionsByCandidate).map(([id, questions]) => [
+                  id,
+                  questions.length,
+                ]),
+              )}
+              onOpen={openDocument}
             />
           ) : (
             <DocumentPeek
               className={styles.documentPeek}
-              icon={<IconDocumentFill size={28} aria-hidden='true' />}
+              icon={<IconIdCard aria-hidden='true' />}
+              headerIcon={
+                <IconIdCard width={20} height={20} aria-hidden='true' />
+              }
               label='내 자소서'
               title={`자기소개서 ${myResume.resume.length}문항`}
               description={`이력·포트폴리오 ${myAttachmentCount}개 · 면접관에게 공유됨`}
@@ -293,14 +284,20 @@ function WaitingRoom({
         microphone={microphone}
         onComplete={() => setIsMicReady(true)}
       />
+      {isMicReady && !onboardingDone && !isStarting && (
+        <WaitingRoomOnboarding
+          role={role}
+          onClose={() => setOnboardingDone(true)}
+        />
+      )}
       <MicPermissionDialog
         isOpen={!isStarting && !isMicReady && microphone.isPermissionDenied}
         isChecking={microphone.status === 'requesting'}
         onRetry={microphone.retry}
       />
-      {!isInterviewer && (
+      {!isInterviewer && !isStarting && (
         <NpcPracticeSheet
-          isOpen={!isStarting && panel === 'npc'}
+          isOpen={panel === 'npc'}
           npc={npc}
           questions={npcQuestions}
           onClose={closePanel}

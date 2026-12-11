@@ -1,3 +1,4 @@
+import { sampleHistory } from '@/mocks/question-sheet/sampleHistory';
 import type { Candidate } from '@/types/question-sheet/candidate';
 import { myNickname } from './participants';
 
@@ -6,6 +7,7 @@ export const myResume: Candidate = {
   id: 'me',
   label: `${myNickname} (나)`,
   summary: '신입 · Lv.2 서류 합격자',
+  ...sampleHistory,
   resume: [
     {
       question: '지원 동기',
@@ -21,4 +23,4 @@ export const myResume: Candidate = {
 };
 
 /** 면접관에게 함께 공유된 이력·포트폴리오 파일 수 */
-export const myAttachmentCount = 1;
+export const myAttachmentCount = myResume.portfolios?.length ?? 0;

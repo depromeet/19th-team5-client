@@ -31,6 +31,7 @@ import {
   canPrepareQuestions,
   formatRoomTime,
   preparationLeadTime,
+  waitingRoomLeadTime,
 } from '@/utils/reservation';
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
 import { secondsBetween } from '@/utils/time';
@@ -165,20 +166,22 @@ export function LobbyPage() {
           {notice && (
             <NoticeCard
               className={styles.notice}
-              time={notice.label}
+              time={notice.reminderTime ?? notice.label}
               title={notice.title}
-              description={notice.detail}
-              onClose={() => void readNotices([notice.id])}
-              actions={
-                <Button
-                  onClick={() => {
-                    void readNotices([notice.id]);
-                    navigate(notice.to);
-                  }}
-                >
-                  {notice.action}
-                </Button>
+              description={
+                notice.action === '질문지 작성'
+                  ? '대기실이 열리기 전까지 질문을 만들어 두세요.'
+                  : notice.detail
               }
+              onClose={() => void readNotices([notice.id])}
+              actionInTitle={
+                notice.action === '질문지 작성' || Boolean(notice.reminderTime)
+              }
+              actionLabel={notice.action}
+              onAction={() => {
+                void readNotices([notice.id]);
+                navigate(notice.to);
+              }}
             />
           )}
           {!offlineAuth ? null : next ? (
@@ -224,10 +227,14 @@ export function LobbyPage() {
           key={sheet.room.id}
           interviewId={sheet.room.id}
           candidates={candidates}
-          timerLabel='시작까지'
-          remainingSeconds={secondsBetween(now, sheet.room.startsAt)}
-          exitLabel='저장하고 로비로'
-          finishDescription='면접 시작 전까지 언제든 다시 고칠 수 있어요'
+          closesAt={sheet.room.startsAt - waitingRoomLeadTime}
+          timerLabel='대기실 입장까지'
+          remainingSeconds={secondsBetween(
+            now,
+            sheet.room.startsAt - waitingRoomLeadTime,
+          )}
+          exitLabel='로비로 나가기'
+          finishDescription='면접 시작 15분 전, 대기실이 열리기 전까지 수정하거나 추가할 수 있어요.'
           onClose={() => navigate('/lobby', { replace: true })}
         />
       )}

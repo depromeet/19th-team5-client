@@ -48,7 +48,10 @@ export const participant = style({
   padding: space[8],
 });
 
-export const participantIcon = style({ flexShrink: 0 });
+export const participantIcon = style({
+  flexShrink: 0,
+  backgroundColor: 'transparent',
+});
 
 export const participantText = style({
   display: 'flex',

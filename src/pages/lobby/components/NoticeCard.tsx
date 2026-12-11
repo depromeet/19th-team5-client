@@ -2,17 +2,19 @@ import {
   IconBellFill,
   IconXmarkLine,
 } from '@karrotmarket/react-monochrome-icon';
-import { type ReactNode, useId } from 'react';
+import { useId } from 'react';
 import { Button } from '@/components/common/Button';
 import { FloatingCard } from '@/components/common/FloatingCard';
-import * as cardStyles from './LobbyCard.css';
+import * as cardStyles from '@/components/common/FloatingCard.css';
 import * as styles from './NoticeCard.css';
 
 type NoticeCardProps = {
   time: string;
   title: string;
   description: string;
-  actions: ReactNode;
+  actionLabel: string;
+  onAction: () => void;
+  actionInTitle?: boolean;
   onClose: () => void;
   className?: string;
 };
@@ -22,7 +24,9 @@ export function NoticeCard({
   time,
   title,
   description,
-  actions,
+  actionLabel,
+  onAction,
+  actionInTitle = false,
   onClose,
   className,
 }: NoticeCardProps) {
@@ -47,15 +51,30 @@ export function NoticeCard({
               <IconXmarkLine size={16} aria-hidden='true' />
             </Button>
           </div>
-          <div className={styles.titleGroup}>
+          <div className={cardStyles.titleGroup}>
             <h2 id={titleId} className={cardStyles.title}>
-              {title}
+              {actionInTitle ? (
+                <button
+                  type='button'
+                  className={styles.titleButton}
+                  aria-label={`${title} · ${actionLabel}`}
+                  onClick={onAction}
+                >
+                  {title}
+                </button>
+              ) : (
+                title
+              )}
             </h2>
             <p className={cardStyles.description}>{description}</p>
           </div>
         </div>
       </FloatingCard.Body>
-      <FloatingCard.Footer>{actions}</FloatingCard.Footer>
+      {!actionInTitle && (
+        <FloatingCard.Footer>
+          <Button onClick={onAction}>{actionLabel}</Button>
+        </FloatingCard.Footer>
+      )}
     </FloatingCard>
   );
 }

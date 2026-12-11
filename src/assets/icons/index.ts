@@ -1,3 +1,4 @@
+export { default as IconIdCard } from './idCard.svg?react';
 export { default as IconIdMini } from './idMini.svg?react';
 export { default as IconIdMiniEmployee } from './idMiniEmployee.svg?react';
 export { default as IconReviewDelivery } from './reviewDelivery.svg?react';

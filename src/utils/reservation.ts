@@ -52,8 +52,12 @@ export function canPrepareQuestions(
   startsAt: number,
   now: number,
 ) {
-  const phase = reservationPhase(startsAt, now);
-  return role === 'interviewer' && (phase === 'locked' || phase === 'open');
+  const remaining = startsAt - now;
+  return (
+    role === 'interviewer' &&
+    remaining <= preparationLeadTime &&
+    remaining > waitingRoomLeadTime
+  );
 }
 
 export function isRoomConfirmed(room: InterviewRoom) {

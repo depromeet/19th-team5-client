@@ -1,6 +1,20 @@
 import { style } from '@vanilla-extract/css';
 import { color, radius, space, typography } from '@/styles/token';
 
+export const dialog = style({
+  maxWidth: `calc(100vw - 2 * ${space[16]})`,
+  top: 0,
+  bottom: 0,
+  height: 'fit-content',
+  maxHeight: `calc(100dvh - 2 * ${space[16]})`,
+  selectors: { '&::backdrop': { background: `${color.neutral[900]}66` } },
+  '@media': {
+    '(max-width: 600px)': {
+      padding: space[24],
+    },
+  },
+});
+
 export const rejoin = style({
   ...typography.bodyM,
   display: 'flex',
@@ -12,7 +26,7 @@ export const rejoin = style({
   paddingBlock: space[16],
   paddingInline: space[24],
   borderRadius: radius[12],
-  background: color.neutral[50],
+  background: color.neutral[25],
   color: color.neutral[600],
 });
 

@@ -97,6 +97,7 @@ async function mockDocuments(page: Page, status = 200) {
   const requested: string[] = [];
   await page.route('**/api/v1/interview-rooms/**', (route) => {
     const path = new URL(route.request().url()).pathname;
+    expect(route.request().method()).toBe('GET');
     requested.push(path);
     if (status !== 200)
       return route.fulfill({ status, json: { code: 'DOCUMENTS_NOT_OPEN' } });
@@ -146,22 +147,62 @@ test('실시간 대기실의 면접관은 면접 준비에서 작성한 질문�
       sheet.getByText('인터뷰 대상은 어떻게 골랐나요?'),
     ).toBeVisible();
     await expect(sheet.getByRole('textbox')).toHaveCount(0);
-    // 이력·포트폴리오: 만료 전 링크만 열 수 있다.
+    // 미리보기는 유효한 HTTPS 주소만 열고, 만료된 주소는 요청하지 않는다.
+    await interviewer.route(
+      'https://files.example.test/portfolio.pdf',
+      (route) =>
+        route.fulfill({
+          contentType: 'text/html',
+          body: '<p>Portfolio preview</p>',
+        }),
+    );
+    let expiredRequested = false;
+    await interviewer.route('https://files.example.test/old.pdf', (route) => {
+      expiredRequested = true;
+      return route.abort();
+    });
     await sheet.getByRole('tab', { name: '이력 · 포트폴리오' }).click();
     await expect(sheet.getByText('좌석 예약 서비스')).toBeVisible();
     await expect(sheet.getByText('2025-03 ~ 현재')).toBeVisible();
+    await sheet
+      .getByRole('listitem')
+      .filter({ hasText: 'portfolio.pdf' })
+      .getByRole('button', { name: '열어보기' })
+      .click();
+    const file = interviewer.getByRole('dialog', { name: 'portfolio.pdf' });
+    await expect(file.locator('iframe')).toHaveAttribute(
+      'src',
+      'https://files.example.test/portfolio.pdf',
+    );
+    await file.getByRole('button', { name: '포트폴리오 닫기' }).click();
+    await sheet
+      .getByRole('listitem')
+      .filter({ hasText: 'old.pdf' })
+      .getByRole('button', { name: '열어보기' })
+      .click();
+    const expired = interviewer.getByRole('dialog', { name: 'old.pdf' });
+    await expect(expired.locator('iframe')).toHaveCount(0);
     await expect(
-      sheet.getByRole('link', { name: 'portfolio.pdf' }),
-    ).toHaveAttribute('href', 'https://files.example.test/portfolio.pdf');
-    await expect(sheet.getByRole('link', { name: 'old.pdf' })).toHaveCount(0);
-    await expect(sheet.getByText(/old\.pdf · 링크가 만료됐어요/)).toBeVisible();
-    await sheet.getByRole('radio', { name: '단단한 곰' }).press('Space');
+      expired.getByText(
+        '미리보기를 불러올 수 없어요. 서류를 다시 열어 주세요.',
+      ),
+    ).toBeVisible();
+    expect(expiredRequested).toBe(false);
+    await expired.getByRole('button', { name: '포트폴리오 닫기' }).click();
+    await sheet.getByRole('button', { name: '단단한 곰로 변경' }).click();
     await expect(sheet.getByText('3년 이상', { exact: true })).toBeVisible();
-    await expect(sheet.getByText('등록한 이력이 없어요')).toBeVisible();
+    await sheet.getByRole('tab', { name: '이력 · 포트폴리오' }).click();
+    await expect(
+      sheet.getByText('단단한 곰가 이력서,포트폴리오를 등록하지 않았어요'),
+    ).toBeVisible();
     await sheet.getByRole('tab', { name: '자기소개서' }).click();
     await expect(
       sheet.getByText('이 면접자에게 작성한 질문이 없어요'),
     ).toBeVisible();
+    await expect(
+      sheet.getByRole('button', { name: /질문 추가|수정|저장|삭제/ }),
+    ).toHaveCount(0);
+    await expect(sheet.getByRole('textbox')).toHaveCount(0);
     await interviewer.keyboard.press('Escape');
     await expect(sheet).toHaveCount(0);
 

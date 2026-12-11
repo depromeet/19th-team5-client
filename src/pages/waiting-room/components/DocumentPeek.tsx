@@ -1,19 +1,20 @@
-import {
-  IconDocumentFill,
-  IconXmarkLine,
-} from '@karrotmarket/react-monochrome-icon';
+import { IconXmarkLine } from '@karrotmarket/react-monochrome-icon';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { FloatingCard } from '@/components/common/FloatingCard';
+import * as cardStyles from '@/components/common/FloatingCard.css';
+import { IconButton } from '@/components/common/IconButton';
 import * as styles from './DocumentPeek.css';
 
 type DocumentPeekProps = {
   /** 접힌 버튼의 아이콘 */
   icon: ReactNode;
+  headerIcon: ReactNode;
   /** 카드 머리의 이름. 접힌 버튼의 이름으로도 쓴다. 예) 내 자소서 */
   label: string;
   title: string;
   description: string;
+  detailLabel?: string;
   /** 카드 가운데 미리보기 */
   preview: ReactNode;
   /** 자세히 보기를 누르면 부른다. */
@@ -27,9 +28,11 @@ type DocumentPeekProps = {
  */
 export function DocumentPeek({
   icon,
+  headerIcon,
   label,
   title,
   description,
+  detailLabel = '자세히 보기',
   preview,
   onOpenDetail,
   className,
@@ -97,61 +100,38 @@ export function DocumentPeek({
           }}
         >
           <FloatingCard.Body>
-            <div className={styles.content}>
+            <div className={cardStyles.content}>
               <div className={styles.header}>
-                <span className={styles.iconBadge}>
-                  <IconDocumentFill size={20} aria-hidden='true' />
+                <span className={`${cardStyles.iconBadge} ${styles.iconBadge}`}>
+                  {headerIcon}
                 </span>
-                <p className={styles.label}>{label}</p>
-                <Button
-                  variant='text'
-                  className={styles.closeButton}
-                  aria-label={`${label} 접기`}
-                  onClick={collapse}
-                >
-                  <IconXmarkLine size={16} aria-hidden='true' />
-                </Button>
+                <p className={cardStyles.label}>{label}</p>
+                <IconButton aria-label={`${label} 접기`} onClick={collapse}>
+                  <IconXmarkLine />
+                </IconButton>
               </div>
-              <div className={styles.titleGroup}>
-                <h2 id={titleId} className={styles.title}>
+              <div className={cardStyles.titleGroup}>
+                <h2 id={titleId} className={cardStyles.title}>
                   {title}
                 </h2>
-                <p className={styles.description}>{description}</p>
+                <p className={cardStyles.description}>{description}</p>
               </div>
               {preview}
             </div>
           </FloatingCard.Body>
           <FloatingCard.Footer>
-            <Button ref={detailButtonRef} display='block' onClick={openDetail}>
-              자세히 보기
+            <Button
+              ref={detailButtonRef}
+              variant='dark'
+              display='block'
+              onClick={openDetail}
+            >
+              {detailLabel}
             </Button>
           </FloatingCard.Footer>
         </FloatingCard>
       )}
     </section>
-  );
-}
-
-/** 작성한 질문 미리보기. 한 줄씩 말줄임한다. */
-export function QuestionPreview({
-  questions,
-  emptyText,
-}: {
-  questions: readonly { id: string; text: string }[];
-  emptyText: string;
-}) {
-  if (questions.length === 0) {
-    return <p className={styles.previewBox}>{emptyText}</p>;
-  }
-  return (
-    <ol className={styles.previewBox}>
-      {questions.map(({ id, text }, index) => (
-        <li key={id} className={styles.questionRow}>
-          <span className={styles.questionNumber}>{index + 1}</span>
-          <span className={styles.questionText}>{text}</span>
-        </li>
-      ))}
-    </ol>
   );
 }
 

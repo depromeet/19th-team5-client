@@ -1,0 +1,50 @@
+import { IconHorizline2VerticalChatbubbleRectangularRightFill } from '@karrotmarket/react-monochrome-icon';
+import type { Candidate } from '@/types/question-sheet/candidate';
+import { DocumentPeek } from './DocumentPeek';
+import * as styles from './InterviewerQuestionPeek.css';
+
+export function InterviewerQuestionPeek({
+  candidates,
+  counts,
+  onOpen,
+  className,
+}: {
+  candidates: readonly Candidate[];
+  counts: Record<string, number>;
+  onOpen: () => void;
+  className?: string;
+}) {
+  const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
+  return (
+    <DocumentPeek
+      className={[styles.root, className].filter(Boolean).join(' ')}
+      icon={
+        <IconHorizline2VerticalChatbubbleRectangularRightFill
+          size={28}
+          aria-hidden='true'
+        />
+      }
+      label='내 사전 질문'
+      headerIcon={
+        <IconHorizline2VerticalChatbubbleRectangularRightFill
+          size={20}
+          aria-hidden='true'
+        />
+      }
+      title={`작성한 질문 ${total}개`}
+      description='대기실에서는 읽기만 할 수 있어요'
+      detailLabel='상세보기'
+      preview={
+        <div className={styles.counts}>
+          {candidates.map(({ id, label }) => (
+            <div className={styles.row} key={id}>
+              <span>{label}</span>
+              <strong>질문 {counts[id] ?? 0}개</strong>
+            </div>
+          ))}
+        </div>
+      }
+      onOpenDetail={onOpen}
+    />
+  );
+}

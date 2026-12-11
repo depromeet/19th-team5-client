@@ -25,7 +25,7 @@ export function ConnectionLostDialog({
   const remainingSeconds = useCountdown(rejoinSeconds, openedAt);
 
   return (
-    <Dialog isOpen>
+    <Dialog isOpen className={styles.dialog}>
       <Dialog.Header className={styles.centeredText}>
         앗, 연결이 끊겼어요
       </Dialog.Header>
@@ -47,7 +47,12 @@ export function ConnectionLostDialog({
         >
           대기실 나가기
         </Button>
-        <Button size='large' display='block' onClick={onReconnect}>
+        <Button
+          variant='dark'
+          size='large'
+          display='block'
+          onClick={onReconnect}
+        >
           다시 연결하기
         </Button>
       </Dialog.Footer>

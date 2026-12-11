@@ -1,13 +1,27 @@
 import { style } from '@vanilla-extract/css';
 import { color, radius, space, typography } from '@/styles/token';
 
-/**
- * 녹음 동의 줄을 뺀 만큼 아래 공간이 줄어, 장치 목록이 다이얼로그 밖으로 펼쳐지게 둔다.
- * (기본값 overflow: auto면 목록을 열 때 다이얼로그가 스크롤된다.)
- */
+/** 장치 선택 목록이 모달 바깥에서도 잘리지 않도록 한다. */
 export const dialog = style({
+  maxWidth: `calc(100vw - 2 * ${space[16]})`,
+  top: space[80],
+  bottom: 0,
+  height: 'fit-content',
+  maxHeight: `calc(100dvh - ${space[80]} - 2 * ${space[16]})`,
   selectors: {
     'dialog&': { overflow: 'visible' },
+    '&::backdrop': { background: `${color.neutral[900]}66` },
+  },
+  '@media': {
+    '(max-height: 820px)': {
+      selectors: { 'dialog&': { overflowY: 'auto' } },
+    },
+    '(max-width: 600px)': {
+      top: 0,
+      padding: space[24],
+      maxHeight: `calc(100dvh - 2 * ${space[16]})`,
+      selectors: { 'dialog&': { overflowY: 'auto' } },
+    },
   },
 });
 
@@ -26,12 +40,23 @@ export const micBox = style({
   paddingInline: space[20],
   paddingBottom: space[20],
   borderRadius: radius[16],
-  background: color.neutral[50],
+  background: color.neutral[25],
+  selectors: {
+    '&[data-missing=true]': { gap: space[24] },
+  },
 });
 
-/** 듣는 중인 아바타 주변의 파란 빛. Figma: drop-shadow(0 0 12px rgba(54,84,240,0.62)) */
+/** 입력 중에는 파란빛, 목소리 확인 중에는 초록빛으로 상태를 구분한다. */
 export const avatar = style({
-  filter: 'drop-shadow(0 0 12px rgb(54 84 240 / 62%))',
+  boxShadow: `0 0 0 4px ${color.neutral[0]}, 0 0 24px 8px ${color.periwinkle[500]}99`,
+});
+
+export const playbackAvatar = style({
+  selectors: {
+    [`${micBox}:has([data-state="playing"], [data-state="ended"]) &`]: {
+      boxShadow: `0 0 0 4px ${color.neutral[0]}, 0 0 24px 8px ${color.success[400]}66`,
+    },
+  },
 });
 
 export const status = style({
@@ -47,7 +72,7 @@ export const statusDot = style({
   width: space[8],
   height: space[8],
   borderRadius: radius.full,
-  background: color.neutral[400],
+  background: color.neutral[300],
   selectors: {
     '&[data-on="true"]': { background: color.success[500] },
   },
@@ -75,6 +100,11 @@ export const helper = style({
   ...typography.caption,
   margin: 0,
   color: color.neutral[500],
+  textAlign: 'center',
+  wordBreak: 'keep-all',
+  selectors: {
+    '&[data-warning=true]': { color: color.danger[500] },
+  },
 });
 
 /** Figma의 다이얼로그는 제목과 보조 문구를 가운데 정렬한다. */

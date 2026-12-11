@@ -29,6 +29,7 @@ import {
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import {
+  canPrepareQuestions,
   formatRoomDate,
   formatRoomTime,
   preparationLeadTime,
@@ -287,14 +288,20 @@ export function MemberBookings({ day }: { day?: number | null }) {
             {formatRoomTime(Date.parse(item.room.startsAt))} ·{' '}
             {roles[item.role]} · {statuses[item.status]}
           </p>
-          {item.role === 'INTERVIEWER' && item.status === 'RESERVED' && (
-            <Link
-              className={button({ variant: 'secondary' })}
-              to={`/reservations/rooms/${item.room.id}/preparation`}
-            >
-              면접 준비
-            </Link>
-          )}
+          {item.role === 'INTERVIEWER' &&
+            item.status === 'RESERVED' &&
+            canPrepareQuestions(
+              'interviewer',
+              Date.parse(item.room.startsAt),
+              now,
+            ) && (
+              <Link
+                className={button({ variant: 'secondary' })}
+                to={`/reservations/rooms/${item.room.id}/preparation`}
+              >
+                면접 준비
+              </Link>
+            )}
           {item.status === 'RESERVED' &&
             Date.parse(item.cancelableUntil) > now && (
               <Button

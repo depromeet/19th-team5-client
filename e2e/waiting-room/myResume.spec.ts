@@ -11,7 +11,10 @@ test('면접자는 대기실에서 내 자소서를 읽기 전용으로 본다',
   await toggle.hover();
   const card = page.getByRole('complementary', { name: '자기소개서 2문항' });
   await expect(card).toContainText('이력·포트폴리오 1개 · 면접관에게 공유됨');
-  await expect(card).toContainText('Q1. 지원 동기');
+  await expect(card.getByText('Q1. 지원 동기')).toBeVisible();
+  await expect(
+    card.getByText(/좌석 예약 서비스를 리디자인하면서/),
+  ).toBeVisible();
 
   // 마우스가 카드 밖으로 나가면 다시 접는다.
   await page.mouse.move(0, 0);
@@ -22,8 +25,22 @@ test('면접자는 대기실에서 내 자소서를 읽기 전용으로 본다',
   await card.getByRole('button', { name: '자세히 보기' }).click();
   const resume = page.getByRole('dialog', { name: '내 자소서' });
   await expect(resume.getByText('면접관에게 공유됨 · 읽기 전용')).toBeVisible();
+  await expect(resume.getByText('Q1. 지원 동기')).toBeVisible();
+  await expect(
+    resume.getByText(/좌석 예약 서비스를 리디자인하면서/),
+  ).toBeVisible();
   await expect(resume.getByText('Q2. 협업 경험')).toBeVisible();
   await expect(resume.getByRole('textbox')).toHaveCount(0);
+  await resume.getByRole('tab', { name: '이력 · 포트폴리오' }).click();
+  await expect(resume.getByText('좌석 예약 서비스 리디자인')).toBeVisible();
+  await resume.getByRole('button', { name: '열어보기' }).click();
+  const file = page.getByRole('dialog', { name: '포트폴리오_2026.pdf' });
+  await expect(file.getByText(/미리보기를 불러올 수 없어요/)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(file).toBeHidden();
+  await expect(resume.getByRole('tab', { selected: true })).toHaveText(
+    '이력 · 포트폴리오',
+  );
 
   await page.keyboard.press('Escape');
   await expect(resume).toBeHidden();

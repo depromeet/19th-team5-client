@@ -3,7 +3,6 @@ export type Npc = {
   name: string;
   greeting: string;
   profileImageUrl: string;
-  category: string;
   tips: readonly string[];
 };
 

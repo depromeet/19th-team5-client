@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="76" height="76" viewBox="0 0 76 76" fill="none">
+  <circle cx="38" cy="38" r="36.5" fill="white" stroke="#E6E0FD" stroke-width="3"/>
+  <g clip-path="circle(34px at 38px 38px) view-box">
+    <circle cx="38" cy="38" r="34" fill="#E0E5F4"/>
+    <image href="/images/avatarSheet.png" x="-5.91602" y="-8.75" width="215.414" height="107.707"/>
+  </g>
+</svg>

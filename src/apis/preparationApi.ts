@@ -35,7 +35,7 @@ const questionsPath = (roomId: number, id: number) =>
 export async function getQuestions(
   roomId: number,
   id: number,
-  signal: AbortSignal,
+  signal?: AbortSignal,
 ) {
   return (
     await apiClient.get<{ items: PreparationQuestion[] }>(

@@ -19,6 +19,15 @@ test('마이크 테스트를 마치면 준비 완료가 되고, Space로 김대�
   await page.keyboard.press('Space');
   const sheet = page.getByRole('dialog', { name: '김대리' });
   await expect(sheet).toBeVisible();
+  const previous = sheet.getByRole('button', { name: '이전 질문' });
+  const next = sheet.getByRole('button', { name: '다음 질문' });
+  await expect(previous).toBeDisabled();
+  await next.press('Enter');
+  await expect(
+    sheet.getByRole('heading', { name: '이 직무에 지원한 이유는 무엇인가요?' }),
+  ).toBeVisible();
+  await previous.click();
+  await expect(previous).toBeDisabled();
   await sheet.getByRole('button', { name: '모범답안 보기' }).click();
   await expect(sheet.getByText('모범답안 · 1분 자기소개')).toBeVisible();
 

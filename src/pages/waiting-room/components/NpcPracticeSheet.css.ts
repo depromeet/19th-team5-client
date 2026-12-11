@@ -73,6 +73,15 @@ export const meta = style({
 
 export const answerLabel = style({ color: color.primary[500] });
 
+export const tipPanel = style({
+  selectors: {
+    'div&': {
+      border: `1px solid ${color.neutral[200]}`,
+      background: color.neutral[0],
+    },
+  },
+});
+
 export const controls = style({
   display: 'flex',
   alignItems: 'center',
@@ -83,12 +92,6 @@ export const controls = style({
 export const controlsLabel = style({
   ...typography.caption,
   color: color.neutral[500],
-});
-
-export const arrowButton = style({
-  selectors: {
-    'button&': { width: '44px', height: '44px', padding: 0 },
-  },
 });
 
 export const details = style({

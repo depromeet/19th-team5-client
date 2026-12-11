@@ -8,20 +8,71 @@ import {
   type PreparationQuestion,
   putQuestions,
 } from '@/apis/preparationApi';
+import { AddButton } from '@/components/common/AddButton';
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import { reservationPaths } from '@/constants/common/paths';
+import { useNow } from '@/hooks/common/useNow';
+import { useMemberReservations } from '@/hooks/reservation/useMemberReservations';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
+import { isPortfolioLinkAvailable } from '@/utils/portfolioLink';
+import { maxQuestions } from '@/utils/question-sheet/questionDraft';
+import { canPrepareQuestions } from '@/utils/reservation';
 import * as styles from '../ReservationLayout.css';
 
 export function MemberPreparation() {
   const roomId = Number(useParams().roomId);
+  const reservations = useMemberReservations();
+  const now = useNow();
+  const booking = reservations.data?.find(
+    (item) =>
+      item.room.id === roomId &&
+      item.status === 'RESERVED' &&
+      item.role === 'INTERVIEWER',
+  );
+  const startsAt = Date.parse(booking?.room.startsAt ?? '');
+  if (booking && canPrepareQuestions('interviewer', startsAt, now)) {
+    return (
+      <PreparationDocuments key={roomId} roomId={roomId} startsAt={startsAt} />
+    );
+  }
+  return (
+    <section className={styles.form}>
+      <h1>면접 준비</h1>
+      <Link to={reservationPaths.mine}>내 예약</Link>
+      {reservations.isError ? (
+        <div role='alert'>
+          예약 일정을 불러오지 못했어요.{' '}
+          <Button onClick={() => void reservations.refetch()}>다시 조회</Button>
+        </div>
+      ) : (
+        <p>
+          {!Number.isSafeInteger(roomId) || roomId < 1
+            ? '면접방 주소를 확인해 주세요.'
+            : reservations.isLoading
+              ? '예약 일정을 확인하고 있어요.'
+              : booking
+                ? '사전 질문 작성 시간이 아니에요. 대기실에서는 미리 작성한 질문만 확인할 수 있어요.'
+                : '이 면접의 면접관 예약이 없어요.'}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function PreparationDocuments({
+  roomId,
+  startsAt,
+}: {
+  roomId: number;
+  startsAt: number;
+}) {
   const email = useAuthStore((s) => s.email);
   const candidates = useQuery(
     {
       queryKey: ['preparation', email, roomId],
-      enabled: !!email && Number.isSafeInteger(roomId) && roomId > 0,
+      enabled: !!email,
       queryFn: ({ signal }) => getCandidates(roomId, signal),
       retry: false,
     },
@@ -54,11 +105,7 @@ export function MemberPreparation() {
         </div>
       )}
       <Link to={reservationPaths.mine}>내 예약</Link>
-      {!Number.isSafeInteger(roomId) || roomId < 1 ? (
-        <p>면접방 주소를 확인해 주세요.</p>
-      ) : (
-        candidates.isPending && <p>서류를 불러오고 있어요.</p>
-      )}
+      {candidates.isPending && <p>서류를 불러오고 있어요.</p>}
       {candidates.isError && (
         <div role='alert'>
           {code === 'DOCUMENTS_NOT_OPEN'
@@ -102,14 +149,13 @@ export function MemberPreparation() {
           ))}
           {person.portfolios.map((file) => (
             <p key={file.fileName}>
-              {/^https:\/\//i.test(file.downloadUrl) &&
-              Date.parse(file.expiresAt) > Date.now() ? (
+              {isPortfolioLinkAvailable(file) ? (
                 <a
                   href={file.downloadUrl}
                   rel='noreferrer'
                   target='_blank'
                   onClick={(e) => {
-                    if (Date.parse(file.expiresAt) <= Date.now()) {
+                    if (!isPortfolioLinkAvailable(file)) {
                       e.preventDefault();
                       void candidates.refetch();
                     }
@@ -128,6 +174,7 @@ export function MemberPreparation() {
             key={JSON.stringify([email, roomId, person.intervieweeId])}
             roomId={roomId}
             id={person.intervieweeId}
+            startsAt={startsAt}
             onBusy={setBusy}
           />
         </>
@@ -140,10 +187,12 @@ type EditorQuestion = PreparationQuestion & { rowId: string };
 function CandidateQuestions({
   roomId,
   id,
+  startsAt,
   onBusy,
 }: {
   roomId: number;
   id: number;
+  startsAt: number;
   onBusy: (value: boolean) => void;
 }) {
   const email = useAuthStore((s) => s.email);
@@ -166,12 +215,22 @@ function CandidateQuestions({
   const [message, setMessage] = useState('');
   const items = draft ?? query.data ?? [];
   function change(next: EditorQuestion[]) {
+    if (
+      !canPrepareQuestions('interviewer', startsAt, Date.now()) ||
+      next.length > maxQuestions
+    )
+      return;
     setDraft(next);
     onBusy(true);
     setMessage('저장 전');
   }
   async function save() {
-    if (!draft || saving) return;
+    if (
+      !draft ||
+      saving ||
+      !canPrepareQuestions('interviewer', startsAt, Date.now())
+    )
+      return;
     if (draft.some((q) => !q.question.trim() || !q.intent.trim())) {
       setMessage('질문과 의도를 모두 입력해 주세요.');
       return;
@@ -248,7 +307,9 @@ function CandidateQuestions({
             </Button>
           </div>
         ))}
-        <Button
+        <AddButton
+          limited={items.length >= maxQuestions}
+          description={`질문은 ${maxQuestions}개까지 만들 수 있어요.`}
           onClick={() =>
             change([
               ...items,
@@ -257,7 +318,7 @@ function CandidateQuestions({
           }
         >
           질문 추가
-        </Button>
+        </AddButton>
         <Button disabled={!draft} onClick={() => void save()}>
           저장
         </Button>

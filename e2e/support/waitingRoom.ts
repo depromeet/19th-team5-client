@@ -15,15 +15,26 @@ export const waitingRoomUrl = new RegExp(
 export async function enterWaitingRoom(page: Page, role: InterviewRole) {
   await bookReservedRoom(page, role);
   await moveToReservedRoomTime(page, -10 * 60_000);
-  await page.goto(`/interviews/${reservedRoom.id}/waiting-room`);
+  return page.goto(`/interviews/${reservedRoom.id}/waiting-room`);
 }
 
 export const micTestDialog = (page: Page) =>
   page.getByRole('dialog', { name: '아-아, 마이크 테스트' });
 
-export async function finishMicTest(page: Page) {
+export const voiceReviewDialog = (page: Page) =>
+  page.getByRole('dialog', { name: '목소리, 잘 들리나요?' });
+
+export async function finishMicTest(page: Page, dismissOnboarding = true) {
   const micTest = micTestDialog(page);
   await expect(micTest.getByText('듣고 있어요')).toBeVisible();
-  await micTest.getByRole('button', { name: '완료' }).click();
-  await expect(micTest).toBeHidden();
+  await micTest.getByRole('button', { name: '확인' }).click();
+  const review = voiceReviewDialog(page);
+  await review.getByRole('button', { name: '확인', exact: true }).click();
+  await expect(review).toBeHidden();
+  const closeOnboarding = page.getByRole('button', {
+    name: '대기실 안내 닫기',
+  });
+  if (dismissOnboarding && (await closeOnboarding.isVisible())) {
+    await closeOnboarding.click();
+  }
 }

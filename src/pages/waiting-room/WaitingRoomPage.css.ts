@@ -7,6 +7,11 @@ export const participants = style({
   position: 'absolute',
   top: '26px',
   left: '108px',
+  '@media': {
+    '(max-width: 1360px)': { left: space[24] },
+    '(max-width: 1040px)': { top: space[80], left: space[16] },
+    '(max-width: 600px)': { maxWidth: `calc(100% - ${space[32]})` },
+  },
 });
 
 export const status = style({
@@ -41,11 +46,21 @@ export const dock = style({
   bottom: space[32],
   left: '50%',
   transform: 'translateX(-50%)',
+  '@media': {
+    '(max-width: 600px)': {
+      left: space[16],
+      bottom: space[16],
+      transform: 'none',
+    },
+  },
 });
 
-/** Figma: 우측 68px · 하단 48px */
+/** Figma: 우측 68px · 하단 32px */
 export const documentPeek = style({
   position: 'absolute',
   right: '68px',
-  bottom: space[48],
+  bottom: space[32],
+  '@media': {
+    '(max-width: 700px)': { right: space[16], bottom: space[16] },
+  },
 });

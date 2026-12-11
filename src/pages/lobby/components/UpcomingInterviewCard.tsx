@@ -1,12 +1,12 @@
 import {
-  IconTimerFill,
+  IconClockFill,
   IconXmarkLine,
 } from '@karrotmarket/react-monochrome-icon';
 import { type ReactNode, useId } from 'react';
 import { Button } from '@/components/common/Button';
 import { FloatingCard } from '@/components/common/FloatingCard';
+import * as cardStyles from '@/components/common/FloatingCard.css';
 import { formatCountdown, toDurationString } from '@/utils/formatTime';
-import * as cardStyles from './LobbyCard.css';
 import * as styles from './UpcomingInterviewCard.css';
 
 type UpcomingInterviewCardProps = {
@@ -48,7 +48,7 @@ export function UpcomingInterviewCard({
         <div className={styles.upcomingContent}>
           <div className={styles.upcomingHeader}>
             <span className={styles.upcomingIcon}>
-              <IconTimerFill size={20} aria-hidden='true' />
+              <IconClockFill size={20} aria-hidden='true' />
             </span>
             <p className={cardStyles.label}>{label}</p>
             <Button

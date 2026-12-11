@@ -1,6 +1,6 @@
 import { style } from '@vanilla-extract/css';
+import { iconBadge } from '@/components/common/FloatingCard.css';
 import { color, radius, space, typography } from '@/styles/token';
-import { iconBadge } from './LobbyCard.css';
 
 export const header = style({
   display: 'flex',
@@ -23,8 +23,18 @@ export const time = style({
   color: color.neutral[500],
 });
 
-export const titleGroup = style({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: space[8],
+export const titleButton = style({
+  font: 'inherit',
+  letterSpacing: 'inherit',
+  padding: 0,
+  border: 0,
+  background: 'transparent',
+  color: 'inherit',
+  textAlign: 'start',
+  cursor: 'pointer',
+  ':hover': { textDecoration: 'underline' },
+  ':focus-visible': {
+    outline: `2px solid ${color.primary[500]}`,
+    outlineOffset: 2,
+  },
 });

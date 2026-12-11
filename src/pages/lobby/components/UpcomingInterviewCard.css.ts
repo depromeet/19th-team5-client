@@ -1,7 +1,11 @@
 import { style } from '@vanilla-extract/css';
 import { button } from '@/components/common/Button.css';
+import {
+  content,
+  iconBadge,
+  label,
+} from '@/components/common/FloatingCard.css';
 import { color, radius, space, typography } from '@/styles/token';
-import { content, iconBadge, label } from './LobbyCard.css';
 
 /** Figma의 예약 카드는 본문과 버튼 사이 간격이 12px로 알림 카드(16px)보다 좁다. */
 export const upcomingCard = style({
@@ -16,6 +20,45 @@ export const upcomingHeader = style({
   display: 'flex',
   alignItems: 'center',
   gap: space[8],
+});
+
+export const clockToggle = style({
+  selectors: {
+    'button&': {
+      isolation: 'isolate',
+      width: space[80],
+      height: space[80],
+      borderRadius: radius[16],
+      padding: 0,
+      boxShadow: `0 8px 28px ${color.neutral[900]}29`,
+    },
+  },
+  '@media': {
+    '(max-height: 740px)': {
+      selectors: {
+        'button&': { margin: space[12], position: 'relative', inset: 'auto' },
+      },
+    },
+  },
+});
+export const clockFace = style({
+  position: 'relative',
+  display: 'grid',
+  placeItems: 'center',
+  width: '100%',
+  height: space[80],
+});
+export const clockBadge = style({
+  ...typography.bodySStrong,
+  position: 'absolute',
+  top: `-${space[12]}`,
+  right: `-${space[12]}`,
+  padding: `${space[4]} ${space[8]}`,
+  border: `2px solid ${color.neutral[0]}`,
+  borderRadius: radius.full,
+  background: color.danger[500],
+  color: color.neutral[0],
+  fontVariantNumeric: 'tabular-nums',
 });
 
 export const reservationsLink = style([
@@ -79,6 +122,6 @@ export const track = style({
 export const fill = style({
   height: '100%',
   borderRadius: '3px',
-  background: color.primary[500],
+  background: `linear-gradient(90deg, ${color.periwinkle[500]}, ${color.sky[600]})`,
   transition: 'width 1s linear',
 });

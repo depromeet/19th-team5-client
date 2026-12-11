@@ -33,7 +33,29 @@ test('연결된 마이크가 없으면 완료를 누를 수 없다', async ({ pa
 
   const micTest = micTestDialog(page);
   await expect(micTest.getByText('연결된 마이크가 없어요')).toBeVisible();
+  await expect(
+    micTest.getByText('마이크를 연결하면 자동으로 인식돼요'),
+  ).toBeVisible();
   await expect(micTest.getByRole('button', { name: '완료' })).toBeDisabled();
+});
+
+test('마이크가 연결됐지만 무음이면 경고하고 소리가 들어오면 기본 안내로 돌아간다', async ({
+  page,
+}) => {
+  await installFakeMicrophone(page);
+  await enterWaitingRoom(page, 'interviewee');
+  const micTest = micTestDialog(page);
+  const normal = micTest.getByText('말이 끝나면 내 목소리를 들어볼 수 있어요');
+  const quiet = micTest.getByText(
+    '목소리가 잘 안 들려요. 마이크 연결과 소리 크기를 확인해 주세요',
+  );
+  await micTest.getByText('듣고 있어요').click();
+  await setFakeMicLevel(page, 0);
+  await expect(normal).toBeVisible();
+  await expect(quiet).toBeVisible({ timeout: 9_500 });
+  await setFakeMicLevel(page, 0.8);
+  await expect(normal).toBeVisible();
+  await expect(quiet).toBeHidden();
 });
 
 test('마이크 테스트의 파형은 목소리 크기에 따라 높아지고 낮아진다', async ({
