@@ -2,6 +2,24 @@ type Hex = `#${string}`;
 type Px = `${number}px`;
 
 export const color = {
+  ink: {
+    100: '#E0E5F4',
+    200: '#C6CCDE',
+    500: '#5E6982',
+    800: '#243447',
+    900: '#192839',
+  },
+  violet: {
+    50: '#F2EFFE',
+    500: '#6A56E6',
+    600: '#5743D1',
+  },
+  periwinkle: {
+    400: '#6F8AEA',
+  },
+  rose: {
+    500: '#EC5164',
+  },
   neutral: {
     0: '#FFFFFF',
     25: '#F4F7FB',
