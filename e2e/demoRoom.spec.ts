@@ -2,7 +2,7 @@ import { expect } from '@playwright/test';
 import { test } from './support/contract.ts';
 import { mockRoomAccess } from './support/memberRoom.ts';
 
-test.use({ demoRoomId: '31' });
+test.use({ demoRoomIds: '19, 30, , 31, ' });
 
 for (const role of ['INTERVIEWER', 'INTERVIEWEE']) {
   test(`allows early demo entry as ${role} and follows the server stage`, async ({
@@ -26,7 +26,7 @@ for (const role of ['INTERVIEWER', 'INTERVIEWEE']) {
     await page.route('**/api/v1/reservations', (route) =>
       route.fulfill({
         json: {
-          items: [31, 32].map((id) => ({
+          items: [19, 30, 31, 32].map((id) => ({
             id,
             role,
             status: 'RESERVED',
@@ -89,9 +89,13 @@ for (const role of ['INTERVIEWER', 'INTERVIEWEE']) {
     });
     await page.goto('/reservations/mine');
     const entry = page.getByRole('link', { name: '대기실 입장' });
-    await expect(entry).toHaveCount(1);
-    await expect(entry).toHaveAttribute('href', '/interviews/31/waiting-room');
-    await entry.click();
+    await expect(entry).toHaveCount(3);
+    for (const id of [19, 30, 31]) {
+      await expect(
+        page.locator(`a[href="/interviews/${id}/waiting-room"]`),
+      ).toBeVisible();
+    }
+    await page.locator('a[href="/interviews/31/waiting-room"]').click();
     await expect(page.getByRole('heading', { name: '대기 중' })).toBeVisible();
     await expect(page.getByText(/남은 시간/)).toHaveCount(0);
     const start = page.getByRole('button', { name: '면접 시작하기' });

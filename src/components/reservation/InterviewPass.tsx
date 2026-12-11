@@ -10,9 +10,19 @@ import {
 } from '@/utils/reservation';
 import * as styles from './InterviewPass.css';
 
-type InterviewPassProps = { room: InterviewRoom; role: InterviewRole };
+type InterviewPassProps = {
+  room: Pick<InterviewRoom, 'title' | 'startsAt'>;
+  opensAt?: number;
+  demo?: boolean;
+  role: InterviewRole;
+};
 
-export function InterviewPass({ room, role }: InterviewPassProps) {
+export function InterviewPass({
+  room,
+  role,
+  opensAt,
+  demo,
+}: InterviewPassProps) {
   return (
     <article className={styles.pass} aria-label={`${room.title} 면접 출입증`}>
       <IconTieWatermark className={styles.watermark} aria-hidden />
@@ -26,8 +36,11 @@ export function InterviewPass({ room, role }: InterviewPassProps) {
       <span>{room.title} · 30분</span>
       <div className={styles.passEntry}>
         <span>
-          대기실 입장 · {formatRoomTime(room.startsAt - waitingRoomLeadTime)}
-          부터
+          대기실 입장 ·{' '}
+          {demo
+            ? '지금 입장 가능'
+            : formatRoomTime(opensAt ?? room.startsAt - waitingRoomLeadTime) +
+              '부터'}
         </span>
         <span className={styles.barcode} aria-hidden />
       </div>

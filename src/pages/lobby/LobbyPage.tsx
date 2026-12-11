@@ -13,14 +13,17 @@ import {
   reservationPaths,
   signupPaths,
 } from '@/constants/common/paths';
+import { isDemoRoom } from '@/constants/demoRoom';
 import { shortcuts } from '@/constants/space/shortcuts';
-import { useTicketBalance } from '@/hooks/reservation/useMemberReservations';
+import {
+  useCurrentMember,
+  useMemberReservations,
+} from '@/hooks/reservation/useMemberReservations';
 import { useReservationSchedule } from '@/hooks/reservation/useReservationSchedule';
 import { useKeyboardShortcut } from '@/hooks/space/useKeyboardShortcut';
 import { candidates } from '@/mocks/question-sheet/candidates';
 import { interviewerPreviewCandidates } from '@/mocks/question-sheet/interviewerPreview';
 import { myAvatar } from '@/mocks/waiting-room/participants';
-import { MemberBookings } from '@/pages/reservation/components/MemberBookings';
 import * as bookingStyles from '@/pages/reservation/ReservationLayout.css';
 import { useAuthStore } from '@/stores/authStore';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
@@ -36,7 +39,10 @@ import { secondsBetween } from '@/utils/time';
 import { BookedInterviewCard } from './components/BookedInterviewCard';
 import { EmptyInterviewCard } from './components/EmptyInterviewCard';
 import { KioskPrompt } from './components/KioskPrompt';
+import { LobbyBooking } from './components/LobbyBooking';
 import { type LobbyInteractable, LobbyScene } from './components/LobbyScene';
+import { LobbyTour } from './components/LobbyTour';
+import { MemberInterviewFloat } from './components/MemberInterviewFloat';
 import { NoticeCard } from './components/NoticeCard';
 import { WorldChatBar } from './components/WorldChatBar';
 import * as styles from './LobbyPage.css';
@@ -46,7 +52,21 @@ export function LobbyPage() {
   const location = useLocation();
   const email = useAuthStore((state) => state.email);
   const { now, upcoming, notices } = useReservationSchedule();
-  const balance = useTicketBalance();
+  const member = useCurrentMember();
+  const balance = member?.ticketBalance;
+  const apiBookings = useMemberReservations();
+  const reserved = apiBookings.data?.filter(
+    (item) => item.status === 'RESERVED',
+  );
+  const nextBooking =
+    reserved
+      ?.sort(
+        (a, b) => Date.parse(a.room.startsAt) - Date.parse(b.room.startsAt),
+      )
+      .find(
+        (item) =>
+          !isDemoRoom(item.room.id) && Date.parse(item.room.endsAt) > now,
+      ) ?? reserved?.find((item) => isDemoRoom(item.room.id));
   const tickets = useReservationStore((state) => state.tickets);
   const rooms = useReservationStore((state) => state.rooms);
   const reservations = useReservationStore((state) => state.reservations);
@@ -73,9 +93,20 @@ export function LobbyPage() {
   const [kioskAnchor] = useState(createScreenAnchor);
   const notice =
     offlineAuth && notices.find((item) => !readNoticeIds.includes(item.id));
-  const openRooms = () => navigate(reservationPaths.rooms);
+  const bookingOpen = location.pathname === '/lobby/booking';
+  const closeBooking = () => navigate('/lobby', { replace: true, state: null });
+  const openRooms = () =>
+    !offlineAuth
+      ? navigate('/lobby/booking')
+      : navigate(reservationPaths.rooms);
   // 출입증·질문지가 떠 있는 동안에는 캐릭터 이동과 공간의 단축키, 상호작용 안내를 쓰지 않는다.
-  const isLobbyFocused = !booking && !sheet && !isSheetPreview;
+  const showTour =
+    !!location.state?.lobbyTour &&
+    !!email &&
+    !offlineAuth &&
+    !localStorage.getItem('moing:lobby-tour:' + email);
+  const isLobbyFocused =
+    !showTour && !booking && !sheet && !isSheetPreview && !bookingOpen;
   const isNearKiosk = nearby === 'kiosk';
   const closePass = () => navigate('/lobby', { replace: true, state: null });
   useKeyboardShortcut(
@@ -111,8 +142,16 @@ export function LobbyPage() {
         }
         scene={
           <LobbyScene
-            role={next?.role ?? 'interviewee'}
-            avatar={myAvatar}
+            role={
+              offlineAuth
+                ? (next?.role ?? 'interviewee')
+                : nextBooking?.role === 'INTERVIEWER'
+                  ? 'interviewer'
+                  : 'interviewee'
+            }
+            avatar={
+              offlineAuth ? myAvatar : member?.avatarId === 2 ? 'girl' : 'boy'
+            }
             canMove={isLobbyFocused}
             onNearbyChange={setNearby}
             kioskAnchor={kioskAnchor}
@@ -149,9 +188,7 @@ export function LobbyPage() {
               }}
             />
           )}
-          {!offlineAuth && email ? (
-            <MemberBookings lobby />
-          ) : next ? (
+          {!offlineAuth ? null : next ? (
             <BookedInterviewCard
               key={next.room.id}
               room={next.room}
@@ -166,8 +203,28 @@ export function LobbyPage() {
             />
           )}
         </div>
+        {!offlineAuth && (
+          <MemberInterviewFloat
+            key={email ?? 'guest'}
+            booking={nextBooking}
+            now={now}
+            loading={!!email && apiBookings.isPending}
+            failed={apiBookings.isError}
+            retry={() => void apiBookings.refetch()}
+            book={openRooms}
+          />
+        )}
         <WorldChatBar className={styles.worldChat} />
       </SpaceShell>
+      {showTour && (
+        <LobbyTour
+          close={() => {
+            localStorage.setItem('moing:lobby-tour:' + email, '1');
+            navigate('/lobby', { replace: true, state: null });
+          }}
+        />
+      )}
+      {bookingOpen && email && <LobbyBooking close={closeBooking} />}
       {(sheet || isSheetPreview) && (
         <QuestionSheetOverlay
           isOpen

@@ -14,6 +14,7 @@ type UpcomingInterviewCardProps = {
   title: string;
   summary: string;
   countdownLabel: string;
+  hideCountdown?: boolean;
   remainingSeconds: number;
   /** 0~1. 첫 알림(시작 1시간 전)부터 면접 시작까지 흐른 시간의 비율 */
   progress: number;
@@ -28,6 +29,7 @@ export function UpcomingInterviewCard({
   title,
   summary,
   countdownLabel,
+  hideCountdown,
   remainingSeconds,
   progress,
   actions,
@@ -62,20 +64,22 @@ export function UpcomingInterviewCard({
             {title}
           </h2>
           <p className={cardStyles.description}>{summary}</p>
-          <div className={styles.countdown}>
-            <p className={styles.countdownRow}>
-              {countdownLabel}
-              <time
-                className={styles.countdownValue}
-                dateTime={toDurationString(remainingSeconds)}
-              >
-                {formatCountdown(remainingSeconds)}
-              </time>
-            </p>
-            <div className={styles.track} aria-hidden='true'>
-              <div className={styles.fill} style={{ width: `${percent}%` }} />
+          {!hideCountdown && (
+            <div className={styles.countdown}>
+              <p className={styles.countdownRow}>
+                {countdownLabel}
+                <time
+                  className={styles.countdownValue}
+                  dateTime={toDurationString(remainingSeconds)}
+                >
+                  {formatCountdown(remainingSeconds)}
+                </time>
+              </p>
+              <div className={styles.track} aria-hidden='true'>
+                <div className={styles.fill} style={{ width: `${percent}%` }} />
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </FloatingCard.Body>
       <FloatingCard.Footer>{actions}</FloatingCard.Footer>
