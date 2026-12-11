@@ -162,7 +162,8 @@ export function LiveIntervieweeRoom({
         isReconnecting:
           members.find((member) => member.participantId === id)?.state ===
           'RECONNECTING',
-        isMuted: isMe ? !isMicOn : voice.remoteMuted[id] === true,
+        // 다른 사람은 음소거 상태를 알려 와야 알 수 있다. 그 전에는 null로 두어 아이콘을 숨긴다.
+        isMuted: isMe ? !isMicOn : (voice.remoteMuted[id] ?? null),
       }),
     )
     .toSorted((a, b) => listOrder(a) - listOrder(b));

@@ -120,6 +120,10 @@ test('면접자는 자리에 앉아 질문을 받고, 면접이 끝나면 로비
     /조용한 고래\s*면접자 · 재접속 중/,
     /단단한 곰\s*면접관/,
   ]);
+  // 음성에 참여하지 않은 나는 마이크 꺼짐, 음소거 상태를 알려 오지 않은 다른 사람은 아이콘이 없다.
+  await expect(
+    panel.getByRole('img', { name: /^마이크/ }),
+  ).toHaveAccessibleName('마이크 꺼짐');
 
   sendStage(server.send, 'INTERVIEWING', {
     seatedParticipantIds: ['self', 'other'],

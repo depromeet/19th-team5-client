@@ -13,8 +13,11 @@ export type LiveParticipant = Pick<
   'id' | 'nickname' | 'role' | 'avatar' | 'isMe'
 > & {
   isReconnecting: boolean;
-  /** 마이크를 껐거나 음성에 참여하지 않았는지. 다른 사람은 음소거를 알린 경우만 꺼진 것으로 본다. */
-  isMuted: boolean;
+  /**
+   * 마이크가 꺼졌는지. 나는 음성에 참여하지 않았거나 음소거하면 꺼진 것이다.
+   * 다른 사람은 음소거 상태를 알려 오기 전까지 알 수 없으므로 null이고, 그동안은 마이크 아이콘을 숨긴다.
+   */
+  isMuted: boolean | null;
 };
 
 type LiveParticipantsPanelProps = {
@@ -60,9 +63,12 @@ export function LiveParticipantsPanel({
       <ul className={styles.list}>
         {participants.map(
           ({ id, nickname, role, avatar, isMe, isReconnecting, isMuted }) => {
-            const MicIcon = isMuted
-              ? IconMicrophoneSlashFill
-              : IconMicrophoneFill;
+            const MicIcon =
+              isMuted === null
+                ? null
+                : isMuted
+                  ? IconMicrophoneSlashFill
+                  : IconMicrophoneFill;
             return (
               <li key={id} className={styles.participant}>
                 <Avatar
@@ -78,12 +84,14 @@ export function LiveParticipantsPanel({
                     {isReconnecting && ' · 재접속 중'}
                   </span>
                 </span>
-                <MicIcon
-                  className={styles.mic}
-                  size={20}
-                  role='img'
-                  aria-label={isMuted ? '마이크 꺼짐' : '마이크 켜짐'}
-                />
+                {MicIcon && (
+                  <MicIcon
+                    className={styles.mic}
+                    size={20}
+                    role='img'
+                    aria-label={isMuted ? '마이크 꺼짐' : '마이크 켜짐'}
+                  />
+                )}
               </li>
             );
           },
