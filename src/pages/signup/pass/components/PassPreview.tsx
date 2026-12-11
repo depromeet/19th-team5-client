@@ -71,7 +71,7 @@ export function PassPreview({
                   fallback={fallback}
                   strapImage='/images/signup/passStrap.svg'
                   strapColor={color.primary[500]}
-                  cardColor={color.primary[900]}
+                  cardColor={color.primary[800]}
                   aspectRatio={layout.width / layout.height}
                   cornerRadius={0.4}
                   size={0.52}
