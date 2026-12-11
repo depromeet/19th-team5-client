@@ -1,7 +1,7 @@
 import { type RecipeVariants, recipe } from '@vanilla-extract/recipes';
 import { color, radius, space, typography } from '@/styles/token';
 
-const ghost = { background: 'transparent', color: color.ink[500] };
+const ghost = { background: 'transparent', color: color.neutral[500] };
 
 export const button = recipe({
   base: {
@@ -13,8 +13,8 @@ export const button = recipe({
     cursor: 'pointer',
     selectors: {
       '&:disabled': {
-        background: color.neutral[50],
-        color: color.ink[200],
+        background: color.neutral[25],
+        color: color.neutral[300],
         boxShadow: 'none',
         borderColor: 'transparent',
         cursor: 'not-allowed',
@@ -24,17 +24,17 @@ export const button = recipe({
   variants: {
     variant: {
       primary: {
-        background: `linear-gradient(90deg, ${color.violet[500]}, ${color.periwinkle[400]})`,
+        background: `linear-gradient(90deg, ${color.primary[500]}, ${color.periwinkle[500]})`,
         color: color.neutral[0],
       },
-      dark: { background: color.ink[800], color: color.neutral[0] },
-      tinted: { background: color.violet[50], color: color.violet[600] },
-      secondary: { background: color.neutral[50], color: color.ink[900] },
-      danger: { background: color.rose[500], color: color.neutral[0] },
+      dark: { background: color.neutral[800], color: color.neutral[0] },
+      tinted: { background: color.primary[50], color: color.primary[600] },
+      secondary: { background: color.neutral[25], color: color.neutral[900] },
+      danger: { background: color.danger[500], color: color.neutral[0] },
       outline: {
         background: color.neutral[0],
-        color: color.ink[900],
-        border: `1px solid ${color.ink[100]}`,
+        color: color.neutral[900],
+        border: `1px solid ${color.neutral[100]}`,
       },
       ghost,
       text: ghost,

@@ -9,11 +9,11 @@ export const selectButton = recipe({
     padding: `0 ${space[20]}`,
     border: 0,
     borderRadius: radius[12],
-    background: color.neutral[50],
-    color: color.ink[900],
+    background: color.neutral[25],
+    color: color.neutral[900],
     cursor: 'pointer',
     ':focus-visible': { outlineOffset: '-2px' },
-    ':disabled': { color: color.ink[200], cursor: 'not-allowed' },
+    ':disabled': { color: color.neutral[300], cursor: 'not-allowed' },
   },
   variants: {
     tone: {
@@ -21,22 +21,22 @@ export const selectButton = recipe({
         selectors: {
           '&[aria-pressed=true]:enabled': {
             background: color.sky[50],
-            color: color.sky[600],
+            color: color.sky[700],
           },
         },
       },
       violet: {
         selectors: {
           '&[aria-pressed=true]:enabled': {
-            background: color.violet[50],
-            color: color.violet[600],
+            background: color.primary[50],
+            color: color.primary[600],
           },
         },
       },
       solid: {
         selectors: {
           '&[aria-pressed=true]:enabled': {
-            background: color.violet[500],
+            background: color.primary[500],
             color: color.neutral[0],
           },
         },

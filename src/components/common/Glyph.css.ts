@@ -7,18 +7,18 @@ export const glyph = recipe({
   variants: {
     color: {
       neutral: {
-        vars: { '--glyph-paint': color.ink[700] },
-        fill: color.neutral[50],
+        vars: { '--glyph-paint': color.neutral[700] },
+        fill: color.neutral[25],
       },
       gradient: {
         vars: { '--glyph-paint': 'initial' },
-        fill: color.violet[50],
+        fill: color.primary[50],
       },
       violet: {
-        vars: { '--glyph-paint': color.periwinkle[400] },
-        fill: color.periwinkle[50],
+        vars: { '--glyph-paint': color.periwinkle[500] },
+        fill: color.periwinkle[100],
       },
-      blue: { vars: { '--glyph-paint': color.sky[400] }, fill: color.sky[100] },
+      blue: { vars: { '--glyph-paint': color.sky[500] }, fill: color.sky[100] },
     },
   },
   defaultVariants: { color: 'neutral' },

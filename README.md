@@ -146,3 +146,4 @@ export const title = style({
   컴포넌트 고유 값(폭, 그림자, Dim 등)은 각 컴포넌트의 `.css.ts`에 정의합니다.
 - DS v2.0의 기본 배경은 `color.neutral[25]`, 브랜드 바이올렛은 `color.primary[500]`입니다.
   Neutral은 0·25·50과 100~900(100 단위), Primary·Periwinkle·Sky·Danger·Success는 50과 100~800(100 단위)을 사용합니다.
+  컴포넌트도 이 팔레트를 직접 사용하며, 이전 `ink`·`violet`·`rose`·`mint` 이름은 각각 `neutral`·`primary`·`danger`·`success`로 대응합니다. 단계 번호는 동일한 색상값에 맞춥니다.

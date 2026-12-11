@@ -13,11 +13,11 @@ export const label = style({
   display: 'inline-flex',
   gap: space[4],
   alignSelf: 'flex-start',
-  color: color.ink[900],
+  color: color.neutral[900],
 });
 
 export const requiredMark = style({
-  color: color.rose[500],
+  color: color.danger[500],
 });
 
 export const box = style({
@@ -28,22 +28,22 @@ export const box = style({
   width: '100%',
   height: '52px',
   paddingInline: space[16],
-  border: `1px solid ${color.ink[100]}`,
+  border: `1px solid ${color.neutral[100]}`,
   borderRadius: radius[12],
   background: color.neutral[0],
   overflow: 'hidden',
   selectors: {
     '&:focus-within': {
-      borderColor: color.violet[500],
-      boxShadow: `inset 0 0 0 0.5px ${color.violet[500]}`,
+      borderColor: color.primary[500],
+      boxShadow: `inset 0 0 0 0.5px ${color.primary[500]}`,
     },
     [`${root}[data-invalid] &`]: {
-      borderColor: color.rose[500],
+      borderColor: color.danger[500],
       boxShadow: 'none',
     },
     [`${root}[data-disabled] &`]: {
-      background: color.neutral[50],
-      borderColor: color.ink[100],
+      background: color.neutral[25],
+      borderColor: color.neutral[100],
       boxShadow: 'none',
     },
   },
@@ -59,12 +59,12 @@ export const input = style({
   border: 0,
   outline: 'none',
   background: 'transparent',
-  color: color.ink[900],
+  color: color.neutral[900],
   selectors: {
-    '&::placeholder': { color: color.ink[200] },
+    '&::placeholder': { color: color.neutral[300] },
     '&::-ms-reveal': { display: 'none' },
-    '&:disabled': { color: color.ink[200], cursor: 'not-allowed' },
-    '&:disabled::placeholder': { color: color.ink[200] },
+    '&:disabled': { color: color.neutral[300], cursor: 'not-allowed' },
+    '&:disabled::placeholder': { color: color.neutral[300] },
   },
 });
 
@@ -78,36 +78,36 @@ export const visibilityButton = style({
   padding: 0,
   border: 0,
   borderRadius: radius[8],
-  color: color.ink[500],
+  color: color.neutral[500],
   background: 'transparent',
   cursor: 'pointer',
-  ':hover': { background: color.neutral[50] },
+  ':hover': { background: color.neutral[25] },
   ':focus-visible': {
-    outline: `2px solid ${color.violet[500]}`,
+    outline: `2px solid ${color.primary[500]}`,
     outlineOffset: -2,
   },
-  ':disabled': { color: color.ink[200], cursor: 'not-allowed' },
+  ':disabled': { color: color.neutral[300], cursor: 'not-allowed' },
 });
 
 export const count = style({
   ...typography.caption,
   flexShrink: 0,
-  color: color.ink[200],
+  color: color.neutral[300],
   whiteSpace: 'nowrap',
   selectors: {
-    [`${root}:focus-within &`]: { color: color.ink[500] },
-    [`${root}[data-invalid] &`]: { color: color.rose[500] },
-    [`${root}[data-disabled] &`]: { color: color.ink[200] },
+    [`${root}:focus-within &`]: { color: color.neutral[500] },
+    [`${root}[data-invalid] &`]: { color: color.danger[500] },
+    [`${root}[data-disabled] &`]: { color: color.neutral[300] },
   },
 });
 
 export const helper = style({
   ...typography.caption,
   margin: 0,
-  color: color.ink[500],
+  color: color.neutral[500],
   selectors: {
-    [`${root}:focus-within &`]: { color: color.violet[500] },
-    [`${root}[data-invalid] &`]: { color: color.rose[500] },
-    [`${root}[data-disabled] &`]: { color: color.ink[200] },
+    [`${root}:focus-within &`]: { color: color.primary[500] },
+    [`${root}[data-invalid] &`]: { color: color.danger[500] },
+    [`${root}[data-disabled] &`]: { color: color.neutral[300] },
   },
 });

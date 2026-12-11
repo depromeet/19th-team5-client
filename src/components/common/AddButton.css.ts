@@ -21,10 +21,10 @@ export const circleButton = style({
   border: 0,
   borderRadius: radius[8],
   background: 'transparent',
-  color: color.ink[500],
+  color: color.neutral[500],
   cursor: 'pointer',
-  ':disabled': { color: color.ink[200], cursor: 'not-allowed' },
-  selectors: { [`${root}[data-limited] &`]: { color: color.rose[500] } },
+  ':disabled': { color: color.neutral[300], cursor: 'not-allowed' },
+  selectors: { [`${root}[data-limited] &`]: { color: color.danger[500] } },
 });
 
 export const circle = style({
@@ -33,16 +33,16 @@ export const circle = style({
   width: '44px',
   height: '44px',
   borderRadius: radius.full,
-  background: color.ink[100],
-  color: color.ink[900],
+  background: color.neutral[100],
+  color: color.neutral[900],
   selectors: {
     [`${circleButton}:disabled &`]: {
-      background: color.neutral[50],
-      color: color.ink[200],
+      background: color.neutral[25],
+      color: color.neutral[300],
     },
     [`${root}[data-limited] &`]: {
-      background: color.rose[100],
-      color: color.rose[500],
+      background: color.danger[100],
+      color: color.danger[500],
     },
   },
 });
@@ -64,8 +64,8 @@ export const boxButton = style({
   cursor: 'pointer',
   selectors: {
     [`${root}[data-limited] &`]: {
-      borderColor: color.rose[500],
-      color: color.rose[500],
+      borderColor: color.danger[500],
+      color: color.danger[500],
       cursor: 'not-allowed',
     },
   },
@@ -74,5 +74,5 @@ export const boxButton = style({
 export const description = style({
   ...typography.caption,
   margin: 0,
-  color: color.rose[500],
+  color: color.danger[500],
 });

@@ -11,12 +11,12 @@ export const iconButton = recipe({
     border: 0,
     borderRadius: radius[12],
     cursor: 'pointer',
-    ':disabled': { color: color.ink[200], cursor: 'not-allowed' },
+    ':disabled': { color: color.neutral[300], cursor: 'not-allowed' },
   },
   variants: {
     variant: {
-      ghost: { background: 'transparent', color: color.ink[700] },
-      filled: { background: color.ink[100], color: color.ink[800] },
+      ghost: { background: 'transparent', color: color.neutral[700] },
+      filled: { background: color.neutral[100], color: color.neutral[800] },
     },
     size: {
       medium: { width: '44px', height: '44px', fontSize: space[20] },

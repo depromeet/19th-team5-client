@@ -10,12 +10,12 @@ export const button = style({
   padding: 0,
   border: 0,
   borderRadius: radius[12],
-  background: color.ink[100],
-  color: color.ink[500],
+  background: color.neutral[100],
+  color: color.neutral[500],
   cursor: 'pointer',
   selectors: {
     '&[aria-pressed=true]': {
-      background: color.rose[500],
+      background: color.danger[500],
       color: color.neutral[0],
     },
     '&[data-size="sheet"]': { width: '56px', height: '56px' },
