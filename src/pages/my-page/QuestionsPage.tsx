@@ -73,7 +73,7 @@ function OfflineQuestions() {
           <p className={styles.muted}>
             {canPrepareQuestions(next.role, next.room.startsAt, now)
               ? '면접자별 질문을 최대 3개까지 만들 수 있어요.'
-              : '면접 시작 1시간 전부터 질문을 만들 수 있어요.'}
+              : '질문 작성 시간은 면접 시작 75분 전부터 15분 전까지예요.'}
           </p>
           {canPrepareQuestions(next.role, next.room.startsAt, now) && (
             <div>
@@ -159,7 +159,7 @@ function MemberQuestions() {
             </Link>
           ) : (
             <p className={styles.muted}>
-              면접 시작 1시간 전부터 질문을 만들 수 있어요.
+              질문 작성 시간은 면접 시작 75분 전부터 15분 전까지예요.
             </p>
           )}
         </div>

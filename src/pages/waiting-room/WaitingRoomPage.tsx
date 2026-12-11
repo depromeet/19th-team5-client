@@ -28,6 +28,7 @@ import { getRoomParticipants } from '@/mocks/waiting-room/participants';
 import { useQuestionSheetStore } from '@/stores/question-sheet/questionSheetStore';
 import { visuallyHidden } from '@/styles/a11y.css';
 import type { InterviewRole } from '@/types/interview/interview';
+import { isFinishedQuestion } from '@/utils/question-sheet/questionDraft';
 import {
   formatRoomTime,
   interviewDuration,
@@ -130,7 +131,7 @@ const npcPromptInset: ScreenInset = {
 /**
  * 역할마다 따로 쓰는 대기실. 면접자는 김대리가 있는 면접자 대기실에서, 면접관은 김대리가 없는
  * 면접관 대기실에서 기다린다. 공통으로 마이크 테스트, 같은 역할 참가자, 남은 시간, 연결 끊김을 다루고,
- * 면접자는 김대리와 연습하고 내 자소서를 본다. 면접관은 질문지를 확인하고 질문을 추가한다.
+ * 면접자는 김대리와 연습하고 내 자소서를 본다. 면접관은 미리 작성한 질문지를 읽기만 한다.
  */
 function WaitingRoom({
   interviewId,
@@ -171,9 +172,6 @@ function WaitingRoom({
   const questionSheet = useQuestionSheetStore(
     (state) => state.sheets[interviewId],
   );
-  const appendWaitingQuestion = useQuestionSheetStore(
-    (state) => state.appendWaitingQuestion,
-  );
   const roomCandidates =
     interviewId === 'ui-preview-interviewer'
       ? interviewerPreviewCandidates
@@ -181,7 +179,7 @@ function WaitingRoom({
   const questionsByCandidate = Object.fromEntries(
     roomCandidates.map(({ id }) => [
       id,
-      (questionSheet?.[id] ?? []).filter(({ text }) => text.trim()),
+      (questionSheet?.[id] ?? []).filter(isFinishedQuestion),
     ]),
   );
 
@@ -328,9 +326,6 @@ function WaitingRoom({
         <WrittenQuestionsOverlay
           isOpen={!isStarting && panel === 'document'}
           questionsByCandidate={questionsByCandidate}
-          onAddQuestion={(candidateId, draft) =>
-            appendWaitingQuestion(interviewId, candidateId, draft)
-          }
           candidates={roomCandidates}
           remainingSeconds={untilStart}
           onClose={closePanel}

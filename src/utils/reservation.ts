@@ -9,6 +9,7 @@ import type {
 export const minute = 60_000;
 export const preparationLeadTime = 60 * minute;
 export const waitingRoomLeadTime = 15 * minute;
+const questionPreparationLeadTime = waitingRoomLeadTime + 60 * minute;
 export const interviewDuration = 30 * minute;
 export const seatsPerRole = 2;
 const day = 24 * 60 * minute;
@@ -52,8 +53,12 @@ export function canPrepareQuestions(
   startsAt: number,
   now: number,
 ) {
-  const phase = reservationPhase(startsAt, now);
-  return role === 'interviewer' && (phase === 'locked' || phase === 'open');
+  const remaining = startsAt - now;
+  return (
+    role === 'interviewer' &&
+    remaining <= questionPreparationLeadTime &&
+    remaining > waitingRoomLeadTime
+  );
 }
 
 export function isRoomConfirmed(room: InterviewRoom) {

@@ -15,6 +15,7 @@ type QuestionPanelProps = {
   interviewId: string;
   candidateId: string;
   candidateLabel: string;
+  closesAt: number;
   completedCount: number;
   candidateCount: number;
   selection: QuestionSelection;
@@ -26,6 +27,7 @@ export function QuestionPanel({
   interviewId,
   candidateId,
   candidateLabel,
+  closesAt,
   completedCount,
   candidateCount,
   selection,
@@ -42,12 +44,13 @@ export function QuestionPanel({
   const isEmpty = questions.length === 0;
 
   function add() {
+    if (Date.now() >= closesAt) return;
     if (activeQuestion && isBlankQuestion(activeQuestion)) return;
     const id = addQuestion(interviewId, candidateId);
     if (id) onSelect({ id, mode: 'editing' });
   }
   function remove() {
-    if (!deletingId) return;
+    if (!deletingId || Date.now() >= closesAt) return;
     removeQuestion(interviewId, candidateId, deletingId);
     if (selection?.id === deletingId) onSelect(null);
     setDeletingId(null);
@@ -87,9 +90,10 @@ export function QuestionPanel({
               }
               onEdit={() => onSelect({ id: question.id, mode: 'editing' })}
               onSave={() => onSelect(null)}
-              onChange={(patch) =>
-                updateQuestion(interviewId, candidateId, question.id, patch)
-              }
+              onChange={(patch) => {
+                if (Date.now() < closesAt)
+                  updateQuestion(interviewId, candidateId, question.id, patch);
+              }}
               onRemove={() => setDeletingId(question.id)}
             />
           ))}

@@ -1,12 +1,5 @@
 import { type ReactNode, useId } from 'react';
-import { AddButton } from '@/components/common/AddButton';
-import type {
-  QuestionDraft,
-  QuestionPatch,
-} from '@/types/question-sheet/questionDraft';
-import { maxQuestions } from '@/utils/question-sheet/questionDraft';
-import { QuestionEditor } from './QuestionCard';
-import * as panel from './QuestionPanel.css';
+import type { QuestionDraft } from '@/types/question-sheet/questionDraft';
 import * as styles from './WrittenQuestionPanel.css';
 
 type WrittenQuestion = Omit<QuestionDraft, 'answerGuide'> & {
@@ -17,52 +10,32 @@ type WrittenQuestion = Omit<QuestionDraft, 'answerGuide'> & {
 export function WrittenQuestionPanel({
   questions,
   candidateLabel,
-  draft,
-  saving,
-  failed,
-  completed,
-  total,
-  onStart,
-  onChange,
-  onSave,
   footer,
 }: {
   questions: readonly WrittenQuestion[];
-  candidateLabel: string;
-  draft?: QuestionDraft;
-  saving: boolean;
-  failed: boolean;
-  completed: number;
-  total: number;
-  onStart: () => void;
-  onChange: (patch: QuestionPatch) => void;
-  onSave: () => void;
-  footer: ReactNode;
+  candidateLabel?: string;
+  footer?: ReactNode;
 }) {
   const headingId = useId();
 
-  const atLimit = questions.length >= maxQuestions;
   return (
-    <section className={panel.panel} aria-labelledby={headingId}>
-      <div className={panel.header}>
-        <h2 id={headingId} className={panel.heading}>
-          {candidateLabel}에게 물어볼 질문
-          {questions.length ? ` ${questions.length}개` : '을 작성해주세요'}
+    <section className={styles.panel} aria-labelledby={headingId}>
+      <div className={styles.header}>
+        <h2 id={headingId} className={styles.heading}>
+          {candidateLabel
+            ? `${candidateLabel}에게 물어볼 질문`
+            : '2부에서 물어볼 질문'}{' '}
+          {questions.length}개
         </h2>
-        <span className={panel.count}>
-          {completed}/{total}명 완료
-        </span>
+        <p className={styles.helper}>
+          대기실에서는 미리 작성한 질문만 확인할 수 있어요.
+        </p>
       </div>
-      <p className={panel.helper}>
-        면접자마다 질문을 {maxQuestions}개까지 추가할 수 있어요. 저장한 질문은
-        수정할 수 없어요.
-      </p>
-      <div
-        className={panel.scrollArea}
-        data-empty={!questions.length && !draft}
-      >
-        {(questions.length > 0 || draft) && (
-          <ol className={panel.list} inert={saving} aria-busy={saving}>
+      <div className={styles.scrollArea}>
+        {questions.length === 0 ? (
+          <p className={styles.empty}>이 면접자에게 작성한 질문이 없어요</p>
+        ) : (
+          <ol className={styles.list}>
             {questions.map((question, index) => (
               <li key={question.id} className={styles.item}>
                 <p className={styles.question}>
@@ -89,33 +62,7 @@ export function WrittenQuestionPanel({
                 )}
               </li>
             ))}
-            {draft && !atLimit && (
-              <QuestionEditor
-                key={draft.id}
-                question={draft}
-                number={questions.length + 1}
-                onChange={onChange}
-                onSave={onSave}
-              />
-            )}
           </ol>
-        )}
-        {saving && <p role='status'>질문을 저장하고 있어요.</p>}
-        {failed && (
-          <p role='alert'>
-            {atLimit
-              ? '이미 질문이 가득 차서 추가하지 못했어요.'
-              : '질문을 저장하지 못했어요. 다시 저장해 주세요.'}
-          </p>
-        )}
-        {(!draft || atLimit) && (
-          <AddButton
-            onClick={onStart}
-            limited={atLimit}
-            description={`질문 ${maxQuestions}개를 모두 작성했어요.`}
-          >
-            질문 추가
-          </AddButton>
         )}
       </div>
       {footer}

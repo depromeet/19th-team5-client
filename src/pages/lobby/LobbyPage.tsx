@@ -132,14 +132,10 @@ export function LobbyPage() {
             <NoticeCard
               className={styles.notice}
               time={notice.label}
-              title={
-                notice.action === '질문지 작성'
-                  ? '면접자 서류 도착!'
-                  : notice.title
-              }
+              title={notice.title}
               description={
                 notice.action === '질문지 작성'
-                  ? '시작 전까지 2부 질문을 만들어 두세요.'
+                  ? '대기실이 열리기 전까지 2부 질문을 만들어 두세요.'
                   : notice.detail
               }
               onClose={() => void readNotices([notice.id])}
@@ -182,6 +178,9 @@ export function LobbyPage() {
           candidates={
             isSheetPreview ? interviewerPreviewCandidates : candidates
           }
+          closesAt={
+            sheet ? sheet.room.startsAt - waitingRoomLeadTime : undefined
+          }
           timerLabel='대기실 입장까지'
           remainingSeconds={
             sheet
@@ -189,7 +188,7 @@ export function LobbyPage() {
               : 52 * 60 + 10
           }
           exitLabel='로비로 나가기'
-          finishDescription='대기실에 입장하기 전까지 언제든 수정하거나 추가할 수 있어요.'
+          finishDescription='면접 시작 15분 전, 대기실이 열리기 전까지 수정하거나 추가할 수 있어요.'
           onClose={() => navigate('/lobby', { replace: true })}
         />
       )}

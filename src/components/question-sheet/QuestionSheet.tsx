@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
 import { Timer } from '@/components/common/Timer';
@@ -27,6 +27,7 @@ export type QuestionSheetProps = {
   titleId?: string;
   timerLabel: string;
   remainingSeconds: number;
+  closesAt?: number;
   exitLabel: string;
   finishDescription: string;
   onExit: () => void;
@@ -38,6 +39,7 @@ export function QuestionSheet({
   titleId,
   timerLabel,
   remainingSeconds,
+  closesAt = Infinity,
   exitLabel,
   finishDescription,
   onExit,
@@ -76,6 +78,13 @@ export function QuestionSheet({
     setDialog('soon');
   }
 
+  useEffect(
+    () => () => {
+      if (Date.now() >= closesAt) removeUnfinished(interviewId);
+    },
+    [closesAt, interviewId, removeUnfinished],
+  );
+
   function selectCandidate(index: number) {
     setCandidateIndex(index);
     setSelection(null);
@@ -91,7 +100,7 @@ export function QuestionSheet({
     onExit();
   }
   function adopt(text: string) {
-    if (!candidate) return;
+    if (!candidate || Date.now() >= closesAt) return;
     const id = addQuestion(interviewId, candidate.id);
     if (!id) return;
     updateQuestion(interviewId, candidate.id, id, { text });
@@ -136,6 +145,7 @@ export function QuestionSheet({
             interviewId={interviewId}
             candidateId={candidate.id}
             candidateLabel={candidate.label}
+            closesAt={closesAt}
             completedCount={completedCount}
             candidateCount={candidates.length}
             selection={selection}
