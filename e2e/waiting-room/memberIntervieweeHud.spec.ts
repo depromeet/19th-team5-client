@@ -99,6 +99,9 @@ test('실제 면접자 대기실에서 마이크를 재생하고 내 서류·준
   await voiceReviewDialog(page)
     .getByRole('button', { name: '목소리 재생' })
     .click();
+  await expect(
+    voiceReviewDialog(page).getByRole('button', { name: '나중에 하기' }),
+  ).toHaveCount(0);
   await voiceReviewDialog(page)
     .getByRole('button', { name: '확인', exact: true })
     .click();

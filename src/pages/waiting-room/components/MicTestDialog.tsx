@@ -184,7 +184,7 @@ function MicTestSession({
           )}
         </Dialog.Body>
         <Dialog.Footer>
-          {onSkip && (
+          {onSkip && !playback && !failed && (
             <Button variant='secondary' size='large' onClick={onSkip}>
               나중에 하기
             </Button>
