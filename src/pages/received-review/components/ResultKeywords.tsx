@@ -28,7 +28,7 @@ export function ResultKeywords({ keywords }: { keywords: ReceivedKeyword[] }) {
             const Icon = keywordIcons[icon];
             return (
               <div className={resultStyles.keyword} key={label}>
-                <Tag tone={positive ? 'green' : 'red'}>
+                <Tag tone={positive ? 'good' : 'bad'}>
                   {positive ? '좋았던 점' : '아쉬운 점'}
                 </Tag>
                 <Icon className={resultStyles.keywordIcon} aria-hidden />
