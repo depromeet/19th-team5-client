@@ -14,6 +14,27 @@ test.use({
 
 const preview = '/interviews/ui-preview/waiting-room';
 
+test('버튼을 누르지 않아도 10초가 되면 녹음이 끝나고 두 버튼과 재생 컨트롤이 나타난다', async ({
+  page,
+}) => {
+  await page.goto(preview);
+  const capture = micTestDialog(page);
+  const review = voiceReviewDialog(page);
+  await expect(capture.getByText('듣고 있어요')).toBeVisible();
+  await expect(review).toBeHidden();
+  await expect(capture.getByText('00:09')).toBeVisible({ timeout: 11_000 });
+  await expect(review.getByText('00:10')).toBeVisible({ timeout: 3_000 });
+  await expect(
+    review.getByRole('button', { name: '확인', exact: true }),
+  ).toBeVisible();
+  const retry = review.getByRole('button', { name: '다시 하기' });
+  await expect(retry).toBeVisible();
+  await review.getByRole('button', { name: '목소리 재생' }).click();
+  await expect(review.getByRole('button', { name: '재생 정지' })).toBeVisible();
+  await retry.click();
+  await expect(capture.getByText('00:00')).toBeVisible();
+});
+
 test('확인 후 방금 녹음한 소리를 재생하고, 다시 하기로 새로 녹음한다', async ({
   page,
 }) => {

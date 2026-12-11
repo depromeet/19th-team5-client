@@ -59,16 +59,17 @@ function MicTestSession({
   setRecordingSelected: (selected: boolean) => void;
   onRetest: () => void;
 }) {
-  const [showRecordingConsent, setShowRecordingConsent] = useState(false);
-  const [reviewRequested, setReviewRequested] = useState(false);
+  const [consentOpenedFrom, setConsentOpenedFrom] = useState<
+    'capture' | 'playback' | null
+  >(null);
+  const showRecordingConsent = consentOpenedFrom !== null;
   const { status, stream, devices, deviceId, inputLabel } = microphone;
   const isLive = status === 'live';
   const isMissing = status === 'no-device';
   const { recording, finish } = useMicTestRecording(
-    isLive && (!showRecordingConsent || reviewRequested) ? stream : null,
+    isLive && consentOpenedFrom !== 'capture' ? stream : null,
   );
-  const playback =
-    reviewRequested && recording.phase === 'ready' ? recording.clip : null;
+  const playback = recording.phase === 'ready' ? recording.clip : null;
   const failed = recording.phase === 'error';
   const capturing = recording.phase === 'recording';
   const now = useNow(capturing);
@@ -83,13 +84,12 @@ function MicTestSession({
       onComplete();
       return;
     }
-    setReviewRequested(true);
     finish();
   }
 
   function selectRecording(selected: boolean) {
     setRecordingSelected(selected);
-    setShowRecordingConsent(false);
+    setConsentOpenedFrom(null);
   }
 
   return (
@@ -139,13 +139,11 @@ function MicTestSession({
                   >
                     {failed
                       ? '다시 시도하거나 녹음 없이 대기실로 이동할 수 있어요'
-                      : recording.phase === 'ready'
-                        ? '확인을 눌러 녹음된 목소리를 들어보세요'
-                        : isMissing
-                          ? '마이크를 연결하면 자동으로 인식돼요'
-                          : isSilent
-                            ? '목소리가 잘 안 들려요. 마이크 연결과 소리 크기를 확인해 주세요'
-                            : `최대 ${micTestSeconds}초까지 녹음돼요. 말이 끝나면 확인을 눌러 주세요`}
+                      : isMissing
+                        ? '마이크를 연결하면 자동으로 인식돼요'
+                        : isSilent
+                          ? '목소리가 잘 안 들려요. 마이크 연결과 소리 크기를 확인해 주세요'
+                          : `${micTestSeconds}초 뒤에 녹음이 끝나요. 먼저 끝내려면 확인을 눌러 주세요`}
                   </p>
                 </div>
               </>
@@ -162,7 +160,8 @@ function MicTestSession({
           <RecordingOption
             checked={recordingSelected}
             onChange={(selected) => {
-              if (selected) setShowRecordingConsent(true);
+              if (selected)
+                setConsentOpenedFrom(playback ? 'playback' : 'capture');
               else setRecordingSelected(false);
             }}
           />
