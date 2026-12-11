@@ -1,4 +1,5 @@
 import { Timer } from '@/components/common/Timer';
+import { visuallyHidden } from '@/styles/a11y.css';
 import * as styles from './RoomStatus.css';
 
 type RoomStatusProps = {
@@ -7,7 +8,7 @@ type RoomStatusProps = {
   className?: string;
 };
 
-/** 대기 안내와 면접 시작까지 남은 시간을 보여준다. 방 이름은 툴팁으로 유지한다. */
+/** 대기 안내와 남은 시간. 방 이름은 툴팁과 보조기기용 텍스트로 유지한다. */
 export function RoomStatus({
   title,
   remainingSeconds,
@@ -18,6 +19,7 @@ export function RoomStatus({
       className={[styles.status, className].filter(Boolean).join(' ')}
       title={title}
     >
+      <span className={visuallyHidden}>{title}</span>
       <span className={styles.statusTitle}>
         <span className={styles.infoIcon} aria-hidden='true'>
           i

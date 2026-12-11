@@ -2,6 +2,8 @@ import { style } from '@vanilla-extract/css';
 import { color, radius, space, typography } from '@/styles/token';
 import { hudShadow } from './Hud.css';
 
+const compact = '(max-width: 1360px)';
+
 export const status = style({
   display: 'inline-flex',
   alignItems: 'center',
@@ -14,6 +16,9 @@ export const status = style({
   background: color.neutral[0],
   boxShadow: `${hudShadow}, 0 0 20px ${color.primary[500]}26`,
   whiteSpace: 'nowrap',
+  '@media': {
+    [compact]: { gap: space[8], paddingLeft: space[16] },
+  },
 });
 
 export const statusTitle = style({
@@ -22,6 +27,9 @@ export const statusTitle = style({
   alignItems: 'center',
   gap: space[8],
   color: color.neutral[900],
+  '@media': {
+    [compact]: { ...typography.bodyMStrong },
+  },
 });
 
 export const infoIcon = style({
@@ -41,6 +49,11 @@ export const timer = style({
       ...typography.bodyLStrong,
       padding: `${space[12]} ${space[16]}`,
       background: `linear-gradient(90deg, ${color.primary[700]}, ${color.primary[500]})`,
+    },
+  },
+  '@media': {
+    [compact]: {
+      selectors: { 'div&': { ...typography.bodyMStrong } },
     },
   },
 });
