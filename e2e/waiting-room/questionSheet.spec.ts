@@ -21,14 +21,20 @@ test('면접관은 로비에서 쓴 질문지를 대기실에서 읽기 전용�
   await page.goto('/lobby');
   await page.getByRole('button', { name: '질문지 작성' }).click();
   const lobbySheet = page.getByRole('dialog', { name: '면접 준비해볼까요?' });
-  await page.getByRole('button', { name: '질문 만들기', exact: true }).click();
+  await page
+    .getByRole('button', { name: '+ 서류를 읽으며 질문 만들기' })
+    .click();
   await page
     .getByRole('textbox', { name: '질문', exact: true })
     .fill('예약 완료율 18%는 어떤 지표로 확인했나요?');
   await page
     .getByRole('textbox', { name: '질문 의도' })
     .fill('성과를 숫자로 검증하는 습관이 있는지 보고 싶어요');
-  await page.getByRole('button', { name: '저장하고 로비로' }).click();
+  await page.getByRole('button', { name: '로비로 나가기' }).click();
+  await page
+    .getByRole('dialog', { name: '작성한 질문은 저장돼요' })
+    .getByRole('button', { name: '로비로 나가기' })
+    .click();
   await expect(lobbySheet).toBeHidden();
 
   await page
@@ -44,16 +50,16 @@ test('면접관은 로비에서 쓴 질문지를 대기실에서 읽기 전용�
   await expect(page.getByRole('button', { name: /^질문지/ })).toHaveCount(0);
 
   // 우측 하단 버튼에 마우스를 올리면 요약 카드로 펼친다.
-  await page.getByRole('button', { name: '작성한 질문지 펼치기' }).hover();
-  const card = page.getByRole('complementary', { name: '2부 질문 1개' });
-  await expect(card).toContainText('대기실에서는 볼 수만 있어요');
-  await expect(card).toContainText('예약 완료율 18%는 어떤 지표로 확인했나요?');
+  await page.getByRole('button', { name: '내 사전 질문 펼치기' }).hover();
+  const card = page.getByRole('complementary', { name: '작성한 질문 1개' });
+  await expect(card).toContainText('대기실에서는 읽기만 할 수 있어요');
+  await expect(card).toContainText('면접자 A질문 1개');
 
-  await card.getByRole('button', { name: '자세히 보기' }).click();
+  await card.getByRole('button', { name: '상세보기' }).click();
   await expect(card).toBeHidden();
   const sheet = page.getByRole('dialog', { name: '작성한 질문지' });
   await expect(
-    sheet.getByRole('heading', { name: '2부에서 물어볼 질문 1개' }),
+    sheet.getByRole('heading', { name: '면접자 A에게 물어볼 질문 1개' }),
   ).toBeVisible();
   await expect(
     sheet.getByText('예약 완료율 18%는 어떤 지표로 확인했나요?'),
@@ -63,8 +69,8 @@ test('면접관은 로비에서 쓴 질문지를 대기실에서 읽기 전용�
   ).toBeVisible();
   await expect(sheet.getByRole('textbox')).toHaveCount(0);
 
-  // 다른 면접자에게는 아직 질문을 쓰지 않았다. 공통 Radio는 칩(label)을 눌러 고른다.
-  await sheet.getByText('면접자 B', { exact: true }).click();
+  // 다른 면접자에게는 아직 질문을 쓰지 않았다.
+  await sheet.getByRole('button', { name: '면접자 B로 변경' }).click();
   await expect(
     sheet.getByText('이 면접자에게 작성한 질문이 없어요'),
   ).toBeVisible();

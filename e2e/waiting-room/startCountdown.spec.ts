@@ -17,7 +17,7 @@ const documentToggle = {
   interviewee: (page: Page) =>
     page.getByRole('button', { name: '내 자소서 펼치기' }),
   interviewer: (page: Page) =>
-    page.getByRole('button', { name: '작성한 질문지 펼치기' }),
+    page.getByRole('button', { name: '내 사전 질문 펼치기' }),
 };
 
 for (const role of ['interviewee', 'interviewer'] as const) {

@@ -186,13 +186,19 @@ test('다음 예약 카드를 펼치고 면접관 질문을 1시간 전부터 �
   await page.goto('/notifications');
   await page.getByRole('button', { name: '질문지 작성' }).click();
   const sheet = page.getByRole('dialog', { name: '면접 준비해볼까요?' });
-  await sheet.getByRole('button', { name: '질문 만들기', exact: true }).click();
+  await sheet
+    .getByRole('button', { name: '+ 서류를 읽으며 질문 만들기' })
+    .click();
   await sheet
     .getByRole('textbox', { name: '질문', exact: true })
     .fill('지원한 직무를 선택한 이유는 무엇인가요?');
   await page.clock.fastForward(45 * 60_000);
   await expect(sheet).toBeVisible();
-  await sheet.getByRole('button', { name: '저장하고 로비로' }).click();
+  await sheet.getByRole('button', { name: '로비로 나가기' }).click();
+  await page
+    .getByRole('dialog', { name: '작성한 질문은 저장돼요' })
+    .getByRole('button', { name: '로비로 나가기' })
+    .click();
   await page.reload();
   await expect(card).toContainText('면접 시작까지');
   await card.getByRole('button', { name: '질문지 작성' }).click();
@@ -200,13 +206,17 @@ test('다음 예약 카드를 펼치고 면접관 질문을 1시간 전부터 �
     name: '지원한 직무를 선택한 이유는 무엇인가요?',
   });
   await expect(saved).toBeVisible();
-  await sheet.getByRole('button', { name: '저장하고 로비로' }).click();
+  await sheet.getByRole('button', { name: '로비로 나가기' }).click();
+  await page
+    .getByRole('dialog', { name: '작성한 질문은 저장돼요' })
+    .getByRole('button', { name: '로비로 나가기' })
+    .click();
   await card.getByRole('button', { name: '대기실 입장' }).click();
   await expect(page).toHaveURL(`/interviews/${roomId}/waiting-room`);
   await finishMicTest(page);
   // 대기실에서는 쓴 질문지를 읽기만 한다.
-  await page.getByRole('button', { name: '작성한 질문지 펼치기' }).click();
-  await page.getByRole('button', { name: '자세히 보기' }).click();
+  await page.getByRole('button', { name: '내 사전 질문 펼치기' }).click();
+  await page.getByRole('button', { name: '상세보기' }).click();
   await expect(
     page
       .getByRole('dialog', { name: '작성한 질문지' })

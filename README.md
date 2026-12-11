@@ -29,6 +29,12 @@ API 주소를 비운 로컬 개발 모드에서는 `/interviews/ui-preview/waiti
 10초가 지나거나 **확인**을 누르면 재생 화면이 열리고, **▶ 목소리 재생**으로 들어볼 수 있습니다.
 **다시 하기**는 새로 녹음하고 **확인**은 대기실로 돌아갑니다. 테스트 음성은 서버로 전송하지 않습니다.
 
+면접관 UI는 `/lobby?questionSheet=ui-preview-interviewer`에서 질문을 작성한 뒤
+`/interviews/ui-preview-interviewer/waiting-room`에서 같은 질문을 읽기 전용으로 확인할 수 있습니다.
+면접관 대기실은 마이크 확인 후 4단계 안내를 보여줍니다. 로컬 서류·추천 질문은 예시이며 새 API를 호출하지 않습니다.
+질문 카드의 저장·수정·삭제 화면은 시안에 맞췄지만, 질문 내용만 있으면 저장되는 기존 조건과
+면접자당 3개 제한, 질문 의도 50자·모범답변 100자 제한은 유지합니다.
+
 `VITE_API_BASE_URL` · `VITE_REALTIME_URL` → [`.env.example`](.env.example)
 
 ### 스크립트

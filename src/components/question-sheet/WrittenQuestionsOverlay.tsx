@@ -1,9 +1,11 @@
-import { type ComponentProps, useId, useState } from 'react';
-import { Radio } from '@/components/common/Radio';
+import { type ComponentProps, useState } from 'react';
+import { Button } from '@/components/common/Button';
+import { AvatarPortrait } from '@/components/interview/AvatarPortrait';
 import { DocumentOverlay } from '@/components/interview/DocumentOverlay';
 import { ResumePanel } from '@/components/interview/ResumePanel';
-import { visuallyHidden } from '@/styles/a11y.css';
 import type { Candidate } from '@/types/question-sheet/candidate';
+import * as panelStyles from './QuestionPanel.css';
+import * as sheetStyles from './QuestionSheet.css';
 import * as styles from './QuestionSheetLayout.css';
 import { WrittenQuestionPanel } from './WrittenQuestionPanel';
 
@@ -17,10 +19,6 @@ type WrittenQuestionsOverlayProps = {
   onClose: () => void;
 };
 
-/**
- * 면접관이 대기실에서 보는 작성한 질문지. 면접자별 서류와 2부 질문을 읽기만 한다.
- * 로비에서 저장했거나 UT에 미리 준비한 질문을 보여준다.
- */
 export function WrittenQuestionsOverlay({
   isOpen,
   questionsByCandidate,
@@ -43,39 +41,43 @@ export function WrittenQuestionsOverlay({
   );
 }
 
-/** 열 때마다 첫 면접자부터 보여주도록 오버레이가 열려 있을 때만 그린다. */
 function WrittenQuestions({
   questionsByCandidate,
   candidates,
 }: Pick<WrittenQuestionsOverlayProps, 'questionsByCandidate' | 'candidates'>) {
-  const candidateGroupName = useId();
-  const [candidateId, setCandidateId] = useState(candidates[0]?.id ?? '');
-  const candidate = candidates.find(({ id }) => id === candidateId);
-
+  const [index, setIndex] = useState(0);
+  const candidate = candidates[index];
+  const next = candidates[(index + 1) % candidates.length];
+  if (!candidate) return null;
   return (
-    <div className={styles.body}>
-      <fieldset className={styles.candidates}>
-        <legend className={visuallyHidden}>면접자 선택</legend>
-        {candidates.map(({ id, label }) => (
-          <Radio
-            key={id}
-            name={candidateGroupName}
-            value={id}
-            checked={id === candidateId}
-            onChange={() => setCandidateId(id)}
-          >
-            {label}
-          </Radio>
-        ))}
-      </fieldset>
-      {candidate && (
-        <div className={styles.columns}>
-          <ResumePanel candidate={candidate} />
-          <WrittenQuestionPanel
-            questions={questionsByCandidate[candidate.id] ?? []}
-          />
-        </div>
-      )}
+    <div className={styles.columns}>
+      <ResumePanel
+        key={candidate.id}
+        candidate={candidate}
+        variant='interviewer'
+      />
+      <WrittenQuestionPanel
+        candidateLabel={candidate.label}
+        questions={questionsByCandidate[candidate.id] ?? []}
+        footer={
+          next &&
+          candidates.length > 1 && (
+            <div className={panelStyles.footer}>
+              <Button
+                variant='dark'
+                size='large'
+                onClick={() => setIndex((n) => (n + 1) % candidates.length)}
+              >
+                <AvatarPortrait
+                  size='small'
+                  className={sheetStyles.nextAvatar}
+                />
+                {next.label}로 변경
+              </Button>
+            </div>
+          )
+        }
+      />
     </div>
   );
 }

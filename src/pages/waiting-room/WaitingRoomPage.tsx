@@ -1,4 +1,3 @@
-import { IconDocumentMagnifyingglassFill } from '@karrotmarket/react-monochrome-icon';
 import { useReducer, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { offlineAuth } from '@/apis/client';
@@ -22,6 +21,7 @@ import { useKeyboardShortcut } from '@/hooks/space/useKeyboardShortcut';
 import { useRoomMicrophone } from '@/hooks/waiting-room/useRoomMicrophone';
 import { interviewMock, mockCountdowns } from '@/mocks/interview/interview';
 import { candidates } from '@/mocks/question-sheet/candidates';
+import { interviewerPreviewCandidates } from '@/mocks/question-sheet/interviewerPreview';
 import { myAttachmentCount, myResume } from '@/mocks/waiting-room/myResume';
 import { npc, npcQuestions } from '@/mocks/waiting-room/npc';
 import { getRoomParticipants } from '@/mocks/waiting-room/participants';
@@ -35,11 +35,9 @@ import {
 } from '@/utils/reservation';
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
 import { ConnectionLostDialog } from './components/ConnectionLostDialog';
-import {
-  DocumentPeek,
-  QuestionPreview,
-  ResumePreview,
-} from './components/DocumentPeek';
+import { DocumentPeek, ResumePreview } from './components/DocumentPeek';
+import { InterviewerOnboarding } from './components/InterviewerOnboarding';
+import { InterviewerQuestionPeek } from './components/InterviewerQuestionPeek';
 import { InterviewerWaitingRoomScene } from './components/InterviewerWaitingRoomScene';
 import { MemberWaitingRoom } from './components/MemberWaitingRoom';
 import { MicDock } from './components/MicDock';
@@ -71,12 +69,19 @@ export function WaitingRoomPage() {
   const { interviewId = '' } = useParams();
   if (!offlineAuth) return <MemberWaitingRoom roomId={interviewId} />;
   // 로컬 디자인 확인용 방. 실제 예약·서버 방과 분리하고 자동 입장은 진행하지 않는다.
-  if (interviewId === 'ui-preview') {
+  if (
+    interviewId === 'ui-preview' ||
+    interviewId === 'ui-preview-interviewer'
+  ) {
     return (
       <WaitingRoom
         key={interviewId}
         interviewId={interviewId}
-        interviewRole='interviewee'
+        interviewRole={
+          interviewId === 'ui-preview-interviewer'
+            ? 'interviewer'
+            : 'interviewee'
+        }
         title='대기실 미리보기'
         untilStart={10 * 60}
         lobbyPath='/lobby'
@@ -111,9 +116,6 @@ function ReservedWaitingRoom({ interviewId }: WaitingRoomEntryProps) {
   );
 }
 
-/** 플로팅 카드에서 미리 보여줄 질문 수 */
-const previewQuestionCount = 3;
-
 /**
  * 말 걸기 안내가 김대리를 따라 움직일 때 비워 둘 화면 가장자리(px).
  * 위는 방 상태 표시(top 24px · 높이 약 60px), 아래는 마이크 독(bottom 32px · 높이 약 72px)을 피한다.
@@ -139,6 +141,7 @@ function WaitingRoom({
 }: WaitingRoomProps) {
   const navigate = useNavigate();
   const [isMicReady, setIsMicReady] = useState(false);
+  const [onboardingDone, setOnboardingDone] = useState(role !== 'interviewer');
   // 마이크는 꺼진 채로 들어오지만, 마이크 테스트 동안에는 목소리 크기를 보여주려고 입력을 받는다.
   const microphone = useRoomMicrophone({ isTesting: !isMicReady });
   const isOnline = useNetworkStatus();
@@ -162,19 +165,22 @@ function WaitingRoom({
   );
   const isMicOn = microphone.status === 'live' && !microphone.isMuted;
   // 다이얼로그·시트가 하나도 없을 때만 단축키와 상호작용 안내를 쓴다.
-  const isRoomFocused = isMicReady && panel === null && isOnline && !isStarting;
+  const isRoomFocused =
+    isMicReady && onboardingDone && panel === null && isOnline && !isStarting;
   const canTalkToNpc = nearby === 'npc';
   const questionSheet = useQuestionSheetStore(
     (state) => state.sheets[interviewId],
   );
+  const roomCandidates =
+    interviewId === 'ui-preview-interviewer'
+      ? interviewerPreviewCandidates
+      : candidates;
   const questionsByCandidate = Object.fromEntries(
-    candidates.map(({ id }) => [
+    roomCandidates.map(({ id }) => [
       id,
       (questionSheet?.[id] ?? []).filter(({ text }) => text.trim()),
     ]),
   );
-  // 면접자 순서대로 이어 붙여 미리보기에 쓴다.
-  const writtenQuestions = Object.values(questionsByCandidate).flat();
 
   const openNpc = () => setPanel('npc');
   const openDocument = () => setPanel('document');
@@ -262,21 +268,16 @@ function WaitingRoom({
         )}
         {!isStarting &&
           (isInterviewer ? (
-            <DocumentPeek
+            <InterviewerQuestionPeek
               className={styles.documentPeek}
-              icon={
-                <IconDocumentMagnifyingglassFill size={28} aria-hidden='true' />
-              }
-              label='작성한 질문지'
-              title={`2부 질문 ${writtenQuestions.length}개`}
-              description='대기실에서는 볼 수만 있어요'
-              preview={
-                <QuestionPreview
-                  questions={writtenQuestions.slice(0, previewQuestionCount)}
-                  emptyText='아직 작성한 질문이 없어요'
-                />
-              }
-              onOpenDetail={openDocument}
+              candidates={roomCandidates}
+              counts={Object.fromEntries(
+                Object.entries(questionsByCandidate).map(([id, questions]) => [
+                  id,
+                  questions.length,
+                ]),
+              )}
+              onOpen={openDocument}
             />
           ) : (
             <DocumentPeek
@@ -304,6 +305,9 @@ function WaitingRoom({
         microphone={microphone}
         onComplete={() => setIsMicReady(true)}
       />
+      {isMicReady && !onboardingDone && !isStarting && (
+        <InterviewerOnboarding onClose={() => setOnboardingDone(true)} />
+      )}
       <MicPermissionDialog
         isOpen={!isStarting && !isMicReady && microphone.isPermissionDenied}
         isChecking={microphone.status === 'requesting'}
@@ -321,7 +325,7 @@ function WaitingRoom({
         <WrittenQuestionsOverlay
           isOpen={!isStarting && panel === 'document'}
           questionsByCandidate={questionsByCandidate}
-          candidates={candidates}
+          candidates={roomCandidates}
           remainingSeconds={untilStart}
           onClose={closePanel}
         />

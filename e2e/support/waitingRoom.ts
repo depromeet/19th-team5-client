@@ -24,11 +24,17 @@ export const micTestDialog = (page: Page) =>
 export const voiceReviewDialog = (page: Page) =>
   page.getByRole('dialog', { name: '목소리, 잘 들리나요?' });
 
-export async function finishMicTest(page: Page) {
+export async function finishMicTest(page: Page, dismissOnboarding = true) {
   const micTest = micTestDialog(page);
   await expect(micTest.getByText('듣고 있어요')).toBeVisible();
   await micTest.getByRole('button', { name: '확인' }).click();
   const review = voiceReviewDialog(page);
   await review.getByRole('button', { name: '확인', exact: true }).click();
   await expect(review).toBeHidden();
+  const closeOnboarding = page.getByRole('button', {
+    name: '대기실 안내 닫기',
+  });
+  if (dismissOnboarding && (await closeOnboarding.isVisible())) {
+    await closeOnboarding.click();
+  }
 }

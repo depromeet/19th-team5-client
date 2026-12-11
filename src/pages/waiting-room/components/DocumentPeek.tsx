@@ -14,6 +14,7 @@ type DocumentPeekProps = {
   label: string;
   title: string;
   description: string;
+  detailLabel?: string;
   /** 카드 가운데 미리보기 */
   preview: ReactNode;
   /** 자세히 보기를 누르면 부른다. */
@@ -30,6 +31,7 @@ export function DocumentPeek({
   label,
   title,
   description,
+  detailLabel = '자세히 보기',
   preview,
   onOpenDetail,
   className,
@@ -123,7 +125,7 @@ export function DocumentPeek({
           </FloatingCard.Body>
           <FloatingCard.Footer>
             <Button ref={detailButtonRef} display='block' onClick={openDetail}>
-              자세히 보기
+              {detailLabel}
             </Button>
           </FloatingCard.Footer>
         </FloatingCard>

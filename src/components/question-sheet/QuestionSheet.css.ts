@@ -51,4 +51,9 @@ export const centeredText = style({ textAlign: 'center' });
 export const timer = style({
   background: `linear-gradient(90deg, ${color.primary[700]}, ${color.primary[500]})`,
 });
-export const nextAvatar = style({ width: space[32], height: space[32] });
+export const nextAvatar = style({
+  width: space[32],
+  height: space[32],
+  backgroundSize: '101.36px 50.69px',
+  backgroundPosition: '-4.66px -6px',
+});

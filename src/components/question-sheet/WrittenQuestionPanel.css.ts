@@ -12,8 +12,7 @@ export const panel = style({
   border: `1px solid ${color.neutral[200]}`,
   borderRadius: radius[16],
   background: color.neutral[0],
-  overflowY: 'auto',
-  overscrollBehavior: 'contain',
+
   '@media': {
     '(max-width: 700px)': { padding: space[16] },
   },
@@ -26,7 +25,7 @@ export const header = style({
 });
 
 export const heading = style({
-  ...typography.bodyLStrong,
+  ...typography.bodyMStrong,
   margin: 0,
   color: color.neutral[900],
 });
@@ -59,7 +58,7 @@ export const item = style({
   gap: space[12],
   padding: space[16],
   borderRadius: radius[12],
-  background: color.neutral[50],
+  background: color.neutral[25],
 });
 
 export const question = style({
@@ -94,7 +93,7 @@ export const detail = style({
 
 export const detailLabel = style({
   ...typography.caption,
-  color: color.neutral[500],
+  color: color.primary[600],
 });
 
 export const detailText = style({
@@ -103,4 +102,11 @@ export const detailText = style({
   color: color.neutral[800],
   wordBreak: 'keep-all',
   overflowWrap: 'anywhere',
+});
+
+export const scrollArea = style({
+  flex: 1,
+  minHeight: 0,
+  overflowY: 'auto',
+  overscrollBehavior: 'contain',
 });
