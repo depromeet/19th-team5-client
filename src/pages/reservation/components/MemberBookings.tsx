@@ -11,7 +11,7 @@ import type { Room, RoomRole } from '@/apis/roomApi';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
 import { interviewPaths, reservationPaths } from '@/constants/common/paths';
-import { demoRoomId } from '@/constants/demoRoom';
+import { isDemoRoom } from '@/constants/demoRoom';
 import { useNow } from '@/hooks/common/useNow';
 import {
   refreshBooking,
@@ -136,8 +136,7 @@ export function MemberBookings({ lobby = false }: { lobby?: boolean }) {
         .filter(
           (b) =>
             b.status === 'RESERVED' &&
-            (String(b.room.id) === demoRoomId ||
-              Date.parse(b.room.endsAt) > now),
+            (isDemoRoom(b.room.id) || Date.parse(b.room.endsAt) > now),
         )
         .slice(0, 1)
     : bookings.data;
@@ -171,7 +170,7 @@ export function MemberBookings({ lobby = false }: { lobby?: boolean }) {
               </Button>
             )}
           {item.status === 'RESERVED' &&
-            (String(item.room.id) === demoRoomId ||
+            (isDemoRoom(item.room.id) ||
               (Date.parse(item.waitingRoomOpensAt) <= now &&
                 now < Date.parse(item.room.endsAt))) && (
               <Link to={interviewPaths.waitingRoom(String(item.room.id))}>
