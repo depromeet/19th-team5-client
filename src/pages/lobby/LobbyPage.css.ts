@@ -132,16 +132,6 @@ export const status = style({
   background: 'white',
   borderRadius: 16,
 });
-export const bookingDialog = style({
-  width: 'min(820px, 94vw)',
-  maxHeight: '85dvh',
-  overflowY: 'auto',
-});
-export const roleGrid = style({
-  display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))',
-  gap: 16,
-});
 export const sceneError = style({
   position: 'absolute',
   left: 16,
@@ -157,21 +147,6 @@ export const tour = style({
   position: 'fixed',
   padding: 20,
   margin: 'auto',
-});
-
-export const roleCard = style({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  minHeight: 110,
-  padding: space[16],
-  borderRadius: 16,
-  border: '1px solid #dfe4ef',
-  background: 'white',
-  color: color.neutral[800],
-  cursor: 'pointer',
-  fontWeight: 700,
-  ':hover': { background: color.primary[50], borderColor: color.primary[500] },
 });
 
 export const tourTarget = style({
