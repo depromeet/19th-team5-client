@@ -4,47 +4,56 @@ import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
 import { IconButton } from '@/components/common/IconButton';
 import type { InterviewRole } from '@/types/interview/interview';
+import {
+  ArrivalPreview,
+  PracticePreview,
+  QuestionPreview,
+  ResultPreview,
+  RewardPreview,
+  SeatPreview,
+  SheetPreview,
+} from './OnboardingPreview';
 import * as styles from './WaitingRoomOnboarding.css';
 
 const interviewerSteps = [
   {
     title: '대기실에 입장했어요',
-    illustration: '/images/interviewerArrival.webp',
+    preview: <ArrivalPreview />,
     description: '15분간 대기하면서 면접을 준비해요',
   },
   {
     title: '사전 작성된 질문지를 확인해요',
-    illustration: '/images/interviewerSheet.webp',
+    preview: <SheetPreview />,
     description: '어떤 질문을 할지 미리 고민해보세요',
   },
   {
     title: '면접이 시작되면 질문을 골라요',
-    illustration: '/images/interviewerQuestion.webp',
+    preview: <QuestionPreview />,
     description: '30분간 면접을 진행해요',
   },
   {
     title: '면접을 마치면 면접권을 1장 받아요',
-    illustration: '/images/interviewerReward.webp',
+    preview: <RewardPreview />,
     description: '받은 면접권으로 다음 면접을 예약할 수 있어요',
   },
 ] as const;
 
 const intervieweeSteps = [
-  { ...interviewerSteps[0], illustration: '/images/intervieweeArrival.webp' },
+  { ...interviewerSteps[0], preview: <ArrivalPreview ready /> },
   {
     title: '면접 도우미와 면접 연습을 할 수 있어요',
     description: 'Space를 눌러 면접 도우미에게 말을 걸어보세요',
-    illustration: '/images/intervieweePractice.webp',
+    preview: <PracticePreview />,
   },
   {
     title: '면접이 시작되면 자리에 앉아요',
     description: '30분간 면접이 진행돼요',
-    illustration: '/images/intervieweeSeat.webp',
+    preview: <SeatPreview />,
   },
   {
     title: '면접이 끝나면 결과표를 받아요',
     description: '마이페이지에서 언제든 다시 볼 수 있어요',
-    illustration: '/images/intervieweeResult.webp',
+    preview: <ResultPreview />,
   },
 ] as const;
 
@@ -81,13 +90,9 @@ export function WaitingRoomOnboarding({
           {step.description}
         </Dialog.Description>
         <Dialog.Body>
-          <img
-            className={styles.visual}
-            src={step.illustration}
-            alt=''
-            width={536}
-            height={282}
-          />
+          <div className={styles.visual} aria-hidden='true'>
+            {step.preview}
+          </div>
           <div className={styles.dots} aria-hidden='true'>
             {steps.map((item, n) => (
               <span key={item.title} data-current={n === index} />

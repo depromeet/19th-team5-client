@@ -27,11 +27,17 @@ export const close = style({
   selectors: { 'button&': { color: color.neutral[0] } },
 });
 export const visual = style({
-  display: 'block',
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: space[16],
+  padding: space[16],
   width: '100%',
-  height: 'auto',
+  minHeight: '282px',
   borderRadius: radius[16],
   background: color.neutral[25],
+  color: color.neutral[900],
 });
 export const dots = style({
   display: 'flex',
