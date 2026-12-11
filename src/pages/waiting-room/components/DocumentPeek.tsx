@@ -1,7 +1,4 @@
-import {
-  IconDocumentFill,
-  IconXmarkLine,
-} from '@karrotmarket/react-monochrome-icon';
+import { IconXmarkLine } from '@karrotmarket/react-monochrome-icon';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { FloatingCard } from '@/components/common/FloatingCard';
@@ -12,7 +9,7 @@ import * as styles from './DocumentPeek.css';
 type DocumentPeekProps = {
   /** 접힌 버튼의 아이콘 */
   icon: ReactNode;
-  headerIcon?: ReactNode;
+  headerIcon: ReactNode;
   /** 카드 머리의 이름. 접힌 버튼의 이름으로도 쓴다. 예) 내 자소서 */
   label: string;
   title: string;
@@ -31,7 +28,7 @@ type DocumentPeekProps = {
  */
 export function DocumentPeek({
   icon,
-  headerIcon = <IconDocumentFill size={20} aria-hidden='true' />,
+  headerIcon,
   label,
   title,
   description,

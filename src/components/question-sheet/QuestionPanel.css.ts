@@ -1,4 +1,5 @@
 import { globalStyle, style } from '@vanilla-extract/css';
+import * as textField from '@/components/common/TextField.css';
 import { color, radius, space, typography } from '@/styles/token';
 import { mobile } from './QuestionSheetLayout.css';
 
@@ -85,6 +86,10 @@ export const number = style({
 });
 export const expandButton = style({
   ...typography.bodyM,
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  gap: space[12],
   flex: 1,
   minWidth: 0,
   margin: 0,
@@ -96,6 +101,10 @@ export const expandButton = style({
   overflowWrap: 'anywhere',
   cursor: 'pointer',
   ':focus-visible': { outline: `2px solid ${color.primary[500]}` },
+});
+globalStyle(`${expandButton} svg`, {
+  flexShrink: 0,
+  color: color.neutral[500],
 });
 export const actions = style({ display: 'flex', gap: space[8] });
 export const iconButton = style({
@@ -139,21 +148,21 @@ export const fieldLabel = style({
   color: color.neutral[900],
 });
 export const requiredMark = style({ color: color.danger[500] });
-export const questionInput = style({
-  ...typography.bodyM,
-  width: '100%',
-  height: '52px',
-  marginBottom: space[8],
-  padding: `${space[12]} ${space[16]}`,
-  border: `1px solid ${color.neutral[100]}`,
-  borderRadius: radius[12],
-  background: color.neutral[0],
-  color: color.neutral[900],
-  outline: 'none',
-  ':focus': { borderColor: color.primary[500] },
-  '::placeholder': { color: color.neutral[300] },
+export const questionField = style([
+  textField.root,
+  { marginBottom: space[8] },
+]);
+export const questionHint = style({
+  ...typography.caption,
+  display: 'none',
+  margin: 0,
+  color: color.primary[600],
+  selectors: { [`${questionField}:focus-within &`]: { display: 'block' } },
 });
 export const field = style({ marginBottom: space[8] });
+globalStyle(`${field}:not(:focus-within):not([data-invalid]) > p`, {
+  display: 'none',
+});
 globalStyle(`${field} > label`, {
   color: color.neutral[900],
   ...typography.bodySStrong,

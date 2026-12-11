@@ -3,14 +3,34 @@ import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
 import { IconButton } from '@/components/common/IconButton';
+import type { InterviewRole } from '@/types/interview/interview';
 import * as styles from './WaitingRoomOnboarding.css';
 
-const steps = [
+const interviewerSteps = [
   {
     title: '대기실에 입장했어요',
-    illustration: '/images/intervieweeArrival.webp',
+    illustration: '/images/interviewerArrival.webp',
     description: '15분간 대기하면서 면접을 준비해요',
   },
+  {
+    title: '사전 작성된 질문지를 확인해요',
+    illustration: '/images/interviewerSheet.webp',
+    description: '어떤 질문을 할지 미리 고민해보세요',
+  },
+  {
+    title: '면접이 시작되면 질문을 골라요',
+    illustration: '/images/interviewerQuestion.webp',
+    description: '30분간 면접을 진행해요',
+  },
+  {
+    title: '면접을 마치면 면접권을 1장 받아요',
+    illustration: '/images/interviewerReward.webp',
+    description: '받은 면접권으로 다음 면접을 예약할 수 있어요',
+  },
+] as const;
+
+const intervieweeSteps = [
+  { ...interviewerSteps[0], illustration: '/images/intervieweeArrival.webp' },
   {
     title: '면접 도우미와 면접 연습을 할 수 있어요',
     description: 'Space를 눌러 면접 도우미에게 말을 걸어보세요',
@@ -28,7 +48,14 @@ const steps = [
   },
 ] as const;
 
-export function WaitingRoomOnboarding({ onClose }: { onClose: () => void }) {
+export function WaitingRoomOnboarding({
+  role,
+  onClose,
+}: {
+  role: InterviewRole;
+  onClose: () => void;
+}) {
+  const steps = role === 'interviewer' ? interviewerSteps : intervieweeSteps;
   const [index, setIndex] = useState(0);
   const step = steps[index];
   return (

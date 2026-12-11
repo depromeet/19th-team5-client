@@ -3,9 +3,10 @@ import {
   IconPencilLine,
   IconTrashcanLine,
 } from '@karrotmarket/react-monochrome-icon';
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { Button } from '@/components/common/Button';
 import { TextArea } from '@/components/common/TextArea';
+import * as fieldStyles from '@/components/common/TextField.css';
 import type {
   QuestionDraft,
   QuestionPatch,
@@ -40,6 +41,10 @@ export function QuestionEditor({
   onChange,
 }: Pick<Props, 'question' | 'number' | 'onSave' | 'onChange'>) {
   const inputId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
   return (
     <li className={styles.expanded}>
       <div className={styles.editorHeader}>
@@ -59,14 +64,24 @@ export function QuestionEditor({
           *
         </span>
       </label>
-      <input
-        id={inputId}
-        className={styles.questionInput}
-        value={question.text}
-        placeholder='예) 인터뷰 방식은 어떻게 진행했나요? 그 결과는요?'
-        required
-        onChange={(event) => onChange({ text: event.target.value })}
-      />
+      <div className={styles.questionField}>
+        <div className={fieldStyles.box}>
+          <input
+            ref={inputRef}
+            id={inputId}
+            className={fieldStyles.input}
+            value={question.text}
+            placeholder='예) 인터뷰 방식은 어떻게 진행했나요? 그 결과는요?'
+            aria-describedby={`${inputId}-hint`}
+            required
+            onChange={(event) => onChange({ text: event.target.value })}
+          />
+          <span className={fieldStyles.count}>{question.text.length}자</span>
+        </div>
+        <p id={`${inputId}-hint`} className={styles.questionHint}>
+          면접자 질문카드에 그대로 보여요
+        </p>
+      </div>
       <TextArea
         className={styles.field}
         label={
@@ -120,9 +135,12 @@ export function QuestionCard(props: Props) {
           aria-expanded={mode === 'expanded'}
           onClick={onToggle}
         >
-          {question.text || '질문을 입력해 주세요'}
+          <span>{question.text || '질문을 입력해 주세요'}</span>
+          {mode === 'collapsed' && (
+            <IconChevronDownLine size={16} aria-hidden='true' />
+          )}
         </button>
-        {mode === 'expanded' ? (
+        {mode === 'expanded' && (
           <div className={styles.actions}>
             <button
               type='button'
@@ -141,8 +159,6 @@ export function QuestionCard(props: Props) {
               <IconTrashcanLine size={16} />
             </button>
           </div>
-        ) : (
-          <IconChevronDownLine size={16} aria-hidden='true' />
         )}
       </div>
       {mode === 'expanded' ? (

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
-import { Timer } from '@/components/common/Timer';
 import { AvatarPortrait } from '@/components/interview/AvatarPortrait';
 import { ResumePanel } from '@/components/interview/ResumePanel';
+import { SheetCountdown } from '@/components/interview/SheetCountdown';
 import { useCandidateQuestions } from '@/hooks/question-sheet/useCandidateQuestions';
 import {
   getQuestionSheetState,
@@ -112,14 +112,7 @@ export function QuestionSheet({
         <h2 id={titleId} className={styles.title}>
           면접 준비해볼까요?
         </h2>
-        <div className={styles.timerGroup}>
-          {timerLabel}
-          <Timer
-            className={styles.timer}
-            tone='dark'
-            seconds={remainingSeconds}
-          />
-        </div>
+        <SheetCountdown label={timerLabel} seconds={remainingSeconds} />
       </div>
       {candidate && (
         <div className={layout.columns}>

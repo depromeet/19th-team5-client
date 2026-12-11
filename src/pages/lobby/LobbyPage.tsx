@@ -139,7 +139,9 @@ export function LobbyPage() {
                   : notice.detail
               }
               onClose={() => void readNotices([notice.id])}
-              actionInTitle={Boolean(notice.reminderTime)}
+              actionInTitle={
+                notice.action === '질문지 작성' || Boolean(notice.reminderTime)
+              }
               actionLabel={notice.action}
               onAction={() => {
                 void readNotices([notice.id]);

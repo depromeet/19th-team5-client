@@ -25,6 +25,12 @@ export function InterviewerQuestionPeek({
         />
       }
       label='내 사전 질문'
+      headerIcon={
+        <IconHorizline2VerticalChatbubbleRectangularRightFill
+          size={20}
+          aria-hidden='true'
+        />
+      }
       title={`작성한 질문 ${total}개`}
       description='대기실에서는 읽기만 할 수 있어요'
       detailLabel='상세보기'

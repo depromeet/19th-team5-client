@@ -24,7 +24,10 @@ globalStyle(`${root} .${peek.iconBadge}`, {
   color: color.neutral[800],
 });
 globalStyle(`${root} ${floating.footer} button`, {
-  background: color.neutral[900],
+  background: color.neutral[800],
+});
+globalStyle(`${root} aside${peek.card}`, {
+  maxWidth: `min(360px, calc(100vw - 2 * ${space[16]}))`,
 });
 export const counts = style({
   ...typography.bodyS,

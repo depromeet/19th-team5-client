@@ -37,7 +37,6 @@ import {
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
 import { ConnectionLostDialog } from './components/ConnectionLostDialog';
 import { DocumentPeek, ResumePreview } from './components/DocumentPeek';
-import { InterviewerOnboarding } from './components/InterviewerOnboarding';
 import { InterviewerQuestionPeek } from './components/InterviewerQuestionPeek';
 import { InterviewerWaitingRoomScene } from './components/InterviewerWaitingRoomScene';
 import { MemberWaitingRoom } from './components/MemberWaitingRoom';
@@ -310,14 +309,12 @@ function WaitingRoom({
         microphone={microphone}
         onComplete={() => setIsMicReady(true)}
       />
-      {isMicReady &&
-        !onboardingDone &&
-        !isStarting &&
-        (isInterviewer ? (
-          <InterviewerOnboarding onClose={() => setOnboardingDone(true)} />
-        ) : (
-          <WaitingRoomOnboarding onClose={() => setOnboardingDone(true)} />
-        ))}
+      {isMicReady && !onboardingDone && !isStarting && (
+        <WaitingRoomOnboarding
+          role={role}
+          onClose={() => setOnboardingDone(true)}
+        />
+      )}
       <MicPermissionDialog
         isOpen={!isStarting && !isMicReady && microphone.isPermissionDenied}
         isChecking={microphone.status === 'requesting'}

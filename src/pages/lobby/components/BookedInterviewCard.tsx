@@ -70,7 +70,8 @@ export function BookedInterviewCard({
     );
   }
   const open = phase === 'open';
-  const showStartTime = open || reminder;
+  const preparing = canPrepareQuestions(role, room.startsAt, now);
+  const showStartTime = phase !== 'reserved';
   const date =
     seoulDayStart(room.startsAt) === seoulDayStart(now)
       ? '오늘'
@@ -83,7 +84,7 @@ export function BookedInterviewCard({
       label='예약된 면접'
       title={`${date} ${formatRoomTime(room.startsAt)} · ${room.title}`}
       summary={
-        reminder
+        preparing || reminder
           ? `${participation}합니다`
           : `${participation} · 면접자 ${seatsPerRole - room.seats.interviewee} · 면접관 ${seatsPerRole - room.seats.interviewer}`
       }
@@ -101,14 +102,14 @@ export function BookedInterviewCard({
             variant='secondary'
             onClick={() => navigate(reservationPaths.room(room.id))}
           >
-            {reminder ? '예약 상세보기' : '예약 보기'}
+            {preparing || reminder ? '예약 상세보기' : '예약 보기'}
           </Button>
-          {canPrepareQuestions(role, room.startsAt, now) && (
+          {preparing && (
             <Button
-              variant={open ? 'secondary' : 'primary'}
+              variant={open ? 'secondary' : 'dark'}
               onClick={() => navigate(reservationPaths.questionSheet(room.id))}
             >
-              질문지 작성
+              사전 질문지 작성
             </Button>
           )}
           {open && (
