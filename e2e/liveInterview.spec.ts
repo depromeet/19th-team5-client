@@ -62,12 +62,16 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER']) {
       });
     });
     await page.goto('/interviews/31/waiting-room');
+    const scene = page.getByRole('region', { name: '3D 면접장' });
+    await expect(scene).toHaveCount(0);
     await page.getByRole('button', { name: '준비 완료' }).click();
+    await expect(scene).toBeVisible();
     if (role === 'INTERVIEWEE') {
       await page.getByRole('button', { name: '착석하기' }).click();
       await expect(
         page.getByRole('heading', { name: '면접 진행 중' }),
       ).toBeVisible();
+      await expect(scene).toBeVisible();
       await expect(
         page.getByRole('button', { name: '면접 종료하기' }),
       ).toHaveCount(0);
@@ -77,9 +81,10 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER']) {
         .fill('Example question');
       await page.getByRole('button', { name: '질문 보내기' }).click();
       await expect(
-        page.getByText('Candidate · Example question'),
+        scene.getByText('Candidate · Example question'),
       ).toBeVisible();
       await page.getByRole('button', { name: '면접 종료하기' }).click();
+      await expect(scene).toHaveCount(0);
       await expect(
         page.getByRole('link', { name: '평가 작성하기' }),
       ).toHaveAttribute('href', '/write-review?roomId=31');

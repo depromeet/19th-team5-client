@@ -47,11 +47,15 @@ function ConnectedRoom({
   // 서버 음성은 같은 방 전원에게 전달되므로 대기 중에는 음성에 참여하지 않는 것으로 나눈다.
   const stage = room.interview?.stage;
   const voiceChannel = stage && stage !== 'WAITING' ? channel : null;
+  const inInterview =
+    stage === 'SEATING' || stage === 'INTERVIEWING' || stage === 'FINISHED';
   if (state === 'login') return <Navigate to='/login' replace />;
   return (
     <main>
-      <h1>면접 대기실</h1>
-      <p role='status'>{messages[state]}</p>
+      <h1>{inInterview ? '면접방' : '면접 대기실'}</h1>
+      {(!inInterview || state !== 'joined') && (
+        <p role='status'>{messages[state]}</p>
+      )}
       {channel && stage === 'WAITING' && (
         <p>
           대기실에서는 서로의 목소리가 들리지 않아요. 면접이 시작되면 음성에
