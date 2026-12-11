@@ -1,13 +1,10 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
 import { Pulse } from '@/components/common/Pulse';
 import { AvatarPortrait } from '@/components/interview/AvatarPortrait';
 import { useNow } from '@/hooks/common/useNow';
-import {
-  micTestSeconds,
-  useMicTestRecording,
-} from '@/hooks/waiting-room/useMicTestRecording';
+import { useMicTestRecording } from '@/hooks/waiting-room/useMicTestRecording';
 import type { RoomMicrophone } from '@/hooks/waiting-room/useRoomMicrophone';
 import { formatTime } from '@/utils/formatTime';
 import { secondsBetween } from '@/utils/time';
@@ -24,11 +21,12 @@ const captureStatus = {
   error: '녹음하지 못했어요',
 };
 
+const silenceWarningSeconds = 8;
+
 type MicTestDialogProps = {
   isOpen: boolean;
   microphone: RoomMicrophone;
   onComplete: () => void;
-  isSilent?: boolean;
 };
 
 export function MicTestDialog({ isOpen, ...props }: MicTestDialogProps) {
@@ -50,7 +48,6 @@ export function MicTestDialog({ isOpen, ...props }: MicTestDialogProps) {
 function MicTestSession({
   microphone,
   onComplete,
-  isSilent = false,
   recordingSelected,
   setRecordingSelected,
   onRetest,
@@ -73,6 +70,16 @@ function MicTestSession({
   const failed = recording.phase === 'error';
   const capturing = recording.phase === 'recording';
   const now = useNow(capturing);
+  const [input, setInput] = useState({ speaking: false, changedAt: 0 });
+  const onSpeakingChange = useCallback((speaking: boolean) => {
+    setInput({ speaking, changedAt: Date.now() });
+  }, []);
+  // 새 녹음은 이전 입력 상태를 이어받지 않는다.
+  const isSilent =
+    capturing &&
+    (!input.speaking || input.changedAt < recording.startedAt) &&
+    secondsBetween(Math.max(input.changedAt, recording.startedAt), now) >=
+      silenceWarningSeconds;
   const elapsedSeconds = capturing
     ? secondsBetween(recording.startedAt, now)
     : 0;
@@ -130,12 +137,14 @@ function MicTestSession({
                   <div className={styles.wave}>
                     <Pulse
                       variant='waveform'
-                      stream={capturing && !isSilent ? stream : null}
+                      stream={capturing ? stream : null}
+                      onSpeakingChange={onSpeakingChange}
                     />
                   </div>
                   <p
                     className={styles.helper}
                     data-warning={isSilent || failed}
+                    aria-live='polite'
                   >
                     {failed
                       ? '다시 시도하거나 녹음 없이 대기실로 이동할 수 있어요'
@@ -143,7 +152,7 @@ function MicTestSession({
                         ? '마이크를 연결하면 자동으로 인식돼요'
                         : isSilent
                           ? '목소리가 잘 안 들려요. 마이크 연결과 소리 크기를 확인해 주세요'
-                          : `${micTestSeconds}초 뒤에 녹음이 끝나요. 먼저 끝내려면 확인을 눌러 주세요`}
+                          : '말이 끝나면 내 목소리를 들어볼 수 있어요'}
                   </p>
                 </div>
               </>

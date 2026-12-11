@@ -31,6 +31,6 @@ export const gnbLabels = {
   waiting: {
     ...commonLabels,
     ...signedInMenuLabels,
-    waitingMessage: '면접 시작 전까지 대기해주세요',
+    waitingMessage: '면접 시작 전까지 해당 페이지에서 대기해주세요',
   },
 } as const satisfies LabelsByVariant;
