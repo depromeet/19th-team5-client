@@ -151,9 +151,6 @@ export const savedText = style({
   overflowWrap: 'anywhere',
   margin: `${space[12]} 0 0`,
 });
-export const add = style({});
-globalStyle(`${add} button`, { justifyContent: 'center' });
-globalStyle(`${add} button:disabled`, { opacity: 0.6, cursor: 'not-allowed' });
 export const answer = style({ display: 'grid', gap: space[12] });
 export const selectWrap = style({ position: 'relative' });
 globalStyle(`${selectWrap} select`, {

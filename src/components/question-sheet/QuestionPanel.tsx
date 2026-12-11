@@ -128,12 +128,14 @@ export function QuestionPanel({
           </>
         )}
         <AddButton
-          className={isEmpty ? styles.emptyAddButton : undefined}
+          aria-label={
+            isEmpty ? '+ 서류를 읽으며 질문 만들기' : '+ 질문 추가하기'
+          }
           limited={isFull}
           description={`질문은 ${maxQuestions}개까지 만들 수 있어요.`}
           onClick={add}
         >
-          {isEmpty ? '+ 서류를 읽으며 질문 만들기' : '+ 질문 추가하기'}
+          {isEmpty ? '서류를 읽으며 질문 만들기' : '질문 추가하기'}
         </AddButton>
       </div>
       <div className={styles.footer}>

@@ -196,12 +196,6 @@ globalStyle(`${field} textarea`, {
   fieldSizing: 'content',
 });
 
-export const emptyAddButton = style({});
-
-globalStyle(`${emptyAddButton} > button`, {
-  justifyContent: 'center',
-});
-
 export const footer = style({
   display: 'flex',
   flexWrap: 'wrap',

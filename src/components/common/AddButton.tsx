@@ -1,4 +1,5 @@
 import { type ComponentPropsWithRef, type ReactNode, useId } from 'react';
+import { visuallyHidden } from '@/styles/a11y.css';
 import * as styles from './AddButton.css';
 
 function joinClassNames(...classNames: (string | false | undefined)[]) {
@@ -6,12 +7,14 @@ function joinClassNames(...classNames: (string | false | undefined)[]) {
 }
 
 export type AddButtonProps = ComponentPropsWithRef<'button'> & {
+  variant?: 'circle' | 'box';
   limited?: boolean;
   description?: ReactNode;
 };
 
 export const AddButton = ({
   type = 'button',
+  variant = 'circle',
   limited = false,
   description,
   disabled,
@@ -30,11 +33,14 @@ export const AddButton = ({
   return (
     <div
       className={joinClassNames(styles.root, className)}
+      data-variant={variant}
       data-limited={limited || undefined}
     >
       <button
         type={type}
-        className={styles.button}
+        className={
+          variant === 'circle' ? styles.circleButton : styles.boxButton
+        }
         {...props}
         id={buttonId}
         disabled={disabled || limited}
@@ -43,7 +49,31 @@ export const AddButton = ({
           undefined
         }
       >
-        {children}
+        {variant === 'circle' && (
+          <span className={styles.circle} aria-hidden='true'>
+            <svg
+              width='12'
+              height='12'
+              viewBox='0 0 12 12'
+              fill='none'
+              aria-hidden='true'
+            >
+              <path
+                d='M6 1v10M1 6h10'
+                stroke='currentColor'
+                strokeWidth='2'
+                strokeLinecap='round'
+              />
+            </svg>
+          </span>
+        )}
+        <span
+          className={
+            variant === 'circle' && hasDescription ? visuallyHidden : undefined
+          }
+        >
+          {children}
+        </span>
       </button>
       {hasDescription && (
         <p id={descriptionId} className={styles.description}>

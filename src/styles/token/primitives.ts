@@ -18,6 +18,7 @@ export const color = {
     400: '#6F8AEA',
   },
   rose: {
+    100: '#FEE3E8',
     500: '#EC5164',
   },
   neutral: {
