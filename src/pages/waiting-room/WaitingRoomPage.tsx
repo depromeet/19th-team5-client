@@ -241,6 +241,7 @@ function WaitingRoom({
           <MicDock
             className={styles.dock}
             isMicOn={isMicOn}
+            voiceStream={microphone.stream}
             onToggleMic={
               microphone.status === 'live'
                 ? microphone.toggleMute

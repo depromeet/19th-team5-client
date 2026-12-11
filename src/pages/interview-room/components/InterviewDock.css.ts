@@ -32,16 +32,3 @@ export const micDot = style({
     '&[data-on="true"]': { background: color.success[500] },
   },
 });
-
-export const iconButton = style({
-  selectors: {
-    'button&': {
-      flexShrink: 0,
-      width: space[48],
-      height: space[48],
-      padding: 0,
-      borderRadius: radius[12],
-    },
-    'button&[aria-pressed="false"]': { color: color.neutral[500] },
-  },
-});

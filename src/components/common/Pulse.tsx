@@ -10,6 +10,7 @@ export type PulseProps =
   | {
       /** 호출자가 관리하는 마이크 스트림. 연결 전에는 null을 전달합니다. */
       stream: MediaStream | null;
+      onSpeakingChange?: (speaking: boolean) => void;
       variant?: PulseVariant;
       audio?: never;
       src?: never;
@@ -19,35 +20,38 @@ export type PulseProps =
       audio: HTMLAudioElement;
       src: string;
       stream?: never;
+      onSpeakingChange?: never;
       variant?: 'waveform';
     };
 
-function drawPulse(
-  channels: (Float32Array | number[])[],
-  ctx: CanvasRenderingContext2D,
-  variant: PulseVariant,
-  live: boolean,
-) {
+function samplePeaks(channels: (Float32Array | number[])[], barCount: number) {
   const sampleCount = channels[0]?.length ?? 0;
-  if (!sampleCount) return;
-  const { width, height } = ctx.canvas;
-  const wide = variant === 'waveform';
-  const barCount = wide ? 24 : 5;
-  const barWidth = width * (wide ? 3 / 164 : 3 / 24);
-  const spacing = (width - barWidth) / (barCount - 1);
-  const minHeight = height * (wide ? 3 / 16 : 2 / 24);
-  const activeColor = ctx.fillStyle;
-
-  for (let bar = 0; bar < barCount; bar++) {
+  return Array.from({ length: barCount }, (_, bar) => {
     const start = Math.floor((bar * sampleCount) / barCount);
     const end = Math.ceil(((bar + 1) * sampleCount) / barCount);
     let peak = 0;
     for (const samples of channels) {
-      for (let i = start; i < end; i++) {
+      for (let i = start; i < end; i++)
         peak = Math.max(peak, Math.abs(samples[i]));
-      }
     }
+    return peak;
+  });
+}
 
+function drawPulse(
+  peaks: number[],
+  ctx: CanvasRenderingContext2D,
+  variant: PulseVariant,
+  live: boolean,
+) {
+  const { width, height } = ctx.canvas;
+  const wide = variant === 'waveform';
+  const barWidth = width * (wide ? 3 / 164 : 3 / 24);
+  const spacing = (width - barWidth) / (peaks.length - 1);
+  const minHeight = height * (wide ? 3 / 16 : 2 / 24);
+  const activeColor = ctx.fillStyle;
+
+  for (const [bar, peak] of peaks.entries()) {
     // 제곱근 스케일은 작은 입력을 강조하면서 큰 입력의 높이 차이도 유지한다.
     const level = Math.sqrt(Math.min(peak, 1));
     const barHeight = Math.max(minHeight, Math.round(height * level));
@@ -67,7 +71,13 @@ function drawPulse(
   }
 }
 
-export function Pulse({ stream, audio, src, variant }: PulseProps) {
+export function Pulse({
+  stream,
+  audio,
+  src,
+  variant,
+  onSpeakingChange,
+}: PulseProps) {
   const containerRef = useRef<HTMLSpanElement>(null);
   const layout = variant ?? (audio ? 'waveform' : 'compact');
   const hasInput = audio
@@ -78,6 +88,9 @@ export function Pulse({ stream, audio, src, variant }: PulseProps) {
     const container = containerRef.current;
     if (!container || !hasInput) return;
 
+    let nextSampleAt = 0;
+    let peaks: number[] = [];
+    let speaking = false;
     const wave = WaveSurfer.create({
       container,
       height: 'auto',
@@ -85,8 +98,19 @@ export function Pulse({ stream, audio, src, variant }: PulseProps) {
       url: src,
       waveColor: audio ? color.neutral[300] : getComputedStyle(container).color,
       progressColor: audio ? color.primary[500] : undefined,
-      renderFunction: (samples, ctx) =>
-        drawPulse(samples, ctx, layout, !!stream),
+      renderFunction: (samples, ctx) => {
+        const now = performance.now();
+        if (layout === 'waveform' || now >= nextSampleAt) {
+          peaks = samplePeaks(samples, layout === 'waveform' ? 24 : 5);
+          nextSampleAt = now + 360;
+          const nextSpeaking = peaks.some((peak) => peak > 0.02);
+          if (nextSpeaking !== speaking) {
+            speaking = nextSpeaking;
+            onSpeakingChange?.(speaking);
+          }
+        }
+        drawPulse(peaks, ctx, layout, !!stream);
+      },
       cursorWidth: 0,
       interact: false,
     });
@@ -105,7 +129,7 @@ export function Pulse({ stream, audio, src, variant }: PulseProps) {
       preview?.onDestroy();
       wave.destroy();
     };
-  }, [stream, audio, src, layout, hasInput]);
+  }, [stream, audio, src, layout, hasInput, onSpeakingChange]);
 
   return (
     <span
