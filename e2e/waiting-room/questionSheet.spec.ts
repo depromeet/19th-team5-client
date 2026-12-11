@@ -52,7 +52,9 @@ test('면접관은 로비에서 쓴 질문지를 대기실에서 읽기 전용�
   // 우측 하단 버튼에 마우스를 올리면 요약 카드로 펼친다.
   await page.getByRole('button', { name: '내 사전 질문 펼치기' }).hover();
   const card = page.getByRole('complementary', { name: '작성한 질문 1개' });
-  await expect(card).toContainText('대기실에서는 읽기만 할 수 있어요');
+  await expect(card).toContainText(
+    '질문이 없는 면접자에게 첫 질문을 추가할 수 있어요',
+  );
   await expect(card).toContainText('면접자 A질문 1개');
 
   await card.getByRole('button', { name: '상세보기' }).click();
@@ -69,12 +71,27 @@ test('면접관은 로비에서 쓴 질문지를 대기실에서 읽기 전용�
   ).toBeVisible();
   await expect(sheet.getByRole('textbox')).toHaveCount(0);
 
-  // 다른 면접자에게는 아직 질문을 쓰지 않았다.
+  await expect(sheet.getByRole('button', { name: '질문 추가' })).toHaveCount(0);
   await sheet.getByRole('button', { name: '면접자 B로 변경' }).click();
+  const add = sheet.getByRole('button', { name: '질문 추가', exact: true });
+  await add.click();
+  const save = sheet.getByRole('button', { name: '저장', exact: true });
+  const text = sheet.getByRole('textbox', { name: '질문', exact: true });
+  await expect(save).toBeDisabled();
+  await text.fill('어떤 방법으로 의견을 조율했나요?');
+  await sheet.getByRole('button', { name: '면접자 A로 변경' }).click();
+  await expect(sheet.getByRole('textbox')).toHaveCount(0);
+  await sheet.getByRole('button', { name: '면접자 B로 변경' }).click();
+  await expect(text).toHaveValue('어떤 방법으로 의견을 조율했나요?');
+  await save.click();
   await expect(
-    sheet.getByText('이 면접자에게 작성한 질문이 없어요'),
+    sheet.getByRole('heading', { name: '면접자 B에게 물어볼 질문 1개' }),
   ).toBeVisible();
-
+  await expect(
+    sheet.getByText('어떤 방법으로 의견을 조율했나요?'),
+  ).toBeVisible();
+  await expect(add).toHaveCount(0);
+  await expect(sheet.getByRole('textbox')).toHaveCount(0);
   await sheet.getByRole('button', { name: '대기실로 돌아가기' }).click();
   await expect(sheet).toBeHidden();
 });

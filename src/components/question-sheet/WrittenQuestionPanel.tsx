@@ -32,38 +32,34 @@ export function WrittenQuestionPanel({
         </p>
       </div>
       <div className={styles.scrollArea}>
-        {questions.length === 0 ? (
-          <p className={styles.empty}>이 면접자에게 작성한 질문이 없어요</p>
-        ) : (
-          <ol className={styles.list}>
-            {questions.map((question, index) => (
-              <li key={question.id} className={styles.item}>
-                <p className={styles.question}>
-                  <span className={styles.number}>{index + 1}</span>
-                  {question.text}
-                </p>
-                {(question.intent.trim() || question.answerGuide?.trim()) && (
-                  <dl className={styles.details}>
-                    {question.intent.trim() && (
-                      <div className={styles.detail}>
-                        <dt className={styles.detailLabel}>질문 의도</dt>
-                        <dd className={styles.detailText}>{question.intent}</dd>
-                      </div>
-                    )}
-                    {question.answerGuide?.trim() && (
-                      <div className={styles.detail}>
-                        <dt className={styles.detailLabel}>모범 답변 방향</dt>
-                        <dd className={styles.detailText}>
-                          {question.answerGuide}
-                        </dd>
-                      </div>
-                    )}
-                  </dl>
-                )}
-              </li>
-            ))}
-          </ol>
-        )}
+        <ol className={styles.list}>
+          {questions.map((question, index) => (
+            <li key={question.id} className={styles.item}>
+              <p className={styles.question}>
+                <span className={styles.number}>{index + 1}</span>
+                {question.text}
+              </p>
+              {(question.intent.trim() || question.answerGuide?.trim()) && (
+                <dl className={styles.details}>
+                  {question.intent.trim() && (
+                    <div className={styles.detail}>
+                      <dt className={styles.detailLabel}>질문 의도</dt>
+                      <dd className={styles.detailText}>{question.intent}</dd>
+                    </div>
+                  )}
+                  {question.answerGuide?.trim() && (
+                    <div className={styles.detail}>
+                      <dt className={styles.detailLabel}>모범 답변 방향</dt>
+                      <dd className={styles.detailText}>
+                        {question.answerGuide}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              )}
+            </li>
+          ))}
+        </ol>
       </div>
       {footer}
     </section>

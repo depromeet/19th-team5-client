@@ -171,6 +171,9 @@ function WaitingRoom({
   const questionSheet = useQuestionSheetStore(
     (state) => state.sheets[interviewId],
   );
+  const saveFirstQuestion = useQuestionSheetStore(
+    (state) => state.saveFirstQuestion,
+  );
   const roomCandidates =
     interviewId === 'ui-preview-interviewer'
       ? interviewerPreviewCandidates
@@ -325,6 +328,9 @@ function WaitingRoom({
         <WrittenQuestionsOverlay
           isOpen={!isStarting && panel === 'document'}
           questionsByCandidate={questionsByCandidate}
+          onSaveFirst={(candidateId, draft) =>
+            saveFirstQuestion(interviewId, candidateId, draft)
+          }
           candidates={roomCandidates}
           remainingSeconds={untilStart}
           onClose={closePanel}

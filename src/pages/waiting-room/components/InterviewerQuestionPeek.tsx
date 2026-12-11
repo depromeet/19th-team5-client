@@ -26,7 +26,11 @@ export function InterviewerQuestionPeek({
       }
       label='내 사전 질문'
       title={`작성한 질문 ${total}개`}
-      description='대기실에서는 읽기만 할 수 있어요'
+      description={
+        candidates.some(({ id }) => !counts[id])
+          ? '질문이 없는 면접자에게 첫 질문을 추가할 수 있어요'
+          : '대기실에서는 읽기만 할 수 있어요'
+      }
       detailLabel='상세보기'
       preview={
         <div className={styles.counts}>

@@ -108,7 +108,7 @@ async function mockDocuments(page: Page, status = 200) {
   return requested;
 }
 
-test('실시간 대기실의 면접관은 면접 준비에서 작성한 질문지와 면접자 서류를 읽기만 한다', async ({
+test('실시간 대기실에서 기존 질문은 읽고 빈 면접자에게만 첫 질문을 저장한다', async ({
   browser,
   baseURL,
 }) => {
@@ -195,9 +195,40 @@ test('실시간 대기실의 면접관은 면접 준비에서 작성한 질문�
       sheet.getByText('단단한 곰가 이력서,포트폴리오를 등록하지 않았어요'),
     ).toBeVisible();
     await sheet.getByRole('tab', { name: '자기소개서' }).click();
+    await sheet.getByRole('button', { name: '질문 추가' }).click();
+    const input = sheet.getByRole('textbox', { name: '질문', exact: true });
+    await input.fill('첫 프로젝트의 목표는 무엇이었나요?');
+    let saved = false;
+    let attempts = 0;
+    const items = [
+      {
+        question: '첫 프로젝트의 목표는 무엇이었나요?',
+        intent: '',
+        answerGuide: null,
+      },
+    ];
+    await interviewer.route('**/interviewees/9/questions', (route) => {
+      if (route.request().method() === 'PUT') {
+        expect(route.request().postDataJSON()).toEqual({ items });
+        if (++attempts === 1) return route.fulfill({ status: 503, json: {} });
+        saved = true;
+      }
+      return route.fulfill({ json: { items: saved ? items : [] } });
+    });
+    const save = sheet.getByRole('button', { name: '저장', exact: true });
+    await save.click();
+    await expect(sheet.getByRole('alert')).toContainText('다시 저장');
+    await expect(input).toHaveValue(items[0].question);
+    await save.click();
     await expect(
-      sheet.getByText('이 면접자에게 작성한 질문이 없어요'),
-    ).toBeVisible();
+      sheet
+        .getByRole('region', { name: '단단한 곰에게 물어볼 질문 1개' })
+        .getByRole('listitem'),
+    ).toHaveText(`1${items[0].question}`);
+    await expect(sheet.getByRole('button', { name: '질문 추가' })).toHaveCount(
+      0,
+    );
+    await expect(sheet.getByRole('textbox')).toHaveCount(0);
     await interviewer.keyboard.press('Escape');
     await expect(sheet).toHaveCount(0);
 

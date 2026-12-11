@@ -5,12 +5,15 @@ import {
   type CandidateDocument,
   getCandidates,
   getQuestions,
+  type PreparationQuestion,
+  putQuestions,
 } from '@/apis/preparationApi';
 import { Button } from '@/components/common/Button';
 import { WrittenQuestionsOverlay } from '@/components/question-sheet/WrittenQuestionsOverlay';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import type { Candidate } from '@/types/question-sheet/candidate';
+import type { QuestionDraft } from '@/types/question-sheet/questionDraft';
 
 const careers: Record<string, string> = {
   UNDER_1Y: '신입',
@@ -31,6 +34,15 @@ function toCandidate(person: CandidateDocument): Candidate {
   };
 }
 
+function toQuestions(id: number, items: PreparationQuestion[]) {
+  return items.map((q, order) => ({
+    id: `${id}-${order}`,
+    text: q.question,
+    intent: q.intent,
+    answerGuide: q.answerGuide ?? undefined,
+  }));
+}
+
 async function getWrittenQuestions(roomId: number, signal: AbortSignal) {
   const people = await getCandidates(roomId, signal);
   const questions = await Promise.all(
@@ -41,19 +53,14 @@ async function getWrittenQuestions(roomId: number, signal: AbortSignal) {
     questionsByCandidate: Object.fromEntries(
       people.map((person, index) => [
         String(person.intervieweeId),
-        (questions[index] ?? []).map((q, order) => ({
-          id: `${person.intervieweeId}-${order}`,
-          text: q.question,
-          intent: q.intent,
-          answerGuide: q.answerGuide ?? undefined,
-        })),
+        toQuestions(person.intervieweeId, questions[index]),
       ]),
     ),
   };
 }
 
 /**
- * 실시간 대기실에서 면접관이 보는 작성한 질문지. 면접 준비에서 저장한 질문과 면접자 서류를 읽기만 한다.
+ * 대기 중에는 저장된 질문을 읽고, 질문이 없는 면접자에게 첫 질문을 작성할 수 있다.
  * 버튼을 눌렀을 때만 불러오고, 대기 단계가 끝나 이 컴포넌트가 사라지면 함께 닫힌다.
  */
 export function MemberWrittenQuestions({
@@ -67,9 +74,10 @@ export function MemberWrittenQuestions({
   const [isOpen, setIsOpen] = useState(false);
   const email = useAuthStore((session) => session.email);
   const id = Number(roomId);
+  const queryKey = ['waiting-room', email, id, 'written-questions'];
   const sheet = useQuery(
     {
-      queryKey: ['waiting-room', email, id, 'written-questions'],
+      queryKey,
       enabled: isOpen && !!email,
       queryFn: ({ signal }) => getWrittenQuestions(id, signal),
       retry: false,
@@ -77,6 +85,35 @@ export function MemberWrittenQuestions({
     queryClient,
   );
   const { code } = getApiErrorInfo(sheet.error);
+  async function saveFirst(candidateId: string, draft: QuestionDraft) {
+    const personId = Number(candidateId);
+    // 기존 저장 API는 목록 단위이므로, 다른 화면에서 먼저 저장한 질문을 덮어쓰지 않는다.
+    const current = await getQuestions(id, personId);
+    const items = current.length
+      ? current
+      : await putQuestions(id, personId, [
+          {
+            question: draft.text,
+            intent: draft.intent,
+            answerGuide: draft.answerGuide || null,
+          },
+        ]);
+    if (!items.length) throw new Error('저장된 질문이 없어요.');
+    queryClient.setQueryData<Awaited<ReturnType<typeof getWrittenQuestions>>>(
+      queryKey,
+      (data) =>
+        data && {
+          ...data,
+          questionsByCandidate: {
+            ...data.questionsByCandidate,
+            [candidateId]: toQuestions(personId, items),
+          },
+        },
+    );
+    void queryClient.invalidateQueries({
+      queryKey: ['preparation', email, id, personId, 'questions'],
+    });
+  }
   return (
     <>
       <Button onClick={() => setIsOpen(true)}>작성한 질문지 보기</Button>
@@ -97,6 +134,7 @@ export function MemberWrittenQuestions({
           isOpen={isOpen}
           candidates={sheet.data.candidates}
           questionsByCandidate={sheet.data.questionsByCandidate}
+          onSaveFirst={saveFirst}
           remainingSeconds={remainingSeconds}
           onClose={() => setIsOpen(false)}
         />
