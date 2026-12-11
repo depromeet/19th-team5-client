@@ -1,19 +1,25 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
-import { Radio } from '@/components/common/Radio';
 import { Timer } from '@/components/common/Timer';
+import { AvatarPortrait } from '@/components/interview/AvatarPortrait';
 import { ResumePanel } from '@/components/interview/ResumePanel';
+import { useCandidateQuestions } from '@/hooks/question-sheet/useCandidateQuestions';
 import {
   getQuestionSheetState,
   useQuestionSheetStore,
 } from '@/stores/question-sheet/questionSheetStore';
-import { visuallyHidden } from '@/styles/a11y.css';
 import type { Candidate } from '@/types/question-sheet/candidate';
-import { hasUnfinishedQuestion } from '@/utils/question-sheet/questionDraft';
+import {
+  hasUnfinishedQuestion,
+  isFinishedQuestion,
+  maxQuestions,
+} from '@/utils/question-sheet/questionDraft';
+import type { QuestionSelection } from './QuestionCard';
 import { QuestionPanel } from './QuestionPanel';
 import * as styles from './QuestionSheet.css';
 import * as layout from './QuestionSheetLayout.css';
+import { QuestionSuggestions } from './QuestionSuggestions';
 
 export type QuestionSheetProps = {
   interviewId: string;
@@ -21,18 +27,11 @@ export type QuestionSheetProps = {
   titleId?: string;
   timerLabel: string;
   remainingSeconds: number;
-  /** 보조 버튼 문구. 예) 저장하고 로비로 */
   exitLabel: string;
-  /** 준비를 끝낼 때 보여줄 안내. 예) 대기실 입장 전까지 언제든 다시 고칠 수 있어요 */
   finishDescription: string;
-  /** 저장을 마치고 화면을 떠날 때 부른다. */
   onExit: () => void;
 };
 
-/**
- * 면접관의 2부 질문지. 로비에서 QuestionSheetOverlay로 띄운다. 대기실에서는 WrittenQuestionsOverlay로 읽기만 한다.
- * 질문은 입력할 때마다 저장되고, 나갈 때 조건을 못 채운 질문만 확인 후 지운다.
- */
 export function QuestionSheet({
   interviewId,
   candidates,
@@ -43,39 +42,61 @@ export function QuestionSheet({
   finishDescription,
   onExit,
 }: QuestionSheetProps) {
-  const candidateGroupName = useId();
-  const [candidateId, setCandidateId] = useState(candidates[0]?.id ?? '');
-  const [dialog, setDialog] = useState<'finish' | 'unsaved' | null>(null);
+  const [candidateIndex, setCandidateIndex] = useState(0);
+  const [selection, setSelection] = useState<QuestionSelection>(null);
+  const [history, setHistory] = useState(false);
+  const [dialog, setDialog] = useState<'unsaved' | 'exit' | 'soon' | null>(
+    null,
+  );
+  const [reminded, setReminded] = useState(false);
   const removeUnfinished = useQuestionSheetStore(
     (state) => state.removeUnfinished,
   );
-  const candidate = candidates.find(({ id }) => id === candidateId);
+  const sheets = useQuestionSheetStore((state) => state.sheets[interviewId]);
+  const addQuestion = useQuestionSheetStore((state) => state.addQuestion);
+  const updateQuestion = useQuestionSheetStore((state) => state.updateQuestion);
+  const candidate = candidates[candidateIndex];
+  const questions = useCandidateQuestions(interviewId, candidate?.id ?? '');
+  const completedCount = candidates.filter(({ id }) =>
+    sheets?.[id]?.some(isFinishedQuestion),
+  ).length;
+  const missingCandidate = candidates.find(
+    ({ id }) => !sheets?.[id]?.some(isFinishedQuestion),
+  );
+  const nextCandidate = candidates[(candidateIndex + 1) % candidates.length];
 
-  function hasUnsavedQuestion() {
-    const { sheets } = getQuestionSheetState();
-    return hasUnfinishedQuestion(sheets[interviewId] ?? {});
+  if (
+    !reminded &&
+    dialog === null &&
+    remainingSeconds <= 5 * 60 &&
+    remainingSeconds > 0 &&
+    missingCandidate
+  ) {
+    setReminded(true);
+    setDialog('soon');
   }
 
+  function selectCandidate(index: number) {
+    setCandidateIndex(index);
+    setSelection(null);
+    setHistory(false);
+  }
+  function hasUnsavedQuestion() {
+    return hasUnfinishedQuestion(
+      getQuestionSheetState().sheets[interviewId] ?? {},
+    );
+  }
   function exit() {
     removeUnfinished(interviewId);
-    setDialog(null);
     onExit();
   }
-
-  function requestSaveExit() {
-    if (hasUnsavedQuestion()) setDialog('unsaved');
-    else exit();
+  function adopt(text: string) {
+    if (!candidate) return;
+    const id = addQuestion(interviewId, candidate.id);
+    if (!id) return;
+    updateQuestion(interviewId, candidate.id, id, { text });
+    setSelection({ id, mode: 'editing' });
   }
-
-  function requestFinish() {
-    if (hasUnsavedQuestion()) {
-      setDialog('unsaved');
-      return;
-    }
-    removeUnfinished(interviewId);
-    setDialog('finish');
-  }
-
   return (
     <div className={styles.sheet}>
       <div className={styles.header}>
@@ -84,46 +105,79 @@ export function QuestionSheet({
         </h2>
         <div className={styles.timerGroup}>
           {timerLabel}
-          <Timer tone='default' seconds={remainingSeconds} />
+          <Timer
+            className={styles.timer}
+            tone='dark'
+            seconds={remainingSeconds}
+          />
         </div>
       </div>
-      <div className={layout.body}>
-        <fieldset className={layout.candidates}>
-          <legend className={visuallyHidden}>면접자 선택</legend>
-          {candidates.map(({ id, label }) => (
-            <Radio
-              key={id}
-              name={candidateGroupName}
-              value={id}
-              checked={id === candidateId}
-              onChange={() => setCandidateId(id)}
-            >
-              {label}
-            </Radio>
-          ))}
-        </fieldset>
-        {candidate && (
-          <div className={layout.columns}>
-            <ResumePanel candidate={candidate} />
-            <QuestionPanel
-              key={candidate.id}
-              interviewId={interviewId}
-              candidateId={candidate.id}
-              exitLabel={exitLabel}
-              onSaveExit={requestSaveExit}
-              onFinish={requestFinish}
-            />
-          </div>
-        )}
-      </div>
-
+      {candidate && (
+        <div className={layout.columns}>
+          <ResumePanel
+            key={`resume-${candidate.id}`}
+            candidate={candidate}
+            variant='interviewer'
+            onTabChange={setHistory}
+            footer={
+              (!history ||
+                !!candidate.experiences?.length ||
+                !!candidate.portfolios?.length) && (
+                <QuestionSuggestions
+                  history={history}
+                  disabled={questions.length >= maxQuestions}
+                  onAdopt={adopt}
+                />
+              )
+            }
+          />
+          <QuestionPanel
+            key={`questions-${candidate.id}`}
+            interviewId={interviewId}
+            candidateId={candidate.id}
+            candidateLabel={candidate.label}
+            completedCount={completedCount}
+            candidateCount={candidates.length}
+            selection={selection}
+            onSelect={setSelection}
+            footer={
+              <>
+                <Button
+                  variant='secondary'
+                  size='large'
+                  onClick={() =>
+                    setDialog(hasUnsavedQuestion() ? 'unsaved' : 'exit')
+                  }
+                >
+                  {exitLabel}
+                </Button>
+                {nextCandidate && candidates.length > 1 && (
+                  <Button
+                    variant='dark'
+                    size='large'
+                    onClick={() =>
+                      selectCandidate((candidateIndex + 1) % candidates.length)
+                    }
+                  >
+                    <AvatarPortrait
+                      size='small'
+                      className={styles.nextAvatar}
+                    />
+                    {nextCandidate.label} 질문 작성하기
+                  </Button>
+                )}
+              </>
+            }
+          />
+        </div>
+      )}
       <Dialog
-        isOpen={dialog === 'finish'}
+        isOpen={dialog === 'exit'}
         closedby='closerequest'
         onCancel={() => setDialog(null)}
       >
         <Dialog.Header className={styles.centeredText}>
-          면접 준비 끝! 이제 기다리기만 하면 돼요
+          작성한 질문은 저장돼요
         </Dialog.Header>
         <Dialog.Description className={styles.centeredText}>
           {finishDescription}
@@ -135,14 +189,13 @@ export function QuestionSheet({
             display='block'
             onClick={() => setDialog(null)}
           >
-            더 수정하기
+            계속 작성하기
           </Button>
-          <Button size='large' display='block' onClick={exit}>
-            저장하고 나가기
+          <Button variant='dark' size='large' display='block' onClick={exit}>
+            {exitLabel}
           </Button>
         </Dialog.Footer>
       </Dialog>
-
       <Dialog
         isOpen={dialog === 'unsaved'}
         closedby='closerequest'
@@ -165,6 +218,46 @@ export function QuestionSheet({
           </Button>
           <Button variant='danger' size='large' display='block' onClick={exit}>
             나가기
+          </Button>
+        </Dialog.Footer>
+      </Dialog>
+      <Dialog
+        isOpen={dialog === 'soon'}
+        closedby='closerequest'
+        onCancel={() => setDialog(null)}
+      >
+        <Dialog.Header className={styles.centeredText}>
+          곧 대기실 입장이 시작돼요
+        </Dialog.Header>
+        <Dialog.Description className={styles.centeredText}>
+          {missingCandidate?.label} 질문을 작성하고 나가주세요.
+        </Dialog.Description>
+        <Dialog.Footer>
+          <Button
+            variant='secondary'
+            size='large'
+            display='block'
+            onClick={() =>
+              hasUnsavedQuestion() ? setDialog('unsaved') : exit()
+            }
+          >
+            {exitLabel}
+          </Button>
+          <Button
+            variant='dark'
+            size='large'
+            display='block'
+            onClick={() => {
+              selectCandidate(
+                Math.max(
+                  0,
+                  candidates.findIndex(({ id }) => id === missingCandidate?.id),
+                ),
+              );
+              setDialog(null);
+            }}
+          >
+            {missingCandidate?.label} 질문 작성하기
           </Button>
         </Dialog.Footer>
       </Dialog>

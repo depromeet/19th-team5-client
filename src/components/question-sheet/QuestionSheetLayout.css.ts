@@ -23,14 +23,14 @@ export const candidates = style({
 /** 작성 화면과 읽기 전용 화면에 같은 서류·질문 레이아웃을 쓴다. */
 export const columns = style({
   display: 'grid',
-  gridTemplateColumns: 'minmax(0, 704fr) minmax(0, 496fr)',
+  gridTemplateColumns: 'minmax(0, 560fr) minmax(0, 640fr)',
   flex: 1,
   minHeight: 0,
   gap: space[24],
   '@media': {
     [mobile]: {
       gridTemplateColumns: 'minmax(0, 1fr)',
-      gridTemplateRows: 'min(40dvh, 360px) auto',
+      gridTemplateRows: 'minmax(540px, auto) minmax(540px, auto)',
       gap: space[16],
     },
   },

@@ -19,7 +19,7 @@ test('면접관은 1시간 전 알림에서 2부 질문지를 연다', async ({ 
   ).toBeVisible();
 
   await page
-    .getByRole('complementary', { name: '면접 시작까지 1시간 이내예요.' })
+    .getByRole('complementary', { name: '면접자 서류 도착!' })
     .getByRole('button', { name: '질문지 작성' })
     .click();
   await expect(

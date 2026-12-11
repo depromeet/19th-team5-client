@@ -106,7 +106,11 @@ test('keeps archived questions private between interviewers in the same room', a
   await page
     .getByRole('textbox', { name: '질문 의도' })
     .fill('협업 과정을 확인해요.');
-  await page.getByRole('button', { name: '저장하고 로비로' }).click();
+  await page.getByRole('button', { name: '로비로 나가기' }).click();
+  await page
+    .getByRole('dialog', { name: '작성한 질문은 저장돼요' })
+    .getByRole('button', { name: '로비로 나가기' })
+    .click();
   await expect(
     page.getByRole('dialog', { name: '면접 준비해볼까요?' }),
   ).toBeHidden();
@@ -190,7 +194,11 @@ test('hands the question editor to the next tab with the latest draft', async ({
   await page
     .getByRole('textbox', { name: '질문 의도' })
     .fill('기여도를 확인해요.');
-  await page.getByRole('button', { name: '저장하고 로비로' }).click();
+  await page.getByRole('button', { name: '로비로 나가기' }).click();
+  await page
+    .getByRole('dialog', { name: '작성한 질문은 저장돼요' })
+    .getByRole('button', { name: '로비로 나가기' })
+    .click();
   await expect(
     other.getByRole('button', { name: '프로젝트에서 어떤 역할을 했나요?' }),
   ).toBeVisible();

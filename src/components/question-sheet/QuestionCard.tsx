@@ -1,0 +1,168 @@
+import {
+  IconChevronDownLine,
+  IconPencilLine,
+  IconTrashcanLine,
+} from '@karrotmarket/react-monochrome-icon';
+import { useId } from 'react';
+import { Button } from '@/components/common/Button';
+import { TextArea } from '@/components/common/TextArea';
+import type {
+  QuestionDraft,
+  QuestionPatch,
+} from '@/types/question-sheet/questionDraft';
+import {
+  answerGuideMaxLength,
+  intentMaxLength,
+  isFinishedQuestion,
+} from '@/utils/question-sheet/questionDraft';
+import * as styles from './QuestionPanel.css';
+
+export type QuestionSelection = {
+  id: string;
+  mode: 'editing' | 'expanded';
+} | null;
+
+type Props = {
+  question: QuestionDraft;
+  number: number;
+  mode: 'collapsed' | 'editing' | 'expanded';
+  onToggle: () => void;
+  onEdit: () => void;
+  onSave: () => void;
+  onChange: (patch: QuestionPatch) => void;
+  onRemove: () => void;
+};
+
+/** 입력 → 저장된 요약 → 상세 보기 → 수정 상태를 같은 카드에서 보여준다. */
+export function QuestionCard({
+  question,
+  number,
+  mode,
+  onToggle,
+  onEdit,
+  onSave,
+  onChange,
+  onRemove,
+}: Props) {
+  const inputId = useId();
+  if (mode === 'editing') {
+    return (
+      <li className={styles.expanded}>
+        <div className={styles.editorHeader}>
+          <span className={styles.number}>{number}</span>
+          <Button
+            variant='dark'
+            size='small'
+            disabled={!isFinishedQuestion(question)}
+            onClick={onSave}
+          >
+            저장
+          </Button>
+        </div>
+        <label htmlFor={inputId} className={styles.fieldLabel}>
+          질문{' '}
+          <span className={styles.requiredMark} aria-hidden='true'>
+            *
+          </span>
+        </label>
+        <input
+          id={inputId}
+          className={styles.questionInput}
+          value={question.text}
+          placeholder='예) 인터뷰 방식은 어떻게 진행했나요? 그 결과는요?'
+          required
+          onChange={(event) => onChange({ text: event.target.value })}
+        />
+        <TextArea
+          className={styles.field}
+          label={
+            <>
+              질문 의도{' '}
+              <span className={styles.requiredMark} aria-hidden='true'>
+                *
+              </span>
+            </>
+          }
+          value={question.intent}
+          rows={1}
+          maxLength={intentMaxLength}
+          placeholder='예) 가설이 틀렸을 때의 대처를 보고 싶어요'
+          helperText={
+            question.intent.length > intentMaxLength
+              ? '50자 이내로 줄여 주세요'
+              : '질문으로 무엇을 확인하고 싶은지 적어주세요'
+          }
+          onChange={(event) => onChange({ intent: event.target.value })}
+        />
+        <TextArea
+          className={styles.field}
+          label='모범답변 (선택)'
+          value={question.answerGuide}
+          rows={1}
+          maxLength={answerGuideMaxLength}
+          placeholder='예) 원인 분석 → 다음 실험 설계 순서로 말하면 좋아요'
+          helperText={
+            question.answerGuide.length > answerGuideMaxLength
+              ? '100자 이내로 줄여 주세요'
+              : undefined
+          }
+          onChange={(event) => onChange({ answerGuide: event.target.value })}
+        />
+      </li>
+    );
+  }
+  return (
+    <li className={styles.collapsed}>
+      <div className={styles.row}>
+        <span className={styles.number}>{number}</span>
+        <button
+          className={styles.expandButton}
+          type='button'
+          aria-expanded={mode === 'expanded'}
+          onClick={onToggle}
+        >
+          {question.text || '질문을 입력해 주세요'}
+        </button>
+        {mode === 'expanded' ? (
+          <div className={styles.actions}>
+            <button
+              type='button'
+              className={styles.iconButton}
+              aria-label={`${number}번 질문 수정`}
+              onClick={onEdit}
+            >
+              <IconPencilLine size={16} />
+            </button>
+            <button
+              type='button'
+              className={styles.deleteButton}
+              aria-label={`${number}번 질문 삭제`}
+              onClick={onRemove}
+            >
+              <IconTrashcanLine size={16} />
+            </button>
+          </div>
+        ) : (
+          <IconChevronDownLine size={16} aria-hidden='true' />
+        )}
+      </div>
+      {mode === 'expanded' ? (
+        <dl className={styles.details}>
+          <dt>질문 의도</dt>
+          <dd>{question.intent || '아직 작성하지 않았어요'}</dd>
+          <dt>모범 답변 방향</dt>
+          <dd>{question.answerGuide || '아직 작성하지 않았어요'}</dd>
+        </dl>
+      ) : (
+        <div className={styles.tags}>
+          <span data-complete={!!question.intent.trim()}>
+            의도 {question.intent.trim() ? '작성 완료' : '미작성'}
+          </span>
+          <span data-complete={!!question.answerGuide.trim()}>
+            답변 방향 {question.answerGuide.trim() ? '작성 완료' : '미작성'}
+          </span>
+        </div>
+      )}
+    </li>
+  );
+}

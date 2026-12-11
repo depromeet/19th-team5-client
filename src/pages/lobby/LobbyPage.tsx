@@ -18,6 +18,7 @@ import { useTicketBalance } from '@/hooks/reservation/useMemberReservations';
 import { useReservationSchedule } from '@/hooks/reservation/useReservationSchedule';
 import { useKeyboardShortcut } from '@/hooks/space/useKeyboardShortcut';
 import { candidates } from '@/mocks/question-sheet/candidates';
+import { interviewerPreviewCandidates } from '@/mocks/question-sheet/interviewerPreview';
 import { myAvatar } from '@/mocks/waiting-room/participants';
 import { MemberBookings } from '@/pages/reservation/components/MemberBookings';
 import * as bookingStyles from '@/pages/reservation/ReservationLayout.css';
@@ -28,6 +29,7 @@ import {
   canPrepareQuestions,
   formatRoomTime,
   preparationLeadTime,
+  waitingRoomLeadTime,
 } from '@/utils/reservation';
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
 import { secondsBetween } from '@/utils/time';
@@ -55,6 +57,8 @@ export function LobbyPage() {
     offlineAuth && reservations.find((item) => item.roomId === room?.id);
   const next = upcoming[0];
   const sheetRoomId = new URLSearchParams(location.search).get('questionSheet');
+  const isSheetPreview =
+    offlineAuth && sheetRoomId === 'ui-preview-interviewer';
   const sheet =
     offlineAuth &&
     upcoming.find(
@@ -71,7 +75,7 @@ export function LobbyPage() {
     offlineAuth && notices.find((item) => !readNoticeIds.includes(item.id));
   const openRooms = () => navigate(reservationPaths.rooms);
   // 출입증·질문지가 떠 있는 동안에는 캐릭터 이동과 공간의 단축키, 상호작용 안내를 쓰지 않는다.
-  const isLobbyFocused = !booking && !sheet;
+  const isLobbyFocused = !booking && !sheet && !isSheetPreview;
   const isNearKiosk = nearby === 'kiosk';
   const closePass = () => navigate('/lobby', { replace: true, state: null });
   useKeyboardShortcut(
@@ -128,8 +132,16 @@ export function LobbyPage() {
             <NoticeCard
               className={styles.notice}
               time={notice.label}
-              title={notice.title}
-              description={notice.detail}
+              title={
+                notice.action === '질문지 작성'
+                  ? '면접자 서류 도착!'
+                  : notice.title
+              }
+              description={
+                notice.action === '질문지 작성'
+                  ? '시작 전까지 2부 질문을 만들어 두세요.'
+                  : notice.detail
+              }
               onClose={() => void readNotices([notice.id])}
               actions={
                 <Button
@@ -162,16 +174,22 @@ export function LobbyPage() {
         </div>
         <WorldChatBar className={styles.worldChat} />
       </SpaceShell>
-      {sheet && (
+      {(sheet || isSheetPreview) && (
         <QuestionSheetOverlay
           isOpen
-          key={sheet.room.id}
-          interviewId={sheet.room.id}
-          candidates={candidates}
-          timerLabel='시작까지'
-          remainingSeconds={secondsBetween(now, sheet.room.startsAt)}
-          exitLabel='저장하고 로비로'
-          finishDescription='면접 시작 전까지 언제든 다시 고칠 수 있어요'
+          key={sheet ? sheet.room.id : 'ui-preview-interviewer'}
+          interviewId={sheet ? sheet.room.id : 'ui-preview-interviewer'}
+          candidates={
+            isSheetPreview ? interviewerPreviewCandidates : candidates
+          }
+          timerLabel='대기실 입장까지'
+          remainingSeconds={
+            sheet
+              ? secondsBetween(now, sheet.room.startsAt - waitingRoomLeadTime)
+              : 52 * 60 + 10
+          }
+          exitLabel='로비로 나가기'
+          finishDescription='대기실에 입장하기 전까지 언제든 수정하거나 추가할 수 있어요.'
           onClose={() => navigate('/lobby', { replace: true })}
         />
       )}

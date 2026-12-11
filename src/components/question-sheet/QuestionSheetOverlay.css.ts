@@ -17,7 +17,7 @@ export const overlay = style({
   paddingBlock: space[40],
   paddingInline: space[24],
   border: 0,
-  background: color.neutral[50],
+  background: `radial-gradient(ellipse at top left, ${color.sky[200]}80, transparent 75%), radial-gradient(ellipse at bottom right, ${color.primary[50]}, transparent 65%), ${color.neutral[0]}`,
   color: color.neutral[900],
   overflowY: 'auto',
   '@media': {
