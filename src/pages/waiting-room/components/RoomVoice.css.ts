@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { hudShadow } from '@/pages/interview-room/components/Hud.css';
 import { color, radius, space, typography } from '@/styles/token';
 
@@ -8,6 +8,17 @@ export const hud = style({
   bottom: '112px',
   left: '50%',
   zIndex: 1,
+  selectors: {
+    '&[data-above-sheet=true]': {
+      bottom: 'auto',
+      top: space[24],
+      left: 'auto',
+      right: space[24],
+      transform: 'none',
+    },
+  },
+
+  pointerEvents: 'none',
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'center',
@@ -26,3 +37,5 @@ export const notice = style({
   boxShadow: hudShadow,
   whiteSpace: 'nowrap',
 });
+
+globalStyle(`${hud} button`, { pointerEvents: 'auto' });

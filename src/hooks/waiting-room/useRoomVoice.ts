@@ -186,6 +186,7 @@ export function useRoomVoice(channel: WebSocket | null) {
     );
   }
   return {
+    microphone: microphone.current,
     enabled: attempt > 0,
     state,
     muted,

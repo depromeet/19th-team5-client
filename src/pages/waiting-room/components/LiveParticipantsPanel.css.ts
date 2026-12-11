@@ -78,4 +78,5 @@ export const role = style({
 export const mic = style({
   flexShrink: 0,
   color: color.neutral[400],
+  selectors: { '&[data-speaking=true]': { color: color.danger[500] } },
 });
