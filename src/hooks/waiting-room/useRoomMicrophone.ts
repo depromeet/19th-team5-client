@@ -52,6 +52,7 @@ type MicRequest = { deviceId: string };
 type RoomMicrophoneOptions = {
   /** 음소거와 상관없이 입력을 받는다. 마이크 테스트처럼 목소리 크기를 보여줘야 할 때 쓴다. */
   isTesting?: boolean;
+  enabled?: boolean;
 };
 
 /**
@@ -60,6 +61,7 @@ type RoomMicrophoneOptions = {
  */
 export function useRoomMicrophone({
   isTesting = false,
+  enabled = true,
 }: RoomMicrophoneOptions = {}) {
   const [request, setRequest] = useState<MicRequest>({
     deviceId: systemDefaultDeviceId,
@@ -73,6 +75,7 @@ export function useRoomMicrophone({
   const [isPermissionDenied, setIsPermissionDenied] = useState(false);
 
   useEffect(() => {
+    if (!enabled) return;
     const controller = new AbortController();
     let acquired: MediaStream | undefined;
 
@@ -130,7 +133,7 @@ export function useRoomMicrophone({
       controller.abort();
       stopTracks();
     };
-  }, [request]);
+  }, [request, enabled]);
 
   useEffect(() => {
     for (const track of stream?.getAudioTracks() ?? []) {
@@ -165,11 +168,11 @@ export function useRoomMicrophone({
 
   useEffect(() => {
     const mediaDevices = navigator.mediaDevices;
-    if (!mediaDevices) return;
+    if (!enabled || !mediaDevices) return;
     const listener = () => void handleDeviceChange();
     mediaDevices.addEventListener('devicechange', listener);
     return () => mediaDevices.removeEventListener('devicechange', listener);
-  }, []);
+  }, [enabled]);
 
   return {
     status,

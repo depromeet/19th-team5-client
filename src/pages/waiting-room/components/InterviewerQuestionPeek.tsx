@@ -7,11 +7,15 @@ export function InterviewerQuestionPeek({
   candidates,
   counts,
   onOpen,
+  onExpand,
+  status,
   className,
 }: {
   candidates: readonly Candidate[];
   counts: Record<string, number>;
   onOpen: () => void;
+  onExpand?: () => void;
+  status?: string;
   className?: string;
 }) {
   const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
@@ -31,20 +35,24 @@ export function InterviewerQuestionPeek({
           aria-hidden='true'
         />
       }
-      title={`작성한 질문 ${total}개`}
+      title={status ?? `작성한 질문 ${total}개`}
       description='대기실에서는 읽기만 할 수 있어요'
       detailLabel='상세보기'
       preview={
-        <div className={styles.counts}>
-          {candidates.map(({ id, label }) => (
-            <div className={styles.row} key={id}>
-              <span>{label}</span>
-              <strong>질문 {counts[id] ?? 0}개</strong>
-            </div>
-          ))}
-        </div>
+        !status &&
+        candidates.length > 0 && (
+          <div className={styles.counts}>
+            {candidates.map(({ id, label }) => (
+              <div className={styles.row} key={id}>
+                <span>{label}</span>
+                <strong>질문 {counts[id] ?? 0}개</strong>
+              </div>
+            ))}
+          </div>
+        )
       }
       onOpenDetail={onOpen}
+      onExpand={onExpand}
     />
   );
 }

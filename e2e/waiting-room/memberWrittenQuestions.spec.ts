@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from '../support/contract.ts';
-import { mockRoomAccess } from '../support/memberRoom.ts';
+import { mockRoomAccess, skipWaitingRoomIntro } from '../support/memberRoom.ts';
 import { disableWebGL } from '../support/webgl.ts';
 
 const participants = [
@@ -129,12 +129,19 @@ test('실시간 대기실의 면접관은 면접 준비에서 작성한 질문�
     const requested = await mockDocuments(interviewer);
     await joinWaitingRoomAs(interviewer, 'interviewer');
     await interviewer.goto('/interviews/31/waiting-room');
+    await skipWaitingRoomIntro(interviewer);
     const open = interviewer.getByRole('button', {
-      name: '작성한 질문지 보기',
+      name: '내 사전 질문 펼치기',
     });
     await expect(open).toBeVisible();
     expect(requested).toEqual([]);
-    await open.click();
+    await open.hover();
+    const summary = interviewer.getByRole('complementary', {
+      name: '작성한 질문 1개',
+    });
+    await expect(summary).toContainText('차분한 수달질문 1개');
+    await expect(summary).toContainText('단단한 곰질문 0개');
+    await summary.getByRole('button', { name: '상세보기' }).click();
     const sheet = interviewer.getByRole('dialog', { name: '작성한 질문지' });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByText('면접 시작까지')).toBeVisible();
@@ -210,7 +217,9 @@ test('실시간 대기실의 면접관은 면접 준비에서 작성한 질문�
     await mockDocuments(closed, 409);
     await joinWaitingRoomAs(closed, 'interviewer');
     await closed.goto('/interviews/31/waiting-room');
-    await closed.getByRole('button', { name: '작성한 질문지 보기' }).click();
+    await skipWaitingRoomIntro(closed);
+    await closed.getByRole('button', { name: '내 사전 질문 펼치기' }).hover();
+    await closed.getByRole('button', { name: '상세보기' }).click();
     await expect(closed.getByRole('alert')).toContainText(
       '서류 열람 시간이 아니에요.',
     );
@@ -221,11 +230,12 @@ test('실시간 대기실의 면접관은 면접 준비에서 작성한 질문�
     // 면접자에게는 작성한 질문지가 없다.
     await joinWaitingRoomAs(candidate, 'candidate');
     await candidate.goto('/interviews/31/waiting-room');
+    await skipWaitingRoomIntro(candidate);
     await expect(
       candidate.getByRole('heading', { name: '대기 중' }),
     ).toBeVisible();
     await expect(
-      candidate.getByRole('button', { name: '작성한 질문지 보기' }),
+      candidate.getByRole('button', { name: '내 사전 질문 펼치기' }),
     ).toHaveCount(0);
   } finally {
     await Promise.all(contexts.map((context) => context.close()));

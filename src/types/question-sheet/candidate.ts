@@ -17,6 +17,11 @@ export type ResumePortfolio = {
   expiresAt: string;
 };
 
+/** 본인 서류 API는 파일 ID를 주며, 열 때만 임시 주소를 요청한다. */
+export type CandidatePortfolio =
+  | ResumePortfolio
+  | { fileName: string; memberFileId: number };
+
 /** 면접관이 2부 질문을 만들 때 보는 면접자 서류 */
 export type Candidate = {
   id: string;
@@ -25,5 +30,5 @@ export type Candidate = {
   resume: readonly ResumeAnswer[];
   /** 서버에서 받은 서류에만 있다. 있으면 이력·포트폴리오 탭을 연다. */
   experiences?: readonly ResumeExperience[];
-  portfolios?: readonly ResumePortfolio[];
+  portfolios?: readonly CandidatePortfolio[];
 };

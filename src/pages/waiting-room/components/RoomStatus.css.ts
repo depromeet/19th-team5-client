@@ -51,6 +51,7 @@ export const light = style({
 
 export const statusTitle = style({
   ...typography.bodyLStrong,
+  margin: 0,
   display: 'inline-flex',
   alignItems: 'center',
   gap: space[4],

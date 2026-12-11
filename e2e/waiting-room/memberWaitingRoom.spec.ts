@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from '../support/contract.ts';
-import { mockRoomAccess } from '../support/memberRoom.ts';
+import { mockRoomAccess, skipWaitingRoomIntro } from '../support/memberRoom.ts';
 import { disableWebGL } from '../support/webgl.ts';
 
 /** 대기 중인 면접방에 함께 있는 면접관과 면접자 */
@@ -52,16 +52,53 @@ test('실시간 대기실도 면접관에게는 면접관 대기실을, 면접�
     const context = await browser.newContext({ baseURL });
     try {
       const page = await context.newPage();
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      page.on('console', (message) => {
+        if (message.type() === 'error' || message.type() === 'warning')
+          errors.push(message.text());
+      });
+      page.on('response', (response) => {
+        if (response.status() >= 400) errors.push(String(response.status()));
+      });
       await disableWebGL(page);
       await mockRoomAccess(page);
       await joinWaitingRoomAs(page, participantId);
-      await page.goto('/interviews/31/waiting-room');
+      expect((await page.goto('/interviews/31/waiting-room'))?.status()).toBe(
+        200,
+      );
+      await skipWaitingRoomIntro(page);
 
       await expect(
         page.getByRole('heading', { name: '대기 중' }),
       ).toBeVisible();
+      const panel = page.getByRole('region', { name: '참가자' });
+      await expect(panel.getByRole('listitem')).toHaveCount(1);
+      await expect(panel).toContainText(
+        participantId === 'interviewer' ? 'Interviewer (나)' : 'Candidate (나)',
+      );
+      await expect(
+        page.getByRole('button', { name: '마이크 테스트', exact: true }),
+      ).toBeVisible();
       await expect(page.getByText(scene, { exact: true })).toBeVisible();
       await expect(page.getByText(otherScene, { exact: true })).toHaveCount(0);
+      // 작은 화면에서도 준비 버튼과 우측 서류 버튼이 서로를 가리지 않아야 한다.
+      await page.setViewportSize({ width: 360, height: 780 });
+      const ready = page.getByRole('button', { name: '준비 완료' });
+      const documents = page.getByRole('button', {
+        name:
+          participantId === 'interviewer'
+            ? '내 사전 질문 펼치기'
+            : '내 자소서 펼치기',
+      });
+      const [readyBox, documentsBox] = await Promise.all([
+        ready.boundingBox(),
+        documents.boundingBox(),
+      ]);
+      if (!readyBox || !documentsBox)
+        throw new Error('대기실 버튼이 보이지 않아요.');
+      expect(readyBox.x + readyBox.width).toBeLessThanOrEqual(documentsBox.x);
+      expect(errors).toEqual([]);
     } finally {
       await context.close();
     }

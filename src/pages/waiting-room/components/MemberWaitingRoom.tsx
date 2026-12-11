@@ -8,10 +8,11 @@ import { useRoomConnection } from '@/hooks/waiting-room/useRoomConnection';
 import { useRoomVoice } from '@/hooks/waiting-room/useRoomVoice';
 import { useAuthStore } from '@/stores/authStore';
 import { visuallyHidden } from '@/styles/a11y.css';
-
 import { LiveInterview } from './LiveInterview';
+import { LiveWaitingRoom } from './LiveWaitingRoom';
 import * as styles from './MemberWaitingRoom.css';
 import { RoomVoice } from './RoomVoice';
+import { WaitingRoomEntryState } from './WaitingRoomEntryState';
 
 const messages = {
   connecting: '대기실에 연결하고 있어요.',
@@ -61,24 +62,30 @@ function ConnectedRoom({
     self?.role === 'INTERVIEWER' && stage === 'INTERVIEWING' && !!channel;
   const isFinished = stage === 'FINISHED';
   if (state === 'login') return <Navigate to='/login' replace />;
+  if (stage === 'WAITING' && self && channel) {
+    return (
+      <LiveWaitingRoom
+        roomId={roomId}
+        room={room}
+        self={self}
+        channel={channel}
+      />
+    );
+  }
+  if (!inInterview) {
+    return (
+      <WaitingRoomEntryState
+        message={messages[state]}
+        onRetry={state === 'unavailable' ? retry : undefined}
+      />
+    );
+  }
   return (
-    <main
-      className={
-        inInterview ? styles.room({ finished: isFinished }) : undefined
-      }
-    >
-      <h1 className={inInterview ? visuallyHidden : undefined}>
-        {inInterview ? '면접방' : '면접 대기실'}
-      </h1>
-      {(!inInterview || state !== 'joined') && (
-        <p role='status' className={inInterview ? styles.status : undefined}>
+    <main className={styles.room({ finished: isFinished })}>
+      <h1 className={visuallyHidden}>면접방</h1>
+      {state !== 'joined' && (
+        <p role='status' className={styles.status}>
           {messages[state]}
-        </p>
-      )}
-      {channel && stage === 'WAITING' && (
-        <p>
-          대기실에서는 서로의 목소리가 들리지 않아요. 면접이 시작되면 음성에
-          참여할 수 있어요.
         </p>
       )}
       <RoomVoice
@@ -94,34 +101,25 @@ function ConnectedRoom({
           channel={channel}
           roomId={roomId}
           voice={voice}
-          inInterview={inInterview}
         />
       )}
       {state === 'unavailable' && (
-        <Button
-          className={inInterview ? styles.retry : undefined}
-          onClick={retry}
-        >
+        <Button className={styles.retry} onClick={retry}>
           다시 연결
         </Button>
       )}
       {/* 면접이 끝나면 면접자는 종료 카드의 로비로 돌아가기로 나간다. */}
-      {inInterview ? (
-        !isFinished &&
-        !hasSheet && (
-          <Link
-            to={reservationPaths.mine}
-            aria-label='내 예약으로 나가기'
-            className={[
-              iconButton({ variant: 'filled', size: 'large' }),
-              styles.exit,
-            ].join(' ')}
-          >
-            <IconBracketLeftArrowRightLine aria-hidden='true' />
-          </Link>
-        )
-      ) : (
-        <Link to={reservationPaths.mine}>내 예약으로 나가기</Link>
+      {!isFinished && !hasSheet && (
+        <Link
+          to={reservationPaths.mine}
+          aria-label='내 예약으로 나가기'
+          className={[
+            iconButton({ variant: 'filled', size: 'large' }),
+            styles.exit,
+          ].join(' ')}
+        >
+          <IconBracketLeftArrowRightLine aria-hidden='true' />
+        </Link>
       )}
     </main>
   );

@@ -9,4 +9,5 @@ export type Participant = {
   avatar: Avatar;
   isMe: boolean;
   isReady: boolean;
+  isReconnecting?: boolean;
 };

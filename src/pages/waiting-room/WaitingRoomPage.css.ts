@@ -1,5 +1,6 @@
-import { style } from '@vanilla-extract/css';
-import { space } from '@/styles/token';
+import { globalStyle, style } from '@vanilla-extract/css';
+import { color, radius, space, typography } from '@/styles/token';
+import { micStatus } from './components/MicDock.css';
 
 /** HUD 위치는 Figma(1920×1080, GNB 80px 아래 기준) 값을 따른다. */
 
@@ -57,10 +58,82 @@ export const dock = style({
 
 /** Figma: 우측 68px · 하단 32px */
 export const documentPeek = style({
-  position: 'absolute',
+  selectors: { 'section&': { position: 'absolute' } },
   right: '68px',
   bottom: space[32],
   '@media': {
     '(max-width: 700px)': { right: space[16], bottom: space[16] },
+  },
+});
+
+export const memberDock = style([
+  dock,
+  {
+    display: 'flex',
+    alignItems: 'center',
+    gap: space[8],
+    paddingRight: space[12],
+    borderRadius: radius[24],
+    background: color.neutral[0],
+  },
+]);
+
+// 작은 화면에서는 마이크 버튼의 접근성 이름을 유지하고, 반복되는 라벨 자리만 줄인다.
+globalStyle(`${memberDock} .${micStatus}`, {
+  '@media': { '(max-width: 420px)': { display: 'none' } },
+});
+
+export const memberExit = style({
+  position: 'absolute',
+  right: space[24],
+  top: space[24],
+  '@media': {
+    '(max-width: 600px)': {
+      top: 'auto',
+      right: space[16],
+      bottom: `calc(${space[16]} + ${space[80]} + ${space[8]})`,
+    },
+  },
+});
+
+export const memberNotice = style({
+  position: 'absolute',
+  left: '50%',
+  bottom: space[80],
+  transform: 'translateX(-50%)',
+  background: color.neutral[0],
+  borderRadius: radius[12],
+  padding: space[12],
+});
+
+export const voiceHint = style({
+  ...typography.caption,
+  position: 'absolute',
+  bottom: '100%',
+  left: '50%',
+  transform: 'translateX(-50%)',
+  margin: 0,
+  marginBottom: space[4],
+  borderRadius: radius.full,
+  padding: `${space[4]} ${space[12]}`,
+  background: color.neutral[0],
+  color: color.neutral[700],
+  whiteSpace: 'nowrap',
+  '@media': { '(max-width: 420px)': { left: 0, transform: 'none' } },
+});
+
+export const demoStart = style({
+  position: 'absolute',
+  right: `calc(${space[24]} + ${space[48]} + ${space[8]})`,
+  top: space[24],
+  '@media': {
+    '(max-width: 1040px)': {
+      top: 'auto',
+      bottom: `calc(${space[32]} + ${space[80]} + ${space[8]})`,
+      right: space[16],
+    },
+    '(max-width: 600px)': {
+      bottom: `calc(${space[16]} + ${space[80]} + ${space[48]} + ${space[16]})`,
+    },
   },
 });

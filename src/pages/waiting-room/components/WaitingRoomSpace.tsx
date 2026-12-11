@@ -1,0 +1,131 @@
+import { type ReactNode, useState } from 'react';
+import { GNB } from '@/components/common/GNB';
+import { InteractionPrompt } from '@/components/space/InteractionPrompt';
+import {
+  ScreenAnchored,
+  type ScreenInset,
+} from '@/components/space/ScreenAnchored';
+import { SpaceShell } from '@/components/space/SpaceShell';
+import { gnbLabels } from '@/constants/common/gnbLabels';
+import { shortcuts } from '@/constants/space/shortcuts';
+import { useKeyboardShortcut } from '@/hooks/space/useKeyboardShortcut';
+import type {
+  AvatarPosition,
+  Movement,
+} from '@/hooks/waiting-room/roomSnapshot';
+import { visuallyHidden } from '@/styles/a11y.css';
+import type { InterviewRole } from '@/types/interview/interview';
+import type { Participant } from '@/types/waiting-room/participant';
+import { createScreenAnchor } from '@/utils/space/screenAnchor';
+import * as styles from '../WaitingRoomPage.css';
+import { InterviewerWaitingRoomScene } from './InterviewerWaitingRoomScene';
+import { ParticipantsPanel } from './ParticipantsPanel';
+import { RoomStatus } from './RoomStatus';
+import {
+  type WaitingRoomInteractable,
+  WaitingRoomScene,
+} from './WaitingRoomScene';
+
+/**
+ * 말 걸기 안내가 김대리를 따라 움직일 때 비워 둘 화면 가장자리(px).
+ * 위는 방 상태 표시(top 24px · 높이 약 60px), 아래는 마이크 독(bottom 32px · 높이 약 72px)을 피한다.
+ */
+const npcPromptInset: ScreenInset = {
+  top: 96,
+  right: 24,
+  bottom: 120,
+  left: 24,
+};
+
+export function WaitingRoomSpace({
+  interviewRole: role,
+  participants,
+  capacity,
+  title,
+  remainingSeconds,
+  isRoomFocused,
+  openNpc,
+  positions,
+  onMove,
+  countdown,
+  children,
+}: {
+  interviewRole: InterviewRole;
+  participants: readonly Participant[];
+  capacity: number;
+  title: string;
+  remainingSeconds?: number;
+  isRoomFocused: boolean;
+  openNpc: () => void;
+  positions?: Record<string, AvatarPosition>;
+  onMove?: (move: Movement) => void;
+  countdown?: ReactNode;
+  children: ReactNode;
+}) {
+  const isInterviewer = role === 'interviewer';
+  const [nearby, setNearby] = useState<WaitingRoomInteractable | null>(null);
+  const [npcAnchor] = useState(createScreenAnchor);
+  const canTalkToNpc = nearby === 'npc';
+  useKeyboardShortcut(
+    shortcuts.interact,
+    openNpc,
+    isRoomFocused && !isInterviewer && canTalkToNpc,
+  );
+  return (
+    <SpaceShell
+      header={<GNB variant='waiting' labels={gnbLabels.waiting} />}
+      scene={
+        isInterviewer ? (
+          <InterviewerWaitingRoomScene
+            participants={participants}
+            positions={positions}
+            onMove={onMove}
+            canMove={isRoomFocused}
+          />
+        ) : (
+          <WaitingRoomScene
+            participants={participants}
+            positions={positions}
+            onMove={onMove}
+            canMove={isRoomFocused}
+            onNearbyChange={setNearby}
+            npcAnchor={npcAnchor}
+          />
+        )
+      }
+    >
+      <h1 className={visuallyHidden}>
+        {isInterviewer ? '면접관 대기실' : '면접 대기실'}
+      </h1>
+      {countdown ?? (
+        <ParticipantsPanel
+          className={styles.participants}
+          participants={participants}
+          capacity={capacity}
+        />
+      )}
+      <RoomStatus
+        className={styles.status}
+        title={title}
+        remainingSeconds={remainingSeconds}
+      />
+      {/* 김대리를 지나치지 않도록 안내는 늘 김대리 머리 위에 두고, 가까이 가야 누를 수 있다.
+            면접관 대기실에는 김대리가 없다. */}
+      {isRoomFocused && !isInterviewer && (
+        <ScreenAnchored
+          anchor={npcAnchor}
+          fallbackClassName={styles.npcPrompt}
+          inset={npcPromptInset}
+        >
+          <InteractionPrompt
+            shortcut={shortcuts.interact}
+            label='김대리에게 말 걸기'
+            disabled={!canTalkToNpc}
+            onClick={openNpc}
+          />
+        </ScreenAnchored>
+      )}
+      {children}
+    </SpaceShell>
+  );
+}

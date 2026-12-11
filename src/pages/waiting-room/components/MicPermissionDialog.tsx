@@ -12,6 +12,7 @@ type MicPermissionDialogProps = {
   isOpen: boolean;
   isChecking: boolean;
   onRetry: () => void;
+  onSkip?: () => void;
 };
 
 /** 브라우저 마이크 권한이 꺼져 있을 때. 권한을 켠 뒤 다시 확인하면 마이크 테스트로 돌아간다. */
@@ -19,6 +20,7 @@ export function MicPermissionDialog({
   isOpen,
   isChecking,
   onRetry,
+  onSkip,
 }: MicPermissionDialogProps) {
   return (
     <Dialog isOpen={isOpen} className={styles.dialog}>
@@ -41,6 +43,11 @@ export function MicPermissionDialog({
         </ol>
       </Dialog.Body>
       <Dialog.Footer>
+        {onSkip && (
+          <Button variant='secondary' size='large' onClick={onSkip}>
+            나중에 하기
+          </Button>
+        )}
         <Button
           variant='dark'
           size='large'

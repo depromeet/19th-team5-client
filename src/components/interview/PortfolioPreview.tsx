@@ -1,7 +1,11 @@
 import { IconXmarkLine } from '@karrotmarket/react-monochrome-icon';
+import { useQuery } from '@tanstack/react-query';
+import { getFileLink } from '@/apis/profileApi';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
-import type { ResumePortfolio } from '@/types/question-sheet/candidate';
+import { queryClient } from '@/queries/queryClient';
+import { useAuthStore } from '@/stores/authStore';
+import type { CandidatePortfolio } from '@/types/question-sheet/candidate';
 import { isPortfolioLinkAvailable } from '@/utils/portfolioLink';
 import * as styles from './PortfolioPreview.css';
 
@@ -11,7 +15,7 @@ export function PortfolioPreview({
   candidateLabel,
   onClose,
 }: {
-  file: ResumePortfolio;
+  file: CandidatePortfolio;
   candidateLabel: string;
   onClose: () => void;
 }) {
@@ -42,16 +46,44 @@ export function PortfolioPreview({
         </Button>
       </div>
       <div className={styles.preview}>
-        {isPortfolioLinkAvailable(file) ? (
-          <iframe
-            className={styles.frame}
-            src={file.downloadUrl}
-            title={file.fileName}
-          />
+        {'memberFileId' in file ? (
+          <MemberPortfolioFrame id={file.memberFileId} name={file.fileName} />
         ) : (
-          <p>미리보기를 불러올 수 없어요. 서류를 다시 열어 주세요.</p>
+          <PreviewFrame name={file.fileName} link={file} />
         )}
       </div>
     </Dialog>
+  );
+}
+
+function MemberPortfolioFrame({ id, name }: { id: number; name: string }) {
+  const email = useAuthStore((s) => s.email);
+  const query = useQuery(
+    {
+      queryKey: ['portfolio-preview', email, id],
+      queryFn: ({ signal }) => getFileLink(id, signal),
+      enabled: !!email,
+      retry: false,
+      gcTime: 0,
+    },
+    queryClient,
+  );
+  if (query.isPending) return <p>포트폴리오를 불러오고 있어요.</p>;
+  return (
+    <PreviewFrame name={name} link={query.isSuccess ? query.data : undefined} />
+  );
+}
+
+function PreviewFrame({
+  name,
+  link,
+}: {
+  name: string;
+  link?: { downloadUrl: string; expiresAt: string };
+}) {
+  return link && isPortfolioLinkAvailable(link) ? (
+    <iframe className={styles.frame} src={link.downloadUrl} title={name} />
+  ) : (
+    <p>미리보기를 불러올 수 없어요. 서류를 다시 열어 주세요.</p>
   );
 }

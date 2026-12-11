@@ -34,24 +34,36 @@ export function ParticipantsPanel({
         </span>
       </div>
       <ul className={styles.participantList}>
-        {participants.map(({ id, nickname, role, isMe, isReady }) => {
-          return (
-            <li key={id} className={styles.participant}>
-              <AvatarPortrait size='small' className={styles.participantIcon} />
-              <span className={styles.participantText}>
-                <span className={styles.participantName}>
-                  {isMe ? `${nickname} (나)` : nickname}
+        {participants.map(
+          ({ id, nickname, role, isMe, isReady, isReconnecting }) => {
+            return (
+              <li key={id} className={styles.participant}>
+                <AvatarPortrait
+                  size='small'
+                  className={styles.participantIcon}
+                />
+                <span className={styles.participantText}>
+                  <span className={styles.participantName}>
+                    {isMe ? `${nickname} (나)` : nickname}
+                  </span>
+                  <span className={styles.participantRole}>
+                    {roleLabels[role]}
+                  </span>
                 </span>
-                <span className={styles.participantRole}>
-                  {roleLabels[role]}
-                </span>
-              </span>
-              <Tag tone={isReady ? 'green' : 'gray'} className={largeTag}>
-                {isReady ? '준비 완료' : '마이크 확인'}
-              </Tag>
-            </li>
-          );
-        })}
+                <Tag
+                  tone={isReady && !isReconnecting ? 'green' : 'gray'}
+                  className={largeTag}
+                >
+                  {isReconnecting
+                    ? '재접속 중'
+                    : isReady
+                      ? '준비 완료'
+                      : '마이크 확인'}
+                </Tag>
+              </li>
+            );
+          },
+        )}
       </ul>
     </section>
   );
