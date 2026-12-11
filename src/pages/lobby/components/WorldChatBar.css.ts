@@ -88,14 +88,9 @@ export const presence = style({
   textAlign: 'right',
 });
 export const iconButton = style({
-  display: 'grid',
-  placeItems: 'center',
-  width: 22,
-  height: 32,
-  border: 0,
-  background: 'transparent',
-  color: 'inherit',
-  cursor: 'pointer',
+  selectors: {
+    'button&': { width: 22, height: 32, fontSize: 16, color: 'inherit' },
+  },
 });
 export const feed = style({
   flex: 1,

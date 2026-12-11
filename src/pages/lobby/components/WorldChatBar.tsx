@@ -8,6 +8,7 @@ import {
 } from '@karrotmarket/react-monochrome-icon';
 import { useState } from 'react';
 import { Dialog } from '@/components/common/Dialog';
+import { IconButton } from '@/components/common/IconButton';
 import { Tag } from '@/components/common/Tag';
 import { visuallyHidden } from '@/styles/a11y.css';
 import * as s from './WorldChatBar.css';
@@ -57,8 +58,7 @@ export function WorldChatBar({ className }: { className?: string }) {
         <span className={s.presence}>
           {preview ? '미리보기 · 128명 접속' : '연결 준비 중'}
         </span>
-        <button
-          type='button'
+        <IconButton
           aria-label={mode === 'full' ? '축소' : '전체 보기'}
           className={s.iconButton}
           onClick={() => setMode(mode === 'full' ? 'panel' : 'full')}
@@ -74,15 +74,14 @@ export function WorldChatBar({ className }: { className?: string }) {
           >
             <path d='M2 6V2h4m4 0h4v4m0 4v4h-4m-4 0H2v-4' />
           </svg>
-        </button>
-        <button
-          type='button'
+        </IconButton>
+        <IconButton
           className={s.iconButton}
           aria-label='월드 채팅 접기'
           onClick={() => setMode('closed')}
         >
           <IconChevronDownLine size={16} />
-        </button>
+        </IconButton>
       </div>
       <div className={s.feed}>
         <div className={s.pinned}>
