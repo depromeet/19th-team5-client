@@ -6,6 +6,7 @@ import type {
   Candidate,
   ResumePortfolio,
 } from '@/types/question-sheet/candidate';
+import { isPortfolioLinkAvailable } from '@/utils/portfolioLink';
 import { AvatarPortrait } from './AvatarPortrait';
 import { PortfolioPreview } from './PortfolioPreview';
 import * as styles from './ResumePanel.css';
@@ -194,8 +195,7 @@ function History({
                       열어보기
                     </Button>
                   </>
-                ) : /^https:\/\//i.test(file.downloadUrl) &&
-                  Date.parse(file.expiresAt) > Date.now() ? (
+                ) : isPortfolioLinkAvailable(file) ? (
                   <a
                     className={styles.link}
                     href={file.downloadUrl}

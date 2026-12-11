@@ -5,7 +5,7 @@ import {
 import { useId } from 'react';
 import { Button } from '@/components/common/Button';
 import { FloatingCard } from '@/components/common/FloatingCard';
-import * as cardStyles from './LobbyCard.css';
+import * as cardStyles from '@/components/common/FloatingCard.css';
 import * as styles from './NoticeCard.css';
 
 type NoticeCardProps = {
@@ -51,7 +51,7 @@ export function NoticeCard({
               <IconXmarkLine size={16} aria-hidden='true' />
             </Button>
           </div>
-          <div className={styles.titleGroup}>
+          <div className={cardStyles.titleGroup}>
             <h2 id={titleId} className={cardStyles.title}>
               {actionInTitle ? (
                 <button

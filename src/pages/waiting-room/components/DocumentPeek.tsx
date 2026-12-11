@@ -5,6 +5,7 @@ import {
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { FloatingCard } from '@/components/common/FloatingCard';
+import * as cardStyles from '@/components/common/FloatingCard.css';
 import * as styles from './DocumentPeek.css';
 
 type DocumentPeekProps = {
@@ -101,24 +102,26 @@ export function DocumentPeek({
           }}
         >
           <FloatingCard.Body>
-            <div className={styles.content}>
+            <div className={cardStyles.content}>
               <div className={styles.header}>
-                <span className={styles.iconBadge}>{headerIcon}</span>
-                <p className={styles.label}>{label}</p>
+                <span className={`${cardStyles.iconBadge} ${styles.iconBadge}`}>
+                  {headerIcon}
+                </span>
+                <p className={cardStyles.label}>{label}</p>
                 <Button
                   variant='text'
-                  className={styles.closeButton}
+                  className={cardStyles.closeButton}
                   aria-label={`${label} 접기`}
                   onClick={collapse}
                 >
                   <IconXmarkLine size={16} aria-hidden='true' />
                 </Button>
               </div>
-              <div className={styles.titleGroup}>
-                <h2 id={titleId} className={styles.title}>
+              <div className={cardStyles.titleGroup}>
+                <h2 id={titleId} className={cardStyles.title}>
                   {title}
                 </h2>
-                <p className={styles.description}>{description}</p>
+                <p className={cardStyles.description}>{description}</p>
               </div>
               {preview}
             </div>
@@ -136,29 +139,6 @@ export function DocumentPeek({
         </FloatingCard>
       )}
     </section>
-  );
-}
-
-/** 작성한 질문 미리보기. 한 줄씩 말줄임한다. */
-export function QuestionPreview({
-  questions,
-  emptyText,
-}: {
-  questions: readonly { id: string; text: string }[];
-  emptyText: string;
-}) {
-  if (questions.length === 0) {
-    return <p className={styles.previewBox}>{emptyText}</p>;
-  }
-  return (
-    <ol className={styles.previewBox}>
-      {questions.map(({ id, text }, index) => (
-        <li key={id} className={styles.questionRow}>
-          <span className={styles.questionNumber}>{index + 1}</span>
-          <span className={styles.questionText}>{text}</span>
-        </li>
-      ))}
-    </ol>
   );
 }
 

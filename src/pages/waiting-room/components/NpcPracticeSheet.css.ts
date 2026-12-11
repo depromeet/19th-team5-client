@@ -94,12 +94,6 @@ export const controlsLabel = style({
   color: color.neutral[500],
 });
 
-export const arrowButton = style({
-  selectors: {
-    'button&': { width: '44px', height: '44px', padding: 0 },
-  },
-});
-
 export const details = style({
   position: 'relative',
   flex: 1,

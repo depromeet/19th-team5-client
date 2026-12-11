@@ -45,12 +45,6 @@ export const card = style({
   },
 });
 
-export const content = style({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: space[16],
-});
-
 export const header = style({
   display: 'flex',
   alignItems: 'center',
@@ -58,54 +52,9 @@ export const header = style({
 });
 
 export const iconBadge = style({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  flexShrink: 0,
-  width: space[32],
-  height: space[32],
   borderRadius: radius[8],
   background: color.periwinkle[50],
   color: color.periwinkle[600],
-});
-
-export const label = style({
-  ...typography.bodySStrong,
-  flex: 1,
-  minWidth: 0,
-  margin: 0,
-  color: color.neutral[600],
-});
-
-export const closeButton = style({
-  selectors: {
-    'button&': {
-      width: space[32],
-      height: space[32],
-      margin: `-${space[8]}`,
-      padding: 0,
-      color: color.neutral[700],
-    },
-  },
-});
-
-export const titleGroup = style({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: space[8],
-});
-
-export const title = style({
-  ...typography.h3,
-  margin: 0,
-  color: color.neutral[900],
-});
-
-export const description = style({
-  ...typography.bodyM,
-  margin: 0,
-  color: color.neutral[600],
-  wordBreak: 'keep-all',
 });
 
 export const previewBox = style({
@@ -119,28 +68,6 @@ export const previewBox = style({
   borderRadius: radius[12],
   background: color.neutral[50],
   color: color.neutral[700],
-  listStyle: 'none',
-});
-
-export const questionRow = style({
-  display: 'flex',
-  gap: space[8],
-  minWidth: 0,
-});
-
-export const questionNumber = style({
-  ...typography.bodySStrong,
-  flexShrink: 0,
-  color: color.primary[500],
-});
-
-export const questionText = style({
-  flex: 1,
-  minWidth: 0,
-  overflow: 'hidden',
-  color: color.neutral[900],
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
 });
 
 export const resumeQuestion = style({

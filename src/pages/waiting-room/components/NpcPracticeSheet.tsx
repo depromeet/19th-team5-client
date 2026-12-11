@@ -116,24 +116,22 @@ export function NpcPracticeSheet({
                 </div>
                 <div className={styles.controls}>
                   <span className={styles.controlsLabel}>다른 질문</span>
-                  <Button
-                    variant='secondary'
-                    className={styles.arrowButton}
+                  <IconButton
+                    variant='filled'
                     aria-label='이전 질문'
                     disabled={index === 0}
                     onClick={() => changeQuestion(index - 1)}
                   >
-                    <IconChevronLeftLine size={20} aria-hidden='true' />
-                  </Button>
-                  <Button
-                    variant='secondary'
-                    className={styles.arrowButton}
+                    <IconChevronLeftLine />
+                  </IconButton>
+                  <IconButton
+                    variant='filled'
                     aria-label='다음 질문'
                     disabled={index === questions.length - 1}
                     onClick={() => changeQuestion(index + 1)}
                   >
-                    <IconChevronRightLine size={20} aria-hidden='true' />
-                  </Button>
+                    <IconChevronRightLine />
+                  </IconButton>
                 </div>
               </div>
               <div className={styles.details}>

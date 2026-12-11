@@ -16,6 +16,7 @@ import { useNow } from '@/hooks/common/useNow';
 import { useMemberReservations } from '@/hooks/reservation/useMemberReservations';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
+import { isPortfolioLinkAvailable } from '@/utils/portfolioLink';
 import { maxQuestions } from '@/utils/question-sheet/questionDraft';
 import { canPrepareQuestions } from '@/utils/reservation';
 import * as styles from '../ReservationLayout.css';
@@ -148,14 +149,13 @@ function PreparationDocuments({
           ))}
           {person.portfolios.map((file) => (
             <p key={file.fileName}>
-              {/^https:\/\//i.test(file.downloadUrl) &&
-              Date.parse(file.expiresAt) > Date.now() ? (
+              {isPortfolioLinkAvailable(file) ? (
                 <a
                   href={file.downloadUrl}
                   rel='noreferrer'
                   target='_blank'
                   onClick={(e) => {
-                    if (Date.parse(file.expiresAt) <= Date.now()) {
+                    if (!isPortfolioLinkAvailable(file)) {
                       e.preventDefault();
                       void candidates.refetch();
                     }

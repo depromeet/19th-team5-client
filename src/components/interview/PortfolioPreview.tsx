@@ -2,6 +2,7 @@ import { IconXmarkLine } from '@karrotmarket/react-monochrome-icon';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
 import type { ResumePortfolio } from '@/types/question-sheet/candidate';
+import { isPortfolioLinkAvailable } from '@/utils/portfolioLink';
 import * as styles from './PortfolioPreview.css';
 
 /** 기존 파일 주소만 사용한다. 새 업로드나 내려받기 API는 만들지 않는다. */
@@ -14,9 +15,6 @@ export function PortfolioPreview({
   candidateLabel: string;
   onClose: () => void;
 }) {
-  const available =
-    /^https:\/\//i.test(file.downloadUrl) &&
-    Date.parse(file.expiresAt) > Date.now();
   return (
     <Dialog
       isOpen
@@ -44,7 +42,7 @@ export function PortfolioPreview({
         </Button>
       </div>
       <div className={styles.preview}>
-        {available ? (
+        {isPortfolioLinkAvailable(file) ? (
           <iframe
             className={styles.frame}
             src={file.downloadUrl}

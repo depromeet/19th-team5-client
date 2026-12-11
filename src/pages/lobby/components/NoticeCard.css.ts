@@ -1,6 +1,6 @@
 import { style } from '@vanilla-extract/css';
+import { iconBadge } from '@/components/common/FloatingCard.css';
 import { color, radius, space, typography } from '@/styles/token';
-import { iconBadge } from './LobbyCard.css';
 
 export const header = style({
   display: 'flex',
@@ -21,12 +21,6 @@ export const noticeIcon = style([
 export const time = style({
   ...typography.caption,
   color: color.neutral[500],
-});
-
-export const titleGroup = style({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: space[8],
 });
 
 export const titleButton = style({
