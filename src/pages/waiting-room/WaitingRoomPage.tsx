@@ -21,7 +21,6 @@ import { useKeyboardShortcut } from '@/hooks/space/useKeyboardShortcut';
 import { useRoomMicrophone } from '@/hooks/waiting-room/useRoomMicrophone';
 import { interviewMock, mockCountdowns } from '@/mocks/interview/interview';
 import { candidates } from '@/mocks/question-sheet/candidates';
-import { interviewerPreviewCandidates } from '@/mocks/question-sheet/interviewerPreview';
 import { myAttachmentCount, myResume } from '@/mocks/waiting-room/myResume';
 import { npc, npcQuestions } from '@/mocks/waiting-room/npc';
 import { getRoomParticipants } from '@/mocks/waiting-room/participants';
@@ -69,26 +68,6 @@ const startCountdownSeconds = 3;
 export function WaitingRoomPage() {
   const { interviewId = '' } = useParams();
   if (!offlineAuth) return <MemberWaitingRoom roomId={interviewId} />;
-  // 로컬 디자인 확인용 방. 실제 예약·서버 방과 분리하고 자동 입장은 진행하지 않는다.
-  if (
-    interviewId === 'ui-preview' ||
-    interviewId === 'ui-preview-interviewer'
-  ) {
-    return (
-      <WaitingRoom
-        key={interviewId}
-        interviewId={interviewId}
-        interviewRole={
-          interviewId === 'ui-preview-interviewer'
-            ? 'interviewer'
-            : 'interviewee'
-        }
-        title='대기실 미리보기'
-        untilStart={10 * 60}
-        lobbyPath='/lobby'
-      />
-    );
-  }
   return <ReservedWaitingRoom key={interviewId} interviewId={interviewId} />;
 }
 
@@ -172,12 +151,8 @@ function WaitingRoom({
   const questionSheet = useQuestionSheetStore(
     (state) => state.sheets[interviewId],
   );
-  const roomCandidates =
-    interviewId === 'ui-preview-interviewer'
-      ? interviewerPreviewCandidates
-      : candidates;
   const questionsByCandidate = Object.fromEntries(
-    roomCandidates.map(({ id }) => [
+    candidates.map(({ id }) => [
       id,
       (questionSheet?.[id] ?? []).filter(isFinishedQuestion),
     ]),
@@ -271,7 +246,7 @@ function WaitingRoom({
           (isInterviewer ? (
             <InterviewerQuestionPeek
               className={styles.documentPeek}
-              candidates={roomCandidates}
+              candidates={candidates}
               counts={Object.fromEntries(
                 Object.entries(questionsByCandidate).map(([id, questions]) => [
                   id,
@@ -332,7 +307,7 @@ function WaitingRoom({
         <WrittenQuestionsOverlay
           isOpen={!isStarting && panel === 'document'}
           questionsByCandidate={questionsByCandidate}
-          candidates={roomCandidates}
+          candidates={candidates}
           remainingSeconds={untilStart}
           onClose={closePanel}
         />

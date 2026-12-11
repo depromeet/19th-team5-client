@@ -15,7 +15,7 @@ export const waitingRoomUrl = new RegExp(
 export async function enterWaitingRoom(page: Page, role: InterviewRole) {
   await bookReservedRoom(page, role);
   await moveToReservedRoomTime(page, -10 * 60_000);
-  await page.goto(`/interviews/${reservedRoom.id}/waiting-room`);
+  return page.goto(`/interviews/${reservedRoom.id}/waiting-room`);
 }
 
 export const micTestDialog = (page: Page) =>

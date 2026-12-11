@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { installFakeMicrophone } from '../support/fakeMicrophone.ts';
-import { micTestDialog, voiceReviewDialog } from '../support/waitingRoom.ts';
+import {
+  enterWaitingRoom,
+  micTestDialog,
+  voiceReviewDialog,
+} from '../support/waitingRoom.ts';
 
 // Chromium의 가상 입력 장치를 사용해 브라우저 고유의 녹음·재생 경로를 검증한다.
 test.use({
@@ -12,12 +16,10 @@ test.use({
   },
 });
 
-const preview = '/interviews/ui-preview/waiting-room';
-
 test('버튼을 누르지 않아도 10초가 되면 녹음이 끝나고 두 버튼과 재생 컨트롤이 나타난다', async ({
   page,
 }) => {
-  await page.goto(preview);
+  await enterWaitingRoom(page, 'interviewee');
   const capture = micTestDialog(page);
   const review = voiceReviewDialog(page);
   await expect(capture.getByText('듣고 있어요')).toBeVisible();
@@ -48,7 +50,7 @@ test('확인 후 방금 녹음한 소리를 재생하고, 다시 하기로 새�
     if (response.status() >= 400)
       issues.push(`${response.status()} ${response.url()}`);
   });
-  expect((await page.goto(preview))?.status()).toBe(200);
+  expect((await enterWaitingRoom(page, 'interviewee'))?.status()).toBe(200);
   const capture = micTestDialog(page);
   const review = voiceReviewDialog(page);
   await capture.getByText('듣고 있어요').click();
@@ -111,7 +113,7 @@ test('녹음이 지원되지 않으면 다시 시도하거나 대기실로 돌�
   await page.addInitScript(() =>
     Object.defineProperty(window, 'MediaRecorder', { value: undefined }),
   );
-  await page.goto(preview);
+  await enterWaitingRoom(page, 'interviewee');
   const capture = micTestDialog(page);
   await expect(capture.getByText('녹음하지 못했어요')).toBeVisible();
   await capture.getByRole('button', { name: '다시 하기' }).click();

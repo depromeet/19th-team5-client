@@ -22,7 +22,6 @@ import {
 import { useReservationSchedule } from '@/hooks/reservation/useReservationSchedule';
 import { useKeyboardShortcut } from '@/hooks/space/useKeyboardShortcut';
 import { candidates } from '@/mocks/question-sheet/candidates';
-import { interviewerPreviewCandidates } from '@/mocks/question-sheet/interviewerPreview';
 import { myAvatar } from '@/mocks/waiting-room/participants';
 import * as bookingStyles from '@/pages/reservation/ReservationLayout.css';
 import { useAuthStore } from '@/stores/authStore';
@@ -77,8 +76,6 @@ export function LobbyPage() {
     offlineAuth && reservations.find((item) => item.roomId === room?.id);
   const next = upcoming[0];
   const sheetRoomId = new URLSearchParams(location.search).get('questionSheet');
-  const isSheetPreview =
-    offlineAuth && sheetRoomId === 'ui-preview-interviewer';
   const sheet =
     offlineAuth &&
     upcoming.find(
@@ -105,8 +102,7 @@ export function LobbyPage() {
     !!email &&
     !offlineAuth &&
     !localStorage.getItem('moing:lobby-tour:' + email);
-  const isLobbyFocused =
-    !showTour && !booking && !sheet && !isSheetPreview && !bookingOpen;
+  const isLobbyFocused = !showTour && !booking && !sheet && !bookingOpen;
   const isNearKiosk = nearby === 'kiosk';
   const closePass = () => navigate('/lobby', { replace: true, state: null });
   useKeyboardShortcut(
@@ -225,23 +221,18 @@ export function LobbyPage() {
         />
       )}
       {bookingOpen && email && <LobbyBooking close={closeBooking} />}
-      {(sheet || isSheetPreview) && (
+      {sheet && (
         <QuestionSheetOverlay
           isOpen
-          key={sheet ? sheet.room.id : 'ui-preview-interviewer'}
-          interviewId={sheet ? sheet.room.id : 'ui-preview-interviewer'}
-          candidates={
-            isSheetPreview ? interviewerPreviewCandidates : candidates
-          }
-          closesAt={
-            sheet ? sheet.room.startsAt - waitingRoomLeadTime : undefined
-          }
+          key={sheet.room.id}
+          interviewId={sheet.room.id}
+          candidates={candidates}
+          closesAt={sheet.room.startsAt - waitingRoomLeadTime}
           timerLabel='대기실 입장까지'
-          remainingSeconds={
-            sheet
-              ? secondsBetween(now, sheet.room.startsAt - waitingRoomLeadTime)
-              : 52 * 60 + 10
-          }
+          remainingSeconds={secondsBetween(
+            now,
+            sheet.room.startsAt - waitingRoomLeadTime,
+          )}
           exitLabel='로비로 나가기'
           finishDescription='면접 시작 15분 전, 대기실이 열리기 전까지 수정하거나 추가할 수 있어요.'
           onClose={() => navigate('/lobby', { replace: true })}

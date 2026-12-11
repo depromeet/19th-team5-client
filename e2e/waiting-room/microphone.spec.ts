@@ -43,7 +43,7 @@ test('마이크가 연결됐지만 무음이면 경고하고 소리가 들어오
   page,
 }) => {
   await installFakeMicrophone(page);
-  await page.goto('/interviews/ui-preview/waiting-room');
+  await enterWaitingRoom(page, 'interviewee');
   const micTest = micTestDialog(page);
   const normal = micTest.getByText('말이 끝나면 내 목소리를 들어볼 수 있어요');
   const quiet = micTest.getByText(

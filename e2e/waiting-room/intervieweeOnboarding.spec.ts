@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { finishMicTest } from '../support/waitingRoom.ts';
+import { enterWaitingRoom, finishMicTest } from '../support/waitingRoom.ts';
 
 test.use({
   launchOptions: {
@@ -22,9 +22,7 @@ test('면접자 안내를 마치면 서류를 열 수 있다', async ({ page }) 
     if (response.status() >= 400)
       issues.push(`${response.status()} ${response.url()}`);
   });
-  expect(
-    (await page.goto('/interviews/ui-preview/waiting-room'))?.status(),
-  ).toBe(200);
+  expect((await enterWaitingRoom(page, 'interviewee'))?.status()).toBe(200);
   await finishMicTest(page, false);
   for (const [index, [title, example]] of [
     ['대기실에 입장했어요', '4/4 준비 완료'],

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { finishMicTest } from '../support/waitingRoom.ts';
+import { enterWaitingRoom, finishMicTest } from '../support/waitingRoom.ts';
 
 test.use({
   launchOptions: {
@@ -20,9 +20,7 @@ test('면접관 안내는 네 단계를 오가고 마지막 버튼으로 대기�
     if (['error', 'warning'].includes(message.type()))
       issues.push(message.text());
   });
-  const response = await page.goto(
-    '/interviews/ui-preview-interviewer/waiting-room',
-  );
+  const response = await enterWaitingRoom(page, 'interviewer');
   expect(response?.status()).toBe(200);
   await finishMicTest(page, false);
   const guide = page.getByRole('dialog');
