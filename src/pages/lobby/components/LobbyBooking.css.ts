@@ -63,3 +63,28 @@ globalStyle(`${summary} p`, {
   color: color.neutral[500],
   margin: '0 0 12px',
 });
+
+export const rolePrompt = style({
+  textAlign: 'center',
+  maxWidth: 'calc(100% - 32px)',
+});
+export const preview = style({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 16,
+  background: color.neutral[25],
+  padding: 16,
+  borderRadius: 12,
+});
+globalStyle(`${preview} span`, {
+  display: 'grid',
+  justifyItems: 'center',
+  gap: 8,
+  fontSize: 14,
+});
+globalStyle(`${preview} img`, { width: 72, height: 72, objectFit: 'contain' });
+export const promptActions = style({
+  display: 'grid',
+  gridTemplateColumns: '1fr 1fr',
+});

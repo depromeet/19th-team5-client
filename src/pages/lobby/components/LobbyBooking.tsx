@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { RoomRole } from '@/apis/roomApi';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
+import { useCurrentMember } from '@/hooks/reservation/useMemberReservations';
 import { MemberRoomList } from '@/pages/reservation/components/MemberRooms';
 import { RoomRequestQuota } from '@/pages/reservation/components/RoomRequestQuota';
 import * as roles from '@/pages/reservation/RoleSelectionPage.css';
@@ -27,6 +28,13 @@ const choices = {
 
 export function LobbyBooking({ close }: { close: () => void }) {
   const [role, setRole] = useState<RoomRole>('INTERVIEWEE');
+  const member = useCurrentMember();
+  const [prompt, setPrompt] = useState<'tickets' | 'interviewer' | null>(null);
+  function confirmRole() {
+    if (role === 'INTERVIEWER') setPrompt('interviewer');
+    else if (member?.ticketBalance === 0) setPrompt('tickets');
+    else setConfirmed(true);
+  }
   const [confirmed, setConfirmed] = useState(false);
   const [request, setRequest] = useState<{ date: string; hour: string } | null>(
     null,
@@ -103,7 +111,7 @@ export function LobbyBooking({ close }: { close: () => void }) {
                 {role === 'INTERVIEWEE' ? '면접자로' : '면접관으로'} 참여할게요
               </h3>
               <p>{choices[role].detail}</p>
-              <Button variant='dark' onClick={() => setConfirmed(true)}>
+              <Button variant='dark' onClick={confirmRole}>
                 역할 선택 완료
               </Button>
               <Button variant='outline' onClick={close}>
@@ -113,6 +121,66 @@ export function LobbyBooking({ close }: { close: () => void }) {
           </div>
         )}
       </Dialog.Body>
+      {prompt && (
+        <Dialog
+          isOpen
+          className={s.rolePrompt}
+          onCancel={() => setPrompt(null)}
+          closedby='closerequest'
+        >
+          <Dialog.Header>
+            {prompt === 'tickets'
+              ? '면접권이 똑 떨어졌어요'
+              : '이번엔 내가 면접관이에요'}
+          </Dialog.Header>
+          {prompt === 'tickets' ? (
+            <Dialog.Description>
+              면접관으로 참여하고 면접권을 받아 보세요.
+            </Dialog.Description>
+          ) : (
+            <Dialog.Body>
+              <div className={s.preview}>
+                <span>
+                  <img
+                    alt=''
+                    src={
+                      member?.avatarId === 2
+                        ? '/images/signup/girlProfile.png'
+                        : choices.INTERVIEWEE.portrait
+                    }
+                  />
+                  내 모습
+                </span>
+                <b aria-hidden>→</b>
+                <span>
+                  <img alt='' src={choices.INTERVIEWER.portrait} />
+                  면접관에게 보이는 모습
+                </span>
+              </div>
+              <p>면접 참여 완료 후 면접권 1장 지급 예정</p>
+            </Dialog.Body>
+          )}
+          <Dialog.Footer className={s.promptActions}>
+            <Button variant='secondary' onClick={() => setPrompt(null)}>
+              {prompt === 'tickets' ? '닫기' : '뒤로'}
+            </Button>
+            <Button
+              variant='dark'
+              onClick={() => {
+                if (prompt === 'tickets') {
+                  setRole('INTERVIEWER');
+                  setPrompt('interviewer');
+                } else {
+                  setPrompt(null);
+                  setConfirmed(true);
+                }
+              }}
+            >
+              {prompt === 'tickets' ? '면접관으로 참여하기' : '확인'}
+            </Button>
+          </Dialog.Footer>
+        </Dialog>
+      )}
     </Dialog>
   );
 }

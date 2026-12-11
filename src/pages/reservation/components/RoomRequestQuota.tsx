@@ -31,7 +31,10 @@ export function RoomRequestQuota({
   const [reason, setReason] = useState('');
   const email = useAuthStore((s) => s.email);
   const [message, setMessage] = useState('');
-  const [submitted, setSubmitted] = useState(false);
+  const [submitted, setSubmitted] = useState<{
+    title: string;
+    startsAt: number;
+  } | null>(null);
   const [saving, setSaving] = useState(false);
   const quota = useQuery(
     {
@@ -69,6 +72,32 @@ export function RoomRequestQuota({
           이번 주 남은 요청 {quota.data.remaining}회 · {formatRoomDate(reset)}{' '}
           {formatRoomTime(reset)} 초기화
         </Dialog.Description>
+        <Dialog.Body>
+          <dl className={styles.receiptFacts}>
+            {submitted ? (
+              <>
+                <dt>방제</dt>
+                <dd>{submitted.title}</dd>
+                <dt>시간대</dt>
+                <dd>
+                  {formatRoomDate(submitted.startsAt)}{' '}
+                  {formatRoomTime(submitted.startsAt)}
+                </dd>
+              </>
+            ) : (
+              <>
+                <dt>이번 주 요청</dt>
+                <dd>
+                  {quota.data.used} / {quota.data.limit}
+                </dd>
+                <dt>다시 열리는 때</dt>
+                <dd>
+                  {formatRoomDate(reset)} {formatRoomTime(reset)}
+                </dd>
+              </>
+            )}
+          </dl>
+        </Dialog.Body>
         <Dialog.Footer>
           <Button variant='dark' onClick={onDone}>
             확인
@@ -119,7 +148,7 @@ export function RoomRequestQuota({
           form.reset();
           setTitle('');
           setReason('');
-          setSubmitted(true);
+          setSubmitted({ title, startsAt });
           setMessage('개설 요청을 접수했어요.');
         } catch (error) {
           const response = axios.isAxiosError(error)
