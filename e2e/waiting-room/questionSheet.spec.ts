@@ -11,7 +11,7 @@ import {
 } from '../support/waitingRoom.ts';
 import { disableWebGL } from '../support/webgl.ts';
 
-test('면접관은 로비에서 쓴 질문지를 대기실에서 읽기 전용으로 본다', async ({
+test('면접관은 기존 질문을 그대로 두고 대기실에서 면접자마다 3개까지 추가한다', async ({
   page,
 }) => {
   await installFakeMicrophone(page);
@@ -53,7 +53,7 @@ test('면접관은 로비에서 쓴 질문지를 대기실에서 읽기 전용�
   await page.getByRole('button', { name: '내 사전 질문 펼치기' }).hover();
   const card = page.getByRole('complementary', { name: '작성한 질문 1개' });
   await expect(card).toContainText(
-    '질문이 없는 면접자에게 첫 질문을 추가할 수 있어요',
+    '면접자마다 질문을 3개까지 추가할 수 있어요',
   );
   await expect(card).toContainText('면접자 A질문 1개');
 
@@ -71,7 +71,7 @@ test('면접관은 로비에서 쓴 질문지를 대기실에서 읽기 전용�
   ).toBeVisible();
   await expect(sheet.getByRole('textbox')).toHaveCount(0);
 
-  await expect(sheet.getByRole('button', { name: '질문 추가' })).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: '질문 추가' })).toBeEnabled();
   await sheet.getByRole('button', { name: '면접자 B로 변경' }).click();
   const add = sheet.getByRole('button', { name: '질문 추가', exact: true });
   await add.click();
@@ -90,7 +90,36 @@ test('면접관은 로비에서 쓴 질문지를 대기실에서 읽기 전용�
   await expect(
     sheet.getByText('어떤 방법으로 의견을 조율했나요?'),
   ).toBeVisible();
-  await expect(add).toHaveCount(0);
+  const later = [
+    '조율할 때 가장 어려웠던 점은 무엇인가요?',
+    '다시 한다면 무엇을 바꿀 건가요?',
+  ];
+  for (const question of later) {
+    await add.click();
+    await expect(text).toHaveValue('');
+    await expect(save).toBeDisabled();
+    await text.fill(question);
+    await save.click();
+    await expect(sheet.getByText(question)).toBeVisible();
+  }
+  const full = sheet.getByRole('region', {
+    name: '면접자 B에게 물어볼 질문 3개',
+  });
+  await expect(full.getByRole('listitem')).toHaveCount(3);
+  await expect(add).toBeDisabled();
+  await sheet.getByRole('button', { name: '면접자 A로 변경' }).click();
+  await expect(add).toBeEnabled();
+  await add.click();
+  await text.fill('어떤 데이터를 보완했나요?');
+  await save.click();
+  await expect(
+    sheet.getByRole('heading', { name: '면접자 A에게 물어볼 질문 2개' }),
+  ).toBeVisible();
+  await expect(
+    sheet.getByText('예약 완료율 18%는 어떤 지표로 확인했나요?'),
+  ).toBeVisible();
+  await sheet.getByRole('button', { name: '면접자 B로 변경' }).click();
+  await expect(add).toBeDisabled();
   await expect(sheet.getByRole('textbox')).toHaveCount(0);
   await sheet.getByRole('button', { name: '대기실로 돌아가기' }).click();
   await expect(sheet).toBeHidden();

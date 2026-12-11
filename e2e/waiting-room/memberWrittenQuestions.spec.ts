@@ -108,7 +108,7 @@ async function mockDocuments(page: Page, status = 200) {
   return requested;
 }
 
-test('실시간 대기실에서 기존 질문은 읽고 빈 면접자에게만 첫 질문을 저장한다', async ({
+test('실시간 대기실에서 기존 질문을 보존하고 면접자별 한도까지 추가한다', async ({
   browser,
   baseURL,
 }) => {
@@ -198,36 +198,63 @@ test('실시간 대기실에서 기존 질문은 읽고 빈 면접자에게만 �
     await sheet.getByRole('button', { name: '질문 추가' }).click();
     const input = sheet.getByRole('textbox', { name: '질문', exact: true });
     await input.fill('첫 프로젝트의 목표는 무엇이었나요?');
-    let saved = false;
-    let attempts = 0;
-    const items = [
-      {
-        question: '첫 프로젝트의 목표는 무엇이었나요?',
-        intent: '',
-        answerGuide: null,
-      },
-    ];
+    const first = {
+      question: '첫 프로젝트의 목표는 무엇이었나요?',
+      intent: '',
+      answerGuide: null,
+    };
+    const external = {
+      ...first,
+      question: '그 목표는 누가 정했나요?',
+      intent: '협업 방식',
+    };
+    const last = { ...first, question: '목표를 달성했나요?' };
+    let stored: (typeof first)[] = [];
+    const writes: (typeof stored)[] = [];
     await interviewer.route('**/interviewees/9/questions', (route) => {
       if (route.request().method() === 'PUT') {
-        expect(route.request().postDataJSON()).toEqual({ items });
-        if (++attempts === 1) return route.fulfill({ status: 503, json: {} });
-        saved = true;
+        const { items } = route.request().postDataJSON();
+        writes.push(items);
+        if (writes.length === 1)
+          return route.fulfill({ status: 503, json: {} });
+        stored = items;
       }
-      return route.fulfill({ json: { items: saved ? items : [] } });
+      return route.fulfill({ json: { items: stored } });
     });
     const save = sheet.getByRole('button', { name: '저장', exact: true });
     await save.click();
     await expect(sheet.getByRole('alert')).toContainText('다시 저장');
-    await expect(input).toHaveValue(items[0].question);
+    await expect(input).toHaveValue(first.question);
     await save.click();
     await expect(
       sheet
         .getByRole('region', { name: '단단한 곰에게 물어볼 질문 1개' })
         .getByRole('listitem'),
-    ).toHaveText(`1${items[0].question}`);
-    await expect(sheet.getByRole('button', { name: '질문 추가' })).toHaveCount(
-      0,
-    );
+    ).toHaveText(`1${first.question}`);
+    expect(writes).toEqual([[first], [first]]);
+    const add = sheet.getByRole('button', { name: '질문 추가' });
+    await add.click();
+    await input.fill(last.question);
+    // 편집 중 다른 화면에서 추가한 질문도 기존 목록에서 사라지면 안 된다.
+    stored = [first, external];
+    await save.click();
+    await expect(add).toBeDisabled();
+    await expect(sheet.getByText(external.question)).toBeVisible();
+    await expect(sheet.getByText(last.question)).toBeVisible();
+    expect(writes[2]).toEqual([first, external, last]);
+
+    await sheet.getByRole('button', { name: '차분한 수달로 변경' }).click();
+    await add.click();
+    await input.fill('이미 가득 찬 목록에는 저장하지 않는 질문');
+    await interviewer.route('**/interviewees/7/questions', (route) => {
+      expect(route.request().method()).toBe('GET');
+      return route.fulfill({
+        json: { items: [questions['7'][0], external, last] },
+      });
+    });
+    await save.click();
+    await expect(add).toBeDisabled();
+    await expect(sheet.getByRole('alert')).toContainText('추가하지 못했어요');
     await expect(sheet.getByRole('textbox')).toHaveCount(0);
     await interviewer.keyboard.press('Escape');
     await expect(sheet).toHaveCount(0);
