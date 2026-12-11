@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import type { RoomParticipant } from '@/hooks/waiting-room/roomSnapshot';
-import { useRoomVoice } from '@/hooks/waiting-room/useRoomVoice';
+import type { useRoomVoice } from '@/hooks/waiting-room/useRoomVoice';
+import * as styles from './RoomVoice.css';
+
+/** 면접 음성 연결 상태와 조작. 대기실 화면과 면접자 면접방 HUD가 함께 쓰도록 상위에서 한 번만 연결한다. */
+export type RoomVoiceState = ReturnType<typeof useRoomVoice>;
 
 function RemoteAudio({ stream }: { stream: MediaStream }) {
   const [audio] = useState(() => new Audio());
@@ -42,37 +46,59 @@ const notices = {
   denied: '브라우저에서 마이크 사용을 허용해 주세요.',
   failed: '음성 연결을 확인해 주세요.',
 };
+
+/**
+ * 면접 음성. controls는 참여·음소거·나가기·다시 연결 버튼을 모두 보여준다.
+ * hud는 면접자 면접방에서 쓰며, 조작은 하단 독의 마이크 버튼이 맡고 여기서는 상태 문구만 보여준다.
+ * audio는 다른 사람 목소리만 재생한다. 어느 쪽이든 다른 사람 목소리는 같은 자리에서 계속 재생한다.
+ */
 export function RoomVoice({
+  voice,
   channel,
   participants,
+  variant = 'controls',
 }: {
+  voice: RoomVoiceState;
   channel: WebSocket | null;
   participants: RoomParticipant[];
+  variant?: 'controls' | 'hud' | 'audio';
 }) {
-  const voice = useRoomVoice(channel);
   if (!channel) return null;
+  const notice = voice.enabled
+    ? voice.state !== 'connected' && notices[voice.state]
+    : '마이크 버튼을 누르면 음성에 참여해요.';
   return (
-    <section aria-label='면접 음성'>
-      {voice.enabled ? (
-        <>
-          <p>{notices[voice.state]}</p>
-          {(voice.state === 'failed' || voice.state === 'denied') && (
-            <Button onClick={voice.join}>음성 다시 연결</Button>
-          )}
-          {voice.state === 'connected' && (
-            <Button aria-pressed={voice.muted} onClick={voice.toggleMute}>
-              {voice.muted ? '음소거 해제' : '음소거'}
-            </Button>
-          )}
-          <Button onClick={voice.leave}>음성 나가기</Button>
-        </>
-      ) : (
-        <Button onClick={voice.join}>음성 참여</Button>
-      )}
-      {voice.enabled &&
+    <section
+      aria-label='면접 음성'
+      className={variant === 'controls' ? undefined : styles.hud}
+    >
+      {variant === 'controls' &&
+        (voice.enabled ? (
+          <>
+            <p>{notices[voice.state]}</p>
+            {(voice.state === 'failed' || voice.state === 'denied') && (
+              <Button onClick={voice.join}>음성 다시 연결</Button>
+            )}
+            {voice.state === 'connected' && (
+              <Button aria-pressed={voice.muted} onClick={voice.toggleMute}>
+                {voice.muted ? '음소거 해제' : '음소거'}
+              </Button>
+            )}
+            <Button onClick={voice.leave}>음성 나가기</Button>
+          </>
+        ) : (
+          <Button onClick={voice.join}>음성 참여</Button>
+        ))}
+      {variant === 'controls' &&
+        voice.enabled &&
         participants
           .filter((p) => voice.remoteMuted[p.participantId])
           .map((p) => <p key={p.participantId}>{p.nickname} · 음소거</p>)}
+      {variant === 'hud' && notice && (
+        <p className={styles.notice} role='status'>
+          {notice}
+        </p>
+      )}
       {voice.streams.map((stream) => (
         <RemoteAudio key={stream.id} stream={stream} />
       ))}

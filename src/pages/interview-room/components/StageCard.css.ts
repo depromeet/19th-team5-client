@@ -1,6 +1,6 @@
 import { style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
-import { color, radius, space, typography } from '@/styles/token';
+import { color, fontWeight, radius, space, typography } from '@/styles/token';
 import { hudShadow } from './Hud.css';
 
 export const card = recipe({
@@ -26,14 +26,23 @@ export const card = recipe({
   },
 });
 
-export const caption = style({
-  ...typography.captionStrong,
-  display: 'flex',
-  flexWrap: 'wrap',
-  justifyContent: 'center',
-  gap: space[8],
-  margin: 0,
-  color: color.neutral[500],
+export const caption = recipe({
+  base: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: space[8],
+    margin: 0,
+    color: color.neutral[500],
+  },
+  variants: {
+    size: {
+      small: typography.captionStrong,
+      /** Figma(면접자 UT 수정안): 질문 카드 위 한 줄은 16px Medium(500) */
+      medium: { ...typography.bodyM, fontWeight: fontWeight.medium },
+    },
+  },
+  defaultVariants: { size: 'small' },
 });
 
 export const separator = style({ color: color.neutral[300] });

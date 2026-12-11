@@ -67,7 +67,7 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER']) {
     await page.getByRole('button', { name: '준비 완료' }).click();
     await expect(scene).toBeVisible();
     if (role === 'INTERVIEWEE') {
-      await page.getByRole('button', { name: '착석하기' }).click();
+      await page.getByRole('button', { name: '앉기' }).click();
       await expect(
         page.getByRole('heading', { name: '면접 진행 중' }),
       ).toBeVisible();
@@ -130,16 +130,16 @@ test('uses the realtime-dev interview stage for questions and completion', async
     const [interviewer, ...candidates] = pages;
     await Promise.all(
       candidates.map((page) =>
-        page
-          .getByRole('button', { name: '착석하기' })
-          .click({ timeout: 45_000 }),
+        page.getByRole('button', { name: '앉기' }).click({ timeout: 45_000 }),
       ),
     );
     await interviewer
       .getByRole('textbox', { name: '질문' })
       .fill('Example question');
     await interviewer.getByRole('button', { name: '질문 보내기' }).click();
-    await expect(candidates[0].getByText(/· Example question/)).toBeVisible();
+    await expect(
+      candidates[0].getByRole('heading', { name: 'Example question' }),
+    ).toBeVisible();
     await interviewer.getByRole('button', { name: '면접 종료하기' }).click();
     await expect(
       interviewer.getByRole('link', { name: '평가 작성하기' }),
