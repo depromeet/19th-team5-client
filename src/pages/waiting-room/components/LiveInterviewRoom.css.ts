@@ -66,3 +66,19 @@ export const dock = style({
   zIndex: 1,
   transform: 'translateX(-50%)',
 });
+
+export const sent = style([
+  topCenter,
+  {
+    margin: 0,
+    top: '22%',
+    alignItems: 'center',
+    color: color.neutral[0],
+    textShadow: '0 1px 4px black',
+  },
+]);
+
+export const interviewerParticipants = style([
+  participants,
+  { maxHeight: 'max(145px, calc(100dvh - 540px))', overflowY: 'auto' },
+]);

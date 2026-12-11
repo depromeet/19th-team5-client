@@ -31,7 +31,7 @@ function toCandidate(person: CandidateDocument): Candidate {
   };
 }
 
-async function getWrittenQuestions(roomId: number, signal: AbortSignal) {
+export async function getWrittenQuestions(roomId: number, signal: AbortSignal) {
   const people = await getCandidates(roomId, signal);
   const questions = await Promise.all(
     people.map((person) => getQuestions(roomId, person.intervieweeId, signal)),

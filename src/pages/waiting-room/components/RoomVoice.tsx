@@ -56,11 +56,13 @@ export function RoomVoice({
   voice,
   channel,
   participants,
+  aboveSheet,
   variant = 'controls',
 }: {
   voice: RoomVoiceState;
   channel: WebSocket | null;
   participants: RoomParticipant[];
+  aboveSheet?: boolean;
   variant?: 'controls' | 'hud' | 'audio';
 }) {
   if (!channel) return null;
@@ -70,6 +72,7 @@ export function RoomVoice({
   return (
     <section
       aria-label='면접 음성'
+      data-above-sheet={aboveSheet}
       className={variant === 'controls' ? undefined : styles.hud}
     >
       {variant === 'controls' &&

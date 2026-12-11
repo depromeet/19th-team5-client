@@ -28,8 +28,10 @@ import { visuallyHidden } from '@/styles/a11y.css';
 import type { Participant } from '@/types/waiting-room/participant';
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
 import { HudToast } from './HudToast';
+import { InterviewerControls } from './InterviewerControls';
+import { InterviewerEnd } from './InterviewerEnd';
 import { LiveDock } from './LiveDock';
-import * as styles from './LiveIntervieweeRoom.css';
+import * as styles from './LiveInterviewRoom.css';
 import {
   type LiveParticipant,
   LiveParticipantsPanel,
@@ -38,8 +40,10 @@ import type { RoomVoiceState } from './RoomVoice';
 
 type InterviewState = NonNullable<(typeof emptyRoom)['interview']>;
 
-type LiveIntervieweeRoomProps = {
-  /** 화면에는 없고 스크린 리더가 읽는 지금 단계. 예) 착석, 면접 진행 중 */
+type LiveInterviewRoomProps = {
+  roomId: string;
+  onQuestion: (id: string, text: string) => void;
+  onFinish: () => void;
   heading: string;
   interview: InterviewState;
   self: RoomParticipant;
@@ -87,11 +91,11 @@ function listOrder({ isMe, role }: LiveParticipant) {
   return role === 'interviewee' ? 1 : 2;
 }
 
-/**
- * 면접자의 면접방. 착석 단계에서는 3인칭으로 걸어가 내 자리에 앉고, 앉으면 1인칭으로 질문을 받는다.
- * 면접이 끝나면 종료 카드를 띄우고 로비로 보낸다. 서버로 보내는 동작은 상위에서 받은 그대로 쓴다.
- */
-export function LiveIntervieweeRoom({
+/** 회원 면접실의 3D 장면과 역할별 진행 화면. */
+export function LiveInterviewRoom({
+  roomId,
+  onQuestion,
+  onFinish,
   heading,
   interview,
   self,
@@ -101,7 +105,7 @@ export function LiveIntervieweeRoom({
   notice,
   voice,
   onSit,
-}: LiveIntervieweeRoomProps) {
+}: LiveInterviewRoomProps) {
   const navigate = useNavigate();
   const now = useNow();
   // 3D 씬이 내 자리 위 화면 좌표를 알려주면, 앉기 안내를 그 위에 띄운다.
@@ -162,7 +166,12 @@ export function LiveIntervieweeRoom({
         isReconnecting:
           members.find((member) => member.participantId === id)?.state ===
           'RECONNECTING',
-        // 다른 사람은 음소거 상태를 알려 와야 알 수 있다. 그 전에는 null로 두어 아이콘을 숨긴다.
+        stream:
+          self.role !== 'INTERVIEWER'
+            ? undefined
+            : isMe
+              ? voice.microphone
+              : voice.streams.find((s) => s.id === id),
         isMuted: isMe ? !isMicOn : (voice.remoteMuted[id] ?? null),
       }),
     )
@@ -171,7 +180,13 @@ export function LiveIntervieweeRoom({
     participants.find((participant) => participant.isMe)?.avatar ?? 'boy';
 
   let card: StageCardProps | null = null;
-  if (question) {
+  const interviewer = self.role === 'INTERVIEWER';
+  if (interviewer && stage === 'SEATING') {
+    card = {
+      variant: 'notice',
+      title: '면접자가 자리에 앉기를 기다리고 있어요',
+    };
+  } else if (question && !interviewer) {
     const recipient =
       question.targetParticipantId === self.participantId
         ? '나'
@@ -218,16 +233,33 @@ export function LiveIntervieweeRoom({
             onNearbyChange={setNearby}
             seatAnchor={seatAnchor}
           />
+          {interviewer && question && (
+            <p className={styles.sent} role='status'>
+              {
+                members.find(
+                  (p) => p.participantId === question.targetParticipantId,
+                )?.nickname
+              }{' '}
+              · {question.text}
+            </p>
+          )}
         </section>
       )}
       {!isFinished && isSeated && (
         <LiveParticipantsPanel
-          className={styles.participants}
+          className={
+            interviewer && stage === 'INTERVIEWING'
+              ? styles.interviewerParticipants
+              : styles.participants
+          }
           participants={listedParticipants}
           capacity={capacity}
         />
       )}
       <div className={styles.topCenter}>
+        {interviewer && stage === 'INTERVIEWING' && !question && (
+          <HudToast showsCheck>질문을 소리 내어 읽어 주세요</HudToast>
+        )}
         {card && <StageCard {...card} />}
         {isAutoSeatToastShown && (
           <HudToast role='status' showsCheck>
@@ -251,16 +283,37 @@ export function LiveIntervieweeRoom({
           />
         </ScreenAnchored>
       )}
-      {!isFinished && (
-        <LiveDock
-          className={styles.dock}
-          remainingSeconds={remainingSeconds}
-          isMicOn={isMicOn}
-          isMicBusy={isMicBusy}
-          onToggleMic={toggleMic}
+      {interviewer && stage === 'INTERVIEWING' ? (
+        <InterviewerControls
+          roomId={roomId}
+          selfId={self.participantId}
+          members={members}
+          onQuestion={onQuestion}
+          onFinish={onFinish}
+          dock={(button) => (
+            <LiveDock
+              remainingSeconds={remainingSeconds}
+              isMicOn={isMicOn}
+              isMicBusy={isMicBusy}
+              onToggleMic={toggleMic}
+              stream={voice.microphone}
+              action={button}
+            />
+          )}
         />
+      ) : (
+        !isFinished && (
+          <LiveDock
+            className={styles.dock}
+            remainingSeconds={remainingSeconds}
+            isMicOn={isMicOn}
+            isMicBusy={isMicBusy}
+            onToggleMic={toggleMic}
+          />
+        )
       )}
-      {isFinished && (
+      {isFinished && interviewer && <InterviewerEnd roomId={roomId} />}
+      {isFinished && !interviewer && (
         <InterviewEndDialog
           myRole='interviewee'
           avatarImageUrl={`/images/signup/${myAvatar}.png`}

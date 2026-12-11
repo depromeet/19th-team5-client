@@ -1,16 +1,12 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { Button } from '@/components/common/Button';
-import { interviewPaths } from '@/constants/common/paths';
 import { isDemoRoom } from '@/constants/demoRoom';
 import { useNow } from '@/hooks/common/useNow';
 import type { emptyRoom } from '@/hooks/waiting-room/roomSnapshot';
-import { InterviewRoomScene } from '@/pages/interview-room/components/InterviewRoomScene';
 import type { Participant } from '@/types/waiting-room/participant';
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
 import { InterviewerWaitingRoomScene } from './InterviewerWaitingRoomScene';
-import * as styles from './LiveInterview.css';
-import { LiveIntervieweeRoom } from './LiveIntervieweeRoom';
+import { LiveInterviewRoom } from './LiveInterviewRoom';
 import { MemberWrittenQuestions } from './MemberWrittenQuestions';
 import type { RoomVoiceState } from './RoomVoice';
 import { WaitingRoomScene } from './WaitingRoomScene';
@@ -26,17 +22,15 @@ export function LiveInterview({
   channel,
   roomId,
   voice,
-  isIntervieweeRoom,
+  inInterview,
 }: {
   room: typeof emptyRoom;
   channel: WebSocket;
   roomId: string;
   voice: RoomVoiceState;
   /** 면접자의 착석·면접·종료 단계. 3D 면접장 위에 HUD를 올린 면접방 화면으로 보여준다. */
-  isIntervieweeRoom: boolean;
+  inInterview: boolean;
 }) {
-  const [target, setTarget] = useState('');
-  const [text, setText] = useState('');
   const [anchor] = useState(createScreenAnchor);
   const now = useNow();
   const self = room.participants.find((p) => p.participantId === room.selfId);
@@ -44,12 +38,6 @@ export function LiveInterview({
   if (!self || !interview) return null;
   const stage = interview.stage;
   const active = stage === 'INTERVIEWING';
-  const candidates = room.participants.filter(
-    (p) => p.role === 'INTERVIEWEE' && p.state === 'CONNECTED',
-  );
-  const recipient =
-    candidates.find((p) => p.participantId === target) ?? candidates[0];
-  const question = interview.currentQuestion;
   const participants = room.participants.map(
     (p): Participant => ({
       id: p.participantId,
@@ -72,9 +60,16 @@ export function LiveInterview({
     if (channel.readyState === WebSocket.OPEN)
       channel.send(JSON.stringify({ type, payload }));
   }
-  if (isIntervieweeRoom)
+  if (inInterview)
     return (
-      <LiveIntervieweeRoom
+      <LiveInterviewRoom
+        roomId={roomId}
+        onQuestion={(targetParticipantId, text) =>
+          send('interview.askQuestion', { targetParticipantId, text })
+        }
+        onFinish={() =>
+          send('interview.advanceStage', { expectedStage: stage })
+        }
         heading={stages[stage] ?? '면접 진행 중'}
         interview={interview}
         self={self}
@@ -153,82 +148,6 @@ export function LiveInterview({
           )}
         </>
       )}
-      {(stage === 'SEATING' || active) && (
-        <section aria-label='3D 면접장' className={styles.room}>
-          <div className={styles.scene}>
-            <InterviewRoomScene
-              participants={participants}
-              isSeated={isSeated}
-              onNearbyChange={() => {}}
-              seatAnchor={anchor}
-            />
-          </div>
-          {active && question && (
-            <p className={styles.question} aria-live='polite'>
-              {
-                room.participants.find(
-                  (p) => p.participantId === question.targetParticipantId,
-                )?.nickname
-              }{' '}
-              · {question.text}
-            </p>
-          )}
-        </section>
-      )}
-      {stage === 'SEATING' && !isSeated && (
-        <Button onClick={() => send('interview.sit')}>착석하기</Button>
-      )}
-      {active && self.role === 'INTERVIEWER' && (
-        <>
-          <label>
-            면접자
-            <select
-              value={recipient?.participantId ?? ''}
-              onChange={(e) => setTarget(e.target.value)}
-            >
-              {candidates.map((p) => (
-                <option key={p.participantId} value={p.participantId}>
-                  {p.nickname}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            질문
-            <input
-              value={text}
-              maxLength={2000}
-              onChange={(e) => setText(e.target.value)}
-            />
-          </label>
-          <Button
-            disabled={!recipient || !text.trim()}
-            onClick={() => {
-              if (recipient)
-                send('interview.askQuestion', {
-                  targetParticipantId: recipient.participantId,
-                  text: text.trim(),
-                });
-            }}
-          >
-            질문 보내기
-          </Button>
-          <Button
-            onClick={() =>
-              send('interview.advanceStage', { expectedStage: stage })
-            }
-          >
-            면접 종료하기
-          </Button>
-        </>
-      )}
-      {stage === 'FINISHED' &&
-        !isDemoRoom(roomId) &&
-        self.role === 'INTERVIEWER' && (
-          <Link to={`${interviewPaths.writeReview}?roomId=${roomId}`}>
-            평가 작성하기
-          </Link>
-        )}
       {room.notice && <p role='alert'>{room.notice}</p>}
     </section>
   );

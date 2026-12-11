@@ -112,7 +112,7 @@ test('대기 중에는 누구와도 음성을 주고받지 않고, 면접이 시
       exact: false,
     }),
   ).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '음성 참여' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '마이크' })).toBeVisible();
   const micRequests = await page.evaluate(() =>
     Number(Reflect.get(window, 'micRequests') ?? 0),
   );
@@ -164,23 +164,14 @@ test.describe('realtime-dev audio', () => {
         });
         await page.goto(`/interviews/${roomId}/waiting-room`);
         // 음성은 대기 단계가 끝나 착석 단계가 되어야 열린다.
-        if (index === 0) {
-          await page
-            .getByRole('button', { name: '음성 참여' })
-            .click({ timeout: 45_000 });
-          await expect(page.getByText('음성이 연결됐어요.')).toBeVisible({
-            timeout: 15_000,
-          });
-        } else {
-          // 면접자 면접방은 하단 독의 마이크 버튼 하나로 음성에 참여한다.
-          const mic = page.getByRole('button', { name: '마이크' });
-          await mic.click({ timeout: 45_000 });
-          await expect(mic).toHaveAttribute('aria-pressed', 'true', {
-            timeout: 15_000,
-          });
-          // 참가자 목록은 자리에 앉아야 보인다.
-          await page.getByRole('button', { name: '앉기' }).click();
-        }
+        await page
+          .getByRole('button', { name: '마이크' })
+          .click({ timeout: 45_000 });
+        await expect(
+          page.getByRole('button', { name: '마이크' }),
+        ).toHaveAttribute('aria-pressed', 'true', {
+          timeout: 15_000,
+        });
       }
       for (const page of pages) {
         await expect
@@ -214,15 +205,21 @@ test.describe('realtime-dev audio', () => {
           .toBeGreaterThan(0);
       }
       const [one, two] = pages;
-      // 면접자 화면에서는 참가자 목록의 마이크 아이콘으로 면접관의 음소거를 확인한다.
+      await two.getByRole('button', { name: '앉기' }).click();
+      await expect(
+        one
+          .getByRole('listitem')
+          .filter({ hasText: '면접자1' })
+          .getByRole('img', { name: '말하는 중' }),
+      ).toBeVisible();
       const interviewerMic = two
         .getByRole('region', { name: '참가자' })
         .getByRole('listitem')
         .filter({ hasText: '면접관1' })
         .getByRole('img', { name: /^마이크/ });
-      await one.getByRole('button', { name: '음소거', exact: true }).click();
+      await one.getByRole('button', { name: '마이크' }).click();
       await expect(interviewerMic).toHaveAccessibleName('마이크 꺼짐');
-      await one.getByRole('button', { name: '음소거 해제' }).click();
+      await one.getByRole('button', { name: '마이크' }).click();
       await expect(interviewerMic).toHaveAccessibleName('마이크 켜짐');
       await one.evaluate(() => {
         const peers: RTCPeerConnection[] = Reflect.get(
@@ -234,7 +231,7 @@ test.describe('realtime-dev audio', () => {
             ?.track,
         });
       });
-      await one.getByRole('button', { name: '음성 나가기' }).click();
+      await one.getByRole('link', { name: '내 예약으로 나가기' }).click();
       await expect
         .poll(() =>
           one.evaluate(() => Reflect.get(window, 'voiceTestMic').readyState),

@@ -55,27 +55,23 @@ function ConnectedRoom({
   const voice = useRoomVoice(voiceChannel);
   const inInterview =
     stage === 'SEATING' || stage === 'INTERVIEWING' || stage === 'FINISHED';
-  const self = room.participants.find(
-    (participant) => participant.participantId === room.selfId,
-  );
-  // 면접자의 면접 단계는 3D 면접장을 화면 가득 채우고 그 위에 HUD를 올린다.
-  const isIntervieweeRoom = inInterview && self?.role === 'INTERVIEWEE';
+  const self = room.participants.find((p) => p.participantId === room.selfId);
+  const hasHud = inInterview && !!self;
+  const hasSheet =
+    self?.role === 'INTERVIEWER' && stage === 'INTERVIEWING' && !!channel;
   const isFinished = stage === 'FINISHED';
   if (state === 'login') return <Navigate to='/login' replace />;
   return (
     <main
       className={
-        isIntervieweeRoom ? styles.room({ finished: isFinished }) : undefined
+        inInterview ? styles.room({ finished: isFinished }) : undefined
       }
     >
-      <h1 className={isIntervieweeRoom ? visuallyHidden : undefined}>
+      <h1 className={inInterview ? visuallyHidden : undefined}>
         {inInterview ? '면접방' : '면접 대기실'}
       </h1>
       {(!inInterview || state !== 'joined') && (
-        <p
-          role='status'
-          className={isIntervieweeRoom ? styles.status : undefined}
-        >
+        <p role='status' className={inInterview ? styles.status : undefined}>
           {messages[state]}
         </p>
       )}
@@ -86,10 +82,11 @@ function ConnectedRoom({
         </p>
       )}
       <RoomVoice
+        aboveSheet={hasSheet}
         voice={voice}
         channel={voiceChannel}
         participants={room.participants}
-        variant={!isIntervieweeRoom ? 'controls' : isFinished ? 'audio' : 'hud'}
+        variant={!hasHud ? 'controls' : isFinished ? 'audio' : 'hud'}
       />
       {channel && (
         <LiveInterview
@@ -97,20 +94,21 @@ function ConnectedRoom({
           channel={channel}
           roomId={roomId}
           voice={voice}
-          isIntervieweeRoom={isIntervieweeRoom}
+          inInterview={inInterview}
         />
       )}
       {state === 'unavailable' && (
         <Button
-          className={isIntervieweeRoom ? styles.retry : undefined}
+          className={inInterview ? styles.retry : undefined}
           onClick={retry}
         >
           다시 연결
         </Button>
       )}
       {/* 면접이 끝나면 면접자는 종료 카드의 로비로 돌아가기로 나간다. */}
-      {isIntervieweeRoom ? (
-        !isFinished && (
+      {inInterview ? (
+        !isFinished &&
+        !hasSheet && (
           <Link
             to={reservationPaths.mine}
             aria-label='내 예약으로 나가기'

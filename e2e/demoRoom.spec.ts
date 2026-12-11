@@ -109,9 +109,9 @@ for (const role of ['INTERVIEWER', 'INTERVIEWEE']) {
     await expect(
       page.getByRole('heading', { name: '면접 종료' }),
     ).toBeVisible();
-    await expect(page.getByRole('link', { name: '평가 작성하기' })).toHaveCount(
-      0,
-    );
+    await expect(
+      page.getByRole('link', { name: '평가표 작성하기' }),
+    ).toHaveCount(0);
     // 면접자는 면접이 끝나면 종료 카드에서 로비로 돌아간다.
     if (role === 'INTERVIEWEE') {
       await page.getByRole('button', { name: '로비로 돌아가기' }).click();

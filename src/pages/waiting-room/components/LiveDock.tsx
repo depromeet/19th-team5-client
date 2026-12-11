@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { type ReactNode, useId } from 'react';
 import { MicButton } from '@/components/common/MicButton';
 import { formatTime, toDurationString } from '@/utils/formatTime';
 import * as styles from './LiveDock.css';
@@ -11,6 +11,8 @@ type LiveDockProps = {
   isMicBusy: boolean;
   onToggleMic: () => void;
   className?: string;
+  action?: ReactNode;
+  stream?: MediaStream | null;
 };
 
 /** 면접자 면접방 하단 독. 면접이 시작되면 남은 시간을, 늘 내 마이크 버튼을 둔다. */
@@ -19,6 +21,8 @@ export function LiveDock({
   isMicOn,
   isMicBusy,
   onToggleMic,
+  action,
+  stream,
   className,
 }: LiveDockProps) {
   const labelId = useId();
@@ -38,7 +42,13 @@ export function LiveDock({
           </time>
         </div>
       )}
-      <MicButton on={isMicOn} disabled={isMicBusy} onClick={onToggleMic} />
+      {action}
+      <MicButton
+        stream={stream}
+        on={isMicOn}
+        disabled={isMicBusy}
+        onClick={onToggleMic}
+      />
     </div>
   );
 }

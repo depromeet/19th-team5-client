@@ -86,7 +86,7 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER']) {
       await page.getByRole('button', { name: '면접 종료하기' }).click();
       await expect(scene).toHaveCount(0);
       await expect(
-        page.getByRole('link', { name: '평가 작성하기' }),
+        page.getByRole('link', { name: '평가표 작성하기' }),
       ).toHaveAttribute('href', '/write-review?roomId=31');
     }
     expect(received).toContain('room.setReady');
@@ -142,10 +142,115 @@ test('uses the realtime-dev interview stage for questions and completion', async
     ).toBeVisible();
     await interviewer.getByRole('button', { name: '면접 종료하기' }).click();
     await expect(
-      interviewer.getByRole('link', { name: '평가 작성하기' }),
+      interviewer.getByRole('link', { name: '평가표 작성하기' }),
     ).toHaveAttribute('href', `/write-review?roomId=${roomId}`);
     expect(errors).toEqual([]);
   } finally {
     await Promise.all(contexts.map((context) => context.close()));
   }
+});
+
+test('선택한 면접자의 개별 질문을 메모 탭에서도 전송하고 개인 퇴장한다', async ({
+  page,
+}, testInfo) => {
+  await mockRoomAccess(page);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text());
+  });
+  page.on('response', (r) => {
+    if (r.status() >= 400) errors.push(String(r.status()));
+  });
+  await page.route('**/interviewees', (r) =>
+    r.fulfill({
+      json: {
+        items: [
+          {
+            intervieweeId: 97,
+            nickname: '조용한 고래',
+            coverLetters: [],
+            experiences: [],
+            portfolios: [],
+          },
+        ],
+      },
+    }),
+  );
+  await page.route('**/interviewees/97/questions', (r) =>
+    r.fulfill({
+      json: {
+        items: [{ question: '결과가 예상과 달랐다면요?', intent: '가설 검증' }],
+      },
+    }),
+  );
+  const messages: { type: string; payload?: object }[] = [];
+  await page.routeWebSocket(/\/ws\?ticket=/, (ws) =>
+    ws.onMessage((raw) => {
+      const msg = JSON.parse(String(raw));
+      messages.push(msg);
+      if (msg.type !== 'room.join') return;
+      const send = (type: string, payload: object) =>
+        ws.send(JSON.stringify({ type, payload }));
+      send('room.joined', { participantId: 'i1' });
+      send('room.participants', {
+        participants: [
+          ['i1', '면접관', 'INTERVIEWER'],
+          ['c1', '차분한 수달', 'INTERVIEWEE'],
+          ['c2', '조용한 고래', 'INTERVIEWEE'],
+        ].map(([participantId, nickname, role]) => ({
+          participantId,
+          nickname,
+          role,
+          avatar: '1',
+          state: 'CONNECTED',
+          ready: true,
+        })),
+      });
+      const now = Date.now();
+      send('interview.state', {
+        stage: 'INTERVIEWING',
+        seatedParticipantIds: [],
+        serverTime: new Date(now).toISOString(),
+        stageEndTime: new Date(now + 600000).toISOString(),
+      });
+    }),
+  );
+  await page.goto('/interviews/31/waiting-room');
+  await page.getByRole('button', { name: '조용한 고래' }).click();
+  await page.getByRole('tab', { name: '개별 질문 1' }).click();
+  const memo = page.getByRole('textbox', { name: '면접 메모' });
+  await memo.fill('가설을 먼저 확인함');
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await page.getByRole('tab', { name: '메모', exact: true }).click();
+  await expect(
+    page.getByText('가설을 먼저 확인함', { exact: false }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: '질문 보내기' }).click();
+  await expect
+    .poll(() => messages.filter((m) => m.type === 'interview.askQuestion'))
+    .toEqual([
+      {
+        type: 'interview.askQuestion',
+        payload: {
+          targetParticipantId: 'c2',
+          text: '결과가 예상과 달랐다면요?',
+        },
+      },
+    ]);
+  await page.getByRole('button', { name: '차분한 수달' }).click();
+  await expect(page.getByText('아직 저장한 메모가 없어요.')).toBeVisible();
+  await page.getByRole('tab', { name: /공통 질문/ }).click();
+  const screenshot = testInfo.outputPath('interviewer.png');
+  await page.screenshot({ path: screenshot });
+  await testInfo.attach('면접관 질문 카드', {
+    path: screenshot,
+    contentType: 'image/png',
+  });
+  expect(errors).toEqual([]);
+  await page.getByRole('link', { name: '내 예약으로 나가기' }).click();
+  await expect
+    .poll(() => messages.some((m) => m.type === 'room.leave'))
+    .toBe(true);
+  expect(messages.some((m) => m.type === 'interview.advanceStage')).toBe(false);
 });
