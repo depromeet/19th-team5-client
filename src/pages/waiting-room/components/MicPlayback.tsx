@@ -52,7 +52,7 @@ export function MicPlayback({
             style={{ width: `${progress * 100}%` }}
           />
         </span>
-        <span className={styles.duration}>{formatTime(elapsedSeconds)}</span>
+        <span className={styles.duration}>{formatTime(durationSeconds)}</span>
       </div>
       <div
         className={styles.waveform}

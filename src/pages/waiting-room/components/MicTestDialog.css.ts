@@ -4,15 +4,24 @@ import { color, radius, space, typography } from '@/styles/token';
 /** 장치 선택 목록이 모달 바깥에서도 잘리지 않도록 한다. */
 export const dialog = style({
   maxWidth: `calc(100vw - 2 * ${space[16]})`,
+  top: space[80],
+  bottom: 0,
+  height: 'fit-content',
+  maxHeight: `calc(100dvh - ${space[80]} - 2 * ${space[16]})`,
   selectors: {
     'dialog&': { overflow: 'visible' },
+    '&::backdrop': { background: `${color.neutral[900]}66` },
   },
   '@media': {
     '(max-height: 820px)': {
       selectors: { 'dialog&': { overflowY: 'auto' } },
-      maxHeight: `calc(100dvh - 2 * ${space[16]})`,
     },
-    '(max-width: 600px)': { padding: space[24] },
+    '(max-width: 600px)': {
+      top: 0,
+      padding: space[24],
+      maxHeight: `calc(100dvh - 2 * ${space[16]})`,
+      selectors: { 'dialog&': { overflowY: 'auto' } },
+    },
   },
 });
 

@@ -44,7 +44,12 @@ export function RecordingConsentDialog({
   onConfirm,
 }: RecordingConsentDialogProps) {
   return (
-    <Dialog isOpen={isOpen} className={styles.dialog} onCancel={onDecline}>
+    <Dialog
+      isOpen={isOpen}
+      className={styles.dialog}
+      closedby='closerequest'
+      onCancel={onDecline}
+    >
       <Dialog.Header className={styles.centeredText}>
         이번 면접, 내 답변을 녹음할까요?
       </Dialog.Header>

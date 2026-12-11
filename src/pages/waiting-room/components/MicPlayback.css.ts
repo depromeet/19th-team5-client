@@ -83,7 +83,7 @@ export const waveform = style({
   width: '164px',
   height: space[16],
   marginBottom: space[8],
-  selectors: { '&[data-visible=false]': { visibility: 'hidden' } },
+  selectors: { '&[data-visible=false]': { display: 'none' } },
 });
 
 export const bar = style({
