@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { FloatingCard } from '@/components/common/FloatingCard';
 import * as cardStyles from '@/components/common/FloatingCard.css';
+import { IconButton } from '@/components/common/IconButton';
 import * as styles from './DocumentPeek.css';
 
 type DocumentPeekProps = {
@@ -108,14 +109,9 @@ export function DocumentPeek({
                   {headerIcon}
                 </span>
                 <p className={cardStyles.label}>{label}</p>
-                <Button
-                  variant='text'
-                  className={cardStyles.closeButton}
-                  aria-label={`${label} 접기`}
-                  onClick={collapse}
-                >
-                  <IconXmarkLine size={16} aria-hidden='true' />
-                </Button>
+                <IconButton aria-label={`${label} 접기`} onClick={collapse}>
+                  <IconXmarkLine />
+                </IconButton>
               </div>
               <div className={cardStyles.titleGroup}>
                 <h2 id={titleId} className={cardStyles.title}>

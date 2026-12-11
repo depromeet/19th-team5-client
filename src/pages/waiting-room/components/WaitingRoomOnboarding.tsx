@@ -2,6 +2,7 @@ import { IconXmarkLine } from '@karrotmarket/react-monochrome-icon';
 import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
+import { IconButton } from '@/components/common/IconButton';
 import * as styles from './WaitingRoomOnboarding.css';
 
 const steps = [
@@ -37,14 +38,14 @@ export function WaitingRoomOnboarding({ onClose }: { onClose: () => void }) {
       closedby='closerequest'
       onCancel={onClose}
     >
-      <Button
-        variant='text'
+      <IconButton
+        size='large'
         className={styles.close}
         aria-label='대기실 안내 닫기'
         onClick={onClose}
       >
-        <IconXmarkLine size={24} />
-      </Button>
+        <IconXmarkLine />
+      </IconButton>
       <div className={styles.card}>
         <Dialog.Header className={styles.centered} aria-live='polite'>
           {step.title}

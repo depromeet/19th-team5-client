@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Button } from '@/components/common/Button';
+import { Dialog } from '@/components/common/Dialog';
 import { useAuthStore } from '@/stores/authStore';
 import { refreshQuestionSheets } from '@/stores/question-sheet/questionSheetStore';
 import { QuestionSheet, type QuestionSheetProps } from './QuestionSheet';
@@ -66,24 +67,14 @@ export function QuestionSheetOverlay({
   ...sheetProps
 }: QuestionSheetOverlayProps) {
   const email = useAuthStore((state) => state.email);
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (isOpen && !dialog.open) dialog.showModal();
-    if (!isOpen && dialog.open) dialog.close();
-  }, [isOpen]);
-
   return (
-    <dialog
-      ref={dialogRef}
+    <Dialog
+      isOpen={isOpen}
       className={styles.overlay}
       aria-labelledby={titleId}
-      closedby='none'
-      // closedby를 모르는 브라우저에서도 Esc로 닫히지 않게 한다. 나갈 때는 저장 버튼을 쓴다.
-      onCancel={(event) => event.preventDefault()}
+      aria-describedby={undefined}
     >
       {isOpen &&
         (email ? (
@@ -97,6 +88,6 @@ export function QuestionSheetOverlay({
         ) : (
           <QuestionSheet {...sheetProps} titleId={titleId} onExit={onClose} />
         ))}
-    </dialog>
+    </Dialog>
   );
 }

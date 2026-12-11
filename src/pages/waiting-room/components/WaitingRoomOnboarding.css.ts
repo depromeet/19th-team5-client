@@ -24,8 +24,7 @@ export const centered = style({
 export const close = style({
   alignSelf: 'flex-end',
   marginBottom: space[16],
-  color: color.neutral[0],
-  selectors: { 'button&': { padding: space[8] } },
+  selectors: { 'button&': { color: color.neutral[0] } },
 });
 export const visual = style({
   display: 'block',

@@ -1,6 +1,7 @@
 import { IconChevronLeftLine } from '@karrotmarket/react-monochrome-icon';
-import { type ReactNode, useEffect, useId, useRef } from 'react';
-import { Button } from '@/components/common/Button';
+import { type ReactNode, useId } from 'react';
+import { Dialog } from '@/components/common/Dialog';
+import { IconButton } from '@/components/common/IconButton';
 import * as styles from './DocumentOverlay.css';
 import { SheetCountdown } from './SheetCountdown';
 
@@ -25,40 +26,31 @@ export function DocumentOverlay({
   onClose,
   children,
 }: DocumentOverlayProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (isOpen && !dialog.open) dialog.showModal();
-    if (!isOpen && dialog.open) dialog.close();
-  }, [isOpen]);
-
   return (
-    <dialog
-      ref={dialogRef}
+    <Dialog
+      isOpen={isOpen}
       className={styles.overlay}
       aria-labelledby={titleId}
-      // 브라우저가 직접 닫지 않게 막고, 열림 상태는 부모가 정한다.
+      aria-describedby={undefined}
+      closedby='closerequest'
       onCancel={(event) => {
-        if (event.target !== event.currentTarget) return;
-        event.preventDefault();
-        onClose();
+        if (event.target === event.currentTarget) onClose();
       }}
     >
       {isOpen && (
         <div className={styles.content}>
           <div className={styles.header}>
             <div className={styles.titleGroup}>
-              <Button
-                variant='text'
+              <IconButton
+                size='large'
                 className={styles.backButton}
                 aria-label='대기실로 돌아가기'
                 onClick={onClose}
               >
-                <IconChevronLeftLine size={24} aria-hidden='true' />
-              </Button>
+                <IconChevronLeftLine />
+              </IconButton>
               <h2 id={titleId} className={styles.title}>
                 {title}
               </h2>
@@ -73,6 +65,6 @@ export function DocumentOverlay({
           {children}
         </div>
       )}
-    </dialog>
+    </Dialog>
   );
 }

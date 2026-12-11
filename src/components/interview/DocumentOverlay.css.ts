@@ -1,27 +1,35 @@
-import { style } from '@vanilla-extract/css';
+import { createVar, fallbackVar, style } from '@vanilla-extract/css';
 import { color, space, typography } from '@/styles/token';
 
-/** GNB는 그대로 보이도록 그 아래 영역만 덮는다. */
-const gnbHeight = space[80];
+/** GNB가 보이도록 두 서류 화면은 헤더 아래 영역만 덮는다. */
+export const gnbHeight = createVar();
+const top = fallbackVar(gnbHeight, space[80]);
 
-export const overlay = style({
+export const documentDialog = style({
   position: 'fixed',
-  inset: `${gnbHeight} 0 0`,
-  width: '100%',
+  inset: `${top} 0 0`,
+  height: `calc(100dvh - ${top})`,
   maxWidth: 'none',
-  height: `calc(100dvh - ${gnbHeight})`,
   maxHeight: 'none',
-  margin: 0,
-  paddingBlock: space[40],
-  paddingInline: space[24],
-  border: 0,
-  background: color.neutral[25],
   color: color.neutral[900],
   overflowY: 'auto',
   selectors: {
-    '&::backdrop': { background: 'transparent' },
+    'dialog&': {
+      width: '100%',
+      margin: 0,
+      padding: `${space[40]} ${space[24]}`,
+      borderRadius: 0,
+      boxShadow: 'none',
+    },
+    'dialog&[open]': { display: 'block' },
+    'dialog&::backdrop': { background: 'transparent' },
   },
 });
+
+export const overlay = style([
+  documentDialog,
+  { selectors: { 'dialog&': { background: color.neutral[25] } } },
+]);
 
 export const content = style({
   display: 'flex',
@@ -59,8 +67,7 @@ export const backButton = style({
   selectors: {
     'button&': {
       width: space[40],
-      height: space[40],
-      padding: 0,
+      height: '44px',
       color: color.neutral[900],
     },
   },

@@ -5,6 +5,7 @@ import {
 import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
+import { IconButton } from '@/components/common/IconButton';
 import { AvatarPortrait } from '@/components/interview/AvatarPortrait';
 import * as styles from './InterviewerOnboarding.css';
 
@@ -37,14 +38,14 @@ export function InterviewerOnboarding({ onClose }: { onClose: () => void }) {
       closedby='closerequest'
       onCancel={onClose}
     >
-      <Button
-        variant='text'
+      <IconButton
+        size='large'
         className={styles.close}
         aria-label='대기실 안내 닫기'
         onClick={onClose}
       >
-        <IconXmarkLine size={24} />
-      </Button>
+        <IconXmarkLine />
+      </IconButton>
       <div className={styles.card}>
         <Dialog.Header className={styles.centered}>{step.title}</Dialog.Header>
         <Dialog.Description className={styles.centered}>
