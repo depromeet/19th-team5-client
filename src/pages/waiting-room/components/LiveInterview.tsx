@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { interviewPaths } from '@/constants/common/paths';
-import { demoRoomId } from '@/constants/demoRoom';
+import { isDemoRoom } from '@/constants/demoRoom';
 import { useNow } from '@/hooks/common/useNow';
 import type { emptyRoom } from '@/hooks/waiting-room/roomSnapshot';
 import { InterviewRoomScene } from '@/pages/interview-room/components/InterviewRoomScene';
@@ -108,7 +108,7 @@ export function LiveInterview({
               />
             )}
           </div>
-          {roomId === demoRoomId && self.role === 'INTERVIEWER' && (
+          {isDemoRoom(roomId) && self.role === 'INTERVIEWER' && (
             <Button
               onClick={() =>
                 send('interview.advanceStage', { expectedStage: stage })
@@ -202,7 +202,7 @@ export function LiveInterview({
         </>
       )}
       {stage === 'FINISHED' &&
-        roomId !== demoRoomId &&
+        !isDemoRoom(roomId) &&
         self.role === 'INTERVIEWER' && (
           <Link to={`${interviewPaths.writeReview}?roomId=${roomId}`}>
             평가 작성하기

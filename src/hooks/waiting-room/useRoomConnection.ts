@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { apiClient } from '@/apis/client';
 import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 
-import { demoRoomId } from '@/constants/demoRoom';
+import { isDemoRoom } from '@/constants/demoRoom';
 import { emptyRoom, roomSnapshot } from './roomSnapshot';
 
 type ConnectionState =
@@ -96,7 +96,7 @@ export function useRoomConnection(roomId: string) {
                   previous,
                   event.type,
                   event.payload,
-                  roomId === demoRoomId,
+                  isDemoRoom(roomId),
                 ),
               );
           } catch {
