@@ -77,6 +77,7 @@ export const router = createBrowserRouter([
   {
     Component: RequireReservationAccount,
     children: [
+      { path: '/lobby/booking', Component: LobbyPage },
       {
         path: myPagePaths.profile,
         Component: MyPageLayout,

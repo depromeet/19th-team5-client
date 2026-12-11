@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 import {
   bookRoom,
   cancelReservation,
@@ -8,14 +9,22 @@ import {
   reservationError,
 } from '@/apis/reservationApi';
 import type { Room, RoomRole } from '@/apis/roomApi';
+import { IconIdMini } from '@/assets/icons';
 import { Button } from '@/components/common/Button';
+import { button } from '@/components/common/Button.css';
 import { Dialog } from '@/components/common/Dialog';
-import { interviewPaths, reservationPaths } from '@/constants/common/paths';
+import { InterviewPass } from '@/components/reservation/InterviewPass';
+import {
+  interviewPaths,
+  myPagePaths,
+  reservationPaths,
+} from '@/constants/common/paths';
 import { isDemoRoom } from '@/constants/demoRoom';
 import { useNow } from '@/hooks/common/useNow';
 import {
   refreshBooking,
   useMemberReservations,
+  useTicketBalance,
 } from '@/hooks/reservation/useMemberReservations';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
@@ -23,6 +32,7 @@ import {
   formatRoomDate,
   formatRoomTime,
   preparationLeadTime,
+  seoulDayStart,
 } from '@/utils/reservation';
 import * as styles from '../ReservationLayout.css';
 
@@ -36,18 +46,78 @@ const statuses: Record<MemberReservation['status'], string> = {
   ATTENDED: '참여 완료',
   NO_SHOW: '미참여',
 };
-export function RoomBooking({ room }: { room: Room }) {
+export function BookingReceipt({ receipt }: { receipt: MemberReservation }) {
+  const navigate = useNavigate();
+  const balance = useTicketBalance();
+  return (
+    <Dialog
+      className={styles.dialog}
+      isOpen
+      onCancel={() => navigate('/lobby')}
+    >
+      <Dialog.Header>면접 예약이 완료됐어요</Dialog.Header>
+      <Dialog.Description>
+        대기실 입장 시간과 내 일정을 확인해 주세요.
+      </Dialog.Description>
+      <Dialog.Body className={styles.stack}>
+        <InterviewPass
+          room={{
+            title: receipt.room.title,
+            startsAt: Date.parse(receipt.room.startsAt),
+          }}
+          role={receipt.role === 'INTERVIEWER' ? 'interviewer' : 'interviewee'}
+          opensAt={Date.parse(receipt.waitingRoomOpensAt)}
+          demo={isDemoRoom(receipt.room.id)}
+        />
+        <dl className={styles.receiptFacts}>
+          {balance !== undefined && (
+            <>
+              <dt>남은 면접권</dt>
+              <dd>{balance}장</dd>
+            </>
+          )}
+          <dt>취소 · 변경</dt>
+          <dd>{formatRoomTime(Date.parse(receipt.cancelableUntil))} 전까지</dd>
+        </dl>
+      </Dialog.Body>
+      <Dialog.Footer className={styles.bookingFooter}>
+        <Button
+          variant='secondary'
+          onClick={() => navigate(myPagePaths.schedule)}
+        >
+          내 예약 보기
+        </Button>
+        <Button
+          variant='dark'
+          onClick={() => navigate('/lobby', { state: null })}
+        >
+          확인
+        </Button>
+      </Dialog.Footer>
+    </Dialog>
+  );
+}
+export function RoomBooking({
+  room,
+  selectedRole,
+  onBooked,
+}: {
+  room: Room;
+  selectedRole?: RoomRole;
+  onBooked?: (saved: MemberReservation) => void;
+}) {
   const [role, setRole] = useState<RoomRole | null>(null);
   const email = useAuthStore((s) => s.email);
-  const navigate = useNavigate();
   const now = useNow();
+  const [receipt, setReceipt] = useState<MemberReservation | null>(null);
   const book = useMutation(
     {
       mutationFn: (role: RoomRole) => bookRoom(room.id, role),
-      onSuccess: async () => {
+      onSuccess: async (saved) => {
         if (useAuthStore.getState().email !== email) return;
+        setRole(null);
+        (onBooked ?? setReceipt)(saved);
         await refreshBooking(email, room.id);
-        navigate(reservationPaths.mine);
       },
       onError: () => {
         setRole(null);
@@ -56,15 +126,27 @@ export function RoomBooking({ room }: { room: Room }) {
     },
     queryClient,
   );
+  if (receipt) return <BookingReceipt receipt={receipt} />;
   if (room.myReservationId !== null)
-    return <Link to={reservationPaths.mine}>내 예약 보기</Link>;
+    return (
+      <Link
+        className={button({ variant: 'secondary' })}
+        to={myPagePaths.schedule}
+      >
+        {selectedRole ? '예약 상세보기' : '내 예약 보기'}
+      </Link>
+    );
   const open =
     room.status === 'OPEN' &&
     Date.parse(room.startsAt) - now > preparationLeadTime;
   return (
     <>
+      {!open && selectedRole && <Button disabled>예약 마감</Button>}
       {open &&
-        (['INTERVIEWEE', 'INTERVIEWER'] as const).map((r) => (
+        (selectedRole
+          ? [selectedRole]
+          : (['INTERVIEWEE', 'INTERVIEWER'] as const)
+        ).map((r) => (
           <Button
             key={r}
             disabled={book.isPending || room.seats[r].remaining <= 0}
@@ -73,31 +155,89 @@ export function RoomBooking({ room }: { room: Room }) {
               setRole(r);
             }}
           >
-            {roles[r]}로 예약
+            {selectedRole
+              ? room.seats[r].remaining
+                ? '예약하기'
+                : '자리 마감'
+              : r === 'INTERVIEWER'
+                ? '면접관으로 예약'
+                : '면접자로 예약'}
           </Button>
         ))}
-      {book.isError && (
-        <p role='alert'>
-          {reservationError(book.error)}{' '}
-          <Link to={reservationPaths.mine}>내 예약 보기</Link>
-        </p>
+      {getApiErrorInfo(book.error).code === 'NOT_ENOUGH_TICKETS' ? (
+        <Dialog isOpen closedby='closerequest' onCancel={() => book.reset()}>
+          <Dialog.Header>면접권이 부족해요</Dialog.Header>
+          <Dialog.Description>
+            면접관으로 참여할 때는 면접권을 사용하지 않아요.
+          </Dialog.Description>
+          <Dialog.Footer className={styles.bookingFooter}>
+            <Button variant='secondary' onClick={() => book.reset()}>
+              닫기
+            </Button>
+            {open && room.seats.INTERVIEWER.remaining > 0 && (
+              <Button
+                onClick={() => {
+                  book.reset();
+                  setRole('INTERVIEWER');
+                }}
+              >
+                면접관으로 참여하기
+              </Button>
+            )}
+          </Dialog.Footer>
+        </Dialog>
+      ) : (
+        book.isError && (
+          <p role='alert'>
+            {reservationError(book.error)}{' '}
+            <Link
+              className={button({ variant: 'secondary' })}
+              to={myPagePaths.schedule}
+            >
+              내 예약 보기
+            </Link>
+          </p>
+        )
       )}
       <Dialog
+        className={styles.dialog}
         isOpen={role !== null}
         onCancel={() => !book.isPending && setRole(null)}
       >
-        <Dialog.Header>{role && roles[role]}로 예약할까요?</Dialog.Header>
+        {selectedRole && role === 'INTERVIEWEE' && (
+          <IconIdMini className={styles.confirmIcon} aria-hidden />
+        )}
+        <Dialog.Header>
+          {selectedRole
+            ? role === 'INTERVIEWEE'
+              ? '면접권 1장이 차감돼요'
+              : '이번엔 내가 면접관이에요'
+            : role === 'INTERVIEWER'
+              ? '면접관으로'
+              : '면접자로'}
+          {!selectedRole && ' 예약할까요?'}
+        </Dialog.Header>
         <Dialog.Description>
-          {room.title} ·{' '}
+          {formatRoomTime(Date.parse(room.startsAt))} · {room.title} ·{' '}
           {role === 'INTERVIEWEE'
             ? '면접권 1장을 사용해요.'
             : '면접권을 사용하지 않아요.'}
         </Dialog.Description>
-        <Dialog.Footer>
-          <Button disabled={book.isPending} onClick={() => setRole(null)}>
+        {selectedRole && (
+          <Dialog.Body className={styles.info}>
+            취소 및 변경 가능 시간 · 면접 1시간 전까지
+          </Dialog.Body>
+        )}
+        <Dialog.Footer className={styles.bookingFooter}>
+          <Button
+            variant='secondary'
+            disabled={book.isPending}
+            onClick={() => setRole(null)}
+          >
             닫기
           </Button>
           <Button
+            variant='dark'
             disabled={!open || book.isPending}
             onClick={() => role && book.mutate(role)}
           >
@@ -109,7 +249,7 @@ export function RoomBooking({ room }: { room: Room }) {
   );
 }
 
-export function MemberBookings({ lobby = false }: { lobby?: boolean }) {
+export function MemberBookings({ day }: { day?: number | null }) {
   const bookings = useMemberReservations();
   const email = useAuthStore((s) => s.email);
   const [selected, select] = useState<MemberReservation | null>(null);
@@ -131,18 +271,13 @@ export function MemberBookings({ lobby = false }: { lobby?: boolean }) {
         <Button onClick={() => void bookings.refetch()}>다시 시도</Button>
       </div>
     );
-  const items = lobby
-    ? bookings.data
-        .filter(
-          (b) =>
-            b.status === 'RESERVED' &&
-            (isDemoRoom(b.room.id) || Date.parse(b.room.endsAt) > now),
-        )
-        .slice(0, 1)
-    : bookings.data;
+  const items = bookings.data.filter(
+    (item) =>
+      day == null || seoulDayStart(Date.parse(item.room.startsAt)) === day,
+  );
   return (
     <section className={styles.bordered}>
-      <h2>{lobby ? '다음 면접' : '내 예약'}</h2>
+      <h2>내 예약</h2>
       {!items.length && <p>예약된 면접이 없습니다</p>}
       {items.map((item) => (
         <article className={styles.info} key={item.id}>
@@ -153,12 +288,14 @@ export function MemberBookings({ lobby = false }: { lobby?: boolean }) {
             {roles[item.role]} · {statuses[item.status]}
           </p>
           {item.role === 'INTERVIEWER' && item.status === 'RESERVED' && (
-            <Link to={`/reservations/rooms/${item.room.id}/preparation`}>
+            <Link
+              className={button({ variant: 'secondary' })}
+              to={`/reservations/rooms/${item.room.id}/preparation`}
+            >
               면접 준비
             </Link>
           )}
-          {!lobby &&
-            item.status === 'RESERVED' &&
+          {item.status === 'RESERVED' &&
             Date.parse(item.cancelableUntil) > now && (
               <Button
                 onClick={() => {
@@ -173,14 +310,20 @@ export function MemberBookings({ lobby = false }: { lobby?: boolean }) {
             (isDemoRoom(item.room.id) ||
               (Date.parse(item.waitingRoomOpensAt) <= now &&
                 now < Date.parse(item.room.endsAt))) && (
-              <Link to={interviewPaths.waitingRoom(String(item.room.id))}>
+              <Link
+                className={button({ variant: 'secondary' })}
+                to={interviewPaths.waitingRoom(String(item.room.id))}
+              >
                 대기실 입장
               </Link>
             )}
         </article>
       ))}
-      <Link to={lobby ? reservationPaths.mine : reservationPaths.rooms}>
-        {lobby ? '내 예약 보기' : '열린 면접방 보기'}
+      <Link
+        className={button({ variant: 'secondary' })}
+        to={reservationPaths.rooms}
+      >
+        열린 면접방 보기
       </Link>
       <Dialog
         isOpen={!!selected}

@@ -1,5 +1,5 @@
 import {
-  IconCardFill,
+  IconTimerFill,
   IconXmarkLine,
 } from '@karrotmarket/react-monochrome-icon';
 import { useId, useState } from 'react';
@@ -13,12 +13,16 @@ type EmptyInterviewCardProps = {
   className?: string;
   bookingTo: To;
   reservationsTo?: To;
+  onClose?: () => void;
+  onBook?: () => void;
 };
 
 export function EmptyInterviewCard({
   className,
   bookingTo,
   reservationsTo,
+  onClose,
+  onBook,
 }: EmptyInterviewCardProps) {
   const titleId = useId();
   const [open, setOpen] = useState(true);
@@ -32,7 +36,7 @@ export function EmptyInterviewCard({
       <div className={styles.upcomingContent}>
         <div className={styles.upcomingHeader}>
           <span className={styles.upcomingIcon}>
-            <IconCardFill size={20} aria-hidden='true' />
+            <IconTimerFill size={20} aria-hidden='true' />
           </span>
           {reservationsTo ? (
             <Link
@@ -49,7 +53,7 @@ export function EmptyInterviewCard({
             variant='text'
             className={cardStyles.closeButton}
             aria-label='예약된 면접 카드 닫기'
-            onClick={() => setOpen(false)}
+            onClick={onClose ?? (() => setOpen(false))}
           >
             <IconXmarkLine size={16} aria-hidden='true' />
           </Button>
@@ -62,9 +66,13 @@ export function EmptyInterviewCard({
         </p>
       </div>
       <FloatingCard.Footer>
-        <Link className={styles.bookingLink} to={bookingTo}>
-          면접방 예약
-        </Link>
+        {onBook ? (
+          <Button onClick={onBook}>면접방 예약하기</Button>
+        ) : (
+          <Link className={styles.bookingLink} to={bookingTo}>
+            면접방 예약
+          </Link>
+        )}
       </FloatingCard.Footer>
     </FloatingCard>
   );

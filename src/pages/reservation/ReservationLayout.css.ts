@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { color, radius, space, typography } from '@/styles/token';
 
 const narrow = '(max-width: 800px)';
@@ -147,3 +147,31 @@ export const actions = style({
   flexWrap: 'wrap',
 });
 export const actionLink = style({ textDecoration: 'none' });
+
+export const receiptFacts = style([
+  facts,
+  {
+    background: color.neutral[25],
+    padding: 16,
+    borderRadius: 12,
+    textAlign: 'left',
+  },
+]);
+globalStyle(`${receiptFacts} dd`, {
+  margin: 0,
+  textAlign: 'right',
+  fontWeight: 700,
+});
+export const confirmIcon = style({
+  alignSelf: 'center',
+  width: 64,
+  height: 72,
+  transform: 'rotate(-12deg)',
+  marginBottom: 12,
+});
+
+export const bookingFooter = style({
+  display: 'grid',
+  gridAutoFlow: 'column',
+  gridAutoColumns: 'minmax(0,1fr)',
+});

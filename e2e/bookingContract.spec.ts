@@ -127,11 +127,18 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
   await expect(page.getByRole('alert')).toContainText('마이페이지');
   await page.getByRole('button', { name: '면접자로 예약' }).click();
   await confirm.click();
-  await expect(page).toHaveURL('/reservations/mine');
+  await expect(page.getByRole('dialog')).toContainText(
+    '면접 예약이 완료됐어요',
+  );
+  await page.getByRole('button', { name: '내 예약 보기' }).click();
+  await expect(page).toHaveURL('/my-page/schedule');
   await expect(page.getByRole('banner')).toContainText('1장');
   await page.goto('/lobby');
-  await expect(page.getByRole('heading', { name: room.title })).toBeVisible();
-  await page.getByRole('link', { name: '내 예약 보기' }).click();
+  await page.getByRole('button', { name: /예약된 면접 펼치기/ }).click();
+  await expect(
+    page.getByRole('heading', { name: new RegExp(room.title) }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: '예약 상세보기' }).click();
   await page.getByRole('button', { name: '예약 취소' }).click();
   await page
     .getByRole('dialog')

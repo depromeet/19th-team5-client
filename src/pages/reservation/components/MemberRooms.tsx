@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
+import type { MemberReservation } from '@/apis/reservationApi';
 import { getRoom, listRooms, type Room, type RoomRole } from '@/apis/roomApi';
 import { Button } from '@/components/common/Button';
 import { Radio } from '@/components/common/Radio';
@@ -9,9 +10,13 @@ import { TextField } from '@/components/common/TextField';
 import { reservationPaths } from '@/constants/common/paths';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
-import { formatRoomDate, formatRoomTime } from '@/utils/reservation';
+import {
+  formatRoomDate,
+  formatRoomTime,
+  requestHours,
+} from '@/utils/reservation';
 import * as styles from '../ReservationLayout.css';
-import { RoomBooking } from './MemberBookings';
+import { BookingReceipt, RoomBooking } from './MemberBookings';
 import * as card from './RoomCard.css';
 
 const roles = { INTERVIEWEE: '면접자', INTERVIEWER: '면접관' } as const;
@@ -30,7 +35,7 @@ const statusLabels = {
   CANCELED: '취소',
 };
 
-function RoomSummary({ room }: { room: Room }) {
+export function RoomSummary({ room }: { room: Room }) {
   const start = Date.parse(room.startsAt);
   return (
     <>
@@ -50,9 +55,18 @@ function RoomSummary({ room }: { room: Room }) {
   );
 }
 
-export function MemberRoomList() {
-  const [role, setRole] = useState<RoomRole>('INTERVIEWEE');
+export function MemberRoomList({
+  selectedRole,
+  onRequest,
+}: {
+  selectedRole?: RoomRole;
+  onRequest?: (date: string, hour: string) => void;
+} = {}) {
+  const [receipt, setReceipt] = useState<MemberReservation | null>(null);
+  const [filterRole, setRole] = useState<RoomRole>('INTERVIEWEE');
+  const role = selectedRole ?? filterRole;
   const [date, setDate] = useState(() => dates.format(new Date()));
+  const [hour, setHour] = useState('');
   const email = useAuthStore((s) => s.email);
   const rooms = useQuery(
     {
@@ -62,31 +76,130 @@ export function MemberRoomList() {
     },
     queryClient,
   );
+  const hours = [
+    ...new Set([
+      ...requestHours.map((h) => `${h}:00`),
+      ...(rooms.data ?? []).map((room) =>
+        formatRoomTime(Date.parse(room.startsAt)),
+      ),
+    ]),
+  ].sort();
+  const filtered = rooms.data?.filter(
+    (room) => !hour || formatRoomTime(Date.parse(room.startsAt)) === hour,
+  );
+  if (selectedRole && onRequest) {
+    const request = () => onRequest(date, hour);
+    return (
+      <section className={styles.stack}>
+        {receipt && <BookingReceipt receipt={receipt} />}
+        <div className={styles.row}>
+          <fieldset className={styles.chips} aria-label='시간대'>
+            {['', ...hours].map((time) => (
+              <button
+                type='button'
+                key={time}
+                className={card.filter}
+                aria-pressed={hour === time}
+                onClick={() => setHour(time)}
+              >
+                {time || '전체'}
+              </button>
+            ))}
+          </fieldset>
+          <div className={styles.chips}>
+            <input
+              aria-label='면접 날짜 (한국 시간)'
+              className={card.dateFilter}
+              type='date'
+              value={date}
+              onChange={(event) => setDate(event.target.value)}
+            />
+            {!!filtered?.length && (
+              <Button variant='dark' size='small' onClick={request}>
+                면접방 개설 요청하기
+              </Button>
+            )}
+          </div>
+        </div>
+        {!date ? (
+          <p>날짜를 선택해 주세요.</p>
+        ) : rooms.isPending ? (
+          <p role='status'>면접방을 불러오는 중이에요.</p>
+        ) : rooms.isError ? (
+          <div role='alert'>
+            면접방을 불러오지 못했어요.{' '}
+            <Button onClick={() => void rooms.refetch()}>다시 시도</Button>
+          </div>
+        ) : filtered?.length ? (
+          <div className={card.lobbyGrid}>
+            {filtered.map((room) => (
+              <article className={card.lobbyRoom} key={room.id}>
+                <time className={card.time} dateTime={room.startsAt}>
+                  {formatRoomTime(Date.parse(room.startsAt))}
+                </time>
+                <div className={styles.row}>
+                  <h3 className={card.title}>{room.title}</h3>
+                  <small>
+                    남은 자리　{room.seats[role].remaining} /{' '}
+                    {room.seats[role].total}
+                  </small>
+                </div>
+                <RoomBooking
+                  room={room}
+                  selectedRole={role}
+                  onBooked={setReceipt}
+                />
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className={card.lobbyEmpty}>
+            <h3>
+              {hour
+                ? '이 시간대에 열린 면접방이 없어요'
+                : date === dates.format(new Date())
+                  ? '오늘 열린 면접방이 없어요'
+                  : '이 날짜에 열린 면접방이 없어요'}
+            </h3>
+            <p>원하는 시간대가 있다면 개설 요청을 남겨 주세요.</p>
+            <Button variant='dark' onClick={request}>
+              개설 요청하기
+            </Button>
+          </div>
+        )}
+      </section>
+    );
+  }
   return (
     <>
       <div className={styles.row}>
-        <fieldset className={styles.chips}>
-          <legend>참여 역할</legend>
-          <Radio
-            name='role'
-            checked={role === 'INTERVIEWEE'}
-            onChange={() => setRole('INTERVIEWEE')}
-          >
-            면접자
-          </Radio>
-          <Radio
-            name='role'
-            checked={role === 'INTERVIEWER'}
-            onChange={() => setRole('INTERVIEWER')}
-          >
-            면접관
-          </Radio>
-        </fieldset>
+        {!selectedRole && (
+          <fieldset className={styles.chips}>
+            <legend>참여 역할</legend>
+            <Radio
+              name='role'
+              checked={role === 'INTERVIEWEE'}
+              onChange={() => setRole('INTERVIEWEE')}
+            >
+              면접자
+            </Radio>
+            <Radio
+              name='role'
+              checked={role === 'INTERVIEWER'}
+              onChange={() => setRole('INTERVIEWER')}
+            >
+              면접관
+            </Radio>
+          </fieldset>
+        )}
         <TextField
           label='면접 날짜 (한국 시간)'
           type='date'
           value={date}
-          onChange={(e) => setDate(e.target.value)}
+          onChange={(e) => {
+            setDate(e.target.value);
+            setHour('');
+          }}
         />
       </div>
       {!date ? (
@@ -98,9 +211,9 @@ export function MemberRoomList() {
           면접방을 불러오지 못했어요.{' '}
           <Button onClick={() => void rooms.refetch()}>다시 시도</Button>
         </div>
-      ) : rooms.data.length ? (
+      ) : filtered?.length ? (
         <div className={styles.grid}>
-          {rooms.data.map((room) => (
+          {filtered.map((room) => (
             <article key={room.id} className={card.card}>
               <RoomSummary room={room} />
               <Link to={reservationPaths.room(String(room.id))}>

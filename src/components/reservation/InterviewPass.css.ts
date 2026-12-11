@@ -11,7 +11,7 @@ export const pass = style({
   padding: space[24],
   borderRadius: radius[16],
   color: color.neutral[0],
-  background: `linear-gradient(130deg, ${color.neutral[900]}, ${color.neutral[800]})`,
+  background: `linear-gradient(130deg, ${color.neutral[900]}, ${color.primary[700]})`,
 });
 export const row = style({
   ...typography.caption,

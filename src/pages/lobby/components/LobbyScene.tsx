@@ -5,6 +5,7 @@ import type { InterviewRole } from '@/types/interview/interview';
 import type { Avatar } from '@/types/signup';
 import type { ScreenAnchor } from '@/utils/space/screenAnchor';
 import { canRenderSpaceScene } from '@/utils/space/webgl';
+import * as styles from '../LobbyPage.css';
 
 export type LobbyInteractable = 'kiosk';
 
@@ -78,5 +79,9 @@ function UnavailableLobby({
     return () => notifyNearby(null);
   }, []);
 
-  return <ScenePlaceholder label='3D 로비를 표시할 수 없어요' />;
+  return (
+    <p className={styles.sceneError}>
+      3D 로비를 표시할 수 없어요. 면접방 예약은 계속 이용할 수 있어요.
+    </p>
+  );
 }
