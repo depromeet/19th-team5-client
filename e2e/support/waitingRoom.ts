@@ -21,9 +21,14 @@ export async function enterWaitingRoom(page: Page, role: InterviewRole) {
 export const micTestDialog = (page: Page) =>
   page.getByRole('dialog', { name: '아-아, 마이크 테스트' });
 
+export const voiceReviewDialog = (page: Page) =>
+  page.getByRole('dialog', { name: '목소리, 잘 들리나요?' });
+
 export async function finishMicTest(page: Page) {
   const micTest = micTestDialog(page);
   await expect(micTest.getByText('듣고 있어요')).toBeVisible();
-  await micTest.getByRole('button', { name: '완료' }).click();
-  await expect(micTest).toBeHidden();
+  await micTest.getByRole('button', { name: '확인' }).click();
+  const review = voiceReviewDialog(page);
+  await review.getByRole('button', { name: '확인', exact: true }).click();
+  await expect(review).toBeHidden();
 }

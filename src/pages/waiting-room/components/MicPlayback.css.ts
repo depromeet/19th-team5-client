@@ -85,10 +85,3 @@ export const waveform = style({
   marginBottom: space[8],
   selectors: { '&[data-visible=false]': { display: 'none' } },
 });
-
-export const bar = style({
-  width: '3px',
-  borderRadius: radius.full,
-  background: color.neutral[300],
-  selectors: { '&[data-active=true]': { background: color.primary[500] } },
-});

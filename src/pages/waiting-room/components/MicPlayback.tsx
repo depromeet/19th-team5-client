@@ -1,38 +1,68 @@
+import { useEffect, useState } from 'react';
+import { Pulse } from '@/components/common/Pulse';
+import type { MicTestClip } from '@/hooks/waiting-room/useMicTestRecording';
 import { formatTime } from '@/utils/formatTime';
 import * as styles from './MicPlayback.css';
 
-export type MicPlaybackProps = {
-  state: 'ready' | 'playing' | 'ended';
-  elapsedSeconds: number;
-  durationSeconds: number;
-  onToggle: () => void;
-};
+export function MicPlayback({ clip }: { clip: MicTestClip }) {
+  const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
+  const [state, setState] = useState<'ready' | 'playing' | 'ended'>('ready');
+  const [elapsedSeconds, setElapsed] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const durationSeconds = clip.duration;
+  useEffect(() => {
+    const url = URL.createObjectURL(clip.blob);
+    const player = new Audio(url);
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    player.addEventListener('playing', () => setState('playing'), options);
+    player.addEventListener('pause', () => setState('ready'), options);
+    player.addEventListener('ended', () => setState('ended'), options);
+    player.addEventListener(
+      'timeupdate',
+      () => setElapsed(player.currentTime),
+      options,
+    );
+    player.addEventListener('error', () => setFailed(true), options);
+    setAudio(player);
+    return () => {
+      controller.abort();
+      player.pause();
+      player.removeAttribute('src');
+      player.load();
+      URL.revokeObjectURL(url);
+    };
+  }, [clip]);
 
-const waveform = [
-  4, 8, 12, 7, 15, 10, 16, 8, 12, 6, 10, 5, 8, 4, 6, 3, 4, 3, 3, 3, 3, 3, 3, 3,
-].map((height, position) => ({ id: `bar-${position}`, height }));
-
-/** 녹음 파일을 다루지 않는 재생 컨트롤 표시용 컴포넌트. */
-export function MicPlayback({
-  state,
-  elapsedSeconds,
-  durationSeconds,
-  onToggle,
-}: MicPlaybackProps) {
+  function toggle() {
+    if (!audio) return;
+    if (!audio.paused) {
+      audio.pause();
+      audio.currentTime = 0;
+      return;
+    }
+    setFailed(false);
+    void audio.play().catch((error: unknown) => {
+      if (!(error instanceof DOMException && error.name === 'AbortError'))
+        setFailed(true);
+    });
+  }
   const isPlaying = state === 'playing';
   const progress =
-    durationSeconds > 0
-      ? Math.min(1, Math.max(0, elapsedSeconds / durationSeconds))
-      : 0;
+    state === 'ended'
+      ? 1
+      : durationSeconds > 0
+        ? Math.min(1, Math.max(0, elapsedSeconds / durationSeconds))
+        : 0;
 
   return (
-    <div className={styles.playback}>
+    <div className={styles.playback} data-state={state}>
       <div className={styles.player}>
         <button
           type='button'
           className={styles.control}
           aria-label={isPlaying ? '재생 정지' : '목소리 재생'}
-          onClick={onToggle}
+          onClick={toggle}
         >
           <span
             className={isPlaying ? styles.stopIcon : styles.playIcon}
@@ -52,21 +82,19 @@ export function MicPlayback({
             style={{ width: `${progress * 100}%` }}
           />
         </span>
-        <span className={styles.duration}>{formatTime(durationSeconds)}</span>
+        <span className={styles.duration}>
+          {formatTime(Math.ceil(durationSeconds))}
+        </span>
       </div>
+      {failed && (
+        <span role='alert'>재생하지 못했어요. 다시 녹음해 주세요.</span>
+      )}
       <div
         className={styles.waveform}
         data-visible={state !== 'ready'}
         aria-hidden='true'
       >
-        {waveform.map(({ id, height }, index) => (
-          <span
-            key={id}
-            className={styles.bar}
-            data-active={index / waveform.length < progress}
-            style={{ height }}
-          />
-        ))}
+        {audio && <Pulse audio={audio} src={audio.src} variant='waveform' />}
       </div>
     </div>
   );

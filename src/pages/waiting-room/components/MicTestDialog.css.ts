@@ -51,10 +51,12 @@ export const avatar = style({
   boxShadow: `0 0 0 4px ${color.neutral[0]}, 0 0 24px 8px ${color.periwinkle[500]}99`,
 });
 
-export const idleAvatar = style({});
-
 export const playbackAvatar = style({
-  boxShadow: `0 0 0 4px ${color.neutral[0]}, 0 0 24px 8px ${color.success[400]}66`,
+  selectors: {
+    [`${micBox}:has([data-state="playing"], [data-state="ended"]) &`]: {
+      boxShadow: `0 0 0 4px ${color.neutral[0]}, 0 0 24px 8px ${color.success[400]}66`,
+    },
+  },
 });
 
 export const status = style({

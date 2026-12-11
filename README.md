@@ -25,6 +25,8 @@ pnpm dev                    # http://localhost:5173
 API 주소를 비운 로컬 개발 모드에서는 `/interviews/ui-preview/waiting-room`으로
 예약 없이 대기실 UI를 확인할 수 있습니다. 방 ID는 `ui-preview`이며, 남은 시간은
 10분으로 고정되어 자동 입장하지 않습니다. 실제 서버·프로덕션에서는 제공하지 않습니다.
+마이크 테스트에서 말한 뒤 **확인 → ▶ 목소리 재생**을 누르면 내 목소리를 들어볼 수 있습니다.
+**다시 하기**는 새로 녹음하고 **확인**은 대기실로 돌아갑니다. 테스트 음성은 서버로 전송하지 않습니다.
 
 `VITE_API_BASE_URL` · `VITE_REALTIME_URL` → [`.env.example`](.env.example)
 
