@@ -1,3 +1,4 @@
+import { IconILowercaseSerifCircleLine } from '@karrotmarket/react-monochrome-icon';
 import { Timer } from '@/components/common/Timer';
 import { visuallyHidden } from '@/styles/a11y.css';
 import * as styles from './RoomStatus.css';
@@ -21,9 +22,11 @@ export function RoomStatus({
     >
       <span className={visuallyHidden}>{title}</span>
       <span className={styles.statusTitle}>
-        <span className={styles.infoIcon} aria-hidden='true'>
-          i
-        </span>
+        <IconILowercaseSerifCircleLine
+          className={styles.infoIcon}
+          size={20}
+          aria-hidden='true'
+        />
         잠시 면접 대기 중입니다
       </span>
       <Timer

@@ -9,12 +9,13 @@ export const status = style({
   alignItems: 'center',
   gap: space[12],
   margin: 0,
-  paddingBlock: space[8],
-  paddingInline: `${space[24]} ${space[8]}`,
-  border: `1px solid ${color.primary[200]}`,
+  paddingBlock: `calc(${space[12]} - 2px)`,
+  paddingInline: `calc(${space[24]} - 2px) calc(${space[12]} - 2px)`,
+  border: '2px solid transparent',
   borderRadius: radius.full,
-  background: color.neutral[0],
-  boxShadow: `${hudShadow}, 0 0 20px ${color.primary[500]}26`,
+  background: `linear-gradient(${color.neutral[0]}, ${color.neutral[0]}) padding-box,
+    radial-gradient(ellipse at 25% 0%, ${color.primary[400]}, ${color.periwinkle[400]} 15%, ${color.sky[300]} 30%, ${color.primary[200]} 45%) border-box`,
+  boxShadow: `${hudShadow}, -8px -4px 16px ${color.primary[500]}26`,
   whiteSpace: 'nowrap',
   '@media': {
     [compact]: { gap: space[8], paddingLeft: space[16] },
@@ -22,10 +23,10 @@ export const status = style({
 });
 
 export const statusTitle = style({
-  ...typography.bodyLStrong,
+  ...typography.title,
   display: 'inline-flex',
   alignItems: 'center',
-  gap: space[8],
+  gap: space[4],
   color: color.neutral[900],
   '@media': {
     [compact]: { ...typography.bodyMStrong },
@@ -33,21 +34,15 @@ export const statusTitle = style({
 });
 
 export const infoIcon = style({
-  ...typography.tag,
-  display: 'grid',
-  placeItems: 'center',
-  width: space[16],
-  height: space[16],
-  border: '1px solid currentColor',
-  borderRadius: radius.full,
-  color: color.neutral[600],
+  flexShrink: 0,
+  color: color.neutral[500],
 });
 
 export const timer = style({
   selectors: {
     'div&': {
-      ...typography.bodyLStrong,
-      padding: `${space[12]} ${space[16]}`,
+      ...typography.title,
+      padding: `${space[8]} ${space[12]}`,
       background: `linear-gradient(90deg, ${color.primary[700]}, ${color.primary[500]})`,
     },
   },

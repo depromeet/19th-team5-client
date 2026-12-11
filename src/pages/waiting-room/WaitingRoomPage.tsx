@@ -1,10 +1,8 @@
-import {
-  IconDocumentFill,
-  IconDocumentMagnifyingglassFill,
-} from '@karrotmarket/react-monochrome-icon';
+import { IconDocumentMagnifyingglassFill } from '@karrotmarket/react-monochrome-icon';
 import { useReducer, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { offlineAuth } from '@/apis/client';
+import { IconIdCard } from '@/assets/icons';
 import { CountDown } from '@/components/common/CountDown';
 import { GNB } from '@/components/common/GNB';
 import { WrittenQuestionsOverlay } from '@/components/question-sheet/WrittenQuestionsOverlay';
@@ -283,7 +281,7 @@ function WaitingRoom({
           ) : (
             <DocumentPeek
               className={styles.documentPeek}
-              icon={<IconDocumentFill size={28} aria-hidden='true' />}
+              icon={<IconIdCard aria-hidden='true' />}
               label='내 자소서'
               title={`자기소개서 ${myResume.resume.length}문항`}
               description={`이력·포트폴리오 ${myAttachmentCount}개 · 면접관에게 공유됨`}

@@ -43,9 +43,9 @@ export const dock = style({
   transform: 'translateX(-50%)',
 });
 
-/** Figma: 우측 68px · 하단 48px */
+/** Figma: 우측 68px · 하단 32px */
 export const documentPeek = style({
   position: 'absolute',
   right: '68px',
-  bottom: space[48],
+  bottom: space[32],
 });
