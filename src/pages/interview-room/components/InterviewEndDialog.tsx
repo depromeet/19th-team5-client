@@ -11,7 +11,8 @@ type InterviewEndDialogProps = {
   | {
       myRole: 'interviewee';
       onBackToLobby: () => void;
-      onEvaluateInterviewers: () => void;
+      /** 넘기면 면접관 평가하기 버튼을 함께 둔다. 없으면 로비로 돌아가기 하나만 둔다. */
+      onEvaluateInterviewers?: () => void;
     }
   | {
       myRole: 'interviewer';
@@ -38,24 +39,30 @@ export function InterviewEndDialog(props: InterviewEndDialogProps) {
         <>
           <Dialog.Description className={styles.centeredText}>
             면접결과는 면접관 피드백 이후 알림으로 전송돼요.
-            <br />그 동안 면접관 평가를 남겨보세요.
+            {props.onEvaluateInterviewers && (
+              <>
+                <br />그 동안 면접관 평가를 남겨보세요.
+              </>
+            )}
           </Dialog.Description>
           <Dialog.Footer>
             <Button
-              variant='secondary'
+              variant={props.onEvaluateInterviewers ? 'secondary' : 'dark'}
               size='large'
               display='block'
               onClick={props.onBackToLobby}
             >
               로비로 돌아가기
             </Button>
-            <Button
-              size='large'
-              display='block'
-              onClick={props.onEvaluateInterviewers}
-            >
-              면접관 평가하기
-            </Button>
+            {props.onEvaluateInterviewers && (
+              <Button
+                size='large'
+                display='block'
+                onClick={props.onEvaluateInterviewers}
+              >
+                면접관 평가하기
+              </Button>
+            )}
           </Dialog.Footer>
         </>
       ) : (

@@ -10,7 +10,9 @@ import type { Participant } from '@/types/waiting-room/participant';
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
 import { InterviewerWaitingRoomScene } from './InterviewerWaitingRoomScene';
 import * as styles from './LiveInterview.css';
+import { LiveIntervieweeRoom } from './LiveIntervieweeRoom';
 import { MemberWrittenQuestions } from './MemberWrittenQuestions';
+import type { RoomVoiceState } from './RoomVoice';
 import { WaitingRoomScene } from './WaitingRoomScene';
 
 const stages: Record<string, string> = {
@@ -23,10 +25,15 @@ export function LiveInterview({
   room,
   channel,
   roomId,
+  voice,
+  isIntervieweeRoom,
 }: {
   room: typeof emptyRoom;
   channel: WebSocket;
   roomId: string;
+  voice: RoomVoiceState;
+  /** 면접자의 착석·면접·종료 단계. 3D 면접장 위에 HUD를 올린 면접방 화면으로 보여준다. */
+  isIntervieweeRoom: boolean;
 }) {
   const [target, setTarget] = useState('');
   const [text, setText] = useState('');
@@ -65,6 +72,20 @@ export function LiveInterview({
     if (channel.readyState === WebSocket.OPEN)
       channel.send(JSON.stringify({ type, payload }));
   }
+  if (isIntervieweeRoom)
+    return (
+      <LiveIntervieweeRoom
+        heading={stages[stage] ?? '면접 진행 중'}
+        interview={interview}
+        self={self}
+        members={room.participants}
+        participants={participants}
+        isSeated={isSeated}
+        notice={room.notice}
+        voice={voice}
+        onSit={() => send('interview.sit')}
+      />
+    );
   return (
     <section>
       <h2>{stages[stage] ?? '면접 진행 중'}</h2>

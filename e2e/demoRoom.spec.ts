@@ -112,7 +112,13 @@ for (const role of ['INTERVIEWER', 'INTERVIEWEE']) {
     await expect(page.getByRole('link', { name: '평가 작성하기' })).toHaveCount(
       0,
     );
-    await page.getByRole('link', { name: '내 예약으로 나가기' }).click();
+    // 면접자는 면접이 끝나면 종료 카드에서 로비로 돌아간다.
+    if (role === 'INTERVIEWEE') {
+      await page.getByRole('button', { name: '로비로 돌아가기' }).click();
+      await expect(page).toHaveURL('/lobby');
+    } else {
+      await page.getByRole('link', { name: '내 예약으로 나가기' }).click();
+    }
     await expect.poll(() => left).toBe(true);
     expect(errors).toEqual([]);
   });
