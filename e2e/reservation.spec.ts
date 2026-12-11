@@ -148,7 +148,7 @@ test('잔액 0장에서도 빈 면접관 자리를 예약하고 예약 시점에
   await expect(page).toHaveURL('/reservations');
 });
 
-test('면접관은 75분 전부터 질문을 작성하고 15분 전부터는 대기실에서 조회한다', async ({
+test('면접관은 60분 전부터 질문을 작성하고 15분 전부터는 대기실에서 조회한다', async ({
   page,
 }) => {
   await installFakeMicrophone(page);
@@ -185,7 +185,7 @@ test('면접관은 75분 전부터 질문을 작성하고 15분 전부터는 대
   await expect(page.getByRole('button', { name: '질문지 작성' })).toHaveCount(
     0,
   );
-  await moveToReservedRoomTime(page, -76 * 60_000, { pause: true });
+  await moveToReservedRoomTime(page, -61 * 60_000, { pause: true });
   await expect(page.getByRole('button', { name: '질문지 작성' })).toHaveCount(
     0,
   );
@@ -231,16 +231,16 @@ test('면접관은 75분 전부터 질문을 작성하고 15분 전부터는 대
   });
   await expect(laterCard).toContainText('면접자로 참여');
   // 다음 면접의 질문 작성 시간이 열려도 면접자에게 편집 권한은 없다.
-  await page.clock.fastForward(50 * 60_000);
-  await expect(
-    laterCard.getByRole('button', { name: '질문지 작성' }),
-  ).toHaveCount(0);
-  await page.goto(`/lobby?questionSheet=${candidateRoomId}`);
-  await expect(laterCard).toBeVisible();
-  await expect(sheet).toHaveCount(0);
-  await page.goto(`/lobby?questionSheet=${roomId}`);
-  await expect(laterCard).toBeVisible();
-  await expect(sheet).toHaveCount(0);
+  await page.clock.fastForward(60 * 60_000);
+  for (const id of [candidateRoomId, roomId]) {
+    await page.goto(`/lobby?questionSheet=${id}`);
+    await page.getByRole('button', { name: /예약된 면접 펼치기/ }).click();
+    await expect(laterCard).toBeVisible();
+    await expect(
+      laterCard.getByRole('button', { name: /질문지 작성/ }),
+    ).toHaveCount(0);
+    await expect(sheet).toHaveCount(0);
+  }
 });
 
 test('개설 요청은 입력값을 반영하고 100자, 월요일 0시, 주 2회 경계를 지킨다', async ({

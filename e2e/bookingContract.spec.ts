@@ -147,8 +147,11 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
   await expect(page.getByText('예약된 면접이 없습니다')).toBeVisible();
   await expect(page.getByRole('banner')).toContainText('2장');
   reservation.role = 'INTERVIEWER';
-  await page.clock.setFixedTime(new Date('2026-12-13T10:30:00Z'));
   booked = true;
+  await page.clock.setFixedTime(new Date('2026-12-13T09:59:00Z'));
+  await page.goto('/reservations/rooms/31/preparation');
+  await expect(page.getByText(/사전 질문 작성 시간이 아니에요/)).toBeVisible();
+  await page.clock.setFixedTime(new Date('2026-12-13T10:00:00Z'));
   await page.goto('/reservations/mine');
   await page.getByRole('link', { name: '면접 준비' }).click();
   await expect(page.getByText('디자인 경험')).toBeVisible();

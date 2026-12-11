@@ -24,6 +24,9 @@ import {
 import * as styles from './MyPage.css';
 import { PeriodSelect, periodStart } from './PeriodSelect';
 
+const preparationTimeNotice =
+  '질문 작성 시간은 면접 시작 60분 전부터 15분 전까지예요.';
+
 export function QuestionsPage() {
   return (
     <section className={styles.panel}>
@@ -73,7 +76,7 @@ function OfflineQuestions() {
           <p className={styles.muted}>
             {canPrepareQuestions(next.role, next.room.startsAt, now)
               ? '면접자별 질문을 최대 3개까지 만들 수 있어요.'
-              : '질문 작성 시간은 면접 시작 75분 전부터 15분 전까지예요.'}
+              : preparationTimeNotice}
           </p>
           {canPrepareQuestions(next.role, next.room.startsAt, now) && (
             <div>
@@ -158,9 +161,7 @@ function MemberQuestions() {
               질문 카드 만들기
             </Link>
           ) : (
-            <p className={styles.muted}>
-              질문 작성 시간은 면접 시작 75분 전부터 15분 전까지예요.
-            </p>
+            <p className={styles.muted}>{preparationTimeNotice}</p>
           )}
         </div>
       )}
