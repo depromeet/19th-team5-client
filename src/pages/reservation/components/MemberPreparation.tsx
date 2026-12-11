@@ -8,6 +8,7 @@ import {
   type PreparationQuestion,
   putQuestions,
 } from '@/apis/preparationApi';
+import { AddButton } from '@/components/common/AddButton';
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import { reservationPaths } from '@/constants/common/paths';
@@ -306,8 +307,9 @@ function CandidateQuestions({
             </Button>
           </div>
         ))}
-        <Button
-          disabled={items.length >= maxQuestions}
+        <AddButton
+          limited={items.length >= maxQuestions}
+          description={`질문은 ${maxQuestions}개까지 만들 수 있어요.`}
           onClick={() =>
             change([
               ...items,
@@ -316,7 +318,7 @@ function CandidateQuestions({
           }
         >
           질문 추가
-        </Button>
+        </AddButton>
         <Button disabled={!draft} onClick={() => void save()}>
           저장
         </Button>
