@@ -140,6 +140,7 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
   await expect(page.getByText('예약된 면접이 없습니다')).toBeVisible();
   await expect(page.getByRole('banner')).toContainText('2장');
   reservation.role = 'INTERVIEWER';
+  await page.clock.setFixedTime(new Date('2026-12-13T10:30:00Z'));
   booked = true;
   await page.goto('/reservations/mine');
   await page.getByRole('link', { name: '면접 준비' }).click();
@@ -183,4 +184,17 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
     '서류 열람 시간이 아니에요.',
   );
   await expect(page.getByText('디자인 경험')).toHaveCount(0);
+
+  await page.unroute('**/31/interviewees');
+  await page.reload();
+  await page.getByLabel('질문', { exact: true }).fill('마감 직전 미저장 변경');
+  await page.clock.setFixedTime(new Date(reservation.waitingRoomOpensAt));
+  await expect(page.getByText(/사전 질문 작성 시간이 아니에요/)).toBeVisible();
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+  expect(questions[0].question).toBe('어떤 경험이 있나요?');
+  await page.reload();
+  await expect(page.getByRole('button', { name: '질문 추가' })).toHaveCount(0);
+  await page.getByRole('link', { name: '내 예약', exact: true }).last().click();
+  await expect(page.getByRole('link', { name: '대기실 입장' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '면접 준비' })).toHaveCount(0);
 });

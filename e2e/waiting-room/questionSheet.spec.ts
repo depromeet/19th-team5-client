@@ -11,15 +11,17 @@ import {
 } from '../support/waitingRoom.ts';
 import { disableWebGL } from '../support/webgl.ts';
 
-test('면접관은 기존 질문을 그대로 두고 대기실에서 면접자마다 3개까지 추가한다', async ({
+test('면접관은 로비에서 쓴 질문지를 대기실에서 읽기 전용으로 본다', async ({
   page,
 }) => {
   await installFakeMicrophone(page);
-  // 대기실이 열린 뒤(시작 10분 전)에도 로비에서는 질문지를 고칠 수 있다.
   await bookReservedRoom(page, 'interviewer');
-  await moveToReservedRoomTime(page, -10 * 60_000);
+  await moveToReservedRoomTime(page, -30 * 60_000);
   await page.goto('/lobby');
-  await page.getByRole('button', { name: '질문지 작성' }).click();
+  await page
+    .getByRole('complementary', { name: '면접자 서류 도착!' })
+    .getByRole('button', { name: '질문지 작성' })
+    .click();
   const lobbySheet = page.getByRole('dialog', { name: '면접 준비해볼까요?' });
   await page
     .getByRole('button', { name: '+ 서류를 읽으며 질문 만들기' })
@@ -36,6 +38,7 @@ test('면접관은 기존 질문을 그대로 두고 대기실에서 면접자�
     .getByRole('button', { name: '로비로 나가기' })
     .click();
   await expect(lobbySheet).toBeHidden();
+  await moveToReservedRoomTime(page, -15 * 60_000);
 
   await page
     .getByRole('complementary', { name: '인성면접 A룸, 대기실이 열렸어요.' })
@@ -52,9 +55,7 @@ test('면접관은 기존 질문을 그대로 두고 대기실에서 면접자�
   // 우측 하단 버튼에 마우스를 올리면 요약 카드로 펼친다.
   await page.getByRole('button', { name: '내 사전 질문 펼치기' }).hover();
   const card = page.getByRole('complementary', { name: '작성한 질문 1개' });
-  await expect(card).toContainText(
-    '면접자마다 질문을 3개까지 추가할 수 있어요',
-  );
+  await expect(card).toContainText('대기실에서는 읽기만 할 수 있어요');
   await expect(card).toContainText('면접자 A질문 1개');
 
   await card.getByRole('button', { name: '상세보기' }).click();
@@ -71,55 +72,18 @@ test('면접관은 기존 질문을 그대로 두고 대기실에서 면접자�
   ).toBeVisible();
   await expect(sheet.getByRole('textbox')).toHaveCount(0);
 
-  await expect(sheet.getByRole('button', { name: '질문 추가' })).toBeEnabled();
-  await sheet.getByRole('button', { name: '면접자 B로 변경' }).click();
-  const add = sheet.getByRole('button', { name: '질문 추가', exact: true });
-  await add.click();
-  const save = sheet.getByRole('button', { name: '저장', exact: true });
-  const text = sheet.getByRole('textbox', { name: '질문', exact: true });
-  await expect(save).toBeDisabled();
-  await text.fill('어떤 방법으로 의견을 조율했나요?');
-  await sheet.getByRole('button', { name: '면접자 A로 변경' }).click();
-  await expect(sheet.getByRole('textbox')).toHaveCount(0);
-  await sheet.getByRole('button', { name: '면접자 B로 변경' }).click();
-  await expect(text).toHaveValue('어떤 방법으로 의견을 조율했나요?');
-  await save.click();
-  await expect(
-    sheet.getByRole('heading', { name: '면접자 B에게 물어볼 질문 1개' }),
-  ).toBeVisible();
-  await expect(
-    sheet.getByText('어떤 방법으로 의견을 조율했나요?'),
-  ).toBeVisible();
-  const later = [
-    '조율할 때 가장 어려웠던 점은 무엇인가요?',
-    '다시 한다면 무엇을 바꿀 건가요?',
-  ];
-  for (const question of later) {
-    await add.click();
-    await expect(text).toHaveValue('');
-    await expect(save).toBeDisabled();
-    await text.fill(question);
-    await save.click();
-    await expect(sheet.getByText(question)).toBeVisible();
-  }
-  const full = sheet.getByRole('region', {
-    name: '면접자 B에게 물어볼 질문 3개',
+  const editActions = sheet.getByRole('button', {
+    name: /추가|수정|저장|삭제/,
   });
-  await expect(full.getByRole('listitem')).toHaveCount(3);
-  await expect(add).toBeDisabled();
-  await sheet.getByRole('button', { name: '면접자 A로 변경' }).click();
-  await expect(add).toBeEnabled();
-  await add.click();
-  await text.fill('어떤 데이터를 보완했나요?');
-  await save.click();
-  await expect(
-    sheet.getByRole('heading', { name: '면접자 A에게 물어볼 질문 2개' }),
-  ).toBeVisible();
-  await expect(
-    sheet.getByText('예약 완료율 18%는 어떤 지표로 확인했나요?'),
-  ).toBeVisible();
+  await expect(editActions).toHaveCount(0);
+
+  // 다른 면접자에게는 아직 질문을 쓰지 않았다.
   await sheet.getByRole('button', { name: '면접자 B로 변경' }).click();
-  await expect(add).toBeDisabled();
+  await expect(
+    sheet.getByText('이 면접자에게 작성한 질문이 없어요'),
+  ).toBeVisible();
+
+  await expect(editActions).toHaveCount(0);
   await expect(sheet.getByRole('textbox')).toHaveCount(0);
   await sheet.getByRole('button', { name: '대기실로 돌아가기' }).click();
   await expect(sheet).toBeHidden();
