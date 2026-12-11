@@ -18,6 +18,10 @@ export const color = {
   periwinkle: {
     400: '#6F8AEA',
   },
+  sky: {
+    50: '#F2FAFE',
+    600: '#2870BE',
+  },
   rose: {
     100: '#FEE3E8',
     500: '#EC5164',
