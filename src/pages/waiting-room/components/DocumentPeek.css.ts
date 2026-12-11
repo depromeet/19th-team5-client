@@ -11,6 +11,7 @@ export const peek = style({
 export const toggle = style({
   selectors: {
     'button&': {
+      position: 'relative',
       width: space[80],
       height: space[80],
       padding: 0,
@@ -20,6 +21,17 @@ export const toggle = style({
       boxShadow: '0 8px 28px rgb(13 23 41 / 16%)',
     },
     'button&[hidden]': { display: 'none' },
+    'button&::after': {
+      content: '""',
+      position: 'absolute',
+      top: '-3px',
+      right: '-3px',
+      width: space[16],
+      height: space[16],
+      border: `2px solid ${color.neutral[0]}`,
+      borderRadius: radius.full,
+      background: color.danger[500],
+    },
   },
 });
 
@@ -29,7 +41,7 @@ export const card = style({
   right: 0,
   bottom: 0,
   selectors: {
-    'aside&': { maxWidth: 'calc(100vw - 136px)' },
+    'aside&': { maxWidth: `calc(100vw - 2 * ${space[16]})` },
   },
 });
 
@@ -53,8 +65,8 @@ export const iconBadge = style({
   width: space[32],
   height: space[32],
   borderRadius: radius[8],
-  background: color.success[50],
-  color: color.success[400],
+  background: color.periwinkle[50],
+  color: color.periwinkle[600],
 });
 
 export const label = style({

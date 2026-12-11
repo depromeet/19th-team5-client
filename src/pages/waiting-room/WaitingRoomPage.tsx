@@ -48,6 +48,7 @@ import { MyResumeOverlay } from './components/MyResumeOverlay';
 import { NpcPracticeSheet } from './components/NpcPracticeSheet';
 import { ParticipantsPanel } from './components/ParticipantsPanel';
 import { RoomStatus } from './components/RoomStatus';
+import { WaitingRoomOnboarding } from './components/WaitingRoomOnboarding';
 import {
   type WaitingRoomInteractable,
   WaitingRoomScene,
@@ -142,7 +143,7 @@ function WaitingRoom({
 }: WaitingRoomProps) {
   const navigate = useNavigate();
   const [isMicReady, setIsMicReady] = useState(false);
-  const [onboardingDone, setOnboardingDone] = useState(role !== 'interviewer');
+  const [onboardingDone, setOnboardingDone] = useState(false);
   // 마이크는 꺼진 채로 들어오지만, 마이크 테스트 동안에는 목소리 크기를 보여주려고 입력을 받는다.
   const microphone = useRoomMicrophone({ isTesting: !isMicReady });
   const isOnline = useNetworkStatus();
@@ -284,6 +285,9 @@ function WaitingRoom({
             <DocumentPeek
               className={styles.documentPeek}
               icon={<IconIdCard aria-hidden='true' />}
+              headerIcon={
+                <IconIdCard width={20} height={20} aria-hidden='true' />
+              }
               label='내 자소서'
               title={`자기소개서 ${myResume.resume.length}문항`}
               description={`이력·포트폴리오 ${myAttachmentCount}개 · 면접관에게 공유됨`}
@@ -306,17 +310,22 @@ function WaitingRoom({
         microphone={microphone}
         onComplete={() => setIsMicReady(true)}
       />
-      {isMicReady && !onboardingDone && !isStarting && (
-        <InterviewerOnboarding onClose={() => setOnboardingDone(true)} />
-      )}
+      {isMicReady &&
+        !onboardingDone &&
+        !isStarting &&
+        (isInterviewer ? (
+          <InterviewerOnboarding onClose={() => setOnboardingDone(true)} />
+        ) : (
+          <WaitingRoomOnboarding onClose={() => setOnboardingDone(true)} />
+        ))}
       <MicPermissionDialog
         isOpen={!isStarting && !isMicReady && microphone.isPermissionDenied}
         isChecking={microphone.status === 'requesting'}
         onRetry={microphone.retry}
       />
-      {!isInterviewer && (
+      {!isInterviewer && !isStarting && (
         <NpcPracticeSheet
-          isOpen={!isStarting && panel === 'npc'}
+          isOpen={panel === 'npc'}
           npc={npc}
           questions={npcQuestions}
           onClose={closePanel}

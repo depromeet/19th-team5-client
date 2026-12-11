@@ -15,7 +15,7 @@ export const overlay = style({
   paddingBlock: space[40],
   paddingInline: space[24],
   border: 0,
-  background: color.neutral[50],
+  background: color.neutral[25],
   color: color.neutral[900],
   overflowY: 'auto',
   selectors: {
@@ -70,12 +70,4 @@ export const title = style({
   ...typography.h1,
   margin: 0,
   color: color.neutral[900],
-});
-
-export const timerGroup = style({
-  ...typography.caption,
-  display: 'flex',
-  alignItems: 'center',
-  gap: space[12],
-  color: color.neutral[500],
 });

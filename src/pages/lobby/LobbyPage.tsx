@@ -131,7 +131,7 @@ export function LobbyPage() {
           {notice && (
             <NoticeCard
               className={styles.notice}
-              time={notice.label}
+              time={notice.reminderTime ?? notice.label}
               title={notice.title}
               description={
                 notice.action === '질문지 작성'
@@ -139,16 +139,12 @@ export function LobbyPage() {
                   : notice.detail
               }
               onClose={() => void readNotices([notice.id])}
-              actions={
-                <Button
-                  onClick={() => {
-                    void readNotices([notice.id]);
-                    navigate(notice.to);
-                  }}
-                >
-                  {notice.action}
-                </Button>
-              }
+              actionInTitle={Boolean(notice.reminderTime)}
+              actionLabel={notice.action}
+              onAction={() => {
+                void readNotices([notice.id]);
+                navigate(notice.to);
+              }}
             />
           )}
           {!offlineAuth && email ? (

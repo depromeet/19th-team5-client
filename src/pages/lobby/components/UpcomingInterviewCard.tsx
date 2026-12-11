@@ -1,5 +1,5 @@
 import {
-  IconCardFill,
+  IconClockFill,
   IconXmarkLine,
 } from '@karrotmarket/react-monochrome-icon';
 import { type ReactNode, useId } from 'react';
@@ -46,7 +46,7 @@ export function UpcomingInterviewCard({
         <div className={styles.upcomingContent}>
           <div className={styles.upcomingHeader}>
             <span className={styles.upcomingIcon}>
-              <IconCardFill size={20} aria-hidden='true' />
+              <IconClockFill size={20} aria-hidden='true' />
             </span>
             <p className={cardStyles.label}>{label}</p>
             <Button

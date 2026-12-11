@@ -28,6 +28,7 @@ export function MyResumeOverlay({
       <ResumePanel
         className={styles.panel}
         candidate={resume}
+        variant='interviewee'
         badge={<Tag tone='gray'>면접관에게 공유됨 · 읽기 전용</Tag>}
       />
     </DocumentOverlay>

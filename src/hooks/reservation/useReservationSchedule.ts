@@ -7,13 +7,16 @@ import {
   formatRoomDate,
   formatRoomTime,
   missingInterviewers,
+  preparationLeadTime,
   reservationPhase,
   upcomingBookings,
+  waitingRoomLeadTime,
 } from '@/utils/reservation';
 
 export type RoomNotice = {
   id: string;
   label: string;
+  reminderTime?: string;
   title: string;
   detail: string;
   action: string;
@@ -46,6 +49,7 @@ export function useReservationSchedule() {
       const open = phase === 'open';
       const locked = phase === 'locked';
       const prepareQuestions = canPrepareQuestions(role, room.startsAt, now);
+      const intervieweeReminder = locked && role === 'interviewee';
       notices.push({
         id: `${room.id}-${prepareQuestions ? 'questions' : phase}`,
         label: prepareQuestions
@@ -55,14 +59,21 @@ export function useReservationSchedule() {
             : locked
               ? '예약 잠금'
               : '예약 확정',
+        reminderTime: intervieweeReminder
+          ? formatRoomTime(room.startsAt - preparationLeadTime)
+          : undefined,
         title: prepareQuestions
           ? '면접자 서류 도착!'
           : open
             ? `${room.title}, 대기실이 열렸어요.`
-            : locked
-              ? '면접 시작까지 1시간 이내예요.'
-              : `${room.title} 예약을 확인해요.`,
-        detail: `${formatRoomDate(room.startsAt)} ${formatRoomTime(room.startsAt)}`,
+            : intervieweeReminder
+              ? '면접까지 딱 1시간!'
+              : locked
+                ? '면접 시작까지 1시간 이내예요.'
+                : `${room.title} 예약을 확인해요.`,
+        detail: intervieweeReminder
+          ? `${formatRoomTime(room.startsAt - waitingRoomLeadTime)} 대기실이 열려요. 예약 취소가 불가능해요.`
+          : `${formatRoomDate(room.startsAt)} ${formatRoomTime(room.startsAt)}`,
         action: open
           ? '대기실 입장'
           : prepareQuestions

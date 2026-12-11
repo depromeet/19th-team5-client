@@ -15,7 +15,7 @@ type ResumePanelProps = {
   /** 프로필 오른쪽에 붙는 안내. 예) 면접관에게 공유됨 · 읽기 전용 */
   badge?: ReactNode;
   className?: string;
-  variant?: 'default' | 'interviewer';
+  variant?: 'default' | 'interviewee' | 'interviewer';
   footer?: ReactNode;
   onTabChange?: (history: boolean) => void;
 };
@@ -93,10 +93,7 @@ export function ResumePanel({
         <hr className={styles.divider} />
         <div className={styles.content}>
           {isHistory ? (
-            <History
-              candidate={candidate}
-              preview={variant === 'interviewer'}
-            />
+            <History candidate={candidate} preview={variant !== 'default'} />
           ) : candidate.resume.length === 0 ? (
             <div className={styles.empty}>
               <strong>
@@ -162,11 +159,12 @@ function History({
                 key={JSON.stringify(experience)}
                 className={styles.experience}
               >
-                <p className={styles.answerText}>
-                  <strong>{experience.title}</strong> · {experience.role}
-                </p>
+                <strong className={styles.answerText}>
+                  {experience.title}
+                </strong>
                 <p className={styles.summary}>
-                  {experience.startMonth} ~ {experience.endMonth ?? '현재'}
+                  {experience.role} · {experience.startMonth} ~{' '}
+                  {experience.endMonth ?? '현재'}
                 </p>
                 <p className={styles.answerText}>{experience.description}</p>
               </li>
@@ -215,6 +213,11 @@ function History({
           </ul>
         )}
       </section>
+      {preview && portfolios.length > 0 && (
+        <p className={styles.summary}>
+          파일은 이 화면에서 보기만 할 수 있어요.
+        </p>
+      )}
       {openedFile && (
         <PortfolioPreview
           file={openedFile}

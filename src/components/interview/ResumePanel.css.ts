@@ -198,16 +198,20 @@ export const pdf = style({
   color: color.danger[500],
   ...typography.caption,
 });
-globalStyle(`${panel}[data-variant=interviewer]`, {
+const readOnlyPanel = `${panel}:is([data-variant=interviewer], [data-variant=interviewee])`;
+globalStyle(readOnlyPanel, {
   borderColor: color.neutral[100],
   borderBottomLeftRadius: 0,
   borderBottomRightRadius: 0,
 });
-globalStyle(`${panel}[data-variant=interviewer] ${tab}[aria-selected=true]`, {
+globalStyle(`${readOnlyPanel} ${tab}[aria-selected=true]`, {
   color: color.primary[700],
 });
-globalStyle(`${panel}[data-variant=interviewer] ${tab}::after`, {
+globalStyle(`${readOnlyPanel} ${tab}::after`, {
   background: color.primary[500],
+});
+globalStyle(`${panel}[data-variant=interviewee] ${content}`, {
+  maxWidth: '776px',
 });
 globalStyle(`${panel}[data-variant=interviewer] ${paper}`, {
   paddingTop: space[32],

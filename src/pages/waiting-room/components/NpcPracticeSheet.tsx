@@ -9,7 +9,6 @@ import { BottomSheet } from '@/components/common/BottomSheet';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
 import { IconButton } from '@/components/common/IconButton';
-import { Tag } from '@/components/common/Tag';
 import type { Npc, NpcQuestion } from '@/types/waiting-room/npc';
 import * as styles from './NpcPracticeSheet.css';
 
@@ -72,7 +71,7 @@ export function NpcPracticeSheet({
             />
             <div className={styles.introduction}>
               <h2 id={nameId} className={styles.name}>
-                {npc.name}
+                면접 도우미 {npc.name}
               </h2>
               <p className={styles.greeting}>{npc.greeting}</p>
             </div>
@@ -87,7 +86,7 @@ export function NpcPracticeSheet({
         </BottomSheet.Header>
         <BottomSheet.Body
           sidebar={
-            <BottomSheet.Panel>
+            <BottomSheet.Panel className={styles.tipPanel}>
               <h3 className={styles.tipHeading}>{npc.name}의 답변 팁</h3>
               <ol className={styles.tips}>
                 {npc.tips.map((tip, tipIndex) => (
@@ -106,7 +105,6 @@ export function NpcPracticeSheet({
             <div className={styles.card}>
               <div className={styles.navigation}>
                 <div className={styles.meta}>
-                  <Tag tone='gray'>{npc.category}</Tag>
                   <span>
                     {index + 1} / {questions.length}
                   </span>
@@ -164,6 +162,7 @@ export function NpcPracticeSheet({
               </div>
               <div className={styles.actions}>
                 <Button
+                  variant={isPracticing ? 'dark' : 'primary'}
                   size='large'
                   display='block'
                   onClick={() =>

@@ -28,3 +28,19 @@ export const titleGroup = style({
   flexDirection: 'column',
   gap: space[8],
 });
+
+export const titleButton = style({
+  font: 'inherit',
+  letterSpacing: 'inherit',
+  padding: 0,
+  border: 0,
+  background: 'transparent',
+  color: 'inherit',
+  textAlign: 'start',
+  cursor: 'pointer',
+  ':hover': { textDecoration: 'underline' },
+  ':focus-visible': {
+    outline: `2px solid ${color.primary[500]}`,
+    outlineOffset: 2,
+  },
+});

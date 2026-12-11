@@ -1,8 +1,8 @@
 import { IconChevronLeftLine } from '@karrotmarket/react-monochrome-icon';
 import { type ReactNode, useEffect, useId, useRef } from 'react';
 import { Button } from '@/components/common/Button';
-import { Timer } from '@/components/common/Timer';
 import * as styles from './DocumentOverlay.css';
+import { SheetCountdown } from './SheetCountdown';
 
 type DocumentOverlayProps = {
   isOpen: boolean;
@@ -42,6 +42,7 @@ export function DocumentOverlay({
       aria-labelledby={titleId}
       // 브라우저가 직접 닫지 않게 막고, 열림 상태는 부모가 정한다.
       onCancel={(event) => {
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         onClose();
       }}
@@ -63,10 +64,10 @@ export function DocumentOverlay({
               </h2>
             </div>
             {remainingSeconds !== undefined && (
-              <div className={styles.timerGroup}>
-                면접 시작까지
-                <Timer tone='default' seconds={remainingSeconds} />
-              </div>
+              <SheetCountdown
+                label='면접 시작까지'
+                seconds={remainingSeconds}
+              />
             )}
           </div>
           {children}

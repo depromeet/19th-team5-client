@@ -97,6 +97,7 @@ test('확인 후 방금 녹음한 소리를 재생하고, 다시 하기로 새�
   expect((await nextClip).url()).not.toBe(url);
   await review.getByRole('button', { name: '확인', exact: true }).click();
   await expect(review).toBeHidden();
+  await page.getByRole('button', { name: '대기실 안내 닫기' }).click();
   await expect(
     page.getByRole('button', { name: '마이크', exact: true }),
   ).toHaveAttribute('aria-pressed', 'false');

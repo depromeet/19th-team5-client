@@ -10,6 +10,7 @@ import * as styles from './DocumentPeek.css';
 type DocumentPeekProps = {
   /** 접힌 버튼의 아이콘 */
   icon: ReactNode;
+  headerIcon?: ReactNode;
   /** 카드 머리의 이름. 접힌 버튼의 이름으로도 쓴다. 예) 내 자소서 */
   label: string;
   title: string;
@@ -28,6 +29,7 @@ type DocumentPeekProps = {
  */
 export function DocumentPeek({
   icon,
+  headerIcon = <IconDocumentFill size={20} aria-hidden='true' />,
   label,
   title,
   description,
@@ -101,9 +103,7 @@ export function DocumentPeek({
           <FloatingCard.Body>
             <div className={styles.content}>
               <div className={styles.header}>
-                <span className={styles.iconBadge}>
-                  <IconDocumentFill size={20} aria-hidden='true' />
-                </span>
+                <span className={styles.iconBadge}>{headerIcon}</span>
                 <p className={styles.label}>{label}</p>
                 <Button
                   variant='text'
@@ -124,7 +124,12 @@ export function DocumentPeek({
             </div>
           </FloatingCard.Body>
           <FloatingCard.Footer>
-            <Button ref={detailButtonRef} display='block' onClick={openDetail}>
+            <Button
+              ref={detailButtonRef}
+              variant='dark'
+              display='block'
+              onClick={openDetail}
+            >
               {detailLabel}
             </Button>
           </FloatingCard.Footer>
