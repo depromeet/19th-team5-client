@@ -1,5 +1,6 @@
 import { IconHorizline2VerticalChatbubbleRectangularRightFill } from '@karrotmarket/react-monochrome-icon';
 import type { Candidate } from '@/types/question-sheet/candidate';
+import { maxQuestions } from '@/utils/question-sheet/questionDraft';
 import { DocumentPeek } from './DocumentPeek';
 import * as styles from './InterviewerQuestionPeek.css';
 
@@ -26,11 +27,7 @@ export function InterviewerQuestionPeek({
       }
       label='내 사전 질문'
       title={`작성한 질문 ${total}개`}
-      description={
-        candidates.some(({ id }) => !counts[id])
-          ? '질문이 없는 면접자에게 첫 질문을 추가할 수 있어요'
-          : '대기실에서는 읽기만 할 수 있어요'
-      }
+      description={`면접자마다 질문을 ${maxQuestions}개까지 추가할 수 있어요`}
       detailLabel='상세보기'
       preview={
         <div className={styles.counts}>

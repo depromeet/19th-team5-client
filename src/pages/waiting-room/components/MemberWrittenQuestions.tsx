@@ -14,6 +14,7 @@ import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import type { Candidate } from '@/types/question-sheet/candidate';
 import type { QuestionDraft } from '@/types/question-sheet/questionDraft';
+import { maxQuestions } from '@/utils/question-sheet/questionDraft';
 
 const careers: Record<string, string> = {
   UNDER_1Y: '신입',
@@ -60,7 +61,7 @@ async function getWrittenQuestions(roomId: number, signal: AbortSignal) {
 }
 
 /**
- * 대기 중에는 저장된 질문을 읽고, 질문이 없는 면접자에게 첫 질문을 작성할 수 있다.
+ * 대기 중에는 저장된 질문을 읽고, 면접자마다 한도까지 질문을 더 작성할 수 있다.
  * 버튼을 눌렀을 때만 불러오고, 대기 단계가 끝나 이 컴포넌트가 사라지면 함께 닫힌다.
  */
 export function MemberWrittenQuestions({
@@ -85,13 +86,15 @@ export function MemberWrittenQuestions({
     queryClient,
   );
   const { code } = getApiErrorInfo(sheet.error);
-  async function saveFirst(candidateId: string, draft: QuestionDraft) {
+  async function appendQuestion(candidateId: string, draft: QuestionDraft) {
     const personId = Number(candidateId);
     // 기존 저장 API는 목록 단위이므로, 다른 화면에서 먼저 저장한 질문을 덮어쓰지 않는다.
     const current = await getQuestions(id, personId);
-    const items = current.length
+    const atLimit = current.length >= maxQuestions;
+    const items = atLimit
       ? current
       : await putQuestions(id, personId, [
+          ...current,
           {
             question: draft.text,
             intent: draft.intent,
@@ -113,6 +116,7 @@ export function MemberWrittenQuestions({
     void queryClient.invalidateQueries({
       queryKey: ['preparation', email, id, personId, 'questions'],
     });
+    if (atLimit) throw new Error('질문 개수 초과');
   }
   return (
     <>
@@ -134,7 +138,7 @@ export function MemberWrittenQuestions({
           isOpen={isOpen}
           candidates={sheet.data.candidates}
           questionsByCandidate={sheet.data.questionsByCandidate}
-          onSaveFirst={saveFirst}
+          onAddQuestion={appendQuestion}
           remainingSeconds={remainingSeconds}
           onClose={() => setIsOpen(false)}
         />

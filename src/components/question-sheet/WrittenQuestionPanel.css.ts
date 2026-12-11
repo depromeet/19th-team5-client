@@ -1,57 +1,6 @@
 import { style } from '@vanilla-extract/css';
 import { color, radius, space, typography } from '@/styles/token';
 
-export const panel = style({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: space[16],
-  minWidth: 0,
-  minHeight: 0,
-  paddingBlock: space[32],
-  paddingInline: space[32],
-  border: `1px solid ${color.neutral[200]}`,
-  borderRadius: radius[16],
-  background: color.neutral[0],
-
-  '@media': {
-    '(max-width: 700px)': { padding: space[16] },
-  },
-});
-
-export const header = style({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: space[4],
-});
-
-export const heading = style({
-  ...typography.bodyMStrong,
-  margin: 0,
-  color: color.neutral[900],
-});
-
-export const helper = style({
-  ...typography.caption,
-  margin: 0,
-  color: color.neutral[500],
-  wordBreak: 'keep-all',
-});
-
-export const empty = style({
-  ...typography.bodyM,
-  margin: 0,
-  color: color.neutral[500],
-});
-
-export const list = style({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: space[16],
-  margin: 0,
-  padding: 0,
-  listStyle: 'none',
-});
-
 export const item = style({
   display: 'flex',
   flexDirection: 'column',
@@ -102,11 +51,4 @@ export const detailText = style({
   color: color.neutral[800],
   wordBreak: 'keep-all',
   overflowWrap: 'anywhere',
-});
-
-export const scrollArea = style({
-  flex: 1,
-  minHeight: 0,
-  overflowY: 'auto',
-  overscrollBehavior: 'contain',
 });

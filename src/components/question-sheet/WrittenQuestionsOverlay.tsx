@@ -5,7 +5,7 @@ import { DocumentOverlay } from '@/components/interview/DocumentOverlay';
 import { ResumePanel } from '@/components/interview/ResumePanel';
 import type { Candidate } from '@/types/question-sheet/candidate';
 import type { QuestionDraft } from '@/types/question-sheet/questionDraft';
-import { FirstQuestionPanel } from './FirstQuestionPanel';
+import { maxQuestions } from '@/utils/question-sheet/questionDraft';
 import * as panelStyles from './QuestionPanel.css';
 import * as sheetStyles from './QuestionSheet.css';
 import * as styles from './QuestionSheetLayout.css';
@@ -19,7 +19,7 @@ type WrittenQuestionsOverlayProps = {
   >;
   candidates: readonly Candidate[];
   remainingSeconds?: number;
-  onSaveFirst: (
+  onAddQuestion: (
     candidateId: string,
     draft: QuestionDraft,
   ) => void | Promise<void>;
@@ -31,7 +31,7 @@ export function WrittenQuestionsOverlay({
   questionsByCandidate,
   candidates,
   remainingSeconds,
-  onSaveFirst,
+  onAddQuestion,
   onClose,
 }: WrittenQuestionsOverlayProps) {
   return (
@@ -44,36 +44,64 @@ export function WrittenQuestionsOverlay({
       <WrittenQuestions
         questionsByCandidate={questionsByCandidate}
         candidates={candidates}
-        onSaveFirst={onSaveFirst}
+        onAddQuestion={onAddQuestion}
       />
     </DocumentOverlay>
   );
 }
 
+type Editor = { draft: QuestionDraft; status: 'editing' | 'saving' | 'failed' };
+
 function WrittenQuestions({
   questionsByCandidate,
   candidates,
-  onSaveFirst,
+  onAddQuestion,
 }: Pick<
   WrittenQuestionsOverlayProps,
-  'questionsByCandidate' | 'candidates' | 'onSaveFirst'
+  'questionsByCandidate' | 'candidates' | 'onAddQuestion'
 >) {
   const [index, setIndex] = useState(0);
   const [history, setHistory] = useState(false);
-  const [drafts, setDrafts] = useState<Record<string, QuestionDraft>>({});
+  const [editors, setEditors] = useState<Record<string, Editor>>({});
   const candidate = candidates[index];
   const next = candidates[(index + 1) % candidates.length];
   if (!candidate) return null;
   const questions = questionsByCandidate[candidate.id] ?? [];
   const candidateId = candidate.id;
+  const editor = editors[candidateId];
+  const atLimit = questions.length >= maxQuestions;
   function start(text = '') {
+    if (editor || atLimit) return;
     const draft = {
       id: crypto.randomUUID(),
       text,
       intent: '',
       answerGuide: '',
     };
-    setDrafts((prev) => ({ ...prev, [candidateId]: draft }));
+    setEditors((prev) => ({
+      ...prev,
+      [candidateId]: { draft, status: 'editing' },
+    }));
+  }
+  async function save() {
+    if (!editor || editor.status === 'saving' || atLimit) return;
+    setEditors((prev) => ({
+      ...prev,
+      [candidateId]: { ...editor, status: 'saving' },
+    }));
+    try {
+      await onAddQuestion(candidateId, editor.draft);
+      setEditors((prev) => {
+        const next = { ...prev };
+        delete next[candidateId];
+        return next;
+      });
+    } catch {
+      setEditors((prev) => ({
+        ...prev,
+        [candidateId]: { ...editor, status: 'failed' },
+      }));
+    }
   }
   const footer = next && candidates.length > 1 && (
     <div className={panelStyles.footer}>
@@ -98,45 +126,42 @@ function WrittenQuestions({
         variant='interviewer'
         onTabChange={setHistory}
         footer={
-          !questions.length &&
+          !atLimit &&
           (!history ||
             !!candidate.experiences?.length ||
             !!candidate.portfolios?.length) && (
             <QuestionSuggestions
               history={history}
-              disabled={!!drafts[candidateId]}
+              disabled={!!editor}
               onAdopt={start}
             />
           )
         }
       />
-      {questions.length ? (
-        <WrittenQuestionPanel
-          candidateLabel={candidate.label}
-          questions={questions}
-          footer={footer}
-        />
-      ) : (
-        <FirstQuestionPanel
-          key={candidate.id}
-          candidateLabel={candidate.label}
-          draft={drafts[candidate.id]}
-          total={candidates.length}
-          completed={
-            candidates.filter(({ id }) => questionsByCandidate[id]?.length)
-              .length
-          }
-          onStart={() => start()}
-          onChange={(patch) =>
-            setDrafts((prev) => ({
-              ...prev,
-              [candidate.id]: { ...prev[candidate.id], ...patch },
-            }))
-          }
-          onSave={(draft) => onSaveFirst(candidate.id, draft)}
-          footer={footer}
-        />
-      )}
+      <WrittenQuestionPanel
+        candidateLabel={candidate.label}
+        questions={questions}
+        draft={editor?.draft}
+        saving={editor?.status === 'saving'}
+        failed={editor?.status === 'failed'}
+        total={candidates.length}
+        completed={
+          candidates.filter(({ id }) => questionsByCandidate[id]?.length).length
+        }
+        onStart={() => start()}
+        onChange={(patch) => {
+          if (!editor) return;
+          setEditors((prev) => ({
+            ...prev,
+            [candidateId]: {
+              draft: { ...editor.draft, ...patch },
+              status: 'editing',
+            },
+          }));
+        }}
+        onSave={save}
+        footer={footer}
+      />
     </div>
   );
 }

@@ -17,7 +17,7 @@ type QuestionSheets = Record<string, Record<string, QuestionDraft[]>>;
 type QuestionSheetState = {
   sheets: QuestionSheets;
   savedSheets: QuestionSheets;
-  saveFirstQuestion: (
+  appendWaitingQuestion: (
     interviewId: string,
     candidateId: string,
     draft: QuestionDraft,
@@ -61,25 +61,22 @@ function createQuestionSheetStore(email: string | null) {
       (set, get) => ({
         sheets: {},
         savedSheets: {},
-        saveFirstQuestion: (interviewId, candidateId, draft) => {
+        appendWaitingQuestion: (interviewId, candidateId, draft) => {
           if (!isFinishedQuestion(draft)) throw new Error('작성 중인 질문');
           set(({ sheets, savedSheets }) => {
-            if (
-              sheets[interviewId]?.[candidateId]?.some(({ text }) =>
-                text.trim(),
-              )
-            ) {
-              throw new Error('이미 작성한 질문이 있어요.');
-            }
+            const current = (sheets[interviewId]?.[candidateId] ?? []).filter(
+              ({ text }) => text.trim(),
+            );
+            if (current.length >= maxQuestions)
+              throw new Error('질문 개수 초과');
+            const next = [...current, draft];
             return {
-              sheets: updateSheet(sheets, interviewId, candidateId, () => [
-                draft,
-              ]),
+              sheets: updateSheet(sheets, interviewId, candidateId, () => next),
               savedSheets: updateSheet(
                 savedSheets,
                 interviewId,
                 candidateId,
-                () => [draft],
+                () => next.filter(isFinishedQuestion),
               ),
             };
           });
