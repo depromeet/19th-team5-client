@@ -15,7 +15,7 @@ export const placeholder = style({
   justifyItems: 'center',
   gap: space[8],
   padding: space[12],
-  background: color.primary[900],
+  background: color.primary[800],
   color: color.neutral[0],
   textAlign: 'center',
   maxWidth: '100%',

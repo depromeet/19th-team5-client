@@ -138,4 +138,5 @@ export const title = style({
 - 길이 값은 모두 px 문자열, fontWeight는 숫자입니다.
 - Semantic 토큰은 디자인 파트와 확정되지 않아 두지 않습니다.
   컴포넌트 고유 값(폭, 그림자, Dim 등)은 각 컴포넌트의 `.css.ts`에 정의합니다.
-- Primary 색이 바뀌면 디자인 파트가 전달한 값으로 `primitives.ts`를 교체합니다.
+- DS v2.0의 기본 배경은 `color.neutral[25]`, 브랜드 바이올렛은 `color.primary[500]`입니다.
+  Neutral은 0·25·50과 100~900(100 단위), Primary·Periwinkle·Sky·Danger·Success는 50과 100~800(100 단위)을 사용합니다.
