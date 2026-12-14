@@ -6,6 +6,7 @@ import { type ReactNode, useId } from 'react';
 import { Button } from '@/components/common/Button';
 import { FloatingCard } from '@/components/common/FloatingCard';
 import * as cardStyles from '@/components/common/FloatingCard.css';
+import { ProgressBar } from '@/components/common/ProgressBar';
 import { formatCountdown, toDurationString } from '@/utils/formatTime';
 import * as styles from './UpcomingInterviewCard.css';
 
@@ -75,9 +76,7 @@ export function UpcomingInterviewCard({
                   {formatCountdown(remainingSeconds)}
                 </time>
               </p>
-              <div className={styles.track} aria-hidden='true'>
-                <div className={styles.fill} style={{ width: `${percent}%` }} />
-              </div>
+              <ProgressBar value={percent} aria-hidden='true' />
             </div>
           )}
         </div>
