@@ -50,7 +50,7 @@ export function EmptyInterviewCard({
             <p className={cardStyles.label}>예약된 면접</p>
           )}
           <Button
-            variant='text'
+            variant='ghost'
             className={cardStyles.closeButton}
             aria-label='예약된 면접 카드 닫기'
             onClick={onClose ?? (() => setOpen(false))}

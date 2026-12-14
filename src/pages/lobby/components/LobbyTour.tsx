@@ -67,7 +67,7 @@ export function LobbyTour({ close }: { close: () => void }) {
         {index + 1} / 4 · {description}
       </Dialog.Description>
       <Dialog.Footer>
-        <Button variant='text' onClick={close}>
+        <Button variant='ghost' onClick={close}>
           건너뛰기
         </Button>
         <Button onClick={() => (index === 3 ? close() : setIndex(index + 1))}>

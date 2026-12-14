@@ -43,7 +43,7 @@ export function NoticeCard({
             <p className={cardStyles.label}>알림</p>
             <time className={styles.time}>{time}</time>
             <Button
-              variant='text'
+              variant='ghost'
               className={cardStyles.closeButton}
               aria-label='알림 닫기'
               onClick={onClose}

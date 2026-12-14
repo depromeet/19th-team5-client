@@ -33,7 +33,7 @@ export function PortfolioPreview({
           </Dialog.Description>
         </div>
         <Button
-          variant='text'
+          variant='ghost'
           className={styles.close}
           aria-label='포트폴리오 닫기'
           onClick={onClose}

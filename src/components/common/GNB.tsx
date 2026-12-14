@@ -162,7 +162,7 @@ function GuestNavigation({
         <Link className={styles.menuLink} to={aboutTo}>
           {labels.about}
         </Link>
-        <Button className={styles.login} variant='text' onClick={onLogin}>
+        <Button className={styles.login} variant='ghost' onClick={onLogin}>
           {labels.login}
         </Button>
       </nav>
@@ -179,10 +179,10 @@ function WaitingNavigation({ labels }: Pick<WaitingProps, 'labels'>) {
   return (
     <>
       <nav className={styles.menu} aria-label={labels.navigation}>
-        <Button className={styles.disabledLink} variant='text' disabled>
+        <Button className={styles.disabledLink} variant='ghost' disabled>
           {labels.lobby}
         </Button>
-        <Button className={styles.disabledLink} variant='text' disabled>
+        <Button className={styles.disabledLink} variant='ghost' disabled>
           {labels.myPage}
         </Button>
       </nav>

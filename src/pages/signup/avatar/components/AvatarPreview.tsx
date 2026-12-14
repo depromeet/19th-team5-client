@@ -16,7 +16,7 @@ export function AvatarPreview({ avatar }: { avatar: Avatar }) {
         alt={`${avatars[avatar]} 전신 미리보기`}
       />
       <Button
-        variant='text'
+        variant='ghost'
         className={styles.rotate}
         aria-label='아바타 좌우 돌려보기'
         aria-pressed={flipped}
