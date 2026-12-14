@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
+import { ProgressStepper } from '@/components/common/ProgressStepper';
 import * as s from '../LobbyPage.css';
 
 const steps = [
@@ -28,6 +29,7 @@ const steps = [
 export function LobbyTour({ close }: { close: () => void }) {
   const [index, setIndex] = useState(0);
   const { title, description, selector } = steps[index];
+  const isLast = index === steps.length - 1;
   const [position, setPosition] = useState<React.CSSProperties>({});
   useLayoutEffect(() => {
     if (!selector) {
@@ -64,14 +66,21 @@ export function LobbyTour({ close }: { close: () => void }) {
     >
       <Dialog.Header>{title}</Dialog.Header>
       <Dialog.Description>
-        {index + 1} / 4 · {description}
+        {index + 1} / {steps.length} · {description}
       </Dialog.Description>
-      <Dialog.Footer>
-        <Button variant='text' onClick={close}>
-          건너뛰기
-        </Button>
-        <Button onClick={() => (index === 3 ? close() : setIndex(index + 1))}>
-          {index === 3 ? '시작하기' : '다음'}
+      <Dialog.Footer className={s.tourFooter}>
+        <ProgressStepper
+          className={s.tourStepper}
+          total={steps.length}
+          current={index}
+        />
+        {!isLast && (
+          <Button variant='text' onClick={close}>
+            건너뛰기
+          </Button>
+        )}
+        <Button onClick={() => (isLast ? close() : setIndex(index + 1))}>
+          {isLast ? '시작하기' : '다음'}
         </Button>
       </Dialog.Footer>
     </Dialog>
