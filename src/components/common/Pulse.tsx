@@ -46,22 +46,29 @@ function drawPulse(
 ) {
   const { width, height } = ctx.canvas;
   const wide = variant === 'waveform';
-  const barWidth = width * (wide ? 3 / 164 : 3 / 24);
-  const spacing = (width - barWidth) / (peaks.length - 1);
+  // compact는 Figma Voice wave(24 칸에 2.5px 막대 5개, 간격 2px, 가운데 정렬)를 따른다.
+  const barWidth = width * (wide ? 3 / 164 : 2.5 / 24);
+  const spacing = wide
+    ? (width - barWidth) / (peaks.length - 1)
+    : barWidth + width * (2 / 24);
+  const offset = wide
+    ? 0
+    : (width - barWidth - spacing * (peaks.length - 1)) / 2;
   const minHeight = height * (wide ? 3 / 16 : 2 / 24);
+  const maxHeight = height * (wide ? 1 : 20 / 24);
   const activeColor = ctx.fillStyle;
 
   for (const [bar, peak] of peaks.entries()) {
     // 제곱근 스케일은 작은 입력을 강조하면서 큰 입력의 높이 차이도 유지한다.
     const level = Math.sqrt(Math.min(peak, 1));
-    const barHeight = Math.max(minHeight, Math.round(height * level));
+    const barHeight = Math.max(minHeight, Math.round(maxHeight * level));
     ctx.fillStyle =
       wide && live && barHeight === minHeight
         ? color.neutral[200]
         : activeColor;
     ctx.beginPath();
     ctx.roundRect(
-      bar * spacing,
+      offset + bar * spacing,
       (height - barHeight) / 2,
       barWidth,
       barHeight,
