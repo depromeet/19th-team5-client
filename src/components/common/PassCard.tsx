@@ -1,5 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { IconTieWatermark } from '@/assets/icons';
+import { type ReactNode, useEffect, useState } from 'react';
 import * as styles from './PassCard.css';
 import { makePassArtwork } from './passCardArtwork';
 import {
@@ -17,17 +16,14 @@ type PassCardProps = {
 };
 
 export function PassCard({ data, className, renderArtwork }: PassCardProps) {
-  const watermark = useRef<SVGSVGElement>(null);
   const [result, setResult] = useState<{
     data: PassCardData;
     artwork: Artwork;
   }>();
 
   useEffect(() => {
-    const svg = watermark.current;
-    if (!svg) return;
     let active = true;
-    makePassArtwork(data, svg)
+    makePassArtwork(data)
       .then((artwork) => {
         if (active) setResult({ data, artwork });
       })
@@ -72,9 +68,6 @@ export function PassCard({ data, className, renderArtwork }: PassCardProps) {
       role='img'
       aria-label={`${data.name}님의 MOING ${data.kind === 'visitor' ? '방문 출입증' : labels.type} · ${labels.badge}`}
     >
-      <div hidden>
-        <IconTieWatermark ref={watermark} />
-      </div>
       {renderArtwork ? renderArtwork(artwork, staticCard) : staticCard}
     </div>
   );
