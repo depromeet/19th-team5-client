@@ -5,6 +5,7 @@ import {
   IconFlagFill,
   IconHorizline2VerticalChatbubbleRectangularCenterLine,
   IconPaperplaneFill,
+  IconXmarkLine,
 } from '@karrotmarket/react-monochrome-icon';
 import { useState } from 'react';
 import { Dialog } from '@/components/common/Dialog';
@@ -34,6 +35,15 @@ const previewMessages = [
   },
 ];
 
+const previewNotices = [
+  {
+    id: 'maintenance-1121',
+    title: '11월 21일 새벽 서비스 점검 안내',
+    body: '오전 2시부터 4시까지 서비스 이용이 잠시 중단돼요. 점검이 끝나면 정상적으로 이용할 수 있어요.',
+    meta: '운영팀 · 11월 20일',
+  },
+];
+
 export function WorldChatBar({ className }: { className?: string }) {
   const [mode, setMode] = useState<'closed' | 'panel' | 'full'>('closed');
   const [tab, setTab] = useState<'chat' | 'notice'>('chat');
@@ -41,6 +51,7 @@ export function WorldChatBar({ className }: { className?: string }) {
   const notice = preview
     ? '11.21 (토) 02–04시 서버 점검이 있어요'
     : '등록된 공지가 없어요.';
+  const isFull = mode === 'full';
   const content = (
     <>
       <div className={s.header}>
@@ -59,9 +70,9 @@ export function WorldChatBar({ className }: { className?: string }) {
           {preview ? '미리보기 · 128명 접속' : '연결 준비 중'}
         </span>
         <IconButton
-          aria-label={mode === 'full' ? '축소' : '전체 보기'}
+          aria-label={isFull ? '축소' : '전체 보기'}
           className={s.iconButton}
-          onClick={() => setMode(mode === 'full' ? 'panel' : 'full')}
+          onClick={() => setMode(isFull ? 'panel' : 'full')}
         >
           <svg
             width='16'
@@ -77,17 +88,38 @@ export function WorldChatBar({ className }: { className?: string }) {
         </IconButton>
         <IconButton
           className={s.iconButton}
-          aria-label='월드 채팅 접기'
+          aria-label={isFull ? '월드 채팅 닫기' : '월드 채팅 접기'}
           onClick={() => setMode('closed')}
         >
-          <IconChevronDownLine size={16} />
+          {isFull ? (
+            <IconXmarkLine size={16} />
+          ) : (
+            <IconChevronDownLine size={16} />
+          )}
         </IconButton>
       </div>
       <div className={s.feed}>
-        <div className={s.pinned}>
-          <Tag className={s.noticeTag}>공지</Tag>
-          {notice}
-        </div>
+        {isFull && tab === 'notice' ? (
+          preview ? (
+            <ul className={s.notices}>
+              {previewNotices.map((item) => (
+                <li key={item.id} className={s.noticeCard}>
+                  <Tag className={s.noticeTag}>공지</Tag>
+                  <strong className={s.noticeTitle}>{item.title}</strong>
+                  <p className={s.noticeBody}>{item.body}</p>
+                  <small className={s.noticeMeta}>{item.meta}</small>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className={s.empty}>{notice}</p>
+          )
+        ) : (
+          <div className={s.pinned}>
+            <Tag className={s.noticeTag}>공지</Tag>
+            {notice}
+          </div>
+        )}
         {tab === 'chat' &&
           (preview ? (
             <ul className={s.messages}>
@@ -101,8 +133,14 @@ export function WorldChatBar({ className }: { className?: string }) {
                     <p>{message.text}</p>
                   </div>
                   <span aria-hidden='true' className={s.messageTools}>
-                    <IconCornerDownLeftLine size={14} />
-                    <IconFlagFill size={14} />
+                    <span>
+                      <IconCornerDownLeftLine size={14} />
+                      {isFull && '답장'}
+                    </span>
+                    <span>
+                      <IconFlagFill size={14} />
+                      {isFull && '신고'}
+                    </span>
                   </span>
                 </li>
               ))}
@@ -111,11 +149,15 @@ export function WorldChatBar({ className }: { className?: string }) {
             <p className={s.empty}>월드 채팅을 준비하고 있어요.</p>
           ))}
       </div>
-      {tab === 'chat' && (
-        <div className={s.composer}>
+      {(tab === 'chat' || isFull) && (
+        <div className={s.composer} data-locked={tab === 'notice'}>
           <input
             aria-label='메시지 보내기'
-            placeholder='메시지 보내기 · 매너 있게 이야기해요'
+            placeholder={
+              tab === 'chat'
+                ? '메시지 보내기 · 매너 있게 이야기해요'
+                : '공지에는 메시지를 보낼 수 없어요'
+            }
             disabled
           />
           <button type='button' aria-label='메시지 보내기' disabled>
@@ -147,7 +189,7 @@ export function WorldChatBar({ className }: { className?: string }) {
         </button>
       )}
       <Dialog
-        isOpen={mode === 'full'}
+        isOpen={isFull}
         className={s.full}
         closedby='closerequest'
         onCancel={() => setMode('panel')}
@@ -155,7 +197,7 @@ export function WorldChatBar({ className }: { className?: string }) {
         <Dialog.Header className={visuallyHidden}>
           월드 채팅과 공지
         </Dialog.Header>
-        {mode === 'full' && content}
+        {isFull && <div className={s.fullInner}>{content}</div>}
       </Dialog>
     </section>
   );

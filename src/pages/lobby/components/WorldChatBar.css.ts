@@ -1,5 +1,5 @@
 import { globalStyle, style } from '@vanilla-extract/css';
-import { color, radius, typography } from '@/styles/token';
+import { color, radius, space, typography } from '@/styles/token';
 
 const shell = style({
   background: color.neutral[800],
@@ -168,12 +168,99 @@ globalStyle(`${composer} button`, {
 export const full = style({
   selectors: {
     'dialog&': {
-      width: 'min(960px,96vw)',
-      height: 'min(84dvh,880px)',
-      padding: 20,
-      gap: 12,
-      background: color.neutral[800],
-      color: 'white',
+      position: 'fixed',
+      inset: `${space[80]} 0 0`,
+      width: '100%',
+      maxWidth: 'none',
+      height: 'auto',
+      maxHeight: 'none',
+      margin: 0,
+      padding: `${space[32]} ${space[24]}`,
+      borderRadius: 0,
+      boxShadow: 'none',
+      background: color.neutral[900],
+      color: color.neutral[0],
     },
+    'dialog&::backdrop': { background: 'transparent' },
   },
+});
+
+/** 전체 화면에서 가운데 1160px 열 */
+export const fullInner = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: space[16],
+  width: '100%',
+  maxWidth: '1160px',
+  height: '100%',
+  minHeight: 0,
+  marginInline: 'auto',
+});
+globalStyle(`${fullInner} ${tabButton}`, { padding: '8px 12px' });
+globalStyle(`${fullInner} ${pinned}`, {
+  padding: space[12],
+  borderRadius: radius[12],
+  background: color.neutral[800],
+});
+globalStyle(`${fullInner} ${messages}`, { gap: space[8] });
+globalStyle(`${fullInner} ${message}`, {
+  alignItems: 'center',
+  padding: space[8],
+  borderRadius: radius[12],
+});
+globalStyle(`${fullInner} ${message}:hover`, {
+  background: color.neutral[800],
+});
+globalStyle(`${fullInner} ${messageTools}`, {
+  ...typography.captionStrong,
+  top: '50%',
+  right: space[16],
+  transform: 'translateY(-50%)',
+  gap: space[24],
+});
+globalStyle(`${fullInner} ${messageTools} > span`, {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: space[4],
+});
+globalStyle(`${fullInner} ${composer}`, {
+  minHeight: '56px',
+  padding: `0 ${space[12]} 0 ${space[16]}`,
+});
+globalStyle(`${fullInner} ${composer}[data-locked="true"]`, {
+  background: color.neutral[100],
+});
+globalStyle(`${fullInner} ${composer}[data-locked="true"] input::placeholder`, {
+  color: color.neutral[300],
+});
+
+export const notices = style({
+  display: 'grid',
+  gap: space[16],
+  padding: 0,
+  margin: 0,
+  listStyle: 'none',
+});
+export const noticeCard = style({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'flex-start',
+  gap: '6px',
+  padding: space[12],
+  borderRadius: radius[12],
+  background: color.neutral[800],
+});
+export const noticeTitle = style({
+  ...typography.bodyLStrong,
+  color: color.neutral[0],
+});
+export const noticeBody = style({
+  ...typography.bodyM,
+  margin: 0,
+  color: color.neutral[100],
+});
+export const noticeMeta = style({
+  ...typography.caption,
+  marginTop: '2px',
+  color: color.neutral[300],
 });
