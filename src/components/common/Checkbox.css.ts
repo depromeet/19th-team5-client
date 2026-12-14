@@ -1,22 +1,10 @@
 import { style } from '@vanilla-extract/css';
-import { color, radius, space, typography } from '@/styles/token';
+import { color } from '@/styles/token';
 
 const focusRing = {
   outline: `2px solid ${color.primary[500]}`,
   outlineOffset: '2px',
 };
-
-export const hiddenInput = style({
-  position: 'absolute',
-  width: '1px',
-  height: '1px',
-  margin: '-1px',
-  padding: 0,
-  border: 0,
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-});
 
 export const overlayInput = style({
   position: 'absolute',
@@ -61,27 +49,5 @@ export const checkIcon = style({
   display: 'none',
   selectors: {
     [`${overlayInput}:checked + ${box} &`]: { display: 'block' },
-  },
-});
-
-export const chip = style({
-  ...typography.bodySStrong,
-  boxSizing: 'border-box',
-  display: 'inline-flex',
-  alignItems: 'center',
-  height: '38px',
-  paddingInline: space[16],
-  borderRadius: radius.full,
-  background: color.neutral[0],
-  color: color.neutral[700],
-  boxShadow: `inset 0 0 0 1px ${color.neutral[200]}`,
-  whiteSpace: 'nowrap',
-  selectors: {
-    [`${hiddenInput}:checked + &`]: {
-      background: color.neutral[900],
-      color: color.neutral[0],
-      boxShadow: 'none',
-    },
-    [`${hiddenInput}:focus-visible + &`]: focusRing,
   },
 });
