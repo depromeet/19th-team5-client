@@ -1,7 +1,7 @@
 import { style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
+import { toast } from '@/components/common/Toast.css';
 import { color, space } from '@/styles/token';
-import { toast } from './HudToast.css';
 
 /**
  * 면접자의 면접 단계 화면. 3D 면접장이 화면을 가득 채우고 HUD가 그 위에 뜬다.
