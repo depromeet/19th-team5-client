@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { color } from '@/styles/token';
+import { color, gradient } from '@/styles/token';
 
 const focusRing = {
   outline: `2px solid ${color.primary[500]}`,
@@ -38,8 +38,9 @@ export const box = style({
   color: color.neutral[0],
   selectors: {
     [`${overlayInput}:checked + &`]: {
-      borderColor: color.neutral[900],
-      background: color.neutral[900],
+      borderColor: 'transparent',
+      // 테두리 아래까지 그라데이션을 채운다.
+      background: `${gradient.button.primary} border-box`,
     },
     [`${overlayInput}:focus-visible + &`]: focusRing,
   },
