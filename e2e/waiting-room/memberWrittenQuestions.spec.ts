@@ -135,7 +135,7 @@ test('실시간 대기실의 면접관은 면접 준비에서 작성한 질문�
     });
     await expect(open).toBeVisible();
     expect(requested).toEqual([]);
-    await open.hover();
+    await open.click();
     const summary = interviewer.getByRole('complementary', {
       name: '작성한 질문 1개',
     });
@@ -218,7 +218,7 @@ test('실시간 대기실의 면접관은 면접 준비에서 작성한 질문�
     await joinWaitingRoomAs(closed, 'interviewer');
     await closed.goto('/interviews/31/waiting-room');
     await skipWaitingRoomIntro(closed);
-    await closed.getByRole('button', { name: '내 사전 질문 펼치기' }).hover();
+    await closed.getByRole('button', { name: '내 사전 질문 펼치기' }).click();
     await closed.getByRole('button', { name: '상세보기' }).click();
     await expect(closed.getByRole('alert')).toContainText(
       '서류 열람 시간이 아니에요.',

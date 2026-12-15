@@ -52,8 +52,8 @@ test('면접관은 로비에서 쓴 질문지를 대기실에서 읽기 전용�
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^질문지/ })).toHaveCount(0);
 
-  // 우측 하단 버튼에 마우스를 올리면 요약 카드로 펼친다.
-  await page.getByRole('button', { name: '내 사전 질문 펼치기' }).hover();
+  // 우측 하단 버튼을 누르면 요약 카드로 펼친다.
+  await page.getByRole('button', { name: '내 사전 질문 펼치기' }).click();
   const card = page.getByRole('complementary', { name: '작성한 질문 1개' });
   await expect(card).toContainText('대기실에서는 읽기만 할 수 있어요');
   await expect(card).toContainText('면접자 A질문 1개');

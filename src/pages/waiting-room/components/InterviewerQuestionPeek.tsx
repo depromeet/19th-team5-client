@@ -22,9 +22,10 @@ export function InterviewerQuestionPeek({
   return (
     <DocumentPeek
       className={[styles.root, className].filter(Boolean).join(' ')}
+      tone='interviewer'
       icon={
         <IconHorizline2VerticalChatbubbleRectangularRightFill
-          size={28}
+          size={48}
           aria-hidden='true'
         />
       }
