@@ -111,17 +111,3 @@ export const countdownValue = style({
   color: color.primary[500],
   fontVariantNumeric: 'tabular-nums',
 });
-
-export const track = style({
-  height: '6px',
-  overflow: 'hidden',
-  borderRadius: '3px',
-  background: color.neutral[200],
-});
-
-export const fill = style({
-  height: '100%',
-  borderRadius: '3px',
-  background: `linear-gradient(90deg, ${color.periwinkle[500]}, ${color.sky[600]})`,
-  transition: 'width 1s linear',
-});

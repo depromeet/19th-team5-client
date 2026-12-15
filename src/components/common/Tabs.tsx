@@ -1,16 +1,21 @@
 import { type ComponentPropsWithRef, createContext, useContext } from 'react';
 import * as styles from './Tabs.css';
 
-const TabsContext = createContext(false);
+export type TabsSize = styles.TabsSize;
+
+const TabsContext = createContext<{ size: TabsSize } | null>(null);
 
 function joinClassNames(...classNames: (string | undefined)[]) {
   return classNames.filter(Boolean).join(' ');
 }
 
-export type TabsProps = ComponentPropsWithRef<'div'>;
+export type TabsProps = ComponentPropsWithRef<'div'> & {
+  /** 탭 글자 크기와 여백. 기본값은 large */
+  size?: TabsSize;
+};
 
-const _TabsRoot = ({ className, ...props }: TabsProps) => (
-  <TabsContext value={true}>
+const _TabsRoot = ({ size = 'large', className, ...props }: TabsProps) => (
+  <TabsContext value={{ size }}>
     <div
       role='tablist'
       className={joinClassNames(styles.root, className)}
@@ -30,7 +35,8 @@ const _TabsItem = ({
   type = 'button',
   ...props
 }: TabsItemProps) => {
-  if (!useContext(TabsContext)) {
+  const context = useContext(TabsContext);
+  if (!context) {
     throw new Error('Tabs.Item는 Tabs 안에서 사용해야 합니다.');
   }
 
@@ -39,7 +45,10 @@ const _TabsItem = ({
       type={type}
       role='tab'
       aria-selected={selected}
-      className={joinClassNames(styles.item({ selected }), className)}
+      className={joinClassNames(
+        styles.item({ size: context.size, selected }),
+        className,
+      )}
       {...props}
     >
       <span className={styles.label}>{children}</span>

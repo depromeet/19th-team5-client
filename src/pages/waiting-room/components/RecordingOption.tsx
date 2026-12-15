@@ -17,7 +17,6 @@ export function RecordingOption({ checked, onChange }: RecordingOptionProps) {
     <label className={styles.option} htmlFor={checkboxId}>
       <Checkbox
         id={checkboxId}
-        className={styles.checkbox}
         checked={checked}
         aria-describedby={descriptionId}
         onChange={(event) => onChange(event.target.checked)}

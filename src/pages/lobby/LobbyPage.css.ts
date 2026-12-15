@@ -149,6 +149,14 @@ export const tour = style({
   margin: 'auto',
 });
 
+export const tourFooter = style({
+  alignItems: 'center',
+});
+
+export const tourStepper = style({
+  marginRight: 'auto',
+});
+
 export const tourTarget = style({
   outline: '3px solid white',
   outlineOffset: 3,

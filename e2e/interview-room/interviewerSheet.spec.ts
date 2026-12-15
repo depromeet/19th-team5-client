@@ -27,9 +27,9 @@ test('면접관은 질문 카드에서 면접자마다 메모를 남기고, 3부
   await expect(save).toBeDisabled();
 
   // 면접자를 바꾸면 그 면접자의 메모 칸을, 돌아오면 저장한 메모를 보여준다.
-  await sheet.getByRole('button', { name: '면접자 B' }).click();
+  await sheet.getByRole('radio', { name: '면접자 B' }).press('Space');
   await expect(memo).toHaveValue('');
-  await sheet.getByRole('button', { name: '면접자 A' }).click();
+  await sheet.getByRole('radio', { name: '면접자 A' }).press('Space');
   await expect(memo).toHaveValue('역할과 성과를 수치로 설명함.');
 
   await page.clock.fastForward(roomTiming.part);
@@ -44,7 +44,7 @@ test('면접관은 질문 카드에서 면접자마다 메모를 남기고, 3부
   await expect(history.getByRole('listitem')).toContainText(
     '역할과 성과를 수치로 설명함.',
   );
-  await sheet.getByRole('button', { name: '면접자 B' }).click();
+  await sheet.getByRole('radio', { name: '면접자 B' }).press('Space');
   await expect(history.getByRole('listitem')).toHaveCount(2);
 
   await sheet.getByRole('button', { name: '면접 마치기' }).click();

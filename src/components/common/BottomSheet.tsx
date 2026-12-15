@@ -4,13 +4,14 @@ import {
   type ComponentPropsWithRef,
   type ReactNode,
   useEffect,
+  useId,
   useRef,
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
 import type { PanelVariants } from './BottomSheet.css';
 import * as styles from './BottomSheet.css';
-import { SelectButton } from './SelectButton';
+import { Radio } from './Radio';
 
 type AccessibleName = { 'aria-label': string } | { 'aria-labelledby': string };
 
@@ -88,18 +89,23 @@ function BottomSheetCandidateTabs({
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {
+  const name = useId();
+
   return (
     <fieldset className={styles.candidateTabs} aria-label='면접자 선택'>
       {candidates.length === 0 && <span>참여한 면접자가 없습니다.</span>}
-      {candidates.map(({ id, name }) => (
-        <SelectButton
+      {candidates.map(({ id, name: candidateName }) => (
+        <Radio
           key={id}
+          variant='selectButton'
           tone='sky'
-          selected={selectedId === id}
-          onClick={() => onSelect(id)}
+          name={name}
+          value={id}
+          checked={selectedId === id}
+          onChange={() => onSelect(id)}
         >
-          {name}
-        </SelectButton>
+          {candidateName}
+        </Radio>
       ))}
     </fieldset>
   );

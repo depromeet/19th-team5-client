@@ -1,25 +1,34 @@
 import { type RecipeVariants, recipe } from '@vanilla-extract/recipes';
 import { color, radius, space, typography } from '@/styles/token';
 
+/**
+ * 네모 선택 버튼. 바로 앞 형제 `input`의 상태로 Off · On · Disabled를 나타낸다.
+ * tone은 선택됐을 때의 색이고, Off · Disabled는 tone과 상관없이 회색이다.
+ */
 export const selectButton = recipe({
   base: {
     ...typography.bodyMStrong,
-    minHeight: '46px',
-    flexShrink: 0,
-    padding: `0 ${space[20]}`,
-    border: 0,
+    boxSizing: 'border-box',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: `${space[12]} ${space[20]}`,
     borderRadius: radius[12],
     background: color.neutral[25],
     color: color.neutral[900],
-    cursor: 'pointer',
-    ':focus-visible': { outlineOffset: '-2px' },
-    ':disabled': { color: color.neutral[300], cursor: 'not-allowed' },
+    selectors: {
+      'input:disabled + &': { color: color.neutral[300] },
+      'input:focus-visible + &': {
+        outline: `2px solid ${color.primary[500]}`,
+        outlineOffset: '-2px',
+      },
+    },
   },
   variants: {
     tone: {
       sky: {
         selectors: {
-          '&[aria-pressed=true]:enabled': {
+          'input:checked:enabled + &': {
             background: color.sky[50],
             color: color.sky[700],
           },
@@ -27,7 +36,7 @@ export const selectButton = recipe({
       },
       violet: {
         selectors: {
-          '&[aria-pressed=true]:enabled': {
+          'input:checked:enabled + &': {
             background: color.primary[50],
             color: color.primary[600],
           },
@@ -35,7 +44,7 @@ export const selectButton = recipe({
       },
       solid: {
         selectors: {
-          '&[aria-pressed=true]:enabled': {
+          'input:checked:enabled + &': {
             background: color.primary[500],
             color: color.neutral[0],
           },
@@ -46,6 +55,6 @@ export const selectButton = recipe({
   defaultVariants: { tone: 'violet' },
 });
 
-export type SelectButtonVariants = NonNullable<
-  RecipeVariants<typeof selectButton>
+export type SelectButtonTone = NonNullable<
+  NonNullable<RecipeVariants<typeof selectButton>>['tone']
 >;

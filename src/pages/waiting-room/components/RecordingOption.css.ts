@@ -1,5 +1,4 @@
-import { globalStyle, style } from '@vanilla-extract/css';
-import { box, overlayInput } from '@/components/common/Checkbox.css';
+import { style } from '@vanilla-extract/css';
 import { color, space, typography } from '@/styles/token';
 
 export const option = style({
@@ -7,13 +6,6 @@ export const option = style({
   alignItems: 'center',
   gap: space[12],
   cursor: 'pointer',
-});
-
-export const checkbox = style({});
-
-globalStyle(`${checkbox} ${overlayInput}:checked + ${box}`, {
-  borderColor: color.primary[500],
-  background: color.primary[500],
 });
 
 export const copy = style({

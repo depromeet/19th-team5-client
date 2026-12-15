@@ -219,7 +219,7 @@ test('선택한 면접자의 개별 질문을 메모 탭에서도 전송하고 �
     }),
   );
   await page.goto('/interviews/31/waiting-room');
-  await page.getByRole('button', { name: '조용한 고래' }).click();
+  await page.getByRole('radio', { name: '조용한 고래' }).press('Space');
   await page.getByRole('tab', { name: '개별 질문 1' }).click();
   const memo = page.getByRole('textbox', { name: '면접 메모' });
   await memo.fill('가설을 먼저 확인함');
@@ -240,7 +240,7 @@ test('선택한 면접자의 개별 질문을 메모 탭에서도 전송하고 �
         },
       },
     ]);
-  await page.getByRole('button', { name: '차분한 수달' }).click();
+  await page.getByRole('radio', { name: '차분한 수달' }).press('Space');
   await expect(page.getByText('아직 저장한 메모가 없어요.')).toBeVisible();
   await page.getByRole('tab', { name: /공통 질문/ }).click();
   const screenshot = testInfo.outputPath('interviewer.png');
