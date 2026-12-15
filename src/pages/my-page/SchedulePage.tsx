@@ -255,7 +255,7 @@ export function SchedulePage() {
           <div className={styles.actions}>
             <Button
               size='small'
-              variant='text'
+              variant='ghost'
               aria-label='이전 달'
               onClick={() => moveMonth(-1)}
             >
@@ -263,7 +263,7 @@ export function SchedulePage() {
             </Button>
             <Button
               size='small'
-              variant='text'
+              variant='ghost'
               aria-label='다음 달'
               onClick={() => moveMonth(1)}
             >

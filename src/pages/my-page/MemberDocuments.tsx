@@ -123,7 +123,7 @@ export function MemberDocuments({ email, kind }: EditorProps) {
               수정
             </Button>
             <Button
-              variant='text'
+              variant='ghost'
               disabled={!!draft || change.isPending}
               onClick={() => {
                 change.reset();

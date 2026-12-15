@@ -14,11 +14,11 @@ export type PassCardData = PassCardBase &
     | { kind: 'employee'; likes: number }
   );
 
+/** tie는 넥타이 워터마크의 [중심 x, 중심 y, 높이]다. 12도 기울여 그린다. */
 export const passLayouts = {
   L: {
     width: 288,
     height: 392,
-    gradientEnd: [285.268, 247.789],
     stripe: [384, 286, 7.8],
     radius: 23.4,
     slot: [17.3, 44.2, 7.8],
@@ -26,7 +26,7 @@ export const passLayouts = {
     name: [136, 86, 24],
     roleY: 115,
     badgeY: 140,
-    tie: [140.75, 201.52, 145, 191],
+    tie: [211.94, 315.24, 208],
     details: {
       x: 20,
       valueX: 109,
@@ -39,7 +39,6 @@ export const passLayouts = {
   M: {
     width: 220,
     height: 300,
-    gradientEnd: [218.253, 189.287],
     stripe: [296, 220, 6],
     radius: 18,
     slot: [12, 36, 8],
@@ -47,7 +46,7 @@ export const passLayouts = {
     name: [104, 65, 20],
     roleY: 89,
     badgeY: 108,
-    tie: [106.73, 154.1, 111.54, 146.92],
+    tie: [161.5, 241.5, 160],
     details: {
       x: 16,
       valueX: 85,
@@ -60,7 +59,6 @@ export const passLayouts = {
   S: {
     width: 160,
     height: 216,
-    gradientEnd: [157.39, 137.643],
     stripe: null,
     radius: 18,
     slot: [12, 28, 8],
@@ -68,7 +66,7 @@ export const passLayouts = {
     name: [80, 136, 14],
     roleY: 153,
     badgeY: 164,
-    tie: [106.73, 155.1, 111.54, 146.92],
+    tie: [161.5, 242.5, 160],
     details: null,
   },
 } as const;

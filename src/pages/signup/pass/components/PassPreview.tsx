@@ -1,9 +1,9 @@
 import { Component, lazy, type ReactNode, Suspense } from 'react';
+import { PassCard } from '@/components/common/PassCard';
+import { passLayouts } from '@/components/common/passCardLayout';
 import { color } from '@/styles/token';
 import type { Avatar, PassProgress } from '@/types/signup';
 import * as s from '../VisitorPassPage.css';
-import { PassCard } from './PassCard';
-import { passLayouts } from './passCardLayout';
 
 const Lanyard = lazy(() => import('./lanyard/Lanyard.jsx'));
 

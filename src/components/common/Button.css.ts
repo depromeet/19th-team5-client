@@ -1,7 +1,5 @@
 import { type RecipeVariants, recipe } from '@vanilla-extract/recipes';
-import { color, radius, space, typography } from '@/styles/token';
-
-const ghost = { background: 'transparent', color: color.neutral[500] };
+import { color, gradient, radius, space, typography } from '@/styles/token';
 
 export const button = recipe({
   base: {
@@ -24,7 +22,7 @@ export const button = recipe({
   variants: {
     variant: {
       primary: {
-        background: `linear-gradient(90deg, ${color.primary[500]}, ${color.periwinkle[500]})`,
+        background: gradient.button.primary,
         color: color.neutral[0],
       },
       dark: { background: color.neutral[800], color: color.neutral[0] },
@@ -36,8 +34,7 @@ export const button = recipe({
         color: color.neutral[900],
         border: `1px solid ${color.neutral[100]}`,
       },
-      ghost,
-      text: ghost,
+      ghost: { background: 'transparent', color: color.neutral[500] },
     },
     size: {
       large: {

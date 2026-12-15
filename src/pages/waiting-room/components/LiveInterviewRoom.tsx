@@ -1,6 +1,7 @@
 import { IconArrowRightLine } from '@karrotmarket/react-monochrome-icon';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import { Toast } from '@/components/common/Toast';
 import { InteractionPrompt } from '@/components/space/InteractionPrompt';
 import {
   ScreenAnchored,
@@ -27,7 +28,6 @@ import {
 import { visuallyHidden } from '@/styles/a11y.css';
 import type { Participant } from '@/types/waiting-room/participant';
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
-import { HudToast } from './HudToast';
 import { InterviewerControls } from './InterviewerControls';
 import { InterviewerEnd } from './InterviewerEnd';
 import { LiveDock } from './LiveDock';
@@ -258,15 +258,15 @@ export function LiveInterviewRoom({
       )}
       <div className={styles.topCenter}>
         {interviewer && stage === 'INTERVIEWING' && !question && (
-          <HudToast showsCheck>질문을 소리 내어 읽어 주세요</HudToast>
+          <Toast showsCheck>질문을 소리 내어 읽어 주세요</Toast>
         )}
         {card && <StageCard {...card} />}
         {isAutoSeatToastShown && (
-          <HudToast role='status' showsCheck>
+          <Toast role='status' showsCheck>
             시간이 지나 자동으로 앉았어요.
-          </HudToast>
+          </Toast>
         )}
-        {notice && <HudToast role='alert'>{notice}</HudToast>}
+        {notice && <Toast role='alert'>{notice}</Toast>}
       </div>
       {/* 내 자리를 찾을 수 있도록 안내는 늘 내 자리 위에 두고, 가까이 가야 누를 수 있다. */}
       {isStanding && (

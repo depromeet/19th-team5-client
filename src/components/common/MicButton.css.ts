@@ -14,7 +14,7 @@ export const button = style({
   color: color.neutral[500],
   cursor: 'pointer',
   selectors: {
-    '&[aria-pressed=true]': {
+    '&:is([data-state="on"], [data-state="speaking"])': {
       background: color.danger[500],
       color: color.neutral[0],
     },
@@ -23,13 +23,13 @@ export const button = style({
   ':disabled': { cursor: 'not-allowed' },
 });
 
-export const liveIcon = style({ display: 'grid', placeItems: 'center' });
+/** 아이콘과 음성 막대를 같은 칸에 겹친다. */
+export const layer = style({ gridArea: '1 / 1' });
+
 export const wave = style({
-  gridArea: '1 / 1',
   display: 'flex',
   visibility: 'hidden',
   selectors: {
-    [`${liveIcon}[data-speaking=true] &`]: { visibility: 'visible' },
+    [`${button}[data-state="speaking"] &`]: { visibility: 'visible' },
   },
 });
-export const microphone = style({ gridArea: '1 / 1' });

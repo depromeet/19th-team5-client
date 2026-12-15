@@ -59,7 +59,7 @@ export function ReservationPage({ request = false }: ReservationPageProps) {
             </p>
           </div>
           <Button
-            variant='text'
+            variant='ghost'
             onClick={() => navigate(reservationPaths.request)}
           >
             개설 요청하기

@@ -76,12 +76,12 @@ export function ExperienceEntries(
             <article key={row.id} className={s.summary}>
               <div className={s.itemHeading}>
                 <h3>{saved.title}</h3>
-                <Button variant='text' onClick={actions.edit}>
+                <Button variant='ghost' onClick={actions.edit}>
                   수정
                 </Button>
                 {props.confirmRemove && (
                   <Button
-                    variant='text'
+                    variant='ghost'
                     onClick={() => props.confirmRemove?.(actions.remove)}
                   >
                     삭제
@@ -102,7 +102,7 @@ export function ExperienceEntries(
           <div className={s.experience} key={row.id}>
             <div className={s.itemHeading}>
               <span>경험 {index + 1}</span>
-              <Button variant='text' onClick={actions.cancel}>
+              <Button variant='ghost' onClick={actions.cancel}>
                 취소
               </Button>
             </div>
@@ -213,7 +213,7 @@ export function AnswerEntries(
                 <h3>
                   문항 {questionNumber} · {questions[questionIndex]?.label}
                 </h3>
-                <Button variant='text' onClick={actions.edit}>
+                <Button variant='ghost' onClick={actions.edit}>
                   수정
                 </Button>
               </div>

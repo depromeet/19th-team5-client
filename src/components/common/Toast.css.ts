@@ -1,7 +1,7 @@
 import { style } from '@vanilla-extract/css';
-import { color, radius, space, typography } from '@/styles/token';
+import { color, space, typography } from '@/styles/token';
 
-/** Figma(면접자 UT 수정안): 높이 50px, 모서리 18px, 완료 표시 22px 원 */
+/** Figma DS/05 toast: 높이 50px, 모서리 18px, 체크 아이콘 24px */
 export const toast = style({
   ...typography.bodyM,
   display: 'inline-flex',
@@ -18,12 +18,6 @@ export const toast = style({
 });
 
 export const check = style({
-  display: 'inline-grid',
-  placeItems: 'center',
   flexShrink: 0,
-  width: '22px',
-  height: '22px',
-  borderRadius: radius.full,
-  background: color.primary[100],
-  color: color.neutral[700],
+  color: color.primary[100],
 });
