@@ -237,7 +237,7 @@ function RecordDetail({
                 />
               </audio>
               <Button
-                variant='text'
+                variant='ghost'
                 onClick={() => {
                   setError('');
                   setConfirming(true);

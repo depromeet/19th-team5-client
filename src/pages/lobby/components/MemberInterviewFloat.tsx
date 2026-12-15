@@ -92,7 +92,7 @@ export function MemberInterviewFloat({
               : '예약 일정을 확인하고 있어요.'}
           </p>
           {failed && <Button onClick={retry}>다시 시도</Button>}
-          <Button variant='text' onClick={() => setOpen(false)}>
+          <Button variant='ghost' onClick={() => setOpen(false)}>
             닫기
           </Button>
         </div>

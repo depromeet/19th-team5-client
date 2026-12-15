@@ -53,7 +53,7 @@ export function UpcomingInterviewCard({
             </span>
             <p className={cardStyles.label}>{label}</p>
             <Button
-              variant='text'
+              variant='ghost'
               className={cardStyles.closeButton}
               aria-label={`${label} 카드 닫기`}
               onClick={onClose}

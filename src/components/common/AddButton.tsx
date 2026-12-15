@@ -1,3 +1,4 @@
+import { IconPlusSmallLine } from '@karrotmarket/react-monochrome-icon';
 import { type ComponentPropsWithRef, type ReactNode, useId } from 'react';
 import { visuallyHidden } from '@/styles/a11y.css';
 import * as styles from './AddButton.css';
@@ -51,20 +52,7 @@ export const AddButton = ({
       >
         {variant === 'circle' && (
           <span className={styles.circle} aria-hidden='true'>
-            <svg
-              width='12'
-              height='12'
-              viewBox='0 0 12 12'
-              fill='none'
-              aria-hidden='true'
-            >
-              <path
-                d='M6 1v10M1 6h10'
-                stroke='currentColor'
-                strokeWidth='2'
-                strokeLinecap='round'
-              />
-            </svg>
+            <IconPlusSmallLine size={24} />
           </span>
         )}
         <span

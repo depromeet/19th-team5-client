@@ -90,7 +90,7 @@ export function PortfolioAttachments({ store }: { store: ResumeStore }) {
             <p className={s.status}>{formatFileSize(file.size)} · 첨부 완료</p>
           </div>
           <Button
-            variant='text'
+            variant='ghost'
             className={s.removeFile}
             aria-label={`${file.name} 삭제`}
             onClick={() => removeFile(file)}

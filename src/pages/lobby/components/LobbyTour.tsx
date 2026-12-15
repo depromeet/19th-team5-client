@@ -75,7 +75,7 @@ export function LobbyTour({ close }: { close: () => void }) {
           current={index}
         />
         {!isLast && (
-          <Button variant='text' onClick={close}>
+          <Button variant='ghost' onClick={close}>
             건너뛰기
           </Button>
         )}

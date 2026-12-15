@@ -6,12 +6,12 @@ import { signupApi } from '@/apis/signupApi';
 import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
+import { PassCard } from '@/components/common/PassCard';
 import { Tag } from '@/components/common/Tag';
 import {
   signupProgressKey,
   useSignupProgress,
 } from '@/hooks/signup/useSignupProgress';
-import { PassCard } from '@/pages/signup/pass/components/PassCard';
 import { PortfolioAttachments } from '@/pages/signup/resume/components/PortfolioAttachments';
 import {
   AnswerEntries,
