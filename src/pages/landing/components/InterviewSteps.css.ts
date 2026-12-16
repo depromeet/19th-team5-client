@@ -4,12 +4,15 @@ import {
   container,
   fluidImage,
   mobile,
-  sectionSpace,
+  sectionTop,
   tablet,
   threeColumns,
 } from '../HomePage.css';
 
-export const steps = style([container, { paddingBlock: sectionSpace }]);
+export const steps = style([
+  container,
+  { paddingBlock: `${sectionTop} ${space[48]}` },
+]);
 export const stepGrid = style([
   threeColumns,
   {

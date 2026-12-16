@@ -6,7 +6,10 @@ export const mobile = '(max-width: 640px)';
 export const tablet = '(max-width: 900px)';
 export const shortScreen = '(max-height: 600px)';
 export const gutter = 'clamp(16px, 4vw, 24px)';
-export const sectionSpace = 'clamp(64px, 10vw, 120px)';
+// 섹션이 화면 상단에 닿아도 두 줄로 접히는 모바일 메뉴 아래에 제목이 보인다.
+export const sectionTop = '120px';
+const sectionSpace = 'clamp(64px, 10vw, 120px)';
+export const sectionPadding = `${sectionTop} ${sectionSpace}`;
 
 export const page = style({
   color: color.neutral[900],
@@ -21,8 +24,8 @@ globalStyle(`html:has(${page})`, {
     '(prefers-reduced-motion: reduce)': { scrollBehavior: 'auto' },
   },
 });
-// 첫 화면과 소개 시작점에서만 정렬하고, 소개 안에서는 자유롭게 스크롤한다.
-export const overview = style({
+// 화면보다 긴 섹션 안에서는 브라우저가 자유롭게 스크롤하도록 섹션 전체를 기준으로 삼는다.
+globalStyle(`${page} section`, {
   scrollSnapAlign: 'start',
   scrollSnapStop: 'always',
 });
@@ -86,8 +89,13 @@ export const divider = style({
 });
 
 export const lastInvitation = style({
+  minHeight: '100dvh',
+  display: 'flex',
+  flexDirection: 'column',
+  justifyContent: 'center',
+  alignItems: 'center',
   textAlign: 'center',
-  padding: `${sectionSpace} ${gutter}`,
+  padding: `${sectionTop} ${gutter} ${sectionSpace}`,
   color: color.neutral[0],
   background: color.neutral[900],
 });

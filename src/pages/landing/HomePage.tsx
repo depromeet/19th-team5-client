@@ -18,7 +18,7 @@ export function HomePage() {
       <title>MOING | 아바타 모의면접</title>
       <ScrollRestoration />
       <LandingHero email={email} entryTo={entryTo} />
-      <div id='how-it-works' className={styles.overview}>
+      <div id='how-it-works'>
         <ServiceOverview />
         <InterviewSteps />
         <PeerInterviews />

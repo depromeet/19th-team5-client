@@ -4,14 +4,15 @@ import {
   container,
   description,
   mobile,
+  sectionTop,
   softBackground,
 } from '../HomePage.css';
 
 export const feature = style([
   softBackground,
   {
-    paddingBlock: space[80],
-    '@media': { [mobile]: { paddingBlock: space[48] } },
+    paddingBlock: `${sectionTop} ${space[80]}`,
+    '@media': { [mobile]: { paddingBlockEnd: space[48] } },
   },
 ]);
 export const featureGrid = style([

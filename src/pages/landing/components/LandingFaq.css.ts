@@ -3,12 +3,12 @@ import { color, radius, space, typography } from '@/styles/token';
 import {
   container,
   mobile,
-  sectionSpace,
+  sectionPadding,
   softBackground,
   title,
 } from '../HomePage.css';
 
-export const faq = style([container, { paddingBlock: sectionSpace }]);
+export const faq = style([container, { paddingBlock: sectionPadding }]);
 export const faqTitle = style([
   title,
   {

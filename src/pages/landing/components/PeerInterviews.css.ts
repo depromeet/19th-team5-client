@@ -1,6 +1,12 @@
 import { style } from '@vanilla-extract/css';
 import { color, gradient, radius, space, typography } from '@/styles/token';
-import { container, mobile, tablet, threeColumns } from '../HomePage.css';
+import {
+  container,
+  mobile,
+  sectionTop,
+  tablet,
+  threeColumns,
+} from '../HomePage.css';
 
 export const intro = style([
   container,
@@ -9,8 +15,10 @@ export const intro = style([
     gridTemplateColumns: '1fr 1fr',
     alignItems: 'center',
     gap: space[24],
-    paddingBlock: space[8],
-    '@media': { [mobile]: { gridTemplateColumns: '1fr' } },
+    paddingBlock: `${space[80]} ${space[8]}`,
+    '@media': {
+      [mobile]: { gridTemplateColumns: '1fr', paddingBlockStart: sectionTop },
+    },
   },
 ]);
 export const roles = style({

@@ -3,19 +3,13 @@ import { color, radius, space, typography } from '@/styles/token';
 import {
   accent,
   mobile,
-  sectionSpace,
+  sectionPadding,
   softBackground,
   tablet,
   threeColumns,
 } from '../HomePage.css';
 
-export const survey = style([
-  softBackground,
-  {
-    paddingBlock: sectionSpace,
-    '@media': { [tablet]: { paddingTop: '120px' } },
-  },
-]);
+export const survey = style([softBackground, { paddingBlock: sectionPadding }]);
 export const surveySource = style({
   ...typography.bodyL,
   color: color.neutral[400],

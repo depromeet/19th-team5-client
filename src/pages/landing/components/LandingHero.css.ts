@@ -2,7 +2,7 @@ import { globalStyle, keyframes, style } from '@vanilla-extract/css';
 import { button } from '@/components/common/Button.css';
 import { menuLink } from '@/components/common/GNB.css';
 import { color, radius, space, typography } from '@/styles/token';
-import { gutter, mobile, shortScreen } from '../HomePage.css';
+import { gutter, mobile, sectionTop, shortScreen } from '../HomePage.css';
 
 export const header = style({
   position: 'fixed',
@@ -51,12 +51,10 @@ export const hero = style({
   position: 'relative',
   isolation: 'isolate',
   minHeight: '100dvh',
-  scrollSnapAlign: 'start',
-  scrollSnapStop: 'always',
   display: 'grid',
   placeItems: 'center',
   textAlign: 'center',
-  padding: `120px ${gutter} 176px`,
+  padding: `${sectionTop} ${gutter} 176px`,
   '@media': {
     [shortScreen]: { paddingBlock: '112px 64px' },
   },
