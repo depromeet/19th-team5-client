@@ -1,7 +1,9 @@
+import { IconClockFill } from '@karrotmarket/react-monochrome-icon';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { MemberReservation } from '@/apis/reservationApi';
 import { Button } from '@/components/common/Button';
+import { FloatingButton } from '@/components/common/FloatingButton';
 import {
   interviewPaths,
   myPagePaths,
@@ -56,9 +58,11 @@ export function MemberInterviewFloat({
   return (
     <div className={styles.float} data-tour='interview'>
       {!open ? (
-        <button
-          type='button'
+        <FloatingButton
           className={styles.clock}
+          tone='primary'
+          icon={<IconClockFill size={48} aria-hidden='true' />}
+          badge={unread || (start > now ? formatRoomTime(start) : false)}
           aria-label={
             unread ? '예약된 면접 펼치기 · 새 동작' : '예약된 면접 펼치기'
           }
@@ -67,23 +71,7 @@ export function MemberInterviewFloat({
             setUnread(false);
             setOpen(true);
           }}
-        >
-          <svg width='26' height='26' viewBox='0 0 24 24' aria-hidden='true'>
-            <circle cx='12' cy='12' r='10' fill='white' />
-            <path
-              d='M12 6v6l4 3'
-              fill='none'
-              stroke='currentColor'
-              strokeWidth='2'
-              strokeLinecap='round'
-            />
-          </svg>
-          {unread ? (
-            <span className={styles.badge} aria-hidden='true' />
-          ) : start > now ? (
-            <span className={styles.badge}>{formatRoomTime(start)}</span>
-          ) : null}
-        </button>
+        />
       ) : failed || loading ? (
         <div className={styles.status}>
           <p role='status'>

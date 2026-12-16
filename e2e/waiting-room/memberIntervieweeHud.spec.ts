@@ -117,7 +117,7 @@ test('실제 면접자 대기실에서 마이크를 재생하고 내 서류·준
   await page.getByRole('button', { name: '준비 완료' }).click();
   await expect(panel).toContainText('준비 완료');
   await expect(page.getByRole('timer')).toContainText('면접 시작까지');
-  await page.getByRole('region', { name: '내 자소서' }).hover();
+  await page.getByRole('button', { name: '내 자소서 펼치기' }).click();
   await expect(page.getByRole('region', { name: '내 자소서' })).toContainText(
     '회원이 등록한 자기소개서입니다.',
   );
@@ -169,7 +169,7 @@ test('마이크를 거부해도 입장하고 실패한 내 서류 조회를 다�
   ).toBeVisible();
   await page.getByRole('button', { name: '나중에 하기' }).click();
   await page.getByRole('button', { name: '대기실 안내 닫기' }).click();
-  await page.getByRole('region', { name: '내 자소서' }).hover();
+  await page.getByRole('button', { name: '내 자소서 펼치기' }).click();
   await page.getByRole('button', { name: '자세히 보기' }).click();
   const sheet = page.getByRole('dialog', { name: '내 자소서' });
   await expect(sheet.getByRole('alert')).toContainText(

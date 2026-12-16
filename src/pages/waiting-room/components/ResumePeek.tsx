@@ -18,7 +18,8 @@ export function ResumePeek({
   return (
     <DocumentPeek
       className={styles.documentPeek}
-      icon={<IconIdCard aria-hidden='true' />}
+      tone='interviewee'
+      icon={<IconIdCard width={48} height={48} aria-hidden='true' />}
       headerIcon={<IconIdCard width={20} height={20} aria-hidden='true' />}
       label='내 자소서'
       title={

@@ -1,10 +1,8 @@
-import {
-  IconCardFill,
-  IconClockFill,
-} from '@karrotmarket/react-monochrome-icon';
+import { IconClockFill } from '@karrotmarket/react-monochrome-icon';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Button } from '@/components/common/Button';
+import { FloatingButton } from '@/components/common/FloatingButton';
 import { interviewPaths, reservationPaths } from '@/constants/common/paths';
 import type { InterviewRole } from '@/types/interview/interview';
 import type { InterviewRoom } from '@/types/reservation';
@@ -41,32 +39,23 @@ export function BookedInterviewCard({
   const [collapsed, setCollapsed] = useState<boolean | null>(null);
   const untilStart = secondsBetween(now, room.startsAt);
   if (collapsed ?? reminder) {
-    if (role === 'interviewee') {
-      return (
-        <Button
-          className={`${styles.upcoming} ${cardStyles.clockToggle}`}
-          aria-label={`예약된 면접 펼치기 · 면접 시작까지 ${formatCountdown(untilStart)}`}
-          aria-expanded={false}
-          onClick={() => setCollapsed(false)}
-        >
-          <span className={cardStyles.clockFace} aria-hidden='true'>
-            <IconClockFill size={40} />
-            <span className={cardStyles.clockBadge}>
-              {formatCountdown(untilStart)}
-            </span>
-          </span>
-        </Button>
-      );
-    }
+    // 면접자에게는 시작까지 남은 시간을 배지로 보여준다.
+    const countdown =
+      role === 'interviewee' ? formatCountdown(untilStart) : undefined;
     return (
-      <Button
-        className={styles.upcoming}
-        variant='secondary'
+      <FloatingButton
+        className={`${styles.upcoming} ${cardStyles.clockToggle}`}
+        tone='primary'
+        icon={<IconClockFill size={48} aria-hidden='true' />}
+        badge={countdown}
+        aria-label={
+          countdown
+            ? `예약된 면접 펼치기 · 면접 시작까지 ${countdown}`
+            : '예약된 면접 펼치기'
+        }
         aria-expanded={false}
         onClick={() => setCollapsed(false)}
-      >
-        <IconCardFill size={20} aria-hidden='true' /> 예약된 면접 펼치기
-      </Button>
+      />
     );
   }
   const open = phase === 'open';

@@ -1,13 +1,19 @@
 import { IconXmarkLine } from '@karrotmarket/react-monochrome-icon';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/common/Button';
+import {
+  FloatingButton,
+  type FloatingButtonProps,
+} from '@/components/common/FloatingButton';
 import { FloatingCard } from '@/components/common/FloatingCard';
 import * as cardStyles from '@/components/common/FloatingCard.css';
 import { IconButton } from '@/components/common/IconButton';
 import * as styles from './DocumentPeek.css';
 
 type DocumentPeekProps = {
-  /** 접힌 버튼의 아이콘 */
+  /** 접힌 버튼의 배경 */
+  tone: FloatingButtonProps['tone'];
+  /** 접힌 버튼의 아이콘. 48px로 넘긴다. */
   icon: ReactNode;
   headerIcon: ReactNode;
   /** 카드 머리의 이름. 접힌 버튼의 이름으로도 쓴다. 예) 내 자소서 */
@@ -24,10 +30,11 @@ type DocumentPeekProps = {
 };
 
 /**
- * 대기실 우측 하단에 접혀 있는 서류 버튼. 마우스를 올리거나 버튼을 누르면 요약 카드로 펼치고,
- * 자세히 보기로 읽기 전용 전체 화면을 연다.
+ * 대기실 우측 하단에 접혀 있는 서류 버튼. 버튼을 누르면 요약 카드로 펼치고, 카드를 닫으면 버튼으로 돌아간다.
+ * 자세히 보기로 읽기 전용 전체 화면을 연다. 한 번도 펼치지 않았으면 버튼에 빨간 점을 띄운다.
  */
 export function DocumentPeek({
+  tone,
   icon,
   headerIcon,
   label,
@@ -45,7 +52,8 @@ export function DocumentPeek({
   const detailButtonRef = useRef<HTMLButtonElement>(null);
   const cardRef = useRef<HTMLElement>(null);
   const [isExpanded, setIsExpanded] = useState(false);
-  // 펼치거나 접은 뒤 포커스를 옮길 곳. 마우스로 펼칠 때는 옮기지 않는다.
+  const [hasExpanded, setHasExpanded] = useState(false);
+  // 펼치거나 접은 뒤 포커스를 옮길 곳
   const focusTarget = useRef<'card' | 'toggle' | null>(null);
 
   useEffect(() => {
@@ -55,10 +63,11 @@ export function DocumentPeek({
     if (target === 'toggle' && !isExpanded) toggleRef.current?.focus();
   }, [isExpanded]);
 
-  function expand(moveFocus: boolean) {
-    if (moveFocus) focusTarget.current = 'card';
+  function expand() {
+    focusTarget.current = 'card';
     onExpandedChange?.(true);
     setIsExpanded(true);
+    setHasExpanded(true);
   }
 
   function collapse() {
@@ -79,20 +88,18 @@ export function DocumentPeek({
     <section
       aria-label={label}
       className={[styles.peek, className].filter(Boolean).join(' ')}
-      onMouseEnter={() => expand(false)}
-      onMouseLeave={collapse}
     >
-      <Button
+      <FloatingButton
         ref={toggleRef}
-        className={styles.toggle}
-        aria-label={`${label} 펼치기`}
+        tone={tone}
+        icon={icon}
+        badge={!hasExpanded}
+        aria-label={`${label} 펼치기${hasExpanded ? '' : ' · 확인 전'}`}
         aria-expanded={isExpanded}
         aria-controls={cardId}
         hidden={isExpanded}
-        onClick={() => expand(true)}
-      >
-        {icon}
-      </Button>
+        onClick={expand}
+      />
       {isExpanded && (
         <FloatingCard
           ref={cardRef}

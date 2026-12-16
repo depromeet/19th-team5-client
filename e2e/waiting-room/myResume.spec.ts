@@ -7,8 +7,10 @@ test('면접자는 대기실에서 내 자소서를 읽기 전용으로 본다',
   await enterWaitingRoom(page, 'interviewee');
   await finishMicTest(page);
 
+  // 아직 펼쳐 보지 않은 버튼에는 확인 전 표시가 있다.
   const toggle = page.getByRole('button', { name: '내 자소서 펼치기' });
-  await toggle.hover();
+  await expect(toggle).toHaveAccessibleName('내 자소서 펼치기 · 확인 전');
+  await toggle.click();
   const card = page.getByRole('complementary', { name: '자기소개서 2문항' });
   await expect(card).toContainText('이력·포트폴리오 1개 · 면접관에게 공유됨');
   await expect(card.getByText('Q1. 지원 동기')).toBeVisible();
@@ -16,12 +18,16 @@ test('면접자는 대기실에서 내 자소서를 읽기 전용으로 본다',
     card.getByText(/좌석 예약 서비스를 리디자인하면서/),
   ).toBeVisible();
 
-  // 마우스가 카드 밖으로 나가면 다시 접는다.
+  // 마우스를 치워도 카드는 그대로 있고, 닫기를 눌러야 버튼으로 돌아간다.
   await page.mouse.move(0, 0);
+  await expect(card).toBeVisible();
+  await card.getByRole('button', { name: '내 자소서 접기' }).click();
   await expect(card).toBeHidden();
   await expect(toggle).toBeVisible();
+  // 한 번 펼쳐 본 뒤에는 확인 전 표시가 사라진다.
+  await expect(toggle).toHaveAccessibleName('내 자소서 펼치기');
 
-  await toggle.hover();
+  await toggle.click();
   await card.getByRole('button', { name: '자세히 보기' }).click();
   const resume = page.getByRole('dialog', { name: '내 자소서' });
   await expect(resume.getByText('면접관에게 공유됨 · 읽기 전용')).toBeVisible();

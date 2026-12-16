@@ -22,17 +22,8 @@ export const upcomingHeader = style({
   gap: space[8],
 });
 
+/** 높이가 좁아 카드들이 함께 스크롤될 때 넘친 배지가 잘리지 않게 띄운다. */
 export const clockToggle = style({
-  selectors: {
-    'button&': {
-      isolation: 'isolate',
-      width: space[80],
-      height: space[80],
-      borderRadius: radius[16],
-      padding: 0,
-      boxShadow: `0 8px 28px ${color.neutral[900]}29`,
-    },
-  },
   '@media': {
     '(max-height: 740px)': {
       selectors: {
@@ -40,25 +31,6 @@ export const clockToggle = style({
       },
     },
   },
-});
-export const clockFace = style({
-  position: 'relative',
-  display: 'grid',
-  placeItems: 'center',
-  width: '100%',
-  height: space[80],
-});
-export const clockBadge = style({
-  ...typography.bodySStrong,
-  position: 'absolute',
-  top: `-${space[12]}`,
-  right: `-${space[12]}`,
-  padding: `${space[4]} ${space[8]}`,
-  border: `2px solid ${color.neutral[0]}`,
-  borderRadius: radius.full,
-  background: color.danger[500],
-  color: color.neutral[0],
-  fontVariantNumeric: 'tabular-nums',
 });
 
 export const reservationsLink = style([

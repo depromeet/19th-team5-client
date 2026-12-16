@@ -101,31 +101,11 @@ export const float = style({
     '(max-height:550px)': { overflowY: 'auto' },
   },
 });
+/** 높이가 좁아 float이 스크롤되면 넘친 배지가 잘리므로, 배지가 걸치는 만큼 띄운다. */
 export const clock = style({
-  position: 'relative',
-  display: 'grid',
-  placeItems: 'center',
-  margin: '10px 5px 0 0',
-  cursor: 'pointer',
-  width: 52,
-  height: 52,
-  border: 0,
-  borderRadius: 16,
-  color: color.primary[500],
-  background: color.primary[500],
-});
-export const badge = style({
-  position: 'absolute',
-  right: -4,
-  top: -8,
-  minWidth: 14,
-  minHeight: 14,
-  paddingInline: 3,
-  border: '2px solid white',
-  borderRadius: 24,
-  background: '#d63550',
-  color: 'white',
-  fontWeight: 700,
+  '@media': {
+    '(max-height:550px)': { margin: `${space[16]} ${space[24]} 0 0` },
+  },
 });
 export const status = style({
   padding: 16,
