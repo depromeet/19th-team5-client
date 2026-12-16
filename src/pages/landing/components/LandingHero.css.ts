@@ -40,15 +40,13 @@ export const navItem = style([
   { ':hover': { color: color.primary[500] } },
 ]);
 export const login = style([navItem, { color: color.primary[500] }]);
-export const headerCta = style([
-  button({}),
-  {
-    minWidth: '118px',
-    minHeight: space[40],
-    ':hover': { background: color.primary[600] },
-    '@media': { [mobile]: { minWidth: 0 } },
-  },
-]);
+export const headerCta = style({
+  minWidth: '118px',
+  minHeight: space[40],
+  ':hover': { background: color.primary[600] },
+  '@media': { [mobile]: { minWidth: 0 } },
+});
+export const signupLink = style([button({}), headerCta]);
 export const hero = style({
   position: 'relative',
   isolation: 'isolate',
@@ -94,22 +92,24 @@ export const heroCopy = style({
   maxWidth: '100%',
   minWidth: 0,
 });
-export const roomCount = style({
-  ...typography.bodySStrong,
-  display: 'inline-flex',
+export const roomBadge = style({
   gap: space[8],
-  alignItems: 'center',
-  padding: `11px ${space[20]}`,
-  borderRadius: radius.full,
-  color: color.neutral[700],
-  background: color.neutral[0],
   boxShadow: '0 8px 24px rgba(14, 26, 46, 0.08)',
-});
-export const liveDot = style({
-  width: '6px',
-  height: '6px',
-  borderRadius: radius.full,
-  background: color.primary[500],
+  selectors: {
+    'span&': {
+      height: 'auto',
+      padding: `11px ${space[20]}`,
+      color: color.neutral[700],
+      background: color.neutral[0],
+    },
+  },
+  '::before': {
+    content: '""',
+    width: '6px',
+    height: '6px',
+    borderRadius: radius.full,
+    background: color.primary[500],
+  },
 });
 export const headline = style({
   ...typography.display,

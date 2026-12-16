@@ -36,18 +36,66 @@ test('역할별 안내를 전환하고 면접 기록 미리보기를 양방향�
   const preview = page.getByRole('region', { name: '면접 기록 미리보기' });
   const next = preview.getByRole('button', { name: '다음 기능' });
   const previous = preview.getByRole('button', { name: '이전 기능' });
-  await expect(preview).toContainText('답변을 그대로 녹음해요');
+  const heading = preview.getByRole('heading');
+  await expect(heading).toContainText('답변을 그대로 녹음해요');
   await previous.click();
-  await expect(preview).toContainText('점수 말고 키워드로 복기해요');
+  await expect(heading).toContainText('점수 말고 키워드로 복기해요');
   await next.click();
-  await expect(preview).toContainText('답변을 그대로 녹음해요');
+  await expect(heading).toContainText('답변을 그대로 녹음해요');
   await next.click();
-  await expect(preview).toContainText('질문의도를 파악해요');
+  await expect(heading).toContainText('질문의도를 파악해요');
   await expect(preview.getByRole('img')).toHaveAttribute(
     'src',
     '/images/landing/questionIntent.webp',
   );
   await expect(preview.getByRole('img')).toHaveJSProperty('naturalWidth', 1200);
+});
+
+test.describe('모바일 면접 기록 미리보기', () => {
+  test.use({
+    viewport: { width: 320, height: 480 },
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  });
+
+  test('같은 위치를 연속으로 눌러 모든 기능을 순환한다', async ({ page }) => {
+    await page.goto('/');
+    const preview = page.getByRole('region', { name: '면접 기록 미리보기' });
+    const next = preview.getByRole('button', { name: '다음 기능' });
+    const { x, y } = await next.evaluate(async (button) => {
+      await document.fonts.ready;
+      button.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const rect = button.getBoundingClientRect();
+      return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+    });
+
+    for (const name of [
+      '질문의도를 파악해요',
+      '점수 말고 키워드로 복기해요',
+      '답변을 그대로 녹음해요',
+    ]) {
+      await page.touchscreen.tap(x, y);
+      await expect(preview.getByRole('heading', { name })).toBeVisible();
+    }
+  });
+});
+
+test('질문 분류 탭은 방향키로 순환하고 Home과 End로 양 끝을 선택한다', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const tabs = page.getByRole('tablist', { name: '질문 분류' });
+  await tabs.getByRole('tab', { name: '서비스 이용' }).focus();
+  for (const [key, name] of [
+    ['ArrowLeft', '예약과 면접권'],
+    ['ArrowRight', '서비스 이용'],
+    ['End', '예약과 면접권'],
+    ['Home', '서비스 이용'],
+  ]) {
+    await page.keyboard.press(key);
+    await expect(tabs.getByRole('tab', { name, selected: true })).toBeFocused();
+    await expect(page.getByRole('tabpanel', { name })).toBeVisible();
+  }
 });
 
 test('FAQ는 한 번에 한 답변만 열리고 분류를 바꾸면 접힌다', async ({

@@ -1,5 +1,6 @@
-import { type KeyboardEvent, type ReactNode, useId, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { Tabs } from '@/components/common/Tabs';
+import { useTabNavigation } from '@/hooks/common/useTabNavigation';
 import * as styles from './LandingTabs.css';
 
 type LandingTabsProps = {
@@ -9,34 +10,18 @@ type LandingTabsProps = {
 
 export function LandingTabs({ label, items }: LandingTabsProps) {
   const [selected, setSelected] = useState(0);
+  const getTabProps = useTabNavigation(items.length, setSelected);
   const id = useId();
-
-  function moveTab(event: KeyboardEvent<HTMLDivElement>) {
-    const last = items.length - 1;
-    const next = {
-      ArrowRight: selected === last ? 0 : selected + 1,
-      ArrowLeft: selected === 0 ? last : selected - 1,
-      Home: 0,
-      End: last,
-    }[event.key];
-    if (next === undefined) return;
-
-    event.preventDefault();
-    setSelected(next);
-    event.currentTarget.querySelectorAll('button')[next].focus();
-  }
 
   return (
     <>
-      <Tabs aria-label={label} className={styles.tabs} onKeyDown={moveTab}>
+      <Tabs aria-label={label} className={styles.tabs}>
         {items.map((item, index) => (
           <Tabs.Item
             key={item.label}
             id={`${id}-tab-${index}`}
             aria-controls={`${id}-panel-${index}`}
-            selected={index === selected}
-            tabIndex={index === selected ? 0 : -1}
-            onClick={() => setSelected(index)}
+            {...getTabProps(index, index === selected)}
           >
             {item.label}
           </Tabs.Item>

@@ -5,13 +5,14 @@ import {
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { authApi } from '@/apis/authApi';
+import { Button } from '@/components/common/Button';
 import { button } from '@/components/common/Button.css';
+import { Chip } from '@/components/common/Chip';
 import * as navStyles from '@/components/common/GNB.css';
 import { SceneBoundary } from '@/components/space/SceneBoundary';
 import { gnbLabels } from '@/constants/common/gnbLabels';
-import { interviewPaths } from '@/constants/common/paths';
+import { interviewPaths, signupPaths } from '@/constants/common/paths';
 import { useSignupProgress } from '@/hooks/signup/useSignupProgress';
-import { useAuthStore } from '@/stores/authStore';
 import { getSignupResumePath } from '@/utils/signup/avatarDraft';
 import { canRenderSpaceScene } from '@/utils/space/webgl';
 import * as styles from './LandingHero.css';
@@ -23,21 +24,30 @@ const LandingScene = lazy(() =>
 );
 
 type LandingHeroProps = {
+  email: string | null;
   entryTo: string;
 };
 
-export function LandingHero({ entryTo }: LandingHeroProps) {
+export function LandingHero({ email, entryTo }: LandingHeroProps) {
   const hero = useRef<HTMLElement>(null);
   const [canRender] = useState(canRenderSpaceScene);
   const [pastHero, setPastHero] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
-  const email = useAuthStore((state) => state.email);
   const signupProgress = useSignupProgress(email);
   const resumeSignupTo =
     email && signupProgress.data && !signupProgress.data.pass
       ? getSignupResumePath(signupProgress.data.avatar)
       : null;
   const labels = gnbLabels.guest;
+
+  async function handleLogout() {
+    try {
+      await authApi.logout();
+      setLogoutError(false);
+    } catch {
+      setLogoutError(true);
+    }
+  }
 
   useEffect(() => {
     if (!hero.current) return;
@@ -80,24 +90,13 @@ export function LandingHero({ entryTo }: LandingHeroProps) {
             <span role='alert'>로그아웃하지 못했어요. 다시 시도해 주세요.</span>
           )}
           {email === null ? (
-            <Link className={styles.headerCta} to='/signup'>
+            <Link className={styles.signupLink} to={signupPaths.account}>
               회원가입
             </Link>
           ) : (
-            <button
-              type='button'
-              className={styles.headerCta}
-              onClick={async () => {
-                try {
-                  await authApi.logout();
-                  setLogoutError(false);
-                } catch {
-                  setLogoutError(true);
-                }
-              }}
-            >
+            <Button className={styles.headerCta} onClick={handleLogout}>
               로그아웃
-            </button>
+            </Button>
           )}
         </div>
       </header>
@@ -112,10 +111,7 @@ export function LandingHero({ entryTo }: LandingHeroProps) {
           )}
         </div>
         <div className={styles.heroCopy}>
-          <span className={styles.roomCount}>
-            <span className={styles.liveDot} />
-            지금 열린 면접방 12개
-          </span>
+          <Chip className={styles.roomBadge}>매일 오전 8시 면접방 오픈</Chip>
           <h1 className={styles.headline}>실수는 여기서, 합격은 실전에서</h1>
           <p className={styles.heroDescription}>
             아바타로 보는 모의면접 MOING에서 연습하고 취뽀하자!
@@ -141,7 +137,7 @@ export function LandingHero({ entryTo }: LandingHeroProps) {
           )}
         </div>
         <a href='#how-it-works' className={styles.scrollHint}>
-          서비스 소개
+          {labels.about}
           <span className={styles.mouse} aria-hidden='true' />
           <IconChevronDownLine size={14} aria-hidden='true' />
         </a>

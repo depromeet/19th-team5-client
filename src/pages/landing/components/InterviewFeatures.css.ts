@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { color, radius, space, typography } from '@/styles/token';
+import { color, fontSize, radius, space, typography } from '@/styles/token';
 import {
   container,
   description,
@@ -24,6 +24,14 @@ export const featureGrid = style([
     '@media': { [mobile]: { gridTemplateColumns: '1fr' } },
   },
 ]);
+// 같은 칸에 모든 문구의 높이를 확보해 줄 수가 바뀌어도 버튼이 움직이지 않는다.
+export const copyGrid = style({ display: 'grid' });
+export const copy = style({
+  gridArea: '1 / 1',
+  selectors: {
+    '&[aria-hidden="true"]': { visibility: 'hidden' },
+  },
+});
 export const indexLabel = style({
   ...typography.bodyLStrong,
   color: color.primary[500],
@@ -40,32 +48,18 @@ export const controls = style({
   marginTop: space[32],
 });
 export const arrow = style({
-  width: space[48],
-  height: space[48],
-  borderRadius: radius.full,
-  border: `1px solid ${color.neutral[200]}`,
-  display: 'grid',
-  placeItems: 'center',
-  background: color.neutral[0],
-  color: color.neutral[800],
-  cursor: 'pointer',
-  ':hover': { borderColor: color.primary[500], color: color.primary[600] },
-});
-export const dots = style({
-  display: 'flex',
-  alignItems: 'center',
-  gap: space[8],
-  marginLeft: space[8],
-});
-export const dot = style({
-  width: '6px',
-  height: '6px',
-  borderRadius: radius.full,
-  background: color.neutral[200],
   selectors: {
-    '&[data-active="true"]': {
-      width: space[20],
-      background: color.primary[500],
+    'button&': {
+      fontSize: fontSize[16],
+      borderRadius: radius.full,
+      border: `1px solid ${color.neutral[200]}`,
+      background: color.neutral[0],
+      color: color.neutral[800],
+    },
+    'button&:hover': {
+      borderColor: color.primary[500],
+      color: color.primary[600],
     },
   },
 });
+export const progress = style({ marginLeft: space[8] });

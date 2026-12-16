@@ -10,14 +10,14 @@ import { ServiceOverview } from './components/ServiceOverview';
 import * as styles from './HomePage.css';
 
 export function HomePage() {
-  const entryTo = useAuthStore((state) =>
-    state.email ? interviewPaths.lobbyHome : '/login',
-  );
+  const email = useAuthStore((state) => state.email);
+  const entryTo = email ? interviewPaths.lobbyHome : '/login';
+
   return (
     <main className={styles.page}>
       <title>MOING | 아바타 모의면접</title>
       <ScrollRestoration />
-      <LandingHero entryTo={entryTo} />
+      <LandingHero email={email} entryTo={entryTo} />
       <div id='how-it-works' className={styles.overview}>
         <ServiceOverview />
         <InterviewSteps />

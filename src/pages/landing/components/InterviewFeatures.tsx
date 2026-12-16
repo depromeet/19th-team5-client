@@ -3,6 +3,9 @@ import {
   IconChevronRightLine,
 } from '@karrotmarket/react-monochrome-icon';
 import { useState } from 'react';
+import { IconButton } from '@/components/common/IconButton';
+import { ProgressStepper } from '@/components/common/ProgressStepper';
+import { getAdjacentIndices } from '@/utils/getAdjacentIndices';
 import * as pageStyles from '../HomePage.css';
 import * as styles from './InterviewFeatures.css';
 
@@ -35,11 +38,8 @@ const slides = [
 
 export function InterviewFeatures() {
   const [index, setIndex] = useState(0);
+  const { previous, next } = getAdjacentIndices(index, slides.length);
   const slide = slides[index];
-
-  function changeSlide(delta: number) {
-    setIndex((current) => (current + delta + slides.length) % slides.length);
-  }
 
   return (
     <section className={styles.feature} aria-label='면접 기록 미리보기'>
@@ -53,39 +53,47 @@ export function InterviewFeatures() {
           alt={slide.alt}
         />
         <div>
-          <div aria-live='polite' aria-atomic='true'>
-            <p className={styles.indexLabel}>
-              0{index + 1} {slide.label}
-            </p>
-            <h2 className={pageStyles.title}>{slide.title}</h2>
-            <p className={styles.featureDescription}>{slide.description}</p>
+          <div
+            className={styles.copyGrid}
+            aria-live='polite'
+            aria-atomic='true'
+          >
+            {slides.map(({ label, title, description }, i) => (
+              <div
+                key={label}
+                className={styles.copy}
+                aria-hidden={i !== index}
+              >
+                <p className={styles.indexLabel}>
+                  0{i + 1} {label}
+                </p>
+                <h2 className={pageStyles.title}>{title}</h2>
+                <p className={styles.featureDescription}>{description}</p>
+              </div>
+            ))}
           </div>
           <div className={styles.controls}>
-            <button
-              type='button'
+            <IconButton
+              size='large'
               className={styles.arrow}
-              onClick={() => changeSlide(-1)}
+              onClick={() => setIndex(previous)}
               aria-label='이전 기능'
             >
-              <IconChevronLeftLine size={16} aria-hidden='true' />
-            </button>
-            <button
-              type='button'
+              <IconChevronLeftLine />
+            </IconButton>
+            <IconButton
+              size='large'
               className={styles.arrow}
-              onClick={() => changeSlide(1)}
+              onClick={() => setIndex(next)}
               aria-label='다음 기능'
             >
-              <IconChevronRightLine size={16} aria-hidden='true' />
-            </button>
-            <div className={styles.dots} aria-hidden='true'>
-              {slides.map((item, i) => (
-                <span
-                  key={item.label}
-                  className={styles.dot}
-                  data-active={i === index}
-                />
-              ))}
-            </div>
+              <IconChevronRightLine />
+            </IconButton>
+            <ProgressStepper
+              className={styles.progress}
+              total={slides.length}
+              current={index}
+            />
           </div>
         </div>
       </div>

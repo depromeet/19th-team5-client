@@ -1,4 +1,5 @@
-import * as styles from '../HomePage.css';
+import * as pageStyles from '../HomePage.css';
+import * as styles from './ServiceOverview.css';
 
 const surveyResults = [
   {
@@ -24,13 +25,13 @@ const surveyResults = [
 export function ServiceOverview() {
   return (
     <section id='service' className={styles.survey}>
-      <div className={styles.container}>
-        <h2 className={styles.title}>면접 준비, 막막한 게 당연해요</h2>
+      <div className={pageStyles.container}>
+        <h2 className={pageStyles.title}>면접 준비, 막막한 게 당연해요</h2>
         <p className={styles.surveySource}>
           5팀 유저 리서치
-          <span className={styles.divider} />
+          <span className={pageStyles.divider} />
           설문 105명
-          <span className={styles.divider} />
+          <span className={pageStyles.divider} />
           11/17-11/20
         </p>
         <ul className={styles.surveyGrid}>
@@ -43,7 +44,7 @@ export function ServiceOverview() {
               </p>
               <p>{answer}</p>
               <strong className={styles.surveyValue}>
-                <span className={styles.accent}>{value}</span>
+                <span className={pageStyles.accent}>{value}</span>
                 <span className={styles.percent}>%</span>
               </strong>
             </li>

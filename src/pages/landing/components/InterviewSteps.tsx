@@ -1,4 +1,5 @@
-import * as styles from '../HomePage.css';
+import * as pageStyles from '../HomePage.css';
+import * as styles from './InterviewSteps.css';
 
 const steps = [
   {
@@ -20,8 +21,8 @@ const steps = [
     description: (
       <>
         질문
-        <span className={styles.divider} />내 답변
-        <span className={styles.divider} />
+        <span className={pageStyles.divider} />내 답변
+        <span className={pageStyles.divider} />
         키워드가 남아요
       </>
     ),
@@ -31,8 +32,8 @@ const steps = [
 export function InterviewSteps() {
   return (
     <section className={styles.steps}>
-      <h2 className={styles.title}>
-        <span className={styles.accent}>30분</span>만 투자하고 면접 준비 끝!
+      <h2 className={pageStyles.title}>
+        <span className={pageStyles.accent}>30분</span>만 투자하고 면접 준비 끝!
       </h2>
       <ol className={styles.stepGrid}>
         {steps.map((step, index) => (

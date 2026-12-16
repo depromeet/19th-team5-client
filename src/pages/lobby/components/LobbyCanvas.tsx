@@ -1,10 +1,9 @@
 import { useRef } from 'react';
 import type { Group, Vector3Tuple } from 'three';
 import { FollowCamera } from '@/components/space/FollowCamera';
+import { LobbyStage } from '@/components/space/LobbyStage';
 import { PlayerCharacter } from '@/components/space/PlayerCharacter';
 import { type SpaceCamera, SpaceCanvas } from '@/components/space/SpaceCanvas';
-import { StageLighting } from '@/components/space/StageLighting';
-import { StageModel } from '@/components/space/StageModel';
 import {
   characterHeight,
   characterKinds,
@@ -27,9 +26,8 @@ import {
 } from '@/utils/space/coordinates';
 import type { ScreenAnchor } from '@/utils/space/screenAnchor';
 
-const stage = lobbyStage;
-const { entrance } = stage;
-const { screen, visitorSpot } = stage.kiosk;
+const { entrance, kiosk } = lobbyStage;
+const { screen, visitorSpot } = kiosk;
 
 /** 나는 로비 입구에서 리셉션 데스크의 키오스크 쪽(북쪽)을 보고 시작한다. */
 const myStart = standingPlacement(entrance, yawToward(entrance, screen));
@@ -56,14 +54,6 @@ const initialCamera: SpaceCamera = (() => {
   ];
   return { position, target, fov: 50 };
 })();
-
-/** 카메라가 남쪽에서 보므로, 입구 쪽 유리벽을 걷어 내야 로비 남쪽에서도 캐릭터가 가려지지 않는다. */
-const cutaway = { area: stage.area, edges: ['south'] } as const;
-
-const lobbyCenter = toThreePosition({
-  x: stage.area.x + stage.area.width / 2,
-  y: stage.area.y + stage.area.depth / 2,
-});
 
 /**
  * 키오스크를 쓸 수 있는 거리(m). 가운데 키오스크 앞 자리에서 잰다.
@@ -111,7 +101,7 @@ function LobbyWorld({
   kioskAnchor,
 }: LobbyCanvasProps) {
   const myBody = useRef<Group>(null);
-  const walkGrid = useWalkGrid(stage.walkGrid, characterRadius);
+  const walkGrid = useWalkGrid(lobbyStage.walkGrid, characterRadius);
 
   // 아래 두 훅은 캐릭터·카메라가 움직인 뒤에 계산하도록, 자식보다 나중에 등록되는 이 컴포넌트에서 부른다.
   useProximity({
@@ -124,8 +114,7 @@ function LobbyWorld({
 
   return (
     <>
-      <StageLighting center={lobbyCenter} reach={17} />
-      <StageModel url={stage.url} cutaway={cutaway} />
+      <LobbyStage />
       <PlayerCharacter
         kind={characterKinds[role][avatar]}
         start={myStart}
