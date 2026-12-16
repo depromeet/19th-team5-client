@@ -2,17 +2,25 @@ import {
   IconArrowUpLine,
   IconChevronDownLine,
 } from '@karrotmarket/react-monochrome-icon';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { authApi } from '@/apis/authApi';
 import { button } from '@/components/common/Button.css';
 import * as navStyles from '@/components/common/GNB.css';
+import { SceneBoundary } from '@/components/space/SceneBoundary';
 import { gnbLabels } from '@/constants/common/gnbLabels';
 import { interviewPaths } from '@/constants/common/paths';
 import { useSignupProgress } from '@/hooks/signup/useSignupProgress';
 import { useAuthStore } from '@/stores/authStore';
 import { getSignupResumePath } from '@/utils/signup/avatarDraft';
+import { canRenderSpaceScene } from '@/utils/space/webgl';
 import * as styles from './LandingHero.css';
+
+const LandingScene = lazy(() =>
+  import('./LandingScene').then(({ LandingScene }) => ({
+    default: LandingScene,
+  })),
+);
 
 type LandingHeroProps = {
   entryTo: string;
@@ -20,6 +28,7 @@ type LandingHeroProps = {
 
 export function LandingHero({ entryTo }: LandingHeroProps) {
   const hero = useRef<HTMLElement>(null);
+  const [canRender] = useState(canRenderSpaceScene);
   const [pastHero, setPastHero] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
   const email = useAuthStore((state) => state.email);
@@ -35,7 +44,7 @@ export function LandingHero({ entryTo }: LandingHeroProps) {
     const observer = new IntersectionObserver(
       ([entry]) => setPastHero(!entry.isIntersecting),
       {
-        rootMargin: '-72px 0px 0px',
+        rootMargin: '-80px 0px 0px',
       },
     );
     observer.observe(hero.current);
@@ -45,8 +54,8 @@ export function LandingHero({ entryTo }: LandingHeroProps) {
   return (
     <>
       <header className={styles.header} data-scrolled={pastHero}>
-        <div className={`${navStyles.content} ${styles.headerInner}`}>
-          <a className={navStyles.logo} href='/' aria-label={labels.home}>
+        <div className={navStyles.content}>
+          <a className={navStyles.logo} href='#top' aria-label={labels.home}>
             {labels.brand}
           </a>
           <nav className={navStyles.menu} aria-label={labels.navigation}>
@@ -93,6 +102,15 @@ export function LandingHero({ entryTo }: LandingHeroProps) {
         </div>
       </header>
       <section id='top' ref={hero} tabIndex={-1} className={styles.hero}>
+        <div className={styles.scene} aria-hidden='true'>
+          {canRender && (
+            <SceneBoundary fallback={null}>
+              <Suspense fallback={null}>
+                <LandingScene />
+              </Suspense>
+            </SceneBoundary>
+          )}
+        </div>
         <div className={styles.heroCopy}>
           <span className={styles.roomCount}>
             <span className={styles.liveDot} />
@@ -100,22 +118,23 @@ export function LandingHero({ entryTo }: LandingHeroProps) {
           </span>
           <h1 className={styles.headline}>실수는 여기서, 합격은 실전에서</h1>
           <p className={styles.heroDescription}>
-            아바타로 보는 20~30분 모의면접. 끝나면 면접관이 고른 키워드가
-            도착해요.
+            아바타로 보는 모의면접 MOING에서 연습하고 취뽀하자!
           </p>
           <div className={styles.heroActions}>
-            <Link className={styles.browseButton} to={interviewPaths.lobbyHome}>
+            <Link
+              className={button({ variant: 'secondary', size: 'large' })}
+              to={interviewPaths.lobbyHome}
+            >
               둘러보기
             </Link>
-            <Link className={button({ size: 'large' })} to={entryTo}>
-              면접방 입장하기
+            <Link
+              className={button({ variant: 'dark', size: 'large' })}
+              to={entryTo}
+            >
+              {labels.enter}
             </Link>
           </div>
-          {email === null ? (
-            <p className={styles.heroNote}>
-              로그인 없이 로비부터 둘러볼 수 있어요.
-            </p>
-          ) : (
+          {email && (
             <p className={styles.heroNote} role='status'>
               {email} 계정으로 로그인했어요.
             </p>

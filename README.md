@@ -21,6 +21,7 @@ pnpm dev                    # http://localhost:5173
 ```
 
 랜딩과 로그인·회원가입 진입점은 `/`에 있습니다.
+랜딩의 ‘둘러보기’는 로그인 없이 로비로 연결됩니다. ‘서비스 소개’에서는 면접 역할별 안내, 녹음·기록·피드백 예시와 자주 묻는 질문을 확인할 수 있습니다.
 
 `VITE_API_BASE_URL` · `VITE_REALTIME_URL` → [`.env.example`](.env.example)
 
