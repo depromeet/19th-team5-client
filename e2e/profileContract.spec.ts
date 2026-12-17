@@ -146,6 +146,9 @@ test('Member profile, experience, free-text letter and PDF follow the member con
   await page.getByRole('button', { name: '삭제', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: '삭제' }).click();
   await expect(page.getByText(/sample\.pdf/)).toHaveCount(0);
+  await page.route('**/api/v1/reservations', (route) =>
+    route.fulfill({ json: { items: [] } }),
+  );
   await page.route('**/api/v1/reservations?status=ATTENDED', (route) =>
     route.fulfill({
       json: {

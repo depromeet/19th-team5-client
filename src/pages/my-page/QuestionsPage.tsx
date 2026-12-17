@@ -1,3 +1,4 @@
+import { IconChevronDownLine } from '@karrotmarket/react-monochrome-icon';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -6,6 +7,7 @@ import type { PreparationQuestion } from '@/apis/preparationApi';
 import { getQuestionArchive } from '@/apis/questionArchiveApi';
 import { Button } from '@/components/common/Button';
 import { button } from '@/components/common/Button.css';
+import { Glyph } from '@/components/common/Glyph';
 import { reservationPaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
 import { useMemberReservations } from '@/hooks/reservation/useMemberReservations';
@@ -33,7 +35,8 @@ export function QuestionsPage() {
       <header className={styles.stack}>
         <h1>내 질문 보관함</h1>
         <p className={styles.muted}>
-          면접관으로 만든 질문 카드를 모아볼 수 있어요.
+          면접관으로 만든 질문 카드를 누르면 질문 의도와 답변 방향을 볼 수
+          있어요.
         </p>
       </header>
       {offlineAuth ? <OfflineQuestions /> : <MemberQuestions />}
@@ -95,7 +98,10 @@ function OfflineQuestions() {
         <PeriodSelect months={months} onChange={setMonths} />
       </div>
       {groups.length === 0 && (
-        <p className={styles.notice}>보관된 질문이 없어요.</p>
+        <div className={styles.empty}>
+          <Glyph name='questionCard' />
+          보관된 질문이 없어요.
+        </div>
       )}
       {groups.map(({ room, candidateId, cards }) => (
         <QuestionGroup
@@ -177,7 +183,10 @@ function MemberQuestions() {
         </div>
       )}
       {archive.isSuccess && archive.data.length === 0 && (
-        <p className={styles.notice}>보관된 질문이 없어요.</p>
+        <div className={styles.empty}>
+          <Glyph name='questionCard' />
+          보관된 질문이 없어요.
+        </div>
       )}
       {archive.isSuccess &&
         archive.data.map((group) => (
@@ -218,14 +227,17 @@ function QuestionGroup({
         occurrences.set(content, occurrence + 1);
         return (
           <details
-            className={styles.card}
+            className={styles.question}
             key={item.id ?? `${content}:${occurrence}`}
           >
             <summary className={styles.summary}>
-              Q{index + 1}. {item.question}
+              <span>
+                Q{index + 1}. {item.question}
+              </span>
+              <IconChevronDownLine size={18} aria-hidden />
             </summary>
-            <div className={styles.stack}>
-              <p>질문 의도 · {item.intent}</p>
+            <div className={styles.answer}>
+              <p className={styles.notice}>질문 의도 · {item.intent}</p>
               {item.answerGuide && (
                 <p className={styles.notice}>
                   모범 답변 방향 · {item.answerGuide}
