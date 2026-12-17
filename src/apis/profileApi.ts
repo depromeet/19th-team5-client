@@ -50,11 +50,13 @@ export const listFiles = async (signal: AbortSignal) =>
 export async function uploadFile(
   file: File,
   progress: (percent: number) => void,
+  signal?: AbortSignal,
 ) {
   const data = new FormData();
   data.append('file', file);
   return (
     await apiClient.post<Portfolio>(portfolios, data, {
+      signal,
       onUploadProgress: ({ progress: fraction }) => {
         if (fraction !== undefined) progress(Math.round(fraction * 100));
       },

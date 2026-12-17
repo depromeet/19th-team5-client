@@ -187,6 +187,24 @@ export function RoomBooking({
             )}
           </Dialog.Footer>
         </Dialog>
+      ) : getApiErrorInfo(book.error).code === 'PROFILE_INCOMPLETE' ? (
+        <Dialog isOpen onCancel={() => book.reset()}>
+          <Dialog.Header>면접 서류를 하나 이상 작성해 주세요</Dialog.Header>
+          <Dialog.Description role='alert'>
+            {reservationError(book.error)}
+          </Dialog.Description>
+          <Dialog.Footer className={styles.bookingFooter}>
+            <Button variant='secondary' onClick={() => book.reset()}>
+              닫기
+            </Button>
+            <Link
+              className={button({ variant: 'dark' })}
+              to={myPagePaths.profile}
+            >
+              작성하러 가기
+            </Link>
+          </Dialog.Footer>
+        </Dialog>
       ) : (
         book.isError && (
           <p role='alert'>
