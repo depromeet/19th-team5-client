@@ -4,7 +4,6 @@ import { Link, useNavigate } from 'react-router';
 import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 import {
   bookRoom,
-  cancelReservation,
   type MemberReservation,
   reservationError,
 } from '@/apis/reservationApi';
@@ -14,39 +13,18 @@ import { Button } from '@/components/common/Button';
 import { button } from '@/components/common/Button.css';
 import { Dialog } from '@/components/common/Dialog';
 import { InterviewPass } from '@/components/reservation/InterviewPass';
-import {
-  interviewPaths,
-  myPagePaths,
-  reservationPaths,
-} from '@/constants/common/paths';
+import { myPagePaths } from '@/constants/common/paths';
 import { isDemoRoom } from '@/constants/demoRoom';
 import { useNow } from '@/hooks/common/useNow';
 import {
   refreshBooking,
-  useMemberReservations,
   useTicketBalance,
 } from '@/hooks/reservation/useMemberReservations';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
-import {
-  canPrepareQuestions,
-  formatRoomDate,
-  formatRoomTime,
-  preparationLeadTime,
-  seoulDayStart,
-} from '@/utils/reservation';
+import { formatRoomTime, preparationLeadTime } from '@/utils/reservation';
 import * as styles from '../ReservationLayout.css';
 
-const roles: Record<RoomRole, string> = {
-  INTERVIEWEE: '면접자',
-  INTERVIEWER: '면접관',
-};
-const statuses: Record<MemberReservation['status'], string> = {
-  RESERVED: '예약됨',
-  CANCELED: '취소됨',
-  ATTENDED: '참여 완료',
-  NO_SHOW: '미참여',
-};
 export function BookingReceipt({ receipt }: { receipt: MemberReservation }) {
   const navigate = useNavigate();
   const balance = useTicketBalance();
@@ -247,118 +225,5 @@ export function RoomBooking({
         </Dialog.Footer>
       </Dialog>
     </>
-  );
-}
-
-export function MemberBookings({ day }: { day?: number | null }) {
-  const bookings = useMemberReservations();
-  const email = useAuthStore((s) => s.email);
-  const [selected, select] = useState<MemberReservation | null>(null);
-  const now = useNow();
-  const cancel = useMutation(
-    {
-      mutationFn: (item: MemberReservation) => cancelReservation(item.id),
-      onSuccess: () => select(null),
-      onSettled: (_data, _error, item) => refreshBooking(email, item.room.id),
-    },
-    queryClient,
-  );
-  if (bookings.isPending)
-    return <p role='status'>예약 일정을 확인하고 있어요.</p>;
-  if (bookings.isError)
-    return (
-      <div role='alert'>
-        예약 일정을 불러오지 못했어요.{' '}
-        <Button onClick={() => void bookings.refetch()}>다시 시도</Button>
-      </div>
-    );
-  const items = bookings.data.filter(
-    (item) =>
-      day == null || seoulDayStart(Date.parse(item.room.startsAt)) === day,
-  );
-  return (
-    <section className={styles.bordered}>
-      <h2>내 예약</h2>
-      {!items.length && <p>예약된 면접이 없습니다</p>}
-      {items.map((item) => (
-        <article className={styles.info} key={item.id}>
-          <h3>{item.room.title}</h3>
-          <p>
-            {formatRoomDate(Date.parse(item.room.startsAt))}{' '}
-            {formatRoomTime(Date.parse(item.room.startsAt))} ·{' '}
-            {roles[item.role]} · {statuses[item.status]}
-          </p>
-          {item.role === 'INTERVIEWER' &&
-            item.status === 'RESERVED' &&
-            canPrepareQuestions(
-              'interviewer',
-              Date.parse(item.room.startsAt),
-              now,
-            ) && (
-              <Link
-                className={button({ variant: 'secondary' })}
-                to={`/reservations/rooms/${item.room.id}/preparation`}
-              >
-                면접 준비
-              </Link>
-            )}
-          {item.status === 'RESERVED' &&
-            Date.parse(item.cancelableUntil) > now && (
-              <Button
-                onClick={() => {
-                  cancel.reset();
-                  select(item);
-                }}
-              >
-                예약 취소
-              </Button>
-            )}
-          {item.status === 'RESERVED' &&
-            (isDemoRoom(item.room.id) ||
-              (Date.parse(item.waitingRoomOpensAt) <= now &&
-                now < Date.parse(item.room.endsAt))) && (
-              <Link
-                className={button({ variant: 'secondary' })}
-                to={interviewPaths.waitingRoom(String(item.room.id))}
-              >
-                대기실 입장
-              </Link>
-            )}
-        </article>
-      ))}
-      <Link
-        className={button({ variant: 'secondary' })}
-        to={reservationPaths.rooms}
-      >
-        열린 면접방 보기
-      </Link>
-      <Dialog
-        isOpen={!!selected}
-        onCancel={() => !cancel.isPending && select(null)}
-      >
-        <Dialog.Header>예약을 취소할까요?</Dialog.Header>
-        <Dialog.Description>{selected?.room.title}</Dialog.Description>
-        {cancel.isError && (
-          <Dialog.Body role='alert'>
-            {reservationError(cancel.error)}
-          </Dialog.Body>
-        )}
-        <Dialog.Footer>
-          <Button disabled={cancel.isPending} onClick={() => select(null)}>
-            닫기
-          </Button>
-          <Button
-            disabled={
-              cancel.isPending ||
-              !selected ||
-              Date.parse(selected.cancelableUntil) <= now
-            }
-            onClick={() => selected && cancel.mutate(selected)}
-          >
-            취소하기
-          </Button>
-        </Dialog.Footer>
-      </Dialog>
-    </section>
   );
 }
