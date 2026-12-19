@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { IconMoingLogo } from '@/assets/icons';
 import * as navigation from '@/components/common/GNB.css';
 import { gnbLabels } from '@/constants/common/gnbLabels';
 import * as styles from './ReviewLayout.css';
@@ -21,7 +22,7 @@ export function ReviewLayout({
               to='/'
               aria-label={gnbLabels.member.home}
             >
-              {gnbLabels.member.brand}
+              <IconMoingLogo aria-hidden='true' />
             </Link>
           </div>
         </header>

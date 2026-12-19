@@ -29,6 +29,15 @@ export const question = style([
     selectors: {
       '&:not([open])': { background: 'none' },
     },
+    // Figma FAQ: 질문 사이를 가는 선으로 나눈다.
+    '::after': {
+      content: '""',
+      position: 'absolute',
+      insetInline: 0,
+      bottom: 0,
+      height: '1px',
+      background: color.neutral[100],
+    },
   },
 ]);
 export const summary = style({

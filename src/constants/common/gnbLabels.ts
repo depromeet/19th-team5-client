@@ -28,6 +28,13 @@ export const gnbLabels = {
     login: '로그인',
     enter: '입장하기',
   },
+  landing: {
+    ...commonLabels,
+    home: homeLabel,
+    about: '서비스 소개',
+    login: '로그인',
+    logout: '로그아웃',
+  },
   waiting: {
     ...commonLabels,
     ...signedInMenuLabels,

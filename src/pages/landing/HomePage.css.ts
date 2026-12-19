@@ -82,14 +82,15 @@ export const divider = style({
   marginInline: space[8],
 });
 
+// Figma CTA 프레임 높이(402px)에 맞춘다.
 export const lastInvitation = style({
-  minHeight: '100dvh',
+  minHeight: '402px',
   display: 'flex',
   flexDirection: 'column',
   justifyContent: 'center',
   alignItems: 'center',
   textAlign: 'center',
-  padding: `${sectionTop} ${gutter} ${sectionSpace}`,
+  padding: `${space[64]} ${gutter}`,
   color: color.neutral[0],
   background: color.neutral[900],
 });
@@ -111,6 +112,5 @@ export const invitationLink = style([
     selectors: {
       'a&': { marginTop: space[24], paddingInline: space[48] },
     },
-    ':hover': { background: color.primary[600] },
   },
 ]);
