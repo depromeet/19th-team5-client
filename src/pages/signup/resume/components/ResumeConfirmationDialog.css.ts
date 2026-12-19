@@ -7,7 +7,6 @@ export const dialog = style({
   textAlign: 'center',
   overflowWrap: 'anywhere',
   selectors: {
-    'dialog&::backdrop': { background: color.neutral[900] },
     'dialog&': { boxShadow: '0 20px 56px rgba(14,26,46,.16)' },
   },
   '@media': {

@@ -294,7 +294,7 @@ export function ResumeEditorPage() {
       </div>
       <Dialog
         className={dialog}
-        isOpen={!!remove}
+        isOpen={!!remove && back.state === 'unblocked'}
         closedby='closerequest'
         onCancel={() => setRemove(null)}
       >
