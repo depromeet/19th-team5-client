@@ -44,10 +44,23 @@ const previewNotices = [
   },
 ];
 
-export function WorldChatBar({ className }: { className?: string }) {
-  const [mode, setMode] = useState<'closed' | 'panel' | 'full'>('closed');
+export function WorldChatBar({
+  className,
+  tutorialPreview,
+}: {
+  className?: string;
+  tutorialPreview?: 'closed' | 'panel';
+}) {
+  const [mode, setMode] = useState<'closed' | 'panel' | 'full'>(
+    tutorialPreview ?? 'closed',
+  );
   const [tab, setTab] = useState<'chat' | 'notice'>('chat');
-  const preview = import.meta.env.DEV;
+  const preview = !!tutorialPreview || import.meta.env.DEV;
+  const presence = tutorialPreview
+    ? '128명 접속'
+    : preview
+      ? '미리보기 · 128명 접속'
+      : '연결 준비 중';
   const notice = preview
     ? '11.21 (토) 02–04시 서버 점검이 있어요'
     : '등록된 공지가 없어요.';
@@ -66,9 +79,7 @@ export function WorldChatBar({ className }: { className?: string }) {
             {value === 'chat' ? '월드 채팅' : '공지'}
           </button>
         ))}
-        <span className={s.presence}>
-          {preview ? '미리보기 · 128명 접속' : '연결 준비 중'}
-        </span>
+        <span className={s.presence}>{presence}</span>
         <IconButton
           aria-label={isFull ? '축소' : '전체 보기'}
           className={s.iconButton}

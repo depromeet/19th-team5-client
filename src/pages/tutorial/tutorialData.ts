@@ -11,11 +11,9 @@ export const portraits = {
   interviewer: npc.profileImageUrl,
 };
 
-const practiceName = '연습생';
 export const practiceResume = {
   ...myResume,
   portfolios: [],
-  label: `${practiceName} (나)`,
 };
 export const practiceNpc = {
   ...npc,
@@ -23,14 +21,12 @@ export const practiceNpc = {
     '마이크 없이 소리 내어 연습해요. 30초가 지나면 면접장으로 이동해요.',
 };
 
-// 역할을 바꿔도 내 연습용 이름은 유지하고, 면접자 ID는 사전 질문지와 맞춘다.
+// 역할을 바꿔도 참가자의 순서와 사전 질문지의 면접자 ID를 유지한다.
 const members = getRoomParticipants('interviewee', true);
 const applicants = members
   .filter(({ role }) => role === 'interviewee')
   .map((member, index) => ({ ...member, id: candidates[index].id }));
-export const interviewers = members.filter(
-  ({ role }) => role === 'interviewer',
-);
+const interviewers = members.filter(({ role }) => role === 'interviewer');
 export const tutorialCandidates = applicants.map(({ nickname }, index) => ({
   ...candidates[index],
   experiences:
@@ -54,13 +50,10 @@ export const interviewees = tutorialCandidates.map(({ label, id }) => ({
 }));
 
 export function tutorialParticipants(role: InterviewRole) {
-  const participants =
-    role === 'interviewee'
-      ? [...applicants, ...interviewers]
-      : [...interviewers, ...applicants];
-  return participants.map((member, index) => ({
+  const me = role === 'interviewee' ? applicants[0] : interviewers[0];
+  return [...applicants, ...interviewers].map((member) => ({
     ...member,
-    nickname: index === 0 ? practiceName : member.nickname,
-    isMe: index === 0,
+    isMe: member === me,
+    isReady: member !== me,
   }));
 }

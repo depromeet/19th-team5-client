@@ -22,7 +22,7 @@ export function TutorialBar({
   onSkip: () => void;
 }) {
   return (
-    <header className={styles.bar}>
+    <header className={styles.bar} data-waiting={current === 0}>
       <Avatar className={styles.avatar} imageUrl={portraits[role]} />
       <h1 className={styles.role}>{roleLabels[role]} 플로우</h1>
       <ol className={styles.steps} aria-label='연습 진행 단계'>
@@ -31,10 +31,15 @@ export function TutorialBar({
             <li
               key={label}
               className={styles.step}
+              data-done={index < current}
               aria-current={index === current ? 'step' : undefined}
             >
               {index > 0 && (
-                <IconChevronRightLine size={16} aria-hidden='true' />
+                <IconChevronRightLine
+                  className={styles.chevron}
+                  size={20}
+                  aria-hidden='true'
+                />
               )}
               {index < current && (
                 <IconCheckmarkLine size={14} aria-label='완료' role='img' />
@@ -44,8 +49,13 @@ export function TutorialBar({
           ),
         )}
       </ol>
-      <Button variant='secondary' size='small' onClick={onSkip}>
-        연습 중단
+      <Button
+        className={styles.skip}
+        variant='secondary'
+        size='small'
+        onClick={onSkip}
+      >
+        건너뛰기
       </Button>
     </header>
   );

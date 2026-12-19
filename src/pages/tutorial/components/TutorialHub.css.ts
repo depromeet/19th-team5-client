@@ -1,34 +1,97 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
+import { root } from '@/components/space/SpaceShell.css';
+import * as chat from '@/pages/lobby/components/WorldChatBar.css';
+import * as lobby from '@/pages/lobby/LobbyPage.css';
 import { color, radius, space, typography } from '@/styles/token';
+
+export const backdrop = style({
+  height: '100dvh',
+  background: color.neutral[100],
+});
+globalStyle(`${backdrop}[data-skip=true] > *`, { visibility: 'hidden' });
+globalStyle(`${backdrop} .${root}`, { background: color.neutral[100] });
+globalStyle(`${backdrop} .${lobby.sceneError}`, { display: 'none' });
+
+// 허브 배경은 스크롤할 수 없으므로 예시 메시지 세 개를 모두 보여준다.
+globalStyle(`${backdrop} .${chat.panel}`, {
+  height: 'min(358px, calc(100dvh - 150px))',
+});
+globalStyle(`${backdrop} .${chat.tabButton}`, { paddingBlock: space[8] });
+globalStyle(`${backdrop} .${chat.messages}`, { gap: space[12] });
+globalStyle(`${backdrop} .${chat.message}`, { alignItems: 'center' });
+globalStyle(`${backdrop} .${chat.message} small`, {
+  ...typography.tag,
+  display: 'block',
+});
+globalStyle(`${backdrop} .${chat.message} p`, {
+  ...typography.bodyM,
+  marginTop: '2px',
+});
+
+export const kiosk = style({
+  position: 'absolute',
+  left: 'calc(50% - 400px)',
+  top: 'calc(50% - 80px)',
+});
+
+export const clock = style({
+  position: 'absolute',
+  right: 'clamp(16px, 4vw, 68px)',
+  bottom: space[32],
+  '@media': { '(max-width: 540px)': { display: 'none' } },
+});
+
+const short = '(max-height: 480px)';
+const compact = `(max-width: 540px), ${short}`;
 
 export const dialog = style({
   textAlign: 'center',
   wordBreak: 'keep-all',
   '@media': {
-    '(max-width: 540px)': { selectors: { 'dialog&': { padding: space[16] } } },
+    [compact]: { selectors: { 'dialog&': { padding: space[16] } } },
   },
+});
+globalStyle(`${dialog} > div`, {
+  '@media': { [short]: { marginTop: space[12] } },
+});
+globalStyle(`${dialog} button`, {
+  '@media': {
+    [compact]: {
+      ...typography.bodySStrong,
+      minHeight: '44px',
+      paddingInline: space[8],
+    },
+  },
+});
+
+export const description = style({
+  selectors: { 'p&': { color: color.neutral[500], lineHeight: '26px' } },
 });
 
 export const flows = style({
   display: 'grid',
   gap: space[12],
   textAlign: 'left',
+  '@media': { [short]: { gap: space[8] } },
 });
 
 export const flow = style({
   display: 'flex',
   alignItems: 'center',
   gap: space[16],
-  padding: space[16],
+  padding: `${space[16]} ${space[20]} ${space[16]} ${space[16]}`,
   borderRadius: radius[16],
   background: color.neutral[25],
   selectors: {
     '&[aria-current]': {
       background: color.primary[50],
-      boxShadow: `inset 0 0 0 1.5px ${color.primary[300]}`,
+      border: `1.5px solid ${color.primary[300]}`,
     },
   },
-  '@media': { '(max-width: 540px)': { gap: space[8], padding: space[12] } },
+  '@media': {
+    '(max-width: 540px)': { gap: space[8], padding: space[12] },
+    [short]: { padding: space[8] },
+  },
 });
 
 export const avatar = style({
@@ -39,7 +102,7 @@ export const detail = style({
   ...typography.bodyS,
   flex: 1,
   display: 'grid',
-  gap: space[4],
+  lineHeight: '22px',
   color: color.neutral[500],
 });
 

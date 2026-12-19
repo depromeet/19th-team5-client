@@ -10,9 +10,6 @@ export function useTutorialMic() {
   const busy = enabled && status === 'requesting';
   return {
     on: enabled && status === 'live' && !isMuted,
-    waitingMessage: busy
-      ? '마이크 연결 중이에요. 브라우저의 마이크 권한을 확인해주세요.'
-      : null,
     busy,
     failure:
       enabled && status !== 'requesting' && status !== 'live'

@@ -1,16 +1,17 @@
 import { IconArrowRightLine } from '@karrotmarket/react-monochrome-icon';
 import { useState } from 'react';
-import { Button } from '@/components/common/Button';
+import { Tag } from '@/components/common/Tag';
 import { Toast } from '@/components/common/Toast';
 import { receivedQuestions } from '@/mocks/interview-room/questions';
 import { StageCard } from '@/pages/interview-room/components/StageCard';
 import * as room from '@/pages/waiting-room/components/LiveInterviewRoom.css';
-import { interviewers, questionDisplayMs } from '../tutorialData';
+import { questionDisplayMs } from '../tutorialData';
 import type { TutorialMic } from '../useTutorialMic';
 import { useTutorialTimer } from '../useTutorialTimer';
 import { CoachMark } from './CoachMark';
 import * as styles from './IntervieweePractice.css';
 import { PracticeDock } from './PracticeDock';
+import { notice } from './TutorialInterview.css';
 
 export function IntervieweePractice({
   mic,
@@ -26,8 +27,7 @@ export function IntervieweePractice({
   onFinish: () => void;
 }) {
   const first = question === 1;
-  const [card, setCard] = useState<'timed' | 'review' | 'hidden'>('timed');
-  const reading = first && card === 'timed';
+  const [reading, setReading] = useState(true);
   const [speaking, setSpeaking] = useState<boolean | null>(null);
   const [input, setInput] = useState(mic.stream);
   // 장치가 바뀌면 발화 전 무음과 발화 후 무음을 다시 구분한다.
@@ -36,8 +36,8 @@ export function IntervieweePractice({
     setSpeaking(null);
   }
   useTutorialTimer(
-    card === 'timed' ? questionDisplayMs : null,
-    () => setCard('hidden'),
+    reading ? questionDisplayMs : null,
+    () => setReading(false),
     paused,
   );
   useTutorialTimer(
@@ -54,33 +54,40 @@ export function IntervieweePractice({
     paused,
   );
 
-  function statusMessage() {
-    if (mic.waitingMessage) return mic.waitingMessage;
-    if (first) return '마이크가 켜졌어요';
-    if (!mic.on) return '마이크를 켜고 답해주세요';
-    if (speaking === null) return '목소리를 기다리고 있어요';
-    return speaking ? '목소리가 들려요' : '2초 동안 조용하면 종료돼요';
-  }
   return (
     <>
-      {card !== 'hidden' && (
+      {!first && (
+        <Toast className={notice} role='status' showsCheck>
+          {mic.on
+            ? '다 말하면 김대리가 연습을 마무리해요'
+            : '이번엔 직접 답해보세요'}
+        </Toast>
+      )}
+      {reading && (
         <CoachMark
-          open={reading && !paused}
+          open={first && !paused}
           interviewRole='interviewee'
           placement='below'
           step={2}
           title='질문 카드를 잘 봐주세요'
-          description='카드는 3초 뒤 사라져요. 질문을 읽고 기억해주세요.'
+          description='카드는 3초 뒤 사라져요. 질문을 잘 듣고 기억해주세요.'
         >
           <StageCard
             variant='question'
             className={styles.card}
             captionSize='medium'
             caption={
-              <span className={room.recipient}>
-                면접관 {interviewers[question - 1].nickname}
-                <IconArrowRightLine size={16} aria-hidden='true' /> 나에게 질문
-                {card === 'timed' && ' · 3초 뒤 사라져요'}
+              <span className={styles.caption}>
+                면접관 김대리
+                <IconArrowRightLine size={16} aria-hidden='true' />
+                <span>
+                  <span className={room.myName}>나</span>에게 질문
+                </span>
+                {!first && (
+                  <Tag className={styles.tag} tone='violet'>
+                    3초 뒤 사라져요
+                  </Tag>
+                )}
               </span>
             }
             title={
@@ -94,36 +101,22 @@ export function IntervieweePractice({
         </CoachMark>
       )}
       <div className={styles.dock}>
-        {(!first || mic.on || mic.busy) && (
-          <Toast className={styles.hint} role='status'>
-            <span>{statusMessage()}</span>
-            {!first && mic.on && <span>마이크를 끄면 답변이 끝나요</span>}
-          </Toast>
-        )}
         <CoachMark
           open={first && !reading && !mic.on && !mic.busy && !paused}
           interviewRole='interviewee'
           placement='above'
           step={3}
-          title='마이크를 켜보세요'
-          description='첫 질문은 마이크 켜기만 연습해요. 마이크를 켜면 두 번째 질문으로 넘어가요.'
+          title='마이크를 켜고 답해주세요'
+          description={
+            '마이크 버튼을 눌러주세요.\n면접관이 다음 질문으로 넘어갈 때까지 성의껏 답해주세요.'
+          }
         >
           <PracticeDock
             mic={mic}
             question={question}
-            guideMic={!paused && !reading}
-            disabled={reading || (first && mic.on)}
-            action={
-              <Button
-                variant='tinted'
-                disabled={reading}
-                aria-expanded={card !== 'hidden'}
-                onClick={() => setCard(card === 'hidden' ? 'review' : 'hidden')}
-              >
-                {card === 'hidden' ? '질문 다시 보기' : '질문 닫기'}
-              </Button>
-            }
+            disabled={first && (reading || mic.on)}
             onToggle={!first && mic.on ? onFinish : mic.toggle}
+            speaking={speaking === true}
             onSpeakingChange={first ? undefined : setSpeaking}
           />
         </CoachMark>

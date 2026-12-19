@@ -12,7 +12,15 @@ type CoachMarkProps = {
   children: ReactNode;
   interviewRole: InterviewRole;
   open: boolean;
-  placement: 'timer' | 'document' | 'below' | 'above' | 'sheet' | 'questions';
+  placement:
+    | 'timer'
+    | 'document'
+    | 'below'
+    | 'above'
+    | 'candidates'
+    | 'questions'
+    | 'send'
+    | 'end';
   step: 1 | 2 | 3;
   total?: 1 | 3;
   title: string;
@@ -29,29 +37,30 @@ export function CoachMark({
   title,
   description,
 }: CoachMarkProps) {
+  const questions = placement === 'questions';
   return (
     <Highlight
       open={open}
       padding={8}
-      highlighterClassname={
-        placement === 'timer' ? styles.timerDim : styles.dim
-      }
+      highlighterClassname={styles.dim}
       messageYAlignment={
         placement === 'below' || placement === 'timer' ? 'bottom' : 'top'
       }
-      messageXAlignment={placement === 'questions' ? 'left' : undefined}
-      message={({ style }) => (
-        <div
-          className={styles.position}
-          style={{
-            marginLeft: style.marginLeft,
-            marginRight: style.marginRight,
-            justifyContent: style.textAlign,
-          }}
-        >
+      messageXAlignment={questions ? 'left' : 'center'}
+      message={({ style }) => {
+        // Highlight의 좌우 여백 차이로 강조 대상의 중심을 따라간다.
+        const offset =
+          (Number(style.marginLeft) - Number(style.marginRight)) / 2;
+        const anchor = questions
+          ? `${style.marginLeft}px`
+          : `calc(50% + ${offset}px)`;
+        return (
           <FloatingCard
             className={styles.coach}
             data-placement={placement}
+            style={{
+              left: `clamp(12px, ${anchor} + var(--coach-offset), 100% - 372px)`,
+            }}
             aria-label={`${roleLabels[interviewRole]} 연습 안내`}
           >
             <div className={styles.row}>
@@ -62,14 +71,10 @@ export function CoachMark({
             </div>
             <h2 className={card.title}>{title}</h2>
             <p className={card.description}>{description}</p>
-            <ProgressStepper
-              className={styles.progress}
-              total={total}
-              current={step - 1}
-            />
+            <ProgressStepper total={total} current={step - 1} />
           </FloatingCard>
-        </div>
-      )}
+        );
+      }}
     >
       {children}
     </Highlight>

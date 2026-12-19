@@ -1,17 +1,19 @@
 import { globalStyle, style } from '@vanilla-extract/css';
+import * as card from '@/components/common/FloatingCard.css';
 import * as overlay from '@/components/interview/DocumentOverlay.css';
 import * as peek from '@/pages/waiting-room/components/DocumentPeek.css';
-import { space } from '@/styles/token';
+import * as preview from '@/pages/waiting-room/components/InterviewerQuestionPeek.css';
+import { color, space, typography } from '@/styles/token';
 
 export const timer = style({ alignSelf: 'center' });
 
 export const status = style({
   position: 'absolute',
   left: '50%',
-  top: '116px',
+  top: '104px',
   transform: 'translateX(-50%)',
   '@media': {
-    '(max-width: 480px)': { transform: 'translateX(-50%) scale(0.82)' },
+    '(max-width: 480px)': { transform: 'translateX(-50%) scale(0.77)' },
     '(max-height: 540px)': { top: '64px' },
   },
 });
@@ -20,8 +22,13 @@ export const statusWithDocument = style([
   status,
   {
     '@media': {
-      '(min-width: 800px) and (max-width: 1180px) and (max-height: 780px)': {
-        left: 'calc((96% - 360px) / 2)',
+      '(min-width: 960px) and (max-width: 1440px) and (max-height: 720px)': {
+        left: 'calc((100% - 520px) / 2)',
+      },
+      '(min-width: 768px) and (max-height: 610px)': {
+        left: 'calc((100% - 408px) / 2)',
+        top: '64px',
+        transform: 'translateX(-50%) scale(0.88)',
       },
     },
   },
@@ -29,22 +36,66 @@ export const statusWithDocument = style([
 
 export const participants = style({
   position: 'absolute',
-  left: 'clamp(24px, 4vw, 72px)',
+  left: 'clamp(24px, 5.625vw, 108px)',
   top: '104px',
-  '@media': { '(max-width: 1180px)': { display: 'none' } },
+  '@media': {
+    '(max-width: 1180px), (max-width: 1440px) and (max-height: 720px)': {
+      display: 'none',
+    },
+  },
+});
+
+export const mic = style({
+  position: 'absolute',
+  left: '50%',
+  bottom: space[32],
+  transform: 'translateX(-50%)',
+  '@media': { '(max-width: 767px), (max-height: 480px)': { display: 'none' } },
 });
 
 export const document = style({
   position: 'absolute',
-  right: 'clamp(16px, 4vw, 68px)',
+  right: 'clamp(16px, 3.54vw, 68px)',
+  selectors: {
+    '&:has(button[aria-expanded=false])': {
+      right: 'clamp(16px, 5.625vw, 108px)',
+    },
+  },
   bottom: space[32],
   maxWidth: 'calc(100% - 32px)',
   '@media': { '(max-height: 700px)': { bottom: space[16] } },
 });
 
-globalStyle(`${document} .${peek.previewBox}`, {
-  '@media': { '(max-height: 480px)': { display: 'none' } },
+globalStyle(`${document} .${preview.counts}`, {
+  background: `${color.sky[300]}21`,
+  color: color.neutral[500],
+  paddingTop: space[12],
+  '@media': {
+    '(max-height: 480px) and (max-width: 767px)': { display: 'none' },
+  },
 });
+globalStyle(`${document} .${preview.row} strong`, {
+  ...typography.bodySStrong,
+});
+globalStyle(
+  `${document} section:not(.${preview.root}) .${preview.row} strong`,
+  {
+    color: color.periwinkle[700],
+  },
+);
+globalStyle(`${document} .${peek.header} button`, {
+  width: space[16],
+  height: space[16],
+  fontSize: space[16],
+});
+globalStyle(`${document} .${card.content}, ${document} .${peek.header}`, {
+  gap: space[12],
+});
+globalStyle(`${document} .${card.titleGroup}`, { gap: space[4] });
+globalStyle(`${document} .${card.label}, ${document} .${card.description}`, {
+  color: color.neutral[500],
+});
+globalStyle(`${document} .${card.description}`, { lineHeight: '26px' });
 
 // 일반 대기실과 달리 튜토리얼에는 서류 위에 남겨둘 GNB가 없다.
 export const detail = style({ vars: { [overlay.gnbHeight]: '0px' } });
@@ -69,7 +120,9 @@ globalStyle(
 );
 globalStyle(`${document} aside.${peek.card}`, {
   width: 'min(360px, calc(100vw - 32px))',
+  gap: space[12],
   '@media': {
     '(max-height: 700px)': { padding: space[16], gap: space[8] },
+    '(max-height: 460px)': { padding: space[12], gap: space[4] },
   },
 });

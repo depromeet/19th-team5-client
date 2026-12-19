@@ -20,7 +20,7 @@ export const content = style({
   ...typography.h2,
   display: 'grid',
   justifyItems: 'center',
-  gap: space[20],
+  gap: space[16],
   textAlign: 'center',
   wordBreak: 'keep-all',
   '@media': {

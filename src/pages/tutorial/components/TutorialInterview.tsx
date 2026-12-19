@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Toast } from '@/components/common/Toast';
 import { SpaceShell } from '@/components/space/SpaceShell';
 import {
   type InterviewRoomInteractable,
@@ -11,24 +12,22 @@ import { createScreenAnchor } from '@/utils/space/screenAnchor';
 import { tutorialParticipants } from '../tutorialData';
 import { useTutorialMic } from '../useTutorialMic';
 import { useTutorialTimer } from '../useTutorialTimer';
-import { action } from './ActionPulse.css';
 import { IntervieweePractice } from './IntervieweePractice';
 import {
   InterviewerPractice,
   type InterviewerStep,
 } from './InterviewerPractice';
+import { PracticeDock } from './PracticeDock';
 import { PracticePrompt } from './PracticePrompt';
 import { TutorialBar } from './TutorialBar';
 import * as styles from './TutorialInterview.css';
 
 export function TutorialInterview({
   role,
-  paused,
   onSkip,
   onFinish,
 }: {
   role: InterviewRole;
-  paused: boolean;
   onSkip: () => void;
   onFinish: () => void;
 }) {
@@ -43,7 +42,7 @@ export function TutorialInterview({
   const mic = useTutorialMic();
   const canContinueMuted = role === 'interviewer' && question === 2;
   const sit = () => setSeated(true);
-  useTutorialTimer(seated ? null : 60_000, sit, paused);
+  useTutorialTimer(seated ? null : 60_000, sit);
   const Practice =
     role === 'interviewee' ? IntervieweePractice : InterviewerPractice;
 
@@ -66,13 +65,20 @@ export function TutorialInterview({
               participants={participants}
               isSeated={seated}
               waitForProximity
-              canMove={!paused}
+              canMove={!mic.failure}
               seatAnchor={anchor}
               onNearbyChange={setNearby}
             />
           </div>
         }
       >
+        {role === 'interviewer' &&
+          question === 2 &&
+          interviewerStep !== 'end' && (
+            <Toast className={styles.notice} role='status' showsCheck>
+              이번엔 직접 질문해보세요
+            </Toast>
+          )}
         {seated ? (
           <>
             <LiveParticipantsPanel
@@ -90,7 +96,7 @@ export function TutorialInterview({
             />
             <Practice
               key={role === 'interviewee' ? question : role}
-              paused={paused || !!mic.failure}
+              paused={!!mic.failure}
               mic={mic}
               question={question}
               step={interviewerStep}
@@ -102,22 +108,28 @@ export function TutorialInterview({
             />
           </>
         ) : (
-          <PracticePrompt
-            paused={paused}
-            anchor={anchor}
-            nearby={nearby === 'seat'}
-            onInteract={sit}
-            kind='seat'
-          />
+          <>
+            <Toast className={styles.notice} role='status' showsCheck>
+              면접자로 연습에 참여해요
+            </Toast>
+            <div className={styles.seatDock}>
+              <PracticeDock mic={mic} question={1} disabled />
+            </div>
+            <PracticePrompt
+              anchor={anchor}
+              nearby={nearby === 'seat'}
+              onInteract={sit}
+              kind='seat'
+            />
+          </>
         )}
       </SpaceShell>
       <MicPermissionDialog
-        isOpen={!!mic.failure && !paused}
-        retryClassName={action}
+        isOpen={!!mic.failure}
         reason={mic.failure}
         isChecking={mic.busy}
         onRetry={mic.retry}
-        skipLabel={canContinueMuted ? '음소거로 계속하기' : '연습 중단'}
+        skipLabel={canContinueMuted ? '음소거로 계속하기' : '건너뛰기'}
         onSkip={canContinueMuted ? mic.stop : onSkip}
       />
     </>

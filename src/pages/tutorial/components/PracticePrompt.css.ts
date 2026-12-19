@@ -7,3 +7,15 @@ export const prompt = style({
   whiteSpace: 'nowrap',
   transform: 'translate(-50%, -50%)',
 });
+
+export const seat = style([
+  prompt,
+  {
+    '@media': {
+      '(min-width: 1024px) and (min-height: 720px)': {
+        left: '40.625%',
+        top: '47%',
+      },
+    },
+  },
+]);

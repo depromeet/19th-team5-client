@@ -1,6 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import * as panel from '@/pages/waiting-room/components/LiveParticipantsPanel.css';
-import { space } from '@/styles/token';
+import { color, space } from '@/styles/token';
 
 export const scene = style({ height: '100%' });
 
@@ -12,11 +12,11 @@ export const interviewerScene = style({
 
 export const participants = style({
   position: 'absolute',
-  top: space[32],
+  top: '34px',
   left: '36px',
   '@media': {
     '(max-width: 1500px)': { top: space[16], left: space[16] },
-    '(max-width: 1100px)': { display: 'none' },
+    '(max-width: 1360px)': { display: 'none' },
   },
 });
 
@@ -36,4 +36,33 @@ globalStyle(`${interviewerParticipants} .${panel.list}`, {
 });
 globalStyle(`${interviewerParticipants} .${panel.participant}`, {
   '@media': { [short]: { paddingInline: space[4], gap: space[4] } },
+});
+
+export const notice = style({
+  position: 'absolute',
+  top: '34px',
+  left: '50%',
+  transform: 'translateX(-50%)',
+  '@media': {
+    '(max-width: 1680px)': { top: space[20], left: '42%' },
+    '(max-width: 1360px)': { left: '28%' },
+    '(max-width: 1100px)': { left: '40%' },
+    '(max-width: 767px)': { left: '50%', top: '84px' },
+    '(max-height: 540px)': { display: 'none' },
+  },
+});
+export const seatDock = style({
+  position: 'absolute',
+  bottom: space[24],
+  left: '50%',
+  transform: 'translateX(-50%)',
+  '@media': { '(max-height: 600px)': { display: 'none' } },
+});
+
+globalStyle(`${participants} .${panel.mic}`, {
+  width: space[16],
+  height: space[16],
+});
+globalStyle(`${participants} .${panel.mic}[aria-label="마이크 켜짐"]`, {
+  color: color.danger[500],
 });

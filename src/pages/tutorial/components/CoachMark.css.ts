@@ -2,29 +2,23 @@ import { globalStyle, style } from '@vanilla-extract/css';
 import * as highlight from '@/components/common/Highlight.css';
 import { color, space, typography } from '@/styles/token';
 
-// 안내가 떠 있어도 강조된 실습 버튼과 연습 중단을 직접 조작할 수 있다.
-const shade = `${color.neutral[900]}99`;
+// 딤 위에서도 연습 대상과 건너뛰기를 직접 조작한다.
 export const dim = style({
-  selectors: { 'button&': { background: shade, pointerEvents: 'none' } },
-});
-export const timerDim = style([
-  dim,
-  {
-    selectors: {
-      'button&': { background: `linear-gradient(${shade} 55%, transparent)` },
-    },
+  selectors: {
+    'button&': { background: `${color.neutral[900]}99`, pointerEvents: 'none' },
   },
-]);
-export const position = style({ display: 'flex' });
+});
 
 const compact = '(max-height: 840px), (max-width: 960px)';
 const short = '(max-height: 740px), (max-width: 767px)';
 export const coach = style({
   position: 'relative',
-  wordBreak: 'keep-all',
+  vars: { '--coach-offset': '-326px' },
   selectors: {
-    'aside&': { gap: space[12] },
-    'aside&[data-placement=questions]': { marginLeft: '260px' },
+    'aside&': { gap: space[12], maxWidth: 'calc(100% - 24px)' },
+    '&[data-placement=candidates]': { vars: { '--coach-offset': '-34px' } },
+    '&[data-placement=questions]': { vars: { '--coach-offset': '36px' } },
+    '&[data-placement=send]': { vars: { '--coach-offset': '-284px' } },
   },
   '@media': {
     [compact]: {
@@ -41,19 +35,17 @@ export const row = style({
   alignItems: 'center',
   justifyContent: 'space-between',
 });
-export const progress = style({
-  '@media': {
-    [short]: { position: 'absolute', top: space[20], right: space[64] },
-  },
-});
 globalStyle(`.${coach} h2`, {
-  textWrap: 'balance',
   '@media': {
     [compact]: { ...typography.title },
     [short]: { ...typography.bodyLStrong },
   },
 });
 globalStyle(`.${coach} p`, {
+  color: color.neutral[500],
+  lineHeight: '26px',
+  whiteSpace: 'pre-line',
+  wordBreak: 'normal',
   '@media': { [compact]: { ...typography.bodyS } },
 });
 
@@ -64,30 +56,48 @@ globalStyle(`${message} > svg`, {
   background: color.neutral[0],
   clipPath: 'polygon(0 100%, 50% 0, 100% 100%)',
 });
-globalStyle(`${message}[data-above=true] > svg`, { rotate: '180deg' });
+globalStyle(`${message}[data-above=true] > svg`, {
+  transform: 'translateX(-50%) rotate(180deg)',
+});
+globalStyle(`${message}:has([data-placement=questions]) > svg`, {
+  left: 'max(94px, calc(50% - 526px)) !important',
+});
+globalStyle(`${message}:has([data-placement=send]) > svg`, {
+  marginLeft: '42px',
+});
 
-// 화면이 낮으면 진행 바와 시트 사이의 여백에 맞춰 코치카드를 고정한다.
-const sheet = `.${coach}:is([data-placement=sheet],[data-placement=questions])`;
-const pinned = '(max-height: 740px) and (min-width: 768px)';
-const narrow = '(max-width: 767px)';
+const landscape = '(max-height: 610px) and (min-width: 768px)';
+const document = `.${coach}[data-placement=document]`;
+globalStyle(`aside${document}`, {
+  '@media': {
+    [landscape]: {
+      position: 'fixed',
+      top: '144px',
+      left: 'max(12px, (100% - 768px) / 2) !important',
+    },
+  },
+});
+globalStyle(`.${highlight.message}:has(${document}) > svg`, {
+  '@media': { [landscape]: { display: 'none' } },
+});
+const sheet = `.${coach}:is([data-placement=candidates],[data-placement=questions],[data-placement=send],[data-placement=end])`;
+// 낮은 화면에서는 질문 시트와 진행 바가 겹치지 않는 상단 여백에 둔다.
 globalStyle(`aside${sheet}`, {
   '@media': {
-    [pinned]: {
+    [landscape]: {
       position: 'fixed',
-      left: space[16],
+      left: '16px !important',
       top: space[12],
-      width: 'min(540px, 46vw)',
-      marginLeft: 0,
+      width: 'min(540px, 55vw)',
     },
-    [narrow]: { marginLeft: 0 },
   },
 });
 globalStyle(`.${highlight.message}:has(${sheet}) > svg`, {
-  '@media': { [short]: { display: 'none' } },
+  '@media': { [`${landscape}, (max-width: 767px)`]: { display: 'none' } },
 });
 globalStyle(`.${highlight.message}:has(${sheet})`, {
-  '@media': { [narrow]: { top: '80px', bottom: 'auto !important' } },
-});
-globalStyle(`.${highlight.message}:has(${sheet}) .${position}`, {
-  '@media': { [narrow]: { marginInline: '12px !important' } },
+  '@media': {
+    '(max-width: 767px)': { top: '80px', bottom: 'auto !important' },
+    '(max-width: 767px) and (max-height: 540px)': { top: '56px' },
+  },
 });

@@ -1,141 +1,139 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import * as textArea from '@/components/common/TextArea.css';
 import * as editor from '@/pages/interview-room/components/MemoEditor.css';
-import * as panel from '@/pages/interview-room/components/QuestionPanel.css';
 import * as controls from '@/pages/waiting-room/components/InterviewerControls.css';
 import { color, radius, space, typography } from '@/styles/token';
 
-export const guide = style({
-  selectors: {
-    'p&': {
-      ...typography.bodySStrong,
-      whiteSpace: 'normal',
-      wordBreak: 'keep-all',
-      background: color.primary[50],
-      color: color.primary[700],
-      paddingBlock: space[8],
-      flexShrink: 0,
-    },
-  },
-});
-export const empty = style({
-  ...typography.bodyM,
-  margin: 0,
-  padding: space[20],
-  color: color.neutral[500],
-  textAlign: 'center',
-  wordBreak: 'keep-all',
-});
-export const responding = style({
-  ...typography.bodySStrong,
-  color: color.primary[600],
-});
+const compact = '(max-width: 767px), (max-height: 780px)';
+const narrow = '(max-width: 480px)';
+
 export const sheet = style({
-  selectors: { 'dialog&': { maxHeight: 'calc(100dvh - 126px)' } },
+  selectors: {
+    'dialog&': { gap: space[16], maxHeight: 'calc(100dvh - 126px)' },
+  },
   '@media': {
-    '(max-width: 767px), (max-height: 780px)': {
+    [compact]: {
       selectors: { 'dialog&': { padding: space[16], gap: space[8] } },
     },
-    '(max-height: 740px)': {
-      selectors: { 'dialog&': { maxHeight: 'calc(100dvh - 96px)' } },
+    '(max-height: 610px)': {
+      selectors: { 'dialog&': { maxHeight: 'calc(100dvh - 156px)' } },
+    },
+    '(max-width: 767px)': {
+      selectors: { 'dialog&': { maxHeight: 'calc(100dvh - 228px)' } },
     },
     '(max-height: 540px)': {
-      selectors: { 'dialog&': { maxHeight: 'calc(100dvh - 56px)' } },
+      selectors: { 'dialog&': { paddingBlock: space[8], gap: space[4] } },
+    },
+    '(max-width: 767px) and (max-height: 540px)': {
+      selectors: { 'dialog&': { maxHeight: 'calc(100dvh - 200px)' } },
     },
   },
 });
 globalStyle(`${sheet} .${controls.panel}`, {
+  paddingInline: space[32],
+  background: color.neutral[25],
   '@media': {
-    '(max-height: 740px)': { minHeight: 0, padding: space[16], gap: space[8] },
+    [compact]: { minHeight: 0, padding: space[16], gap: space[8] },
+    '(max-width: 480px), (max-height: 540px)': { padding: space[8] },
   },
 });
 
 export const header = style({
   justifyContent: 'space-between',
-  '@media': { '(max-width: 480px)': { gap: space[4] } },
+  '@media': { [narrow]: { gap: space[4] } },
 });
 
-globalStyle(`${header} .${controls.actions}`, {
-  '@media': { '(max-width: 480px)': { gap: space[4] } },
+globalStyle(`${header} fieldset`, { overflow: 'visible' });
+globalStyle(`${header} fieldset label span`, {
+  ...typography.bodySStrong,
+  paddingInline: space[16],
+  borderRadius: radius.full,
+  background: color.neutral[0],
+  color: color.neutral[700],
+  boxShadow: `inset 0 0 0 1px ${color.neutral[100]}`,
+  '@media': { [narrow]: { paddingInline: space[8] } },
 });
-globalStyle(`${header} .${controls.actions} button`, {
-  '@media': { '(max-width: 480px)': { paddingInline: space[8] } },
+globalStyle(`${sheet} .${header} fieldset label input:checked + span`, {
+  background: color.neutral[900],
+  color: color.neutral[0],
+  boxShadow: 'none',
 });
 
 export const questions = style({
   display: 'grid',
   gridTemplateColumns: 'minmax(0, 1fr)',
-  gap: space[12],
-  '@media': { '(max-height: 740px)': { gap: space[8] } },
+  gap: space[16],
+  '@media': { [compact]: { gap: space[8] } },
 });
-
 export const tabs = style({
-  gap: space[12],
-  padding: space[8],
-  '@media': { '(max-width: 960px)': { gap: space[8] } },
+  selectors: { 'div&': { gap: space[24], boxShadow: 'none' } },
+  '@media': {
+    '(max-width: 960px)': { selectors: { 'div&': { gap: space[8] } } },
+  },
 });
 globalStyle(`${tabs} [role="tab"]`, {
-  borderRadius: radius[12],
   '@media': {
+    '(max-height: 540px)': { minHeight: space[32], paddingBlock: space[4] },
     '(max-width: 960px)': { paddingInline: space[8] },
-    '(max-width: 480px)': {
+    [narrow]: {
       ...typography.bodySStrong,
       paddingInline: space[4],
       minWidth: 0,
     },
   },
 });
-globalStyle(`${tabs} [role="tab"]:disabled`, {
-  opacity: 0.45,
-  cursor: 'not-allowed',
-});
-
 export const memo = style({
   display: 'flex',
-  flexDirection: 'column',
   flex: 1,
-  paddingTop: '76px',
-  paddingRight: space[12],
-  '@media': { '(max-width: 767px)': { paddingTop: 0 } },
-});
-
-export const content = style({
-  display: 'grid',
-  gap: space[12],
-  '@media': { '(max-height: 740px)': { gap: space[8] } },
-  color: color.neutral[900],
+  paddingTop: space[64],
+  '@media': {
+    [compact]: { paddingTop: '56px' },
+    '(max-width: 767px)': { paddingTop: 0 },
+  },
 });
 
 globalStyle(`${memo} .${editor.field}`, {
-  '@media': { '(max-height: 740px)': { minHeight: '120px' } },
+  '@media': { [compact]: { minHeight: '120px' } },
 });
-globalStyle(`${memo} > div`, { display: 'flex', flex: 1 });
-globalStyle(`${content} .${textArea.box}`, {
-  height: '76px',
-  '@media': { '(max-height: 740px)': { height: '68px' } },
+globalStyle(`${memo} .${textArea.count}`, { display: 'none' });
+export const content = style({
+  display: 'grid',
+  gap: space[16],
+  color: color.neutral[900],
+  ...typography.bodyS,
+  '@media': { [compact]: { gap: space[8] } },
 });
-
-globalStyle(`${content} .${panel.controlsLabel}`, {
-  '@media': { '(max-width: 480px)': { display: 'none' } },
+globalStyle(`${content} .${controls.question}`, {
+  ...typography.title,
+  fieldSizing: 'content',
+  padding: 0,
+  minHeight: '28px',
+  maxHeight: '88px',
+  '@media': { '(max-width: 960px)': { ...typography.bodyMStrong } },
 });
-globalStyle(`${content} .${panel.question}`, {
-  '@media': { '(max-width: 480px)': { ...typography.bodyMStrong } },
-});
-
-globalStyle(`${header} fieldset`, { overflow: 'visible', gap: space[16] });
-globalStyle(`${header} fieldset label span`, {
+globalStyle(`${content} .${controls.row}`, {
   '@media': {
-    '(max-width: 480px)': {
-      paddingInline: space[8],
-      ...typography.bodySStrong,
+    '(max-width: 767px)': { flexWrap: 'wrap', justifyContent: 'flex-end' },
+  },
+});
+globalStyle(`${content} .${controls.row} textarea`, {
+  '@media': { '(max-width: 767px)': { flexBasis: '100%' } },
+});
+export const intent = style({
+  ...typography.bodyM,
+  color: color.neutral[500],
+  margin: 0,
+  '@media': { [compact]: { ...typography.bodyS } },
+});
+export const send = style({
+  selectors: {
+    'button&': { width: '144px', height: space[48] },
+    'button&:disabled': {
+      background: color.neutral[800],
+      color: color.neutral[0],
     },
   },
-  borderRadius: radius.full,
-  background: color.neutral[0],
-  boxShadow: `inset 0 0 0 1px ${color.neutral[100]}`,
-});
-globalStyle(`${sheet} .${header} fieldset label input:checked + span`, {
-  background: color.neutral[900],
-  color: color.neutral[0],
-  boxShadow: 'none',
+  '@media': {
+    '(max-width: 960px)': { selectors: { 'button&': { width: 'auto' } } },
+  },
 });
