@@ -34,6 +34,7 @@ export function TutorialInterview({
   const [question, setQuestion] = useState<1 | 2>(1);
   const [responding, setResponding] = useState<string | null>(null);
   const mic = useTutorialMic();
+  const canContinueMuted = role === 'interviewer' && question === 2;
   const sit = () => setSeated(true);
   useTutorialTimer(seated ? null : 60_000, sit);
   const Practice =
@@ -96,8 +97,8 @@ export function TutorialInterview({
         reason={mic.failure}
         isChecking={mic.busy}
         onRetry={mic.retry}
-        skipLabel='연습 중단'
-        onSkip={onSkip}
+        skipLabel={canContinueMuted ? '음소거로 계속하기' : '연습 중단'}
+        onSkip={canContinueMuted ? mic.stop : onSkip}
       />
     </>
   );

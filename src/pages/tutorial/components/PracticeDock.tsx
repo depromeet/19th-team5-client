@@ -8,6 +8,7 @@ import { compact } from './PracticeDock.css';
 export function PracticeDock({
   mic,
   question,
+  recipient,
   action,
   disabled,
   onToggle,
@@ -15,6 +16,7 @@ export function PracticeDock({
 }: {
   mic: TutorialMic;
   question: 1 | 2;
+  recipient?: string;
   action?: ReactNode;
   disabled?: boolean;
   onToggle?: () => void;
@@ -38,7 +40,9 @@ export function PracticeDock({
             ) : (
               <span className={styles.dot} />
             )}
-            <span className={styles.label}>연습 질문</span>
+            <span className={styles.label}>
+              {recipient ? `${recipient}에게` : '연습 질문'}
+            </span>
             <strong className={styles.clock}>{question} / 2</strong>
           </div>
           {action}

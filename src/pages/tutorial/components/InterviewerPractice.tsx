@@ -15,7 +15,10 @@ import { MemoEditor } from '@/pages/interview-room/components/MemoEditor';
 import { MemoHistory } from '@/pages/interview-room/components/MemoHistory';
 import { QuestionPanel } from '@/pages/interview-room/components/QuestionPanel';
 import * as controls from '@/pages/waiting-room/components/InterviewerControls.css';
-import type { InterviewMemo } from '@/types/interview-room/memo';
+import {
+  type CandidateMemos,
+  getMemoKey,
+} from '@/stores/interview-room/interviewMemoStore';
 import { interviewees, practiceReplies } from '../tutorialData';
 import type { TutorialMic } from '../useTutorialMic';
 import { useTutorialTimer } from '../useTutorialTimer';
@@ -23,9 +26,14 @@ import { CoachMark } from './CoachMark';
 import * as styles from './InterviewerPractice.css';
 import { PracticeDock } from './PracticeDock';
 
-type Step = 'browse' | 'send' | 'reply' | 'end';
+type Step = 'browse' | 'send' | 'reply' | 'finishMemo' | 'end';
 type Source = 'common' | 'custom';
 const common = commonQuestions.slice(0, 5);
+const memoLabels = {
+  common: '공통 질문',
+  custom: '개별 질문',
+  free: '자유 메모',
+};
 
 export function InterviewerPractice({
   mic,
@@ -46,21 +54,30 @@ export function InterviewerPractice({
   const [target, setTarget] = useState<string | null>(null);
   const [source, setSource] = useState<Source>('common');
   const [index, setIndex] = useState(0);
-  const [text, setText] = useState('');
+  const [edits, setEdits] = useState<Record<string, string>>({});
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [memoTab, setMemoTab] = useState(false);
-  const [memos, setMemos] = useState<Record<string, InterviewMemo>>({});
+  const [memos, setMemos] = useState<Record<string, CandidateMemos>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const candidate =
     interviewees.find(({ id }) => id === target) ?? interviewees[0];
   const custom = target ? customQuestions[target] : [];
   const cards = source === 'common' ? common : custom;
   const card = cards[index];
-  const memoKey = `${candidate.id}:${card.id}`;
-  const saved = memos[memoKey]?.text ?? '';
-  const draft = drafts[memoKey] ?? saved;
+  const questionKey = `${target}:${card.id}`;
+  const text = edits[questionKey] ?? card.text;
+  const history = Object.values(target ? (memos[target] ?? {}) : {});
+  const part = memoTab ? 'free' : source;
+  const questionNumber = memoTab
+    ? 1 + history.filter((memo) => memo.part === 'free').length
+    : index + 1;
+  const memoKey = getMemoKey({ part, questionNumber });
+  const draftKey = `${target}:${memoKey}`;
+  const saved = target ? (memos[target]?.[memoKey]?.text ?? '') : '';
+  const draft = drafts[draftKey] ?? saved;
+  const canSave = !!draft.trim() && draft.trim() !== saved;
   const guided = question === 1;
-  const busy = step === 'reply' || step === 'end';
+  const busy = step === 'reply' || step === 'finishMemo' || step === 'end';
   const canSend =
     step === 'send' &&
     !!target &&
@@ -70,11 +87,9 @@ export function InterviewerPractice({
 
   function selectCandidate(id: string) {
     setTarget(id);
-    if (source === 'custom') {
-      setIndex(0);
-      setStep('browse');
-      setMemoTab(false);
-    }
+    if (source === 'custom') setIndex(0);
+    setStep('browse');
+    setMemoTab(false);
   }
 
   function browse(next: Source, position = next === source ? index : 0) {
@@ -84,9 +99,16 @@ export function InterviewerPractice({
     if (next !== source || position !== index) setStep('browse');
   }
 
-  function selectCard() {
-    setText(card.text);
-    setStep('send');
+  function saveMemo() {
+    if (!target || !canSave) return;
+    setMemos({
+      ...memos,
+      [target]: {
+        ...memos[target],
+        [memoKey]: { part, questionNumber, text: draft.trim() },
+      },
+    });
+    if (step === 'finishMemo') advance();
   }
 
   function send() {
@@ -95,10 +117,8 @@ export function InterviewerPractice({
     onRespond(target);
   }
 
-  useTutorialTimer(step === 'reply' ? 3000 : null, () => {
-    onRespond(null);
+  function advance() {
     if (!guided) {
-      mic.stop();
       setStep('end');
       return;
     }
@@ -107,9 +127,19 @@ export function InterviewerPractice({
     setIndex(0);
     setStep('browse');
     onSecond();
+  }
+
+  useTutorialTimer(step === 'reply' ? 3000 : null, () => {
+    onRespond(null);
+    if (!guided) mic.stop();
+    // 답변이 끝나도 작성 중인 메모를 저장할 시간을 준다.
+    if (canSave) setStep('finishMemo');
+    else advance();
   });
 
   function statusMessage() {
+    if (step === 'finishMemo')
+      return '작성한 메모를 저장하거나 저장 없이 계속해주세요';
     if (step === 'reply') {
       return text.trim() === card.text
         ? `${candidate.name} · ${practiceReplies[card.id]}`
@@ -203,24 +233,21 @@ export function InterviewerPractice({
         <BottomSheet.Body
           sidebar={
             <div
-              inert={guided || !target || step === 'end'}
+              inert={!target || (guided && !busy) || step === 'end'}
               className={styles.memo}
             >
               <MemoEditor
-                label={`Q${index + 1}`}
-                value={draft}
-                canSave={!!draft.trim() && draft.trim() !== saved}
-                onChange={(value) => setDrafts({ ...drafts, [memoKey]: value })}
-                onSave={() =>
-                  setMemos({
-                    ...memos,
-                    [memoKey]: {
-                      part: source,
-                      questionNumber: index + 1,
-                      text: draft.trim(),
-                    },
-                  })
+                label={
+                  memoTab
+                    ? '새 자유 메모'
+                    : `${memoLabels[part]} ${questionNumber}`
                 }
+                value={draft}
+                canSave={canSave}
+                onChange={(value) =>
+                  setDrafts({ ...drafts, [draftKey]: value })
+                }
+                onSave={saveMemo}
               />
             </div>
           }
@@ -269,14 +296,10 @@ export function InterviewerPractice({
               <BottomSheet.Panel className={controls.panel}>
                 <div inert={busy || !target} className={styles.content}>
                   {memoTab ? (
-                    <MemoHistory
-                      memos={Object.entries(memos)
-                        .filter(([key]) => key.startsWith(`${candidate.id}:`))
-                        .map(([, memo]) => memo)}
-                    />
+                    <MemoHistory memos={history} labels={memoLabels} />
                   ) : step === 'browse' ? (
                     <QuestionPanel
-                      question={card}
+                      question={{ ...card, text: text.trim() || card.text }}
                       number={index + 1}
                       total={cards.length}
                       labelIntent
@@ -297,16 +320,34 @@ export function InterviewerPractice({
                         value={text}
                         maxLength={2000}
                         showCount={false}
-                        onChange={(event) => setText(event.target.value)}
+                        onChange={(event) =>
+                          setEdits({
+                            ...edits,
+                            [questionKey]: event.target.value,
+                          })
+                        }
                       />
                       {step === 'send' && (
-                        <Button
-                          size='small'
-                          variant='secondary'
-                          onClick={() => setStep('browse')}
-                        >
-                          다시 고르기
-                        </Button>
+                        <div className={controls.row}>
+                          <Button
+                            size='small'
+                            variant='secondary'
+                            onClick={() => setStep('browse')}
+                          >
+                            다시 고르기
+                          </Button>
+                          {text !== card.text && (
+                            <Button
+                              size='small'
+                              variant='secondary'
+                              onClick={() =>
+                                setEdits({ ...edits, [questionKey]: card.text })
+                              }
+                            >
+                              원문 복원
+                            </Button>
+                          )}
+                        </div>
                       )}
                     </>
                   )}
@@ -315,13 +356,26 @@ export function InterviewerPractice({
                   <PracticeDock
                     mic={mic}
                     question={question}
-                    disabled={step === 'end' || (guided && step === 'browse')}
+                    recipient={
+                      target && step === 'send' && !memoTab
+                        ? candidate.name
+                        : undefined
+                    }
+                    disabled={
+                      step === 'end' ||
+                      (!guided && step === 'finishMemo') ||
+                      (guided && step === 'browse')
+                    }
                     action={
-                      step === 'browse' ? (
+                      step === 'finishMemo' ? (
+                        <Button variant='secondary' onClick={advance}>
+                          저장 없이 계속
+                        </Button>
+                      ) : step === 'browse' ? (
                         <Button
                           variant='dark'
                           disabled={!target || memoTab}
-                          onClick={selectCard}
+                          onClick={() => setStep('send')}
                         >
                           이 질문 선택
                         </Button>

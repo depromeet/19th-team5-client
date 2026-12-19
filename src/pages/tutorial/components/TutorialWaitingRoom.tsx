@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Timer } from '@/components/common/Timer';
 import { WrittenQuestionsOverlay } from '@/components/question-sheet/WrittenQuestionsOverlay';
 import { SpaceShell } from '@/components/space/SpaceShell';
@@ -37,12 +37,30 @@ const counts = Object.fromEntries(
 );
 const practiceQuestions = npcQuestions.slice(1, 2);
 
-function PracticeTimer({ onFinish }: { onFinish: () => void }) {
-  const [startedAt] = useState(Date.now);
-  const remaining = useCountdown(30, startedAt);
+function PracticeTimer({
+  paused,
+  onFinish,
+}: {
+  paused: boolean;
+  onFinish: () => void;
+}) {
+  const [remaining, setRemaining] = useState(30);
+  const remainingMs = useRef(30_000);
+  // 종료 확인창이 떠 있는 시간은 30초 연습 시간에 포함하지 않는다.
   useEffect(() => {
-    if (remaining === 0) onFinish();
-  }, [remaining, onFinish]);
+    if (paused) return;
+    const end = Date.now() + remainingMs.current;
+    const interval = window.setInterval(() => {
+      setRemaining(Math.max(0, Math.ceil((end - Date.now()) / 1000)));
+    }, 1000);
+    return () => {
+      window.clearInterval(interval);
+      remainingMs.current = Math.max(0, end - Date.now());
+    };
+  }, [paused]);
+  useEffect(() => {
+    if (!paused && remaining === 0) onFinish();
+  }, [remaining, paused, onFinish]);
   return (
     <Timer
       seconds={remaining}
@@ -135,7 +153,12 @@ export function TutorialWaitingRoom({
           }
           onNext={interviewee ? () => setStep('npc') : onEnter}
         >
-          <div key={step} className={styles.document} inert={!documents}>
+          <div
+            key={step}
+            className={styles.document}
+            inert={!documents}
+            hidden={step === 'npc' || step === 'practice'}
+          >
             {interviewee ? (
               <ResumePeek
                 isExample
@@ -187,7 +210,9 @@ export function TutorialWaitingRoom({
           npc={practiceNpc}
           questions={practiceQuestions}
           timedPractice={{
-            timer: <PracticeTimer onFinish={onEnter} />,
+            renderTimer: (paused) => (
+              <PracticeTimer paused={paused} onFinish={onEnter} />
+            ),
             endDescription: '김대리와 연습을 마치면 면접장으로 이동해요.',
             onFinish: onEnter,
           }}

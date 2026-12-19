@@ -30,6 +30,12 @@ export function IntervieweePractice({
   );
   // 입력 전의 무음(null)과 말한 뒤의 무음(false)을 구분한다.
   const [speaking, setSpeaking] = useState<boolean | null>(null);
+  const [input, setInput] = useState(mic.stream);
+  // 새 장치에서 직접 발화하기 전에는 이전 입력의 무음으로 답변을 끝내지 않는다.
+  if (input !== mic.stream) {
+    setInput(mic.stream);
+    setSpeaking(null);
+  }
   const hideCard = () => setCard('hidden');
 
   useTutorialTimer(card === 'timed' ? 3000 : null, hideCard);

@@ -18,7 +18,7 @@ type NpcPracticeSheetProps = {
   questions: readonly NpcQuestion[];
   onClose: () => void;
   timedPractice?: {
-    timer: ReactNode;
+    renderTimer: (paused: boolean) => ReactNode;
     endDescription: string;
     onFinish: () => void;
   };
@@ -165,7 +165,7 @@ export function NpcPracticeSheet({
                     : '카드를 누르면 모범답안을 볼 수 있어요'}
                 </button>
               </div>
-              {isPracticing && timedPractice?.timer}
+              {isPracticing && timedPractice?.renderTimer(isEndConfirmOpen)}
               <div className={styles.actions}>
                 <Button
                   variant={isPracticing ? 'dark' : 'primary'}

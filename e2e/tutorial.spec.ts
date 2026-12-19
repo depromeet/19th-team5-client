@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import {
+  disconnectFakeMicrophone,
   installFakeMicrophone,
   setFakeMicLevel,
   setFakeMicMode,
@@ -29,6 +30,9 @@ async function startPractice(page: Page, touch = false) {
   await expect(
     page.getByText('김대리와 예상 질문을 연습해주세요'),
   ).toBeVisible();
+  await expect(
+    page.getByLabel(/예시 자기소개서 펼치기 · 확인 전/),
+  ).toBeHidden();
   if (touch) await button(page, '김대리에게 말 걸기').tap();
   else await page.keyboard.press('Space');
   await button(page, '연습하기').click();
@@ -93,6 +97,11 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await button(page, '연습 중단').click();
   await expect(page.getByText('완료', { exact: true })).toHaveCount(1);
   await button(page, '시작하기').click();
+  await expect(page.getByText('사전 질문을 확인해주세요')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('다음은 면접관이에요')).toBeVisible();
+  await expect(page.getByText('완료', { exact: true })).toHaveCount(1);
+  await button(page, '시작하기').click();
   await button(page, '상세보기').click();
   await expect(page.getByText('작성한 질문지')).toBeVisible();
   await button(page, '조용한 고래로 변경').click();
@@ -107,6 +116,8 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await sheet.getByText('차분한 수달').click();
   const choose = button(page, '이 질문 선택');
   const custom = sheet.getByRole('tab', { name: /개별 질문/ });
+  const memo = sheet.getByRole('textbox', { name: '면접 메모' });
+  const memoTab = sheet.getByRole('tab', { name: '메모' });
   const edit = sheet.getByRole('textbox', { name: '질문', exact: true });
   await expect(custom).toHaveText('개별 질문 3');
   await custom.click();
@@ -115,6 +126,12 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await button(page, '이전 질문').click();
   await expect(send).toHaveCount(0);
   await choose.click();
+  await expect(edit).toHaveValue('예약 완료율 18%는 어떤 지표로 확인했나요?');
+  await edit.fill('예약 완료율을 어떤 기준으로 측정했나요?');
+  await button(page, '다시 고르기').click();
+  await choose.click();
+  await expect(edit).toHaveValue('예약 완료율을 어떤 기준으로 측정했나요?');
+  await button(page, '원문 복원').click();
   await expect(edit).toHaveValue('예약 완료율 18%는 어떤 지표로 확인했나요?');
   await expect(send).toBeDisabled();
   await mic.click();
@@ -125,6 +142,9 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   ).toBeVisible();
   await mic.click();
   await expect(mic).toHaveAttribute('aria-pressed', 'false');
+  await memo.fill('첫 답변의 지표 확인');
+  await expect(button(page, '저장 없이 계속')).toBeVisible();
+  await button(page, '저장').click();
   await expect(page.getByText(/면접자를 먼저 골라주세요/)).toBeVisible();
   await expect(custom).toBeDisabled();
   await expect(choose).toBeDisabled();
@@ -132,6 +152,10 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await expect(page.getByText(/나만 내 예약으로 돌아가요/)).toBeVisible();
   await button(page, '계속하기').click();
   await sheet.getByText('차분한 수달').click();
+  await memoTab.click();
+  await expect(sheet.getByRole('listitem')).toContainText(
+    '첫 답변의 지표 확인',
+  );
   await custom.click();
   await choose.click();
   await sheet.getByText('조용한 고래').click();
@@ -139,11 +163,17 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await expect(page.getByText('보낼 질문을 선택해주세요')).toBeVisible();
   await expect(edit).toHaveCount(0);
   await button(page, '다음 질문').click();
-  await sheet
-    .getByRole('textbox', { name: '면접 메모' })
-    .fill('실험 방식 확인');
+  await memo.fill('실험 방식 확인');
   await button(page, '저장').click();
-  await sheet.getByRole('tab', { name: '메모' }).click();
+  await memoTab.click();
+  await expect(memo).toHaveValue('');
+  await memo.fill('후속 질문 준비');
+  await button(page, '저장').click();
+  await expect(memo).toHaveValue('');
+  await expect(sheet.getByRole('listitem')).toHaveCount(2);
+  await expect(
+    sheet.getByRole('listitem').filter({ hasText: '자유 메모 1' }),
+  ).toContainText('후속 질문 준비');
   await expect(
     sheet.getByRole('listitem').filter({ hasText: '실험 방식 확인' }),
   ).toBeVisible();
@@ -155,7 +185,24 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await choose.click();
   await edit.fill('  ');
   await expect(send).toBeDisabled();
-  await edit.fill('이번 프로젝트에서 맡은 역할이 무엇인가요?');
+  const personalized = '이번 프로젝트에서 맡은 역할이 무엇인가요?';
+  await edit.fill(personalized);
+  await sheet.getByText('차분한 수달').click();
+  await expect(send).toHaveCount(0);
+  await choose.click();
+  await expect(edit).toHaveValue(
+    '팀 프로젝트에서 맡은 역할과 기여한 성과는 무엇인가요?',
+  );
+  await sheet.getByText('조용한 고래').click();
+  await choose.click();
+  await expect(edit).toHaveValue(personalized);
+  await expect(
+    sheet.getByText('조용한 고래에게', { exact: true }),
+  ).toBeVisible();
+  await expect(mic).toHaveAttribute('aria-pressed', 'false');
+  await disconnectFakeMicrophone(page);
+  await button(page, '음소거로 계속하기').click();
+  await expect(edit).toHaveValue(personalized);
   await expect(mic).toHaveAttribute('aria-pressed', 'false');
   await send.click();
   await expect(
@@ -168,8 +215,11 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await expect(mic).toBeDisabled();
   await finish.click();
   await expect(page.getByText('튜토리얼을 모두 마쳤어요!')).toBeVisible();
+  await page.reload();
   await button(page, '로비 둘러보기').click();
   await expect(page).toHaveURL('/lobby');
+  await button(page, '튜토리얼').click();
+  await expect(page.getByText('미완료', { exact: true })).toHaveCount(2);
   expect(errors).toEqual([]);
 });
 
@@ -213,6 +263,53 @@ test('30초 연습과 1분 자동 착석 후 마이크 거부를 복구하고 �
   await expect(page.getByText('2초 동안 조용하면 종료돼요')).toBeVisible();
   await page.clock.fastForward(1000);
   await expect(mic).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('면접자 플로우 완료!')).toBeVisible();
+});
+
+test('김대리 연습 종료를 결정하는 동안 타이머를 멈추고 남은 시간부터 이어간다', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await startPractice(page);
+  await page.clock.fastForward(20_000);
+  await button(page, '연습 끝내기').click();
+  await page.clock.fastForward(15_000);
+  await button(page, '계속 연습하기').click();
+  await page.clock.fastForward(4000);
+  await expect(page.getByText(/남은 연습 시간/)).toBeVisible();
+  await page.clock.fastForward(6000);
+  await expect(page.getByText('먼저 자리에 앉아주세요')).toBeVisible();
+});
+
+test('발화 중이나 무음 중에 마이크가 바뀌면 새 입력을 기다린다', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await installFakeMicrophone(page);
+  await startPractice(page);
+  await page.clock.fastForward(30_000);
+  await expect(page.getByText('먼저 자리에 앉아주세요')).toBeVisible();
+  await page.keyboard.press('Space');
+  await button(page, '다음').click();
+  const mic = button(page, '마이크');
+  await mic.click();
+  await expect(page.getByText('마이크를 켜고 답해주세요')).toBeVisible();
+  await mic.click();
+  for (const duringSilence of [false, true]) {
+    await setFakeMicLevel(page, 0.8);
+    await expect(page.getByText('목소리가 들려요')).toBeVisible();
+    if (duringSilence) {
+      await setFakeMicLevel(page, 0);
+      await expect(page.getByText('2초 동안 조용하면 종료돼요')).toBeVisible();
+    }
+    await disconnectFakeMicrophone(page);
+    await expect(page.getByText('연결된 마이크가 없어요')).toBeVisible();
+    await button(page, '다시 확인하기').click();
+    await expect(page.getByText('목소리를 기다리고 있어요')).toBeVisible();
+    await page.clock.fastForward(3000);
+    await expect(page.getByText('목소리를 기다리고 있어요')).toBeVisible();
+  }
+  await mic.click();
   await expect(page.getByText('면접자 플로우 완료!')).toBeVisible();
 });
 

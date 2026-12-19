@@ -15,12 +15,19 @@ type Stage =
   | 'waiting'
   | 'toInterview'
   | 'interview'
-  | 'complete';
+  | { completed: InterviewRole };
 
 export function TutorialPage() {
   const navigate = useNavigate();
   const { state } = useLocation();
-  const [role, setRole] = useState<InterviewRole | null>('interviewee');
+  // 현재 방문 기록에만 완료한 역할을 남긴다. 로비에서 다시 시작하면 새 기록이 열린다.
+  const completed = state?.completedRole;
+  const role: InterviewRole | null =
+    completed === 'interviewer'
+      ? null
+      : completed === 'interviewee'
+        ? 'interviewer'
+        : 'interviewee';
   const [stage, setStage] = useState<Stage>('hub');
   const passIssuedAt = state?.passIssuedAt;
   useEffect(() => {
@@ -28,6 +35,15 @@ export function TutorialPage() {
   }, [passIssuedAt]);
 
   const backToHub = () => setStage('hub');
+  if (typeof stage === 'object') {
+    return (
+      <TutorialTransition
+        role={stage.completed}
+        stage='complete'
+        onComplete={backToHub}
+      />
+    );
+  }
   if (stage === 'hub' || !role) {
     return (
       <>
@@ -54,7 +70,13 @@ export function TutorialPage() {
       <TutorialInterview
         role={role}
         onSkip={backToHub}
-        onFinish={() => setStage('complete')}
+        onFinish={() => {
+          setStage({ completed: role });
+          navigate(interviewPaths.tutorial, {
+            replace: true,
+            state: { ...state, completedRole: role },
+          });
+        }}
       />
     );
   }
@@ -64,12 +86,7 @@ export function TutorialPage() {
       role={role}
       stage={stage}
       onComplete={() => {
-        if (stage === 'complete') {
-          setRole(role === 'interviewee' ? 'interviewer' : null);
-          backToHub();
-        } else {
-          setStage(stage === 'toWaiting' ? 'waiting' : 'interview');
-        }
+        setStage(stage === 'toWaiting' ? 'waiting' : 'interview');
       }}
     />
   );
