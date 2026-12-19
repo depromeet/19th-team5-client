@@ -91,6 +91,10 @@ E2E가 실패하면 Playwright 리포트가 Artifact로 업로드됩니다(7일 
 - `pnpm lint`(Biome)가 JS·TS 파일 이름과 배럴을 검사합니다. 예외: `GNB`(약어), `main.tsx`·`router.tsx`·`src/styles/*.css.ts`(camelCase 유지), `*.d.ts`·`lanyard/`(검사 제외)
 - `public/models/`의 3D 에셋은 이름 규칙에서 제외합니다.
 
+### 면접 스케줄과 내 질문 보관함
+
+면접 스케줄에서 날짜를 선택하면 예약 상태를 확인할 수 있습니다. 취소는 마감 전에만 가능하며, 면접자로 참여한 일정에서는 면접 기록으로 이동합니다. 내 질문 보관함의 기본 조회 기간은 최근 3개월이며 최대 12개월까지 선택할 수 있습니다.
+
 ### 브랜치 · 커밋 · PR
 
 - 작업유형: `chore`, `docs`, `feat`, `fix`, `refactor`, `style`

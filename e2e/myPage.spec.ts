@@ -194,9 +194,7 @@ test('keeps archived questions private between interviewers in the same room', a
   await moveToReservedRoomTime(page, 35 * 60_000);
   await page.goto('/my-page/questions');
   await page.getByText('Q1. 팀원과 어떻게 협업했나요?').click();
-  await expect(
-    page.getByText('질문 의도 · 협업 과정을 확인해요.'),
-  ).toBeVisible();
+  await expect(page.getByText('협업 과정을 확인해요.')).toBeVisible();
   await other.goto('/my-page/questions');
   await expect(other.getByText('보관된 질문이 없어요.')).toBeVisible();
 });

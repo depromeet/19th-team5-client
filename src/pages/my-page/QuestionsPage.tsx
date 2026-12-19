@@ -22,7 +22,9 @@ import {
   formatRoomDate,
   formatRoomTime,
   interviewDuration,
+  recordDate,
 } from '@/utils/reservation';
+import { QuestionAnswer } from './components/QuestionAnswer';
 import * as styles from './MyPage.css';
 import { PeriodSelect, periodStart } from './PeriodSelect';
 
@@ -32,13 +34,6 @@ const preparationTimeNotice =
 export function QuestionsPage() {
   return (
     <section className={styles.panel}>
-      <header className={styles.stack}>
-        <h1>내 질문 보관함</h1>
-        <p className={styles.muted}>
-          면접관으로 만든 질문 카드를 누르면 질문 의도와 답변 방향을 볼 수
-          있어요.
-        </p>
-      </header>
       {offlineAuth ? <OfflineQuestions /> : <MemberQuestions />}
     </section>
   );
@@ -94,13 +89,14 @@ function OfflineQuestions() {
         </div>
       )}
       <div className={styles.row}>
-        <h2>내가 만든 질문</h2>
-        <PeriodSelect months={months} onChange={setMonths} />
+        <h1>내 질문 보관함</h1>
+        <PeriodSelect months={months} onChange={setMonths} maxMonths={12} />
       </div>
       {groups.length === 0 && (
         <div className={styles.empty}>
           <Glyph name='questionCard' />
-          보관된 질문이 없어요.
+          <p>보관된 질문이 없어요.</p>
+          <span>면접관으로 참여하면 직접 만든 질문 카드를 볼 수 있어요.</span>
         </div>
       )}
       {groups.map(({ room, candidateId, cards }) => (
@@ -140,6 +136,7 @@ function MemberQuestions() {
           (item) =>
             item.status === 'RESERVED' &&
             item.role === 'INTERVIEWER' &&
+            item.room.status !== 'CANCELED' &&
             Date.parse(item.room.startsAt) > now,
         )
         .sort(
@@ -172,7 +169,7 @@ function MemberQuestions() {
         </div>
       )}
       <div className={styles.row}>
-        <h2>내가 만든 질문</h2>
+        <h1>내 질문 보관함</h1>
         <PeriodSelect months={months} onChange={setMonths} maxMonths={12} />
       </div>
       {archive.isPending && <p role='status'>질문을 불러오고 있어요.</p>}
@@ -185,7 +182,8 @@ function MemberQuestions() {
       {archive.isSuccess && archive.data.length === 0 && (
         <div className={styles.empty}>
           <Glyph name='questionCard' />
-          보관된 질문이 없어요.
+          <p>보관된 질문이 없어요.</p>
+          <span>면접관으로 참여하면 직접 만든 질문 카드를 볼 수 있어요.</span>
         </div>
       )}
       {archive.isSuccess &&
@@ -214,8 +212,8 @@ function QuestionGroup({
   return (
     <section className={styles.stack}>
       <p className={styles.muted}>
-        {formatRoomDate(startsAt)} {formatRoomTime(startsAt)} · {label} ·{' '}
-        {questions.length}장
+        {recordDate(startsAt).slice(2)} {formatRoomTime(startsAt)} · {label} ·{' '}
+        {questions.length}개
       </p>
       {questions.map((item, index) => {
         const content = JSON.stringify([
@@ -236,14 +234,10 @@ function QuestionGroup({
               </span>
               <IconChevronDownLine size={18} aria-hidden />
             </summary>
-            <div className={styles.answer}>
-              <p className={styles.notice}>질문 의도 · {item.intent}</p>
-              {item.answerGuide && (
-                <p className={styles.notice}>
-                  모범 답변 방향 · {item.answerGuide}
-                </p>
-              )}
-            </div>
+            <QuestionAnswer
+              intent={item.intent}
+              answerGuide={item.answerGuide}
+            />
           </details>
         );
       })}
