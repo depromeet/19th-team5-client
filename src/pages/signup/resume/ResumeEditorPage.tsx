@@ -34,6 +34,7 @@ import {
 import * as signup from '../SignupLayout.css';
 import { SignupPortfolioAttachments } from './components/PortfolioAttachments';
 import { ResumeConfirmationDialog } from './components/ResumeConfirmationDialog';
+import { dialog } from './components/ResumeConfirmationDialog.css';
 import { AnswerEntries, ExperienceEntries } from './components/ResumeEntries';
 import { ResumeSection } from './components/ResumeSection';
 import * as s from './ResumeEditorPage.css';
@@ -161,7 +162,10 @@ export function ResumeEditorPage() {
         </Toast>
       )}
       <div className={s.layout}>
-        <div className={s.paper}>
+        <div
+          className={s.paper}
+          data-filled={hasCareer || score > 0 || pendingFiles > 0}
+        >
           <h1 className={signup.title}>경험을 쓸수록 질문이 날카로워져요</h1>
           <p className={signup.notice}>
             <IconILowercaseSerifCircleLine
@@ -170,11 +174,10 @@ export function ResumeEditorPage() {
               aria-hidden='true'
             />
             <span>
-              면접관이 이 내용을 보고 질문을 만들어요.
+              면접관이 이 내용을 보고 2부 질문을 만들어요.
               <br />
               지금은 건너뛸 수 있지만, 면접 예약 전까지{' '}
-              <strong>경험·자기소개서·포트폴리오</strong> 중 하나 이상 등록해
-              주세요.
+              경험·자기소개서·포트폴리오 중 하나 이상 등록해 주세요.
             </span>
           </p>
           <ResumeSection
@@ -248,7 +251,7 @@ export function ResumeEditorPage() {
               <span>내 경험 맞춤 질문</span>
             </div>
             <div className={s.hint}>
-              <strong>자소서가 왜 필요하나요?</strong>경험과 자기소개서를 채우면
+              <strong>자소서가 왜 필요하나요?</strong>경험과 자기소개를 채우면
               맞춤 질문이 준비돼요
             </div>
             {(hasCareer || score > 0) && (
@@ -290,20 +293,31 @@ export function ResumeEditorPage() {
         </aside>
       </div>
       <Dialog
+        className={dialog}
         isOpen={!!remove}
         closedby='closerequest'
         onCancel={() => setRemove(null)}
       >
         <Dialog.Header>경험을 삭제할까요?</Dialog.Header>
         <Dialog.Description>
-          {remove?.title && `“${remove.title}” 항목을 삭제해요.`} 삭제한 내용은
-          되돌릴 수 없어요.
+          {remove?.title
+            ? `‘${remove.title}’ 경험을 이력서에서 삭제해요.`
+            : '작성 중인 경험을 삭제해요.'}
+          <br />
+          삭제한 경험은 되돌릴 수 없어요.
         </Dialog.Description>
         <Dialog.Footer>
-          <Button variant='secondary' onClick={() => setRemove(null)}>
+          <Button
+            size='large'
+            display='block'
+            variant='secondary'
+            onClick={() => setRemove(null)}
+          >
             취소
           </Button>
           <Button
+            size='large'
+            display='block'
             variant='danger'
             onClick={() => {
               remove?.action();

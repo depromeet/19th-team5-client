@@ -56,7 +56,7 @@ export function PortfolioAttachments({ store }: { store: ResumeStore }) {
           </div>
           <Button
             variant='ghost'
-            className={s.removeFile}
+            className={s.removeFileIcon}
             aria-label={`${file.name} 삭제`}
             onClick={() => removeFile(file)}
           >
@@ -120,7 +120,7 @@ export function PdfDrop({
           }}
         >
           <span className={s.clip}>
-            <IconPaperclipLine size={24} aria-hidden='true' />
+            <IconPaperclipLine size={22} aria-hidden='true' />
           </span>
           이력서 · 포트폴리오 파일을 여기로 끌어다 놓으세요
           <span className={s.muted}>

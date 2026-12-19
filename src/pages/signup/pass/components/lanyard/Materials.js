@@ -144,7 +144,7 @@ export const buildCardGeometry = (layout) => {
 
 export const buildClampGeometry = (width) => {
   const shape = new THREE.Shape();
-  const w = width * 1.16;
+  const w = width * 2;
   traceRoundedRect(
     shape,
     -w / 2 + 0.014,
