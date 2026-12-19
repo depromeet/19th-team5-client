@@ -47,7 +47,7 @@ export const caption = style([
 ]);
 export const tag = style({
   position: 'absolute',
-  right: space[40],
+  right: '42px',
   top: space[24],
   '@media': {
     '(max-width: 1600px)': { top: space[16], right: space[16] },

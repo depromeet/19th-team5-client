@@ -7,6 +7,7 @@ const narrow = '(max-width: 640px)';
 const compact = '(max-height: 610px), (max-width: 1100px)';
 
 export const bar = style({
+  WebkitFontSmoothing: 'antialiased',
   position: 'fixed',
   zIndex: 101,
   top: '34px',
@@ -43,7 +44,10 @@ export const bar = style({
 });
 
 // 3D 장면을 불러오기 전에는 튜토리얼 시안의 단색 배경을 사용한다.
-globalStyle(`${bar} + .${root}`, { background: color.neutral[100] });
+globalStyle(`${bar} + .${root}`, {
+  background: color.neutral[100],
+  WebkitFontSmoothing: 'antialiased',
+});
 globalStyle(`${bar} + .${root} .${placeholder}`, { display: 'none' });
 
 export const avatar = style({
@@ -56,6 +60,7 @@ export const avatar = style({
   },
   '@media': { [compact]: { display: 'none' } },
 });
+globalStyle(`${avatar} img`, { transform: 'scale(1.06)' });
 
 export const role = style({
   ...typography.title,
@@ -96,7 +101,9 @@ export const step = style({
 
 export const chevron = style({
   color: color.neutral[600],
-  marginRight: space[4],
+  width: space[16],
+  height: space[16],
+  marginInline: '2px 6px',
   '@media': { [compact]: { display: 'none' } },
 });
 
@@ -104,6 +111,7 @@ export const skip = style({
   selectors: {
     'button&': {
       minHeight: '36px',
+      minWidth: '81px',
       marginLeft: space[8],
       paddingInline: space[16],
       borderRadius: radius[12],

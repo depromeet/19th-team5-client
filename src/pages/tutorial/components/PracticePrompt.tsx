@@ -41,7 +41,7 @@ export function PracticePrompt({
     <CoachMark
       open
       interviewRole='interviewee'
-      placement='below'
+      placement={npc ? 'npc' : 'seat'}
       step={npc ? 3 : 1}
       title={hint}
       description={instruction}
@@ -51,13 +51,25 @@ export function PracticePrompt({
           {npc ? label : '바로 앉기'}
         </Button>
       ) : (
-        <InteractionPrompt
-          ref={prompt}
-          label={label}
-          shortcut={shortcuts.interact}
-          disabled={!nearby}
-          onClick={onInteract}
-        />
+        <div className={styles.actions}>
+          {!npc && (
+            <InteractionPrompt
+              className={styles.otherSeat}
+              aria-label='위쪽 의자에 앉기'
+              label={label}
+              shortcut={shortcuts.interact}
+              disabled={!nearby}
+              onClick={onInteract}
+            />
+          )}
+          <InteractionPrompt
+            ref={prompt}
+            label={label}
+            shortcut={shortcuts.interact}
+            disabled={!nearby}
+            onClick={onInteract}
+          />
+        </div>
       )}
     </CoachMark>
   );

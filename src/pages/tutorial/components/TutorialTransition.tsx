@@ -34,7 +34,12 @@ export function TutorialTransition({
   useTutorialTimer(1500, onComplete);
   return (
     <main className={styles.transition}>
-      <div className={styles.content} role='status'>
+      <div
+        className={styles.content}
+        data-role={role}
+        data-stage={stage}
+        role='status'
+      >
         <Glyph name={icon} color='gradient' width={64} height={64} />
         {text}
       </div>

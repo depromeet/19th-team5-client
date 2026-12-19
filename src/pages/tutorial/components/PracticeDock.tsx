@@ -10,6 +10,7 @@ export function PracticeDock({
   question,
   action,
   disabled,
+  preview = false,
   onToggle,
   onSpeakingChange,
   speaking,
@@ -18,6 +19,7 @@ export function PracticeDock({
   question: 1 | 2;
   action?: ReactNode;
   disabled?: boolean;
+  preview?: boolean;
   onToggle?: () => void;
   speaking?: boolean;
   onSpeakingChange?: (speaking: boolean) => void;
@@ -26,13 +28,16 @@ export function PracticeDock({
     <LiveDock
       className={dock.root}
       remainingSeconds={null}
-      isMicOn={mic.on}
+      isMicOn={preview || mic.on}
       isMicBusy={mic.busy || !!disabled}
       onToggleMic={onToggle ?? mic.toggle}
       stream={onSpeakingChange ? null : mic.stream}
       action={
         <>
-          <div className={styles.time}>
+          <div
+            className={styles.time}
+            data-question={action ? undefined : question}
+          >
             <span className={styles.dot} />
             <span className={styles.label}>
               {action ? '남은 시간' : '연습 질문'}

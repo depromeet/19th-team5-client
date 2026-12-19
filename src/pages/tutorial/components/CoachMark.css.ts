@@ -13,14 +13,29 @@ const compact = '(max-height: 840px), (max-width: 960px)';
 const short = '(max-height: 740px), (max-width: 767px)';
 export const coach = style({
   position: 'relative',
+  WebkitFontSmoothing: 'antialiased',
   vars: { '--coach-offset': '-326px' },
   selectors: {
-    'aside&': { gap: space[12], maxWidth: 'calc(100% - 24px)' },
+    'aside&': {
+      gap: space[12],
+      maxWidth: 'calc(100% - 24px)',
+      boxShadow: '0 20px 56px rgb(14 26 46 / 16%)',
+    },
     '&[data-placement=candidates]': { vars: { '--coach-offset': '-34px' } },
     '&[data-placement=questions]': { vars: { '--coach-offset': '36px' } },
     '&[data-placement=send]': { vars: { '--coach-offset': '-284px' } },
   },
   '@media': {
+    '(min-height: 841px) and (min-width: 961px)': {
+      selectors: {
+        '&[data-placement=send]': { vars: { '--coach-offset': '-279px' } },
+        // '다음'을 뺀 자리에서도 진행 표시와 안내 문구의 원래 위치를 유지한다.
+        '&:is([data-placement=timer],[data-placement=document],[data-placement=question])':
+          {
+            height: '228px',
+          },
+      },
+    },
     [compact]: {
       selectors: { 'aside&': { gap: space[8], padding: space[16] } },
     },
@@ -50,20 +65,40 @@ globalStyle(`.${coach} p`, {
 });
 
 const message = `.${highlight.message}:has(.${coach})`;
-globalStyle(message, { paddingBlock: space[4] });
+globalStyle(message, { paddingBlock: 0 });
+globalStyle(`${message}[data-above=false]`, { paddingTop: '6px' });
+globalStyle(`${message}[data-above=true]`, { marginBottom: '-4px' });
+globalStyle(`${message}:has([data-placement=send])`, {
+  '@media': {
+    '(min-height: 841px) and (min-width: 961px)': { marginBottom: '-35px' },
+  },
+});
+globalStyle(
+  `${message}:has([data-placement=timer],[data-placement=document],[data-placement=question]) aside > :last-child`,
+  {
+    '@media': {
+      '(min-height: 841px) and (min-width: 961px)': { marginBlock: '14px' },
+    },
+  },
+);
 globalStyle(`${message} > svg`, {
-  height: '10px',
+  width: space[20],
+  height: space[8],
+  marginTop: '2px',
   background: color.neutral[0],
   clipPath: 'polygon(0 100%, 50% 0, 100% 100%)',
 });
 globalStyle(`${message}[data-above=true] > svg`, {
+  marginTop: 0,
+  marginBottom: '2px',
+  zIndex: 1,
   transform: 'translateX(-50%) rotate(180deg)',
 });
 globalStyle(`${message}:has([data-placement=questions]) > svg`, {
   left: 'max(94px, calc(50% - 526px)) !important',
 });
 globalStyle(`${message}:has([data-placement=send]) > svg`, {
-  marginLeft: '42px',
+  marginLeft: '47px',
 });
 
 const landscape = '(max-height: 610px) and (min-width: 768px)';

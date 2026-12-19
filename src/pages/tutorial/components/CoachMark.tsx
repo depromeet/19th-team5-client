@@ -8,19 +8,24 @@ import { roleLabels } from '@/constants/interview/roleLabels';
 import type { InterviewRole } from '@/types/interview/interview';
 import * as styles from './CoachMark.css';
 
+const cornerRadii = {
+  timer: 34,
+  document: 24,
+  npc: 12,
+  seat: 16,
+  question: 24,
+  mic: 36,
+  candidates: 12,
+  questions: 16,
+  send: 36,
+  end: 24,
+};
+
 type CoachMarkProps = {
   children: ReactNode;
   interviewRole: InterviewRole;
   open: boolean;
-  placement:
-    | 'timer'
-    | 'document'
-    | 'below'
-    | 'above'
-    | 'candidates'
-    | 'questions'
-    | 'send'
-    | 'end';
+  placement: keyof typeof cornerRadii;
   step: 1 | 2 | 3;
   total?: 1 | 3;
   title: string;
@@ -38,14 +43,14 @@ export function CoachMark({
   description,
 }: CoachMarkProps) {
   const questions = placement === 'questions';
+  const below = ['timer', 'npc', 'seat', 'question'].includes(placement);
   return (
     <Highlight
       open={open}
       padding={8}
+      cornerRadius={cornerRadii[placement]}
       highlighterClassname={styles.dim}
-      messageYAlignment={
-        placement === 'below' || placement === 'timer' ? 'bottom' : 'top'
-      }
+      messageYAlignment={below ? 'bottom' : 'top'}
       messageXAlignment={questions ? 'left' : 'center'}
       message={({ style }) => {
         // Highlight의 좌우 여백 차이로 강조 대상의 중심을 따라간다.

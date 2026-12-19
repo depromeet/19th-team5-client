@@ -41,7 +41,6 @@ type Draft = {
   memoKey: string;
   text: string;
 };
-const common = [customQuestions.A[1], ...commonQuestions.slice(1, 5)];
 // 두 번째 질문은 대상 지정 전에도 사전 질문 전체를 탐색한다.
 // 메모에는 전체 목록의 위치가 아닌 각 면접자의 질문 번호를 쓴다.
 const written = interviewees.flatMap((owner) =>
@@ -51,6 +50,9 @@ const written = interviewees.flatMap((owner) =>
     number: index + 1,
   })),
 );
+// 첫 공통 질문의 미리보기에는 첫 면접자의 두 번째 사전 질문을 사용한다.
+const example = written[1];
+const common = [example, ...commonQuestions.slice(1, 5)];
 const memoLabels = {
   common: '공통 질문',
   custom: '개별 질문',
@@ -95,6 +97,7 @@ export function InterviewerPractice({
     ? written.filter(({ owner }) => owner.id === (target ?? interviewees[0].id))
     : written;
   const individual = source === 'custom' ? custom[index] : undefined;
+  const customCount = target ? customQuestions[target].length : custom.length;
   const card = source === 'common' ? common[index] : custom[index];
   const total = source === 'common' ? common.length : custom.length;
   const questionKey = `${target}:${source}:${card.id}`;
@@ -221,6 +224,8 @@ export function InterviewerPractice({
   );
 
   const memoEnabled = !!target && (!guided || busy) && step !== 'end';
+  const previewNumber =
+    card === example && !memoEnabled ? example.number : questionNumber;
   const showAction = !paused && !mic.busy;
   const choosingCard = guided && !!target && choosing && showAction;
   const sending = guided && ready && showAction;
@@ -277,7 +282,7 @@ export function InterviewerPractice({
         sidebar={
           <div ref={memoRef} inert={!memoEnabled} className={styles.memo}>
             <MemoEditor
-              label={part === 'free' ? '자유 메모' : `Q${questionNumber}`}
+              label={part === 'free' ? '자유 메모' : `Q${previewNumber}`}
               value={draft}
               canSave={memoEnabled && canSave}
               onChange={updateDraft}
@@ -310,7 +315,7 @@ export function InterviewerPractice({
                   >
                     {tab === 'common'
                       ? `공통 질문 ${common.length}`
-                      : `개별 질문 ${custom.length}`}
+                      : `개별 질문 ${customCount}`}
                   </Tabs.Item>
                 ))}
                 <Tabs.Item
@@ -348,7 +353,9 @@ export function InterviewerPractice({
                         }
                       />
                       <span>
-                        {index + 1} / {total}
+                        {individual && target
+                          ? `${individual.number} / ${customCount}`
+                          : `${index + 1} / ${total}`}
                       </span>
                       <IconButton
                         variant='filled'

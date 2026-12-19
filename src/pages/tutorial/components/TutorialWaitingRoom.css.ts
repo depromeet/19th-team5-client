@@ -3,6 +3,7 @@ import * as card from '@/components/common/FloatingCard.css';
 import * as overlay from '@/components/interview/DocumentOverlay.css';
 import * as peek from '@/pages/waiting-room/components/DocumentPeek.css';
 import * as preview from '@/pages/waiting-room/components/InterviewerQuestionPeek.css';
+import * as panel from '@/pages/waiting-room/components/LiveParticipantsPanel.css';
 import { color, space, typography } from '@/styles/token';
 
 export const timer = style({ alignSelf: 'center' });
@@ -34,15 +35,22 @@ export const statusWithDocument = style([
   },
 ]);
 
-export const participants = style({
-  position: 'absolute',
-  left: 'clamp(24px, 5.625vw, 108px)',
-  top: '104px',
-  '@media': {
-    '(max-width: 1180px), (max-width: 1440px) and (max-height: 720px)': {
-      display: 'none',
+export const participants = style([
+  panel.panel,
+  {
+    position: 'absolute',
+    left: 'clamp(24px, 5.625vw, 108px)',
+    top: '106px',
+    '@media': {
+      '(max-width: 1180px), (max-width: 1440px) and (max-height: 720px)': {
+        display: 'none',
+      },
     },
   },
+]);
+globalStyle(`${participants} .${panel.avatar}`, { background: 'transparent' });
+globalStyle(`${participants} .${panel.avatar} img`, {
+  transform: 'scale(1.06)',
 });
 
 export const mic = style({
@@ -56,11 +64,6 @@ export const mic = style({
 export const document = style({
   position: 'absolute',
   right: 'clamp(16px, 3.54vw, 68px)',
-  selectors: {
-    '&:has(button[aria-expanded=false])': {
-      right: 'clamp(16px, 5.625vw, 108px)',
-    },
-  },
   bottom: space[32],
   maxWidth: 'calc(100% - 32px)',
   '@media': { '(max-height: 700px)': { bottom: space[16] } },
@@ -87,9 +90,12 @@ globalStyle(`${document} .${peek.header} button`, {
   width: space[16],
   height: space[16],
   fontSize: space[16],
+  margin: 0,
 });
-globalStyle(`${document} .${card.content}, ${document} .${peek.header}`, {
-  gap: space[12],
+globalStyle(`${document} .${card.content}`, { gap: space[12] });
+globalStyle(`${document} .${peek.header}`, { gap: space[8] });
+globalStyle(`${document} .${peek.iconBadge}`, {
+  borderRadius: '10px',
 });
 globalStyle(`${document} .${card.titleGroup}`, { gap: space[4] });
 globalStyle(`${document} .${card.label}, ${document} .${card.description}`, {

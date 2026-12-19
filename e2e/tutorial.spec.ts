@@ -268,6 +268,7 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   page.on('response', (response) => {
     if (response.status() >= 400) errors.push(String(response.status()));
   });
+  await page.setViewportSize({ width: 1920, height: 1080 });
   await installFakeMicrophone(page);
   await startPractice(page, { member: true });
   await button(page, '연습 끝내기').click();
@@ -277,6 +278,7 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await button(page, '종료하기').click();
   await expect(page.getByText('먼저 자리에 앉아주세요')).toBeVisible();
   await expectCoach(page, '먼저 자리에 앉아주세요', '1 / 3');
+  await expectAction(button(page, '위쪽 의자에 앉기'));
   await expectAction(button(page, 'Space 앉기'));
   await page.keyboard.press('Space');
   await expect(page.getByText('간단하게 자기소개 부탁드려요.')).toBeVisible();
@@ -285,6 +287,9 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await expect(button(page, '질문 닫기')).toHaveCount(0);
   await expect(button(page, '질문 다시 보기')).toHaveCount(0);
   await expectCoach(page, '질문 카드를 잘 봐주세요', '2 / 3');
+  await expect(
+    page.getByRole('complementary', { name: '면접자 연습 안내' }),
+  ).toHaveCSS('height', '228px');
   await expectAction(mic);
   await expectCoach(page, '마이크를 켜고 답해주세요', '3 / 3');
   await mic.click();
@@ -316,6 +321,7 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   const finish = button(page, '면접 종료하기');
   await expect(finish).toBeDisabled();
   await expectCoach(page, '질문할 면접자를 골라주세요', '1 / 3');
+  await expect(sheet).toHaveCSS('height', '463px');
   for (const name of ['차분한 수달', '조용한 고래']) {
     await expectAction(sheet.getByText(name, { exact: true }));
   }

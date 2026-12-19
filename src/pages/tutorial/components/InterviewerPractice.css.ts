@@ -8,6 +8,7 @@ const compact = '(max-width: 767px), (max-height: 780px)';
 const narrow = '(max-width: 480px)';
 
 export const sheet = style({
+  WebkitFontSmoothing: 'antialiased',
   selectors: {
     'dialog&': { gap: space[16], maxHeight: 'calc(100dvh - 126px)' },
   },
@@ -30,7 +31,7 @@ export const sheet = style({
   },
 });
 globalStyle(`${sheet} .${controls.panel}`, {
-  paddingInline: space[32],
+  paddingLeft: space[32],
   background: color.neutral[25],
   '@media': {
     [compact]: { minHeight: 0, padding: space[16], gap: space[8] },
@@ -43,21 +44,43 @@ export const header = style({
   '@media': { [narrow]: { gap: space[4] } },
 });
 
+globalStyle(
+  `${header} button:disabled, ${sheet} .${controls.row} button:disabled`,
+  {
+    color: color.neutral[700],
+  },
+);
+globalStyle(`${header} button`, {
+  '@media': {
+    '(min-width: 768px) and (min-height: 781px)': { marginBottom: '-4px' },
+  },
+});
+globalStyle(`${header} fieldset label:last-child span`, {
+  '@media': { '(min-width: 481px)': { width: '98px' } },
+});
 globalStyle(`${header} fieldset`, { overflow: 'visible' });
-globalStyle(`${header} fieldset label span`, {
+globalStyle(`${sheet} .${header} fieldset label input + span`, {
   ...typography.bodySStrong,
+  justifyContent: 'center',
   paddingInline: space[16],
   borderRadius: radius.full,
   background: color.neutral[0],
   color: color.neutral[700],
   boxShadow: `inset 0 0 0 1px ${color.neutral[100]}`,
-  '@media': { [narrow]: { paddingInline: space[8] } },
+  '@media': {
+    '(min-width: 481px)': { minWidth: '96px' },
+    [narrow]: { paddingInline: space[8] },
+  },
 });
-globalStyle(`${sheet} .${header} fieldset label input:checked + span`, {
-  background: color.neutral[900],
-  color: color.neutral[0],
-  boxShadow: 'none',
-});
+globalStyle(
+  `${sheet} .${header} fieldset label input:checked + span,
+  ${sheet} .${header} fieldset:not(:has(:checked)) label:first-child input:enabled + span`,
+  {
+    background: color.neutral[900],
+    color: color.neutral[0],
+    boxShadow: 'none',
+  },
+);
 
 export const questions = style({
   display: 'grid',
@@ -68,6 +91,8 @@ export const questions = style({
 export const tabs = style({
   selectors: { 'div&': { gap: space[24], boxShadow: 'none' } },
   '@media': {
+    '(min-width: 768px)': { paddingInline: space[12] },
+    '(min-width: 768px) and (min-height: 781px)': { marginBottom: '1px' },
     '(max-width: 960px)': { selectors: { 'div&': { gap: space[8] } } },
   },
 });
@@ -85,7 +110,7 @@ globalStyle(`${tabs} [role="tab"]`, {
 export const memo = style({
   display: 'flex',
   flex: 1,
-  paddingTop: space[64],
+  paddingTop: '65px',
   '@media': {
     [compact]: { paddingTop: '56px' },
     '(max-width: 767px)': { paddingTop: 0 },
@@ -96,6 +121,12 @@ globalStyle(`${memo} .${editor.field}`, {
   '@media': { [compact]: { minHeight: '120px' } },
 });
 globalStyle(`${memo} .${textArea.count}`, { display: 'none' });
+globalStyle(`${memo} .${textArea.textarea}`, { paddingTop: space[16] });
+globalStyle(`${sheet} .${controls.dock}`, {
+  '@media': {
+    '(min-width: 768px) and (min-height: 781px)': { marginRight: '18px' },
+  },
+});
 export const content = style({
   display: 'grid',
   gap: space[16],
@@ -109,8 +140,10 @@ globalStyle(`${content} .${controls.question}`, {
   padding: 0,
   minHeight: '28px',
   maxHeight: '88px',
+  color: color.neutral[900],
   '@media': { '(max-width: 960px)': { ...typography.bodyMStrong } },
 });
+globalStyle(`${content} .${controls.row} > span`, { marginRight: space[4] });
 globalStyle(`${content} .${controls.row}`, {
   '@media': {
     '(max-width: 767px)': { flexWrap: 'wrap', justifyContent: 'flex-end' },

@@ -1,9 +1,15 @@
 import { useEffect, useState } from 'react';
 import { IconIdCard } from '@/assets/icons';
+import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/common/Button';
+import { Tag } from '@/components/common/Tag';
 import { Timer } from '@/components/common/Timer';
+import { largeTag } from '@/components/interview/LargeTag.css';
 import { WrittenQuestionsOverlay } from '@/components/question-sheet/WrittenQuestionsOverlay';
+import { InteractionPrompt } from '@/components/space/InteractionPrompt';
 import { SpaceShell } from '@/components/space/SpaceShell';
+import { roleLabels } from '@/constants/interview/roleLabels';
+import { shortcuts } from '@/constants/space/shortcuts';
 import { useNow } from '@/hooks/common/useNow';
 import { customQuestions } from '@/mocks/interview-room/questions';
 import { myAttachmentCount } from '@/mocks/waiting-room/myResume';
@@ -12,18 +18,20 @@ import { DocumentPeek } from '@/pages/waiting-room/components/DocumentPeek';
 import { InterviewerQuestionPeek } from '@/pages/waiting-room/components/InterviewerQuestionPeek';
 import * as preview from '@/pages/waiting-room/components/InterviewerQuestionPeek.css';
 import { InterviewerWaitingRoomScene } from '@/pages/waiting-room/components/InterviewerWaitingRoomScene';
+import * as panel from '@/pages/waiting-room/components/LiveParticipantsPanel.css';
 import { MicDock } from '@/pages/waiting-room/components/MicDock';
 import { MyResumeOverlay } from '@/pages/waiting-room/components/MyResumeOverlay';
 import { NpcPracticeSheet } from '@/pages/waiting-room/components/NpcPracticeSheet';
-import { ParticipantsPanel } from '@/pages/waiting-room/components/ParticipantsPanel';
 import { RoomStatus } from '@/pages/waiting-room/components/RoomStatus';
 import {
   type WaitingRoomInteractable,
   WaitingRoomScene,
 } from '@/pages/waiting-room/components/WaitingRoomScene';
 import type { InterviewRole } from '@/types/interview/interview';
+import type { Participant } from '@/types/waiting-room/participant';
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
 import {
+  portraits,
   practiceNpc,
   practiceResume,
   tutorialCandidates,
@@ -31,6 +39,7 @@ import {
 } from '../tutorialData';
 import { CoachMark } from './CoachMark';
 import { PracticePrompt } from './PracticePrompt';
+import { prompt } from './PracticePrompt.css';
 import { TutorialBar } from './TutorialBar';
 import * as styles from './TutorialWaitingRoom.css';
 
@@ -43,6 +52,36 @@ const counts = Object.fromEntries(
   tutorialCandidates.map(({ id }) => [id, customQuestions[id].length]),
 );
 const practiceQuestions = npcQuestions.slice(1, 2);
+
+function WaitingParticipants({ people }: { people: Participant[] }) {
+  return (
+    <section className={styles.participants} aria-label='참가자'>
+      <div className={panel.header}>
+        <h2 className={panel.title}>참가자</h2>
+        <span className={panel.count}>
+          {people.length} / {people.length}
+        </span>
+      </div>
+      <ul className={panel.list}>
+        {people.map(({ id, nickname, role, isMe, isReady }) => (
+          <li key={id} className={panel.participant}>
+            <Avatar className={panel.avatar} imageUrl={portraits[role]} />
+            <span className={panel.text}>
+              <span className={panel.name}>
+                {nickname}
+                {isMe && ' (나)'}
+              </span>
+              <span className={panel.role}>{roleLabels[role]}</span>
+            </span>
+            <Tag tone={isReady ? 'green' : 'gray'} className={largeTag}>
+              {isReady ? '준비 완료' : '마이크 확인중'}
+            </Tag>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 // 김대리 연습 중에는 대기실 시간을, 종료 확인 중에는 연습 시간을 멈춘다.
 function usePracticeCountdown(seconds: number, paused: boolean) {
@@ -121,11 +160,7 @@ export function TutorialWaitingRoom({
           )
         }
       >
-        <ParticipantsPanel
-          className={styles.participants}
-          participants={participants}
-          capacity={participants.length}
-        />
+        <WaitingParticipants people={participants} />
         {step !== 'practice' && (
           <>
             <CoachMark
@@ -174,7 +209,7 @@ export function TutorialWaitingRoom({
                         <IconIdCard width={48} height={48} aria-hidden='true' />
                       }
                       headerIcon={
-                        <IconIdCard width={20} height={20} aria-hidden='true' />
+                        <IconIdCard width={24} height={24} aria-hidden='true' />
                       }
                       title='내가 제출한 서류 2개'
                       description='면접관도 같은 서류를 보고 질문해요'
@@ -218,6 +253,14 @@ export function TutorialWaitingRoom({
             nearby={nearby === 'npc'}
             onInteract={() => setStep('practice')}
           />
+        )}
+        {!interviewee && (
+          <div className={prompt} inert>
+            <InteractionPrompt
+              label='김대리에게 말 걸기'
+              shortcut={shortcuts.interact}
+            />
+          </div>
         )}
       </SpaceShell>
       {step === 'detail' && (

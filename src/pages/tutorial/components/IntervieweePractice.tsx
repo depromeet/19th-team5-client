@@ -67,7 +67,7 @@ export function IntervieweePractice({
         <CoachMark
           open={first && !paused}
           interviewRole='interviewee'
-          placement='below'
+          placement='question'
           step={2}
           title='질문 카드를 잘 봐주세요'
           description='카드는 3초 뒤 사라져요. 질문을 잘 듣고 기억해주세요.'
@@ -104,7 +104,7 @@ export function IntervieweePractice({
         <CoachMark
           open={first && !reading && !mic.on && !mic.busy && !paused}
           interviewRole='interviewee'
-          placement='above'
+          placement='mic'
           step={3}
           title='마이크를 켜고 답해주세요'
           description={

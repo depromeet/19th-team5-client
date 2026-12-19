@@ -14,6 +14,7 @@ export const transition = style({
   padding: space[24],
   background: color.neutral[900],
   color: color.neutral[0],
+  WebkitFontSmoothing: 'antialiased',
 });
 
 export const content = style({
@@ -24,6 +25,20 @@ export const content = style({
   textAlign: 'center',
   wordBreak: 'keep-all',
   '@media': {
+    '(min-width: 768px) and (min-height: 600px)': {
+      selectors: {
+        '&[data-stage=toInterview]': { translate: '-10px 0' },
+        '&[data-role=interviewer][data-stage=toWaiting]': {
+          translate: '0 18px',
+        },
+        '&[data-role=interviewer][data-stage=toInterview]': {
+          translate: '-26px 0',
+        },
+        '&[data-role=interviewer][data-stage=complete]': {
+          translate: '0 -42px',
+        },
+      },
+    },
     '(prefers-reduced-motion: no-preference)': {
       animation: `${fade} 1500ms ease-in-out`,
     },

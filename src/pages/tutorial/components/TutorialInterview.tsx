@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Toast } from '@/components/common/Toast';
 import { SpaceShell } from '@/components/space/SpaceShell';
+import { myAvatar } from '@/mocks/waiting-room/participants';
 import {
   type InterviewRoomInteractable,
   InterviewRoomScene,
@@ -39,6 +40,10 @@ export function TutorialInterview({
   const [interviewerStep, setInterviewerStep] =
     useState<InterviewerStep>('choose');
   const [responding, setResponding] = useState<string | null>(null);
+  const speaker =
+    role === 'interviewee'
+      ? participants.find((person) => person.role === 'interviewer')?.id
+      : responding;
   const mic = useTutorialMic();
   const canContinueMuted = role === 'interviewer' && question === 2;
   const sit = () => setSeated(true);
@@ -90,7 +95,8 @@ export function TutorialInterview({
               capacity={participants.length}
               participants={participants.map((person) => ({
                 ...person,
-                isMuted: person.isMe ? !mic.on : person.id !== responding,
+                avatar: myAvatar,
+                isMuted: person.isMe ? !mic.on : person.id !== speaker,
                 isReconnecting: false,
               }))}
             />
@@ -112,8 +118,8 @@ export function TutorialInterview({
             <Toast className={styles.notice} role='status' showsCheck>
               면접자로 연습에 참여해요
             </Toast>
-            <div className={styles.seatDock}>
-              <PracticeDock mic={mic} question={1} disabled />
+            <div className={styles.seatDock} inert>
+              <PracticeDock mic={mic} question={1} preview disabled />
             </div>
             <PracticePrompt
               anchor={anchor}

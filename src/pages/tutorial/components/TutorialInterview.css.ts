@@ -63,6 +63,9 @@ globalStyle(`${participants} .${panel.mic}`, {
   width: space[16],
   height: space[16],
 });
+globalStyle(`${participants} .${panel.avatar} img`, {
+  transform: 'scale(1.06)',
+});
 globalStyle(`${participants} .${panel.mic}[aria-label="마이크 켜짐"]`, {
   color: color.danger[500],
 });
