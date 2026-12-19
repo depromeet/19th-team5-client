@@ -18,6 +18,17 @@ export const reasonLimit = 100;
 export const requestHours = [10, 14, 18, 20, 22];
 export const requestJobs = ['디자인', '개발', '기획', '직무 무관'];
 
+const date = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  weekday: 'short',
+});
+export function recordDate(time: number) {
+  return date.format(time).replaceAll('. ', '.').replace('.(', ' (');
+}
+
 const dateFormat = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul',
   month: 'long',
