@@ -92,7 +92,7 @@ export async function setFakeMicLevel(page: Page, level: number) {
       // 파형을 그리는 쪽의 오디오까지 모두 다시 켜야 소리 크기가 반영된다.
       const resumes: Promise<void>[] = [];
       for (const context of Reflect.get(window, contexts)) {
-        resumes.push(context.resume());
+        if (context.state === 'suspended') resumes.push(context.resume());
       }
       await Promise.all(resumes);
     },

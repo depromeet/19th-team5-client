@@ -5,6 +5,7 @@ import * as styles from './InterviewerQuestionPeek.css';
 
 export function InterviewerQuestionPeek({
   candidates,
+  defaultExpanded,
   counts,
   onOpen,
   onExpandedChange,
@@ -12,6 +13,7 @@ export function InterviewerQuestionPeek({
   className,
 }: {
   candidates: readonly Candidate[];
+  defaultExpanded?: boolean;
   counts: Record<string, number>;
   onOpen: () => void;
   onExpandedChange?: (expanded: boolean) => void;
@@ -21,6 +23,7 @@ export function InterviewerQuestionPeek({
   const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
   return (
     <DocumentPeek
+      defaultExpanded={defaultExpanded}
       className={[styles.root, className].filter(Boolean).join(' ')}
       tone='interviewer'
       icon={

@@ -76,7 +76,7 @@ test('경험과 답변을 저장·수정하고 등록하면 선택한 아바타�
   ).toBeVisible();
   await expect(
     page.getByRole('link', { name: '로비로 입장하기' }),
-  ).toHaveAttribute('href', '/lobby');
+  ).toHaveAttribute('href', '/tutorial');
   await page.reload();
   await expect(
     page.getByRole('heading', { name: /출입증 나왔어요/ }),

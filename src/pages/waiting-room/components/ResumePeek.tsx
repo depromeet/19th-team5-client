@@ -5,11 +5,13 @@ import { DocumentPeek, ResumePreview } from './DocumentPeek';
 
 export function ResumePeek({
   resume,
+  defaultExpanded,
   failed,
   onExpandedChange,
   onOpenDetail,
 }: {
   resume?: Candidate;
+  defaultExpanded?: boolean;
   failed?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
   onOpenDetail: () => void;
@@ -17,6 +19,7 @@ export function ResumePeek({
   const first = resume?.resume[0];
   return (
     <DocumentPeek
+      defaultExpanded={defaultExpanded}
       className={styles.documentPeek}
       tone='interviewee'
       icon={<IconIdCard width={48} height={48} aria-hidden='true' />}

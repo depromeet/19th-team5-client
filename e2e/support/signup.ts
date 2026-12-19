@@ -34,3 +34,13 @@ export async function skipResume(page: Page) {
   await dialog.getByRole('button', { name: '완료' }).click();
   await expect(page).toHaveURL('/signup/pass');
 }
+
+export async function skipTutorial(page: Page) {
+  await expect(page).toHaveURL('/tutorial');
+  for (const name of ['튜토리얼을 시작합니다', '튜토리얼을 모두 건너뛸까요?']) {
+    await page
+      .getByRole('dialog', { name })
+      .getByRole('button', { name: '건너뛰기' })
+      .click();
+  }
+}

@@ -9,6 +9,7 @@ import { InterviewPass } from '@/components/reservation/InterviewPass';
 import { SpaceShell } from '@/components/space/SpaceShell';
 import { gnbLabels } from '@/constants/common/gnbLabels';
 import {
+  interviewPaths,
   myPagePaths,
   reservationPaths,
   signupPaths,
@@ -95,8 +96,12 @@ export function LobbyPage() {
     !offlineAuth
       ? navigate('/lobby/booking')
       : navigate(reservationPaths.rooms);
-  // 출입증·질문지가 떠 있는 동안에는 캐릭터 이동과 공간의 단축키, 상호작용 안내를 쓰지 않는다.
-  const isLobbyFocused = !booking && !sheet && !bookingOpen;
+  // 출입증·질문지·튜토리얼이 떠 있는 동안에는 로비 이동과 상호작용을 막는다.
+  const isLobbyFocused =
+    !booking &&
+    !sheet &&
+    !bookingOpen &&
+    location.pathname !== interviewPaths.tutorial;
   const isNearKiosk = nearby === 'kiosk';
   const closePass = () => navigate('/lobby', { replace: true, state: null });
   useKeyboardShortcut(
@@ -205,6 +210,15 @@ export function LobbyPage() {
           />
         )}
         <WorldChatBar className={styles.worldChat} />
+        {isLobbyFocused && (
+          <Button
+            variant='outline'
+            className={styles.tutorial}
+            onClick={() => navigate(interviewPaths.tutorial)}
+          >
+            튜토리얼
+          </Button>
+        )}
       </SpaceShell>
       {bookingOpen && email && <LobbyBooking close={closeBooking} />}
       {sheet && (

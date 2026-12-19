@@ -4,7 +4,7 @@ import {
   IconChevronRightLine,
   IconXmarkLine,
 } from '@karrotmarket/react-monochrome-icon';
-import { useId, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
@@ -17,6 +17,7 @@ type NpcPracticeSheetProps = {
   npc: Npc;
   questions: readonly NpcQuestion[];
   onClose: () => void;
+  timedPractice?: { timer: ReactNode; onFinish: () => void };
 };
 
 /**
@@ -27,6 +28,7 @@ export function NpcPracticeSheet({
   isOpen,
   npc,
   questions,
+  timedPractice,
   onClose,
 }: NpcPracticeSheetProps) {
   const nameId = useId();
@@ -51,7 +53,8 @@ export function NpcPracticeSheet({
     setIsPracticing(false);
     setShowAnswer(false);
     setIsEndConfirmOpen(false);
-    onClose();
+    if (timedPractice) timedPractice.onFinish();
+    else onClose();
   }
 
   if (!question) return null;
@@ -158,6 +161,7 @@ export function NpcPracticeSheet({
                     : '카드를 누르면 모범답안을 볼 수 있어요'}
                 </button>
               </div>
+              {isPracticing && timedPractice?.timer}
               <div className={styles.actions}>
                 <Button
                   variant={isPracticing ? 'dark' : 'primary'}
