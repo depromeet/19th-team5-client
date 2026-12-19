@@ -37,7 +37,8 @@ test('서비스 소개 이후에도 각 섹션과 마지막 안내가 화면 상
   await page.mouse.move(640, 512);
   for (const section of (await sections.all()).slice(1)) {
     const heading = section.getByRole('heading', { level: 2 });
-    await page.mouse.wheel(0, 550);
+    // 높이가 다른 각 섹션의 시작점을 지나치지 않고 100px 앞까지 접근한다.
+    await page.mouse.wheel(0, (await sectionEdge(section, 'top')) - 100);
     await expect.poll(() => sectionEdge(section, 'top')).toBeCloseTo(0, 0);
     expect(await sectionEdge(heading, 'top')).toBeGreaterThanOrEqual(
       await sectionEdge(page.locator('header'), 'bottom'),
@@ -46,6 +47,24 @@ test('서비스 소개 이후에도 각 섹션과 마지막 안내가 화면 상
 
   await page.getByRole('link', { name: '맨 위로 이동' }).click();
   await expect.poll(() => sectionEdge(page.locator('#top'), 'top')).toBe(0);
+});
+
+test('짧게 스크롤하거나 섹션을 지나치면 이전 위치로 끌려가지 않는다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await page.mouse.move(640, 400);
+
+  const scrollY = () => page.evaluate(() => window.scrollY);
+  for (const delta of [120, 800, 120, -360]) {
+    const expected = (await scrollY()) + delta;
+    await page.mouse.wheel(0, delta);
+    await expect.poll(scrollY).toBe(expected);
+    // 처음 도달한 뒤에도 자동 정렬로 되돌아가지 않는지 확인한다.
+    await page.waitForTimeout(400);
+    expect(await scrollY()).toBe(expected);
+  }
 });
 
 test('작은 화면에서는 긴 섹션의 마지막 카드까지 스크롤할 수 있다', async ({

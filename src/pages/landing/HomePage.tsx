@@ -8,13 +8,15 @@ import { LandingHero } from './components/LandingHero';
 import { PeerInterviews } from './components/PeerInterviews';
 import { ServiceOverview } from './components/ServiceOverview';
 import * as styles from './HomePage.css';
+import { useSectionScroll } from './useSectionScroll';
 
 export function HomePage() {
+  const pageRef = useSectionScroll();
   const email = useAuthStore((state) => state.email);
   const entryTo = email ? interviewPaths.lobbyHome : '/login';
 
   return (
-    <main className={styles.page}>
+    <main ref={pageRef} className={styles.page}>
       <title>MOING | 아바타 모의면접</title>
       <ScrollRestoration />
       <LandingHero email={email} entryTo={entryTo} />

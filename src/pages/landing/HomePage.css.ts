@@ -18,16 +18,10 @@ export const page = style({
   overflowWrap: 'break-word',
 });
 globalStyle(`html:has(${page})`, {
-  scrollSnapType: 'y mandatory',
   scrollBehavior: 'smooth',
   '@media': {
     '(prefers-reduced-motion: reduce)': { scrollBehavior: 'auto' },
   },
-});
-// 화면보다 긴 섹션 안에서는 브라우저가 자유롭게 스크롤하도록 섹션 전체를 기준으로 삼는다.
-globalStyle(`${page} section`, {
-  scrollSnapAlign: 'start',
-  scrollSnapStop: 'always',
 });
 globalStyle(`${page} :where(p,h1,h2,h3,ol,ul)`, { margin: 0 });
 globalStyle(`${page} :where(ol,ul)`, { padding: 0, listStyleType: 'none' });
