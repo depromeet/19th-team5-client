@@ -30,6 +30,19 @@ async function expectPulse(target: Locator) {
     .toBe(true);
 }
 
+async function expectCoach(page: Page, title: string, position: string) {
+  const card = page
+    .getByRole('complementary', { name: /연습 안내/ })
+    .filter({ has: page.getByRole('heading', { name: title }) });
+  await expect(card).toBeInViewport({ ratio: 1 });
+  await expect(card).toContainText(position);
+  await expect(card.getByText(/단계 중 .*단계/)).toBeVisible();
+  await expect(card.getByRole('button')).toHaveCount(0);
+  await expect(
+    page.getByRole('complementary', { name: /연습 안내/ }),
+  ).toHaveCount(1);
+}
+
 async function confirmStop(page: Page) {
   await button(page, '연습 중단').click();
   await page
@@ -42,8 +55,11 @@ async function openQuestions(page: Page) {
   const open = page.getByRole('button', { name: /예시 사전 질문 펼치기/ });
   await expectPulse(open);
   await open.click();
+  await expectCoach(page, '사전 질문을 확인해주세요', '1 / 1');
   await expectPulse(button(page, '상세보기'));
   await button(page, '상세보기').click();
+  await expect(button(page, '대기실로 돌아가기')).toHaveCount(0);
+  await expectPulse(button(page, '확인하고 면접장으로 이동'));
 }
 
 async function enterMemberTutorial(page: Page) {
@@ -63,13 +79,20 @@ async function startPractice(
   await expect(start).toBeFocused();
   await expectPulse(start);
   await start.click();
-  await expect(page.getByText(/대기실은 면접 시작 10분 전에/)).toBeVisible();
+  await expect(page.getByText(/대기실은 면접 시작 10분 전에/)).toContainText(
+    '상단 타이머에서 남은 시간을 확인',
+  );
+  await expect(page.getByRole('timer')).toContainText('면접 시작까지');
   await expect(button(page, '다음')).toHaveCount(0);
+  if (!touch) await expectCoach(page, '남은 시간을 확인해주세요', '1 / 3');
   const resume = page.getByRole('button', { name: /예시 자기소개서 펼치기/ });
   await expectPulse(resume);
   await resume.click();
+  if (!touch) await expectCoach(page, '내 서류를 확인해주세요', '2 / 3');
   await expectPulse(button(page, '자세히 보기'));
-  await expect(page.getByText(/내 서류를 확인해주세요/)).toBeVisible();
+  await expect(
+    page.getByText(/면접관이 보는 내 자기소개서와 경험을 확인/),
+  ).toBeVisible();
   await expect(page.getByText('예시 자기소개서')).toBeVisible();
   await button(page, '자세히 보기').click();
   await expect(page.getByText('연습용 · 읽기 전용')).toBeVisible();
@@ -84,6 +107,8 @@ async function startPractice(
     page.getByLabel(/예시 자기소개서 펼치기 · 확인 전/),
   ).toBeHidden();
   await expectPulse(page.getByRole('button', { name: /김대리에게 말 걸기/ }));
+  if (!touch)
+    await expectCoach(page, '김대리와 예상 질문을 연습해주세요', '3 / 3');
   if (touch) await button(page, '김대리에게 말 걸기').tap();
   else await page.keyboard.press('Space');
   await expectPulse(button(page, '연습하기'));
@@ -188,6 +213,21 @@ test('창 크기를 바꿔도 자기소개서 두 탭이 화면 전체를 덮고
   for (const size of sizes) {
     await page.setViewportSize(size);
     await expectPulse(detail);
+    await expectCoach(page, '내 서류를 확인해주세요', '2 / 3');
+    await expect
+      .poll(async () => {
+        const guide = await page
+          .getByRole('complementary', { name: '면접자 연습 안내' })
+          .boundingBox();
+        const clock = await page.getByRole('timer').boundingBox();
+        return (
+          guide &&
+          clock &&
+          (guide.x >= clock.x + clock.width ||
+            guide.y >= clock.y + clock.height)
+        );
+      })
+      .toBe(true);
     await expect(page.getByText('잠시 면접 대기 중입니다')).toBeInViewport({
       ratio: 1,
     });
@@ -241,10 +281,16 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   ).toBeVisible();
   await button(page, '종료하기').click();
   await expect(page.getByText('먼저 자리에 앉아주세요')).toBeVisible();
+  await expectCoach(page, '먼저 자리에 앉아주세요', '1 / 3');
   await expectPulse(button(page, 'Space 앉기'));
   await page.keyboard.press('Space');
   await expect(page.getByText('간단하게 자기소개 부탁드려요.')).toBeVisible();
   const mic = button(page, '마이크');
+  await expect(mic).toBeDisabled();
+  await expect(button(page, '질문 닫기')).toBeDisabled();
+  await expectCoach(page, '질문 카드를 잘 봐주세요', '2 / 3');
+  await expectPulse(mic);
+  await expectCoach(page, '마이크를 켜보세요', '3 / 3');
   await mic.click();
   await expect(
     page.getByText('최근에 크게 의견이 달랐던 적이 있나요?'),
@@ -267,43 +313,68 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await expect(page.getByText('작성한 질문지')).toBeVisible();
   await button(page, '조용한 고래로 변경').click();
   await expect(button(page, '차분한 수달로 변경')).toBeVisible();
-  await button(page, '대기실로 돌아가기').click();
+  await button(page, '확인하고 면접장으로 이동').click();
 
   const sheet = page.getByRole('dialog', { name: '면접관 질문 카드' });
   const send = button(page, '질문 보내기');
   const finish = button(page, '면접 종료하기');
   await expect(finish).toBeDisabled();
+  await expectCoach(page, '질문할 면접자를 골라주세요', '1 / 3');
   for (const name of ['차분한 수달', '조용한 고래']) {
     await expectPulse(sheet.getByText(name, { exact: true }));
   }
   await expect(mic).toBeDisabled();
   await expect(sheet.getByRole('button', { name: '다음 질문' })).toHaveCount(0);
-  await sheet.getByText('조용한 고래').click();
-  await sheet.getByText('차분한 수달').click();
-  const choose = button(page, '이 질문 선택');
+  const otter = sheet.getByText('차분한 수달', { exact: true });
+  const whale = sheet.getByText('조용한 고래', { exact: true });
+  const common = sheet.getByRole('tab', { name: '공통 질문 5' });
   const custom = sheet.getByRole('tab', { name: /개별 질문/ });
+  const free = sheet.getByRole('tab', { name: '자유 질문' });
   const memo = sheet.getByRole('textbox', { name: '면접 메모' });
   const memoTab = sheet.getByRole('tab', { name: '메모' });
   const edit = sheet.getByRole('textbox', { name: '질문', exact: true });
-  await expectPulse(choose);
+  const progress = page
+    .getByLabel('연습 진행 단계')
+    .locator('[aria-current=step]');
+  await expect(progress).toHaveText('질문 1');
+  await expect(button(page, '이 질문 선택')).toHaveCount(0);
+  for (const tab of [common, custom, free]) await expect(tab).toBeDisabled();
+  await whale.click();
+  await expect(custom).toHaveText('개별 질문 2');
+  await otter.click();
   await expect(custom).toHaveText('개별 질문 3');
+  await expectCoach(page, '질문 카드를 골라주세요', '2 / 3');
+  for (const tab of [common, custom, free]) await expectPulse(tab);
+  await free.click();
+  await expect(edit).toHaveValue('');
+  await edit.fill('  ');
+  await expect(send).toBeDisabled();
+  await edit.fill('하루 중 가장 집중이 잘 되는 시간은 언제인가요?');
+  await expectPulse(mic);
   await custom.click();
-  await button(page, '다음 질문').click();
-  await expect(sheet.getByText(/A\/B 테스트 결과/)).toBeVisible();
-  await button(page, '이전 질문').click();
-  await expect(send).toHaveCount(0);
-  await choose.click();
   await expect(edit).toHaveValue('예약 완료율 18%는 어떤 지표로 확인했나요?');
+  await button(page, '다음 질문').click();
+  await expect(edit).toHaveValue(/A\/B 테스트 결과/);
+  await button(page, '이전 질문').click();
   await edit.fill('예약 완료율을 어떤 기준으로 측정했나요?');
-  await button(page, '다시 고르기').click();
-  await choose.click();
+  await page.setViewportSize({ width: 1280, height: 560 });
+  await expectPulse(mic);
+  await expectCoach(page, '마이크를 켜고 질문을 읽어주세요', '3 / 3');
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await free.click();
+  await expect(edit).toHaveValue(
+    '하루 중 가장 집중이 잘 되는 시간은 언제인가요?',
+  );
+  await custom.click();
   await expect(edit).toHaveValue('예약 완료율을 어떤 기준으로 측정했나요?');
   await button(page, '원문 복원').click();
   await expect(edit).toHaveValue('예약 완료율 18%는 어떤 지표로 확인했나요?');
   await expect(send).toBeDisabled();
   await expectPulse(mic);
+  await expectCoach(page, '마이크를 켜고 질문을 읽어주세요', '3 / 3');
   await mic.click();
   await expectPulse(send);
+  await expect(page.getByText(/면접자 화면에 카드가 3초간/)).toBeVisible();
   await expect(mic).toHaveCSS('animation-name', 'none');
   await send.click();
   await expect(send).toBeDisabled();
@@ -321,24 +392,38 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await memo.fill('첫 답변의 지표 확인');
   await expect(button(page, '저장 없이 계속')).toBeVisible();
   await button(page, '저장').click();
-  await expect(page.getByText(/면접자를 먼저 골라주세요/)).toBeVisible();
-  await expect(custom).toBeDisabled();
-  await expect(choose).toBeDisabled();
+  await expect(progress).toHaveText('질문 2');
+  await expect(
+    page.getByRole('complementary', { name: /연습 안내/ }),
+  ).toHaveCount(0);
+  await expect(page.getByText(/질문 카드를 먼저 고른 뒤/)).toBeVisible();
+  for (const tab of [common, custom, free]) await expectPulse(tab);
+  for (const radio of await sheet.getByRole('radio').all())
+    await expect(radio).toBeDisabled();
+  await expect(send).toBeDisabled();
   await button(page, '내 예약으로 나가기').click();
   await expect(page.getByText(/나만 내 예약으로 돌아가요/)).toBeVisible();
   await button(page, '계속하기').click();
-  await sheet.getByText('차분한 수달').click();
+  await custom.click();
+  await expectPulse(otter);
+  await expect(
+    sheet.getByRole('radio', { name: '조용한 고래' }),
+  ).toBeDisabled();
+  await otter.click();
   await memoTab.click();
   await expect(sheet.getByRole('listitem')).toContainText(
     '첫 답변의 지표 확인',
   );
   await custom.click();
-  await choose.click();
-  await sheet.getByText('조용한 고래').click();
-  await expect(custom).toHaveText('개별 질문 2');
-  await expect(page.getByText('보낼 질문을 선택해주세요')).toBeVisible();
+  for (let i = 0; i < 4; i++) await button(page, '다음 질문').click();
   await expect(edit).toHaveCount(0);
-  await button(page, '다음 질문').click();
+  await expect(send).toBeDisabled();
+  await expect(
+    sheet.getByRole('radio', { name: '차분한 수달' }),
+  ).toBeDisabled();
+  await expectPulse(whale);
+  await whale.click();
+  await expect(edit).toHaveValue(/구매 전환율 9%/);
   await memo.fill('실험 방식 확인');
   await button(page, '저장').click();
   await memoTab.click();
@@ -353,32 +438,37 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await expect(
     sheet.getByRole('listitem').filter({ hasText: '실험 방식 확인' }),
   ).toBeVisible();
-  await expect(choose).toBeDisabled();
-  await sheet.getByRole('tab', { name: '공통 질문 5' }).click();
-  await choose.click();
-  await button(page, '다시 고르기').click();
+  await expect(
+    sheet.getByRole('listitem').filter({ hasText: '개별 질문 2' }),
+  ).toContainText('실험 방식 확인');
+  await expect(send).toBeDisabled();
+  await free.click();
+  await expect(edit).toBeDisabled();
+  await otter.click();
+  await expect(edit).toHaveValue('');
+  await expect(send).toBeDisabled();
+  await common.click();
   await button(page, '다음 질문').click();
-  await choose.click();
+  await expectPulse(otter);
+  await expectPulse(whale);
+  await whale.click();
   await edit.fill('  ');
   await expect(send).toBeDisabled();
-  await button(page, '다시 고르기').click();
-  await expect(sheet.getByText(/작성 중인 질문이 비어/)).toBeVisible();
-  await choose.click();
+  await button(page, '이전 질문').click();
+  await button(page, '다음 질문').click();
+  await whale.click();
   await expect(edit).toHaveValue('  ');
   await expect(send).toBeDisabled();
   const personalized = '이번 프로젝트에서 맡은 역할이 무엇인가요?';
   await edit.fill(personalized);
-  await sheet.getByText('차분한 수달').click();
-  await expect(send).toHaveCount(0);
-  await choose.click();
+  await otter.click();
   await expect(edit).toHaveValue(
     '팀 프로젝트에서 맡은 역할과 기여한 성과는 무엇인가요?',
   );
   await memoTab.click();
   await memo.fill('수달에게 남긴 자유 메모');
   await expectPulse(button(page, '저장'));
-  await sheet.getByText('조용한 고래').click();
-  await choose.click();
+  await whale.click();
   await expect(edit).toHaveValue(personalized);
   await memo.fill('고래에게 남긴 질문 메모');
   await expectPulse(button(page, '저장'));
@@ -412,6 +502,15 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await expect(memo).toHaveValue('고래에게 남긴 질문 메모');
   await button(page, '저장 없이 계속').click();
   await expectPulse(finish);
+  await expect(progress).toHaveText('조기 종료');
+  await expectCoach(page, '면접 종료하기를 눌러주세요', '1 / 1');
+  await expect(page.getByText(/모두의 면접이 끝나요/)).toContainText(
+    '나만 퇴장',
+  );
+  await button(page, '내 예약으로 나가기').click();
+  await expect(page.getByText(/나만 내 예약으로 돌아가요/)).toBeVisible();
+  await button(page, '계속하기').click();
+  await expectPulse(finish);
   await expect(mic).toHaveAttribute('aria-pressed', 'false');
   await expect(mic).toBeDisabled();
   await finish.click();
@@ -441,9 +540,17 @@ test('30초 연습과 1분 자동 착석 후 마이크 거부를 복구하고 �
   await page.clock.fastForward(60_000);
   const intro = page.getByText('간단하게 자기소개 부탁드려요.');
   await expect(intro).toBeVisible();
-  await expectPulse(button(page, '마이크'));
+  await expect(button(page, '마이크')).toBeDisabled();
+  await expect(button(page, '마이크')).toHaveCSS('animation-name', 'none');
+  await page.clock.fastForward(1500);
+  await button(page, '연습 중단').click();
   await page.clock.fastForward(4000);
+  await button(page, '계속하기').click();
+  await expect(intro).toBeVisible();
+  await expect(button(page, '마이크')).toBeDisabled();
+  await page.clock.fastForward(1500);
   await expect(intro).toBeHidden();
+  await expectPulse(button(page, '마이크'));
   await button(page, '질문 다시 보기').click();
   await expect(intro).toBeVisible();
   await expect(page.getByText(/마이크를 켜보세요/)).toBeVisible();
@@ -572,15 +679,18 @@ test.describe('터치 기기', () => {
     await page.setViewportSize({ width: 320, height: 568 });
     await button(page, '시작하기').tap();
     await openQuestions(page);
-    await button(page, '대기실로 돌아가기').tap();
+    await button(page, '확인하고 면접장으로 이동').tap();
     const sheet = page.getByRole('dialog', { name: '면접관 질문 카드' });
     await sheet.getByText('차분한 수달').tap();
-    await button(page, '이 질문 선택').tap();
+    await sheet.getByRole('tab', { name: '자유 질문' }).tap();
+    await sheet
+      .getByRole('textbox', { name: '질문', exact: true })
+      .fill('가장 기억에 남는 경험은 무엇인가요?');
     await expectGuide('마이크를 켜고 질문을 읽어주세요');
     await button(page, '마이크').tap();
     await button(page, '질문 보내기').tap();
+    await sheet.getByRole('tab', { name: '공통 질문 5' }).tap();
     await sheet.getByText('조용한 고래').tap();
-    await button(page, '이 질문 선택').tap();
     await button(page, '질문 보내기').tap();
     await expectGuide('면접 종료하기를 눌러주세요');
     await button(page, '면접 종료하기').tap();

@@ -78,7 +78,11 @@ function BottomSheetHeader({
   );
 }
 
-export type BottomSheetCandidate = { id: string; name: string };
+export type BottomSheetCandidate = {
+  id: string;
+  name: string;
+  disabled?: boolean;
+};
 
 function BottomSheetCandidateTabs({
   candidates,
@@ -94,13 +98,14 @@ function BottomSheetCandidateTabs({
   return (
     <fieldset className={styles.candidateTabs} aria-label='면접자 선택'>
       {candidates.length === 0 && <span>참여한 면접자가 없습니다.</span>}
-      {candidates.map(({ id, name: candidateName }) => (
+      {candidates.map(({ id, name: candidateName, disabled }) => (
         <Radio
           key={id}
           variant='selectButton'
           tone='sky'
           name={name}
           value={id}
+          disabled={disabled}
           checked={selectedId === id}
           onChange={() => onSelect(id)}
         >

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
+import { Button } from '@/components/common/Button';
 import { Timer } from '@/components/common/Timer';
-import { Toast } from '@/components/common/Toast';
 import { WrittenQuestionsOverlay } from '@/components/question-sheet/WrittenQuestionsOverlay';
 import { SpaceShell } from '@/components/space/SpaceShell';
 import { useNow } from '@/hooks/common/useNow';
@@ -26,6 +26,7 @@ import {
   tutorialParticipants,
 } from '../tutorialData';
 import * as pulse from './ActionPulse.css';
+import { CoachMark } from './CoachMark';
 import { PracticePrompt } from './PracticePrompt';
 import { TutorialBar } from './TutorialBar';
 import * as styles from './TutorialWaitingRoom.css';
@@ -94,13 +95,11 @@ export function TutorialWaitingRoom({
   );
   const openDetail = () => setStep('detail');
   const closeDetail = () => (interviewee ? setStep('npc') : onEnter());
-  const guide = interviewee
-    ? expanded
-      ? '‘자세히 보기’로 내 서류를 확인해주세요'
-      : '대기실은 면접 시작 10분 전에 열려요. 내 서류를 펼쳐보세요.'
+  const documentGuide = interviewee
+    ? '‘자세히 보기’에서 면접관이 보는 내 자기소개서와 경험을 확인해주세요.'
     : expanded
-      ? '‘상세보기’로 면접자별 질문을 확인해주세요'
-      : '사전 질문을 확인해주세요. 면접자마다 3개까지 쓸 수 있어요.';
+      ? '‘상세보기’에서 미리 작성해 둔 면접자별 질문을 확인해주세요.'
+      : '면접자마다 질문을 3개까지 쓸 수 있어요. 미리 작성한 질문을 펼쳐보세요.';
 
   return (
     <>
@@ -132,33 +131,53 @@ export function TutorialWaitingRoom({
         />
         {step === 'document' && (
           <>
-            <RoomStatus
-              className={styles.status}
-              title='연습 대기실'
-              remainingSeconds={remaining}
-            />
-            <div className={styles.document} data-expanded={expanded}>
-              <Toast className={styles.guide} role='status'>
-                {guide}
-              </Toast>
-              <div className={paused ? undefined : pulse.documents}>
-                {interviewee ? (
-                  <ResumePeek
-                    isExample
-                    resume={practiceResume}
-                    onExpandedChange={setExpanded}
-                    onOpenDetail={openDetail}
-                  />
-                ) : (
-                  <InterviewerQuestionPeek
-                    label='예시 사전 질문'
-                    candidates={tutorialCandidates}
-                    counts={counts}
-                    onExpandedChange={setExpanded}
-                    onOpen={openDetail}
-                  />
-                )}
-              </div>
+            <CoachMark
+              open={interviewee && !expanded && !paused}
+              interviewRole={role}
+              placement='timer'
+              step={1}
+              title='남은 시간을 확인해주세요'
+              description='대기실은 면접 시작 10분 전에 열려요. 상단 타이머에서 남은 시간을 확인하고 내 서류를 펼쳐보세요.'
+            >
+              <RoomStatus
+                className={expanded ? styles.statusWithDocument : styles.status}
+                title='연습 대기실'
+                remainingSeconds={remaining}
+              />
+            </CoachMark>
+            <div className={styles.document}>
+              <CoachMark
+                open={(!interviewee || expanded) && !paused}
+                interviewRole={role}
+                placement='document'
+                step={interviewee ? 2 : 1}
+                total={interviewee ? 3 : 1}
+                title={
+                  interviewee
+                    ? '내 서류를 확인해주세요'
+                    : '사전 질문을 확인해주세요'
+                }
+                description={documentGuide}
+              >
+                <div className={paused ? undefined : pulse.documents}>
+                  {interviewee ? (
+                    <ResumePeek
+                      isExample
+                      resume={practiceResume}
+                      onExpandedChange={setExpanded}
+                      onOpenDetail={openDetail}
+                    />
+                  ) : (
+                    <InterviewerQuestionPeek
+                      label='예시 사전 질문'
+                      candidates={tutorialCandidates}
+                      counts={counts}
+                      onExpandedChange={setExpanded}
+                      onOpen={openDetail}
+                    />
+                  )}
+                </div>
+              </CoachMark>
             </div>
           </>
         )}
@@ -188,6 +207,15 @@ export function TutorialWaitingRoom({
               candidates={tutorialCandidates}
               questionsByCandidate={customQuestions}
               remainingSeconds={remaining}
+              closeAction={
+                <Button
+                  variant='dark'
+                  className={pulse.action}
+                  onClick={closeDetail}
+                >
+                  확인하고 면접장으로 이동
+                </Button>
+              }
               onClose={closeDetail}
             />
           )}

@@ -1,15 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { Button } from '@/components/common/Button';
-import { Toast } from '@/components/common/Toast';
 import { InteractionPrompt } from '@/components/space/InteractionPrompt';
 import { ScreenAnchored } from '@/components/space/ScreenAnchored';
 import { shortcuts } from '@/constants/space/shortcuts';
 import { useKeyboardShortcut } from '@/hooks/space/useKeyboardShortcut';
 import type { ScreenAnchor } from '@/utils/space/screenAnchor';
 import { action } from './ActionPulse.css';
+import { CoachMark } from './CoachMark';
 import * as styles from './PracticePrompt.css';
 
-const inset = { top: 112, right: 24, bottom: 112, left: 24 };
+const inset = { top: 112, right: 24, bottom: 220, left: 24 };
 
 export function PracticePrompt({
   kind,
@@ -42,42 +42,44 @@ export function PracticePrompt({
     if (nearby && !paused) prompt.current?.focus({ preventScroll: true });
   }, [nearby, paused]);
 
-  return (
-    <>
-      <Toast role='status' className={styles.guide}>
-        <strong>{hint}</strong>
-        <span>
-          {instruction}{' '}
-          {npc ? '마이크 없이 30초간 연습해요.' : '1분 뒤 자동으로 앉아요.'}
-        </span>
-      </Toast>
+  const actionButton = (
+    <CoachMark
+      open={!paused}
+      interviewRole='interviewee'
+      placement='below'
+      step={npc ? 3 : 1}
+      title={hint}
+      description={`${instruction} ${npc ? '마이크 없이 30초간 연습해요.' : '1분 뒤 자동으로 앉아요.'}`}
+    >
       {touch ? (
-        <div className={styles.prompt}>
-          <Button
-            variant='dark'
-            size='large'
-            className={paused ? undefined : action}
-            onClick={onInteract}
-          >
-            {npc ? label : '바로 앉기'}
-          </Button>
-        </div>
-      ) : (
-        <ScreenAnchored
-          anchor={anchor}
-          fallbackClassName={styles.prompt}
-          inset={inset}
+        <Button
+          variant='dark'
+          size='large'
+          className={paused ? undefined : action}
+          onClick={onInteract}
         >
-          <InteractionPrompt
-            ref={prompt}
-            label={label}
-            shortcut={shortcuts.interact}
-            disabled={!nearby}
-            className={nearby && !paused ? action : undefined}
-            onClick={onInteract}
-          />
-        </ScreenAnchored>
+          {npc ? label : '바로 앉기'}
+        </Button>
+      ) : (
+        <InteractionPrompt
+          ref={prompt}
+          label={label}
+          shortcut={shortcuts.interact}
+          disabled={!nearby}
+          className={nearby && !paused ? action : undefined}
+          onClick={onInteract}
+        />
       )}
-    </>
+    </CoachMark>
+  );
+  if (touch) return <div className={styles.prompt}>{actionButton}</div>;
+  return (
+    <ScreenAnchored
+      anchor={anchor}
+      fallbackClassName={styles.prompt}
+      inset={inset}
+    >
+      {actionButton}
+    </ScreenAnchored>
   );
 }

@@ -1,6 +1,7 @@
 import { globalStyle, keyframes, style } from '@vanilla-extract/css';
 import * as floating from '@/components/common/FloatingCard.css';
 import * as mic from '@/components/common/MicButton.css';
+import * as area from '@/components/common/TextArea.css';
 import * as document from '@/components/interview/DocumentOverlay.css';
 import * as memo from '@/pages/interview-room/components/MemoEditor.css';
 import { color } from '@/styles/token';
@@ -24,6 +25,7 @@ export const detail = style({});
 export const microphone = style({});
 export const candidates = style({});
 export const save = style({});
+export const input = style({});
 
 const target = `:is(
   button.${action},
@@ -32,10 +34,15 @@ const target = `:is(
   .${detail} .${document.backButton},
   .${microphone} .${mic.button},
   .${candidates} input:enabled + span,
+  .${input} .${area.box}:not(:focus-within),
   .${save} .${memo.saveButton}
 ):not(:disabled, [hidden])`;
 
 const motion = '(prefers-reduced-motion: no-preference)';
+// 선택 전 탭은 기본 밑줄 대신 버튼 전체에 빛이 지나간다.
+globalStyle(`button.${action}[role="tab"]::after`, {
+  '@media': { [motion]: { visibility: 'visible', height: 'auto', inset: 0 } },
+});
 globalStyle(target, {
   position: 'relative',
   boxShadow: ring,

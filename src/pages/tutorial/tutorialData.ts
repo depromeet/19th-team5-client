@@ -4,6 +4,8 @@ import { npc } from '@/mocks/waiting-room/npc';
 import { getRoomParticipants } from '@/mocks/waiting-room/participants';
 import type { InterviewRole } from '@/types/interview/interview';
 
+export const questionDisplayMs = 3000;
+
 export const portraits = {
   interviewee: '/images/signup/boyProfile.png',
   interviewer: npc.profileImageUrl,

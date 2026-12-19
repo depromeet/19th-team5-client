@@ -1,7 +1,7 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import * as overlay from '@/components/interview/DocumentOverlay.css';
 import * as peek from '@/pages/waiting-room/components/DocumentPeek.css';
-import { space, typography } from '@/styles/token';
+import { space } from '@/styles/token';
 
 export const timer = style({ alignSelf: 'center' });
 
@@ -16,6 +16,17 @@ export const status = style({
   },
 });
 
+export const statusWithDocument = style([
+  status,
+  {
+    '@media': {
+      '(min-width: 800px) and (max-width: 1180px) and (max-height: 780px)': {
+        left: 'calc((96% - 360px) / 2)',
+      },
+    },
+  },
+]);
+
 export const participants = style({
   position: 'absolute',
   left: 'clamp(24px, 4vw, 72px)',
@@ -28,33 +39,7 @@ export const document = style({
   right: 'clamp(16px, 4vw, 68px)',
   bottom: space[32],
   maxWidth: 'calc(100% - 32px)',
-  display: 'flex',
-  alignItems: 'center',
-  gap: space[20],
-  '@media': {
-    '(max-height: 700px)': { bottom: space[16] },
-    '(max-width: 800px)': { flexDirection: 'column', alignItems: 'flex-end' },
-  },
-});
-
-export const guide = style({
-  selectors: {
-    'p&': {
-      ...typography.bodySStrong,
-      maxWidth: '100%',
-      whiteSpace: 'normal',
-      wordBreak: 'keep-all',
-    },
-    [`${document}[data-expanded=true] &`]: {
-      alignSelf: 'flex-end',
-      marginBottom: space[24],
-    },
-  },
-  '@media': {
-    '(max-width: 800px)': {
-      selectors: { [`${document}[data-expanded=true] &`]: { marginBottom: 0 } },
-    },
-  },
+  '@media': { '(max-height: 700px)': { bottom: space[16] } },
 });
 
 globalStyle(`${document} .${peek.previewBox}`, {

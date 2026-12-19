@@ -10,6 +10,8 @@ type DocumentOverlayProps = {
   title: string;
   /** 면접 시작까지 남은 초. 시작 시각을 모르면 비워 두고 남은 시간을 숨긴다. */
   remainingSeconds?: number;
+  /** 서류를 닫고 다른 화면으로 이동할 때 뒤로 가기 대신 표시한다. */
+  closeAction?: ReactNode;
   /** 뒤로 가기·Esc로 닫을 때 부른다. */
   onClose: () => void;
   children: ReactNode;
@@ -23,6 +25,7 @@ export function DocumentOverlay({
   isOpen,
   title,
   remainingSeconds,
+  closeAction,
   onClose,
   children,
 }: DocumentOverlayProps) {
@@ -43,24 +46,29 @@ export function DocumentOverlay({
         <div className={styles.content}>
           <div className={styles.header}>
             <div className={styles.titleGroup}>
-              <IconButton
-                size='large'
-                className={styles.backButton}
-                aria-label='대기실로 돌아가기'
-                onClick={onClose}
-              >
-                <IconChevronLeftLine />
-              </IconButton>
+              {!closeAction && (
+                <IconButton
+                  size='large'
+                  className={styles.backButton}
+                  aria-label='대기실로 돌아가기'
+                  onClick={onClose}
+                >
+                  <IconChevronLeftLine />
+                </IconButton>
+              )}
               <h2 id={titleId} className={styles.title}>
                 {title}
               </h2>
             </div>
-            {remainingSeconds !== undefined && (
-              <SheetCountdown
-                label='면접 시작까지'
-                seconds={remainingSeconds}
-              />
-            )}
+            <div className={styles.actions}>
+              {remainingSeconds !== undefined && (
+                <SheetCountdown
+                  label='면접 시작까지'
+                  seconds={remainingSeconds}
+                />
+              )}
+              {closeAction}
+            </div>
           </div>
           {children}
         </div>

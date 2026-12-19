@@ -69,7 +69,23 @@ export const questions = style({
   '@media': { '(max-height: 740px)': { gap: space[8] } },
 });
 
-globalStyle(`${questions} [role="tab"]:disabled`, {
+export const tabs = style({
+  gap: space[12],
+  padding: space[8],
+  '@media': { '(max-width: 960px)': { gap: space[8] } },
+});
+globalStyle(`${tabs} [role="tab"]`, {
+  borderRadius: radius[12],
+  '@media': {
+    '(max-width: 960px)': { paddingInline: space[8] },
+    '(max-width: 480px)': {
+      ...typography.bodySStrong,
+      paddingInline: space[4],
+      minWidth: 0,
+    },
+  },
+});
+globalStyle(`${tabs} [role="tab"]:disabled`, {
   opacity: 0.45,
   cursor: 'not-allowed',
 });
@@ -78,7 +94,7 @@ export const memo = style({
   display: 'flex',
   flexDirection: 'column',
   flex: 1,
-  paddingTop: '60px',
+  paddingTop: '76px',
   paddingRight: space[12],
   '@media': { '(max-width: 767px)': { paddingTop: 0 } },
 });
@@ -95,7 +111,8 @@ globalStyle(`${memo} .${editor.field}`, {
 });
 globalStyle(`${memo} > div`, { display: 'flex', flex: 1 });
 globalStyle(`${content} .${textArea.box}`, {
-  height: '88px',
+  height: '76px',
+  '@media': { '(max-height: 740px)': { height: '68px' } },
 });
 
 globalStyle(`${content} .${panel.controlsLabel}`, {
@@ -117,7 +134,7 @@ globalStyle(`${header} fieldset label span`, {
   background: color.neutral[0],
   boxShadow: `inset 0 0 0 1px ${color.neutral[100]}`,
 });
-globalStyle(`${header} fieldset label input:checked:enabled + span`, {
+globalStyle(`${sheet} .${header} fieldset label input:checked + span`, {
   background: color.neutral[900],
   color: color.neutral[0],
   boxShadow: 'none',

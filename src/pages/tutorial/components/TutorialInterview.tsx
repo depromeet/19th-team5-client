@@ -13,7 +13,10 @@ import { useTutorialMic } from '../useTutorialMic';
 import { useTutorialTimer } from '../useTutorialTimer';
 import { action } from './ActionPulse.css';
 import { IntervieweePractice } from './IntervieweePractice';
-import { InterviewerPractice } from './InterviewerPractice';
+import {
+  InterviewerPractice,
+  type InterviewerStep,
+} from './InterviewerPractice';
 import { PracticePrompt } from './PracticePrompt';
 import { TutorialBar } from './TutorialBar';
 import * as styles from './TutorialInterview.css';
@@ -34,6 +37,8 @@ export function TutorialInterview({
   const [anchor] = useState(createScreenAnchor);
   const [participants] = useState(() => tutorialParticipants(role));
   const [question, setQuestion] = useState<1 | 2>(1);
+  const [interviewerStep, setInterviewerStep] =
+    useState<InterviewerStep>('choose');
   const [responding, setResponding] = useState<string | null>(null);
   const mic = useTutorialMic();
   const canContinueMuted = role === 'interviewer' && question === 2;
@@ -44,7 +49,11 @@ export function TutorialInterview({
 
   return (
     <>
-      <TutorialBar role={role} current={question} onSkip={onSkip} />
+      <TutorialBar
+        role={role}
+        current={interviewerStep === 'end' ? 3 : question}
+        onSkip={onSkip}
+      />
       <SpaceShell
         header={null}
         scene={
@@ -84,6 +93,8 @@ export function TutorialInterview({
               paused={paused || !!mic.failure}
               mic={mic}
               question={question}
+              step={interviewerStep}
+              setStep={setInterviewerStep}
               onSecond={() => setQuestion(2)}
               onRespond={setResponding}
               onSkip={onSkip}
