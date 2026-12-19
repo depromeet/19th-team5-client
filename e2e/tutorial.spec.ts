@@ -66,6 +66,9 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await installFakeMicrophone(page);
   await startPractice(page);
   await button(page, '연습 끝내기').click();
+  await expect(
+    page.getByText('김대리와 연습을 마치면 면접장으로 이동해요.'),
+  ).toBeVisible();
   await button(page, '종료하기').click();
   await expect(page.getByText('먼저 자리에 앉아주세요')).toBeVisible();
   await page.keyboard.press('Space');
@@ -141,6 +144,9 @@ test('30초 연습과 1분 자동 착석 후 마이크 거부를 복구하고 �
   const mic = button(page, '마이크');
   await mic.click();
   await expect(page.getByText('마이크 권한이 꺼져 있어요')).toBeVisible();
+  await setFakeMicMode(page, 'missing');
+  await button(page, '다시 확인하기').click();
+  await expect(page.getByText('연결된 마이크가 없어요')).toBeVisible();
   await setFakeMicMode(page, 'granted');
   await button(page, '다시 확인하기').click();
   await expect(page.getByText('이번엔 직접 답해보세요')).toBeVisible();

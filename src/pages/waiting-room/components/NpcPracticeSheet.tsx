@@ -17,7 +17,11 @@ type NpcPracticeSheetProps = {
   npc: Npc;
   questions: readonly NpcQuestion[];
   onClose: () => void;
-  timedPractice?: { timer: ReactNode; onFinish: () => void };
+  timedPractice?: {
+    timer: ReactNode;
+    endDescription: string;
+    onFinish: () => void;
+  };
 };
 
 /**
@@ -203,7 +207,8 @@ export function NpcPracticeSheet({
           연습을 종료할까요?
         </Dialog.Header>
         <Dialog.Description className={styles.centeredText}>
-          종료하면 대기실로 돌아가요. 연습은 언제든 다시 할 수 있어요
+          {timedPractice?.endDescription ??
+            '종료하면 대기실로 돌아가요. 연습은 언제든 다시 할 수 있어요'}
         </Dialog.Description>
         <Dialog.Footer>
           <Button

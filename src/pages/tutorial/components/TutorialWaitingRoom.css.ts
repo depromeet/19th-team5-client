@@ -31,6 +31,17 @@ export const document = style({
   right: 'clamp(16px, 4vw, 68px)',
   bottom: space[32],
   maxWidth: 'calc(100% - 32px)',
+  '@media': { '(max-height: 700px)': { bottom: space[16] } },
+});
+
+globalStyle(`${document} aside.${peek.card}`, {
+  '@media': {
+    '(max-height: 700px)': {
+      maxHeight: 'calc(100dvh - 320px)',
+      padding: space[16],
+      gap: space[8],
+    },
+  },
 });
 
 // 펼친 서류 카드 전체를 Highlight가 측정할 수 있도록 이 화면에서만 일반 흐름에 둔다.

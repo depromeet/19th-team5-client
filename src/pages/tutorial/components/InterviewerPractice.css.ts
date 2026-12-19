@@ -1,5 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import * as panel from '@/pages/interview-room/components/QuestionPanel.css';
+import * as controls from '@/pages/waiting-room/components/InterviewerControls.css';
 import * as dock from '@/pages/waiting-room/components/LiveDock.css';
 import { color, radius, space, typography } from '@/styles/token';
 
@@ -25,8 +26,17 @@ export const sheet = style({
     '(max-width: 767px), (max-height: 780px)': {
       selectors: { 'dialog&': { padding: space[16], gap: space[8] } },
     },
+    '(max-height: 740px)': {
+      selectors: { 'dialog&': { maxHeight: 'calc(100dvh - 220px)' } },
+    },
   },
 });
+globalStyle(`${sheet} .${controls.panel}`, {
+  '@media': {
+    '(max-height: 740px)': { minHeight: 0, padding: space[16], gap: space[8] },
+  },
+});
+
 export const header = style({
   justifyContent: 'space-between',
 });

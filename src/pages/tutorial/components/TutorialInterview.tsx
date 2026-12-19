@@ -96,7 +96,8 @@ export function TutorialInterview({
         )}
       </SpaceShell>
       <MicPermissionDialog
-        isOpen={mic.failed}
+        isOpen={!!mic.failure}
+        reason={mic.failure}
         isChecking={mic.busy}
         onRetry={mic.retry}
         onSkip={onSkip}

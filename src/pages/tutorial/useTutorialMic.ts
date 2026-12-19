@@ -10,7 +10,10 @@ export function useTutorialMic() {
   return {
     on: enabled && status === 'live' && !isMuted,
     busy: enabled && status === 'requesting',
-    failed: enabled && status !== 'requesting' && status !== 'live',
+    failure:
+      enabled && status !== 'requesting' && status !== 'live'
+        ? status
+        : undefined,
     stream,
     retry,
     toggle() {

@@ -181,6 +181,7 @@ export function TutorialWaitingRoom({
           questions={practiceQuestions}
           timedPractice={{
             timer: <PracticeTimer onFinish={onEnter} />,
+            endDescription: '김대리와 연습을 마치면 면접장으로 이동해요.',
             onFinish: onEnter,
           }}
           onClose={() => setStep('npc')}
