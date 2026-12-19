@@ -102,6 +102,7 @@ export const turntable = style({
   userSelect: 'none',
   touchAction: 'pan-y',
   ':active': { cursor: 'grabbing' },
+
   ':focus-visible': {
     outline: `2px solid ${color.primary[500]}`,
     outlineOffset: -4,
@@ -115,6 +116,8 @@ export const rotate = style({
   position: 'absolute',
   left: '50%',
   top: '87.5%',
+  selectors: { [`${turntable}[aria-busy=true] &`]: { top: '50%' } },
+
   transform: 'translate(-50%, -50%)',
   color: color.neutral[600],
   whiteSpace: 'nowrap',

@@ -10,10 +10,14 @@ const AvatarModel = lazy(() => import('./AvatarModel'));
 export function AvatarPreview({ avatar }: { avatar: Avatar }) {
   const drag = useRef({ x: 0, angle: 0 });
   const [angle, setAngle] = useState(0);
-  const [viewer, setViewer] = useState<
-    'idle' | 'loading' | 'ready' | 'unavailable'
-  >('idle');
-  const onReady = useCallback(() => setViewer('ready'), []);
+  const [supported] = useState(() => {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) return false;
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return true;
+  });
+  const [ready, setReady] = useState(false);
+  const onReady = useCallback(() => setReady(true), []);
   const portrait = (
     <img
       className={styles.avatarPreview}
@@ -22,17 +26,8 @@ export function AvatarPreview({ avatar }: { avatar: Avatar }) {
       alt={`${avatars[avatar]} 전신 미리보기`}
     />
   );
-  if (viewer === 'unavailable') return portrait;
+  if (!supported) return portrait;
   function turn(degrees: number) {
-    if (viewer === 'idle') {
-      const gl = document.createElement('canvas').getContext('webgl2');
-      if (!gl) {
-        setViewer('unavailable');
-        return;
-      }
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
-      setViewer('loading');
-    }
     setAngle(((Math.round(degrees) % 360) + 360) % 360);
   }
   return (
@@ -40,7 +35,8 @@ export function AvatarPreview({ avatar }: { avatar: Avatar }) {
       <div
         className={styles.turntable}
         role='slider'
-        aria-label='아바타 좌우 돌려보기'
+        aria-label={`${avatars[avatar]} 좌우 돌려보기`}
+        aria-busy={!ready}
         aria-valuemin={0}
         aria-valuemax={359}
         aria-valuenow={angle}
@@ -50,7 +46,6 @@ export function AvatarPreview({ avatar }: { avatar: Avatar }) {
           if (!e.isPrimary || e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
           drag.current = { x: e.clientX, angle };
-          turn(angle);
         }}
         onPointerMove={(e) => {
           if (e.isPrimary && e.currentTarget.hasPointerCapture(e.pointerId))
@@ -70,15 +65,12 @@ export function AvatarPreview({ avatar }: { avatar: Avatar }) {
           e.preventDefault();
         }}
       >
-        {viewer !== 'ready' && portrait}
-        {viewer !== 'idle' && (
-          <Suspense fallback={null}>
-            <AvatarModel avatar={avatar} angle={angle} onReady={onReady} />
-          </Suspense>
-        )}
+        <Suspense fallback={null}>
+          <AvatarModel avatar={avatar} angle={angle} onReady={onReady} />
+        </Suspense>
         <span className={styles.rotate}>
-          <IconArrowClockwiseOvalLine size={34} aria-hidden />
-          {viewer === 'loading' ? '불러오는 중…' : '드래그해서 돌려보기'}
+          {ready && <IconArrowClockwiseOvalLine size={34} aria-hidden />}
+          {!ready ? '불러오는 중…' : '드래그해서 돌려보기'}
         </span>
       </div>
     </SceneBoundary>
