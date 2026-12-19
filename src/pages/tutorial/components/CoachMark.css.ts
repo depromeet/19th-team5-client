@@ -29,11 +29,6 @@ export const coach = style({
     '(min-height: 841px) and (min-width: 961px)': {
       selectors: {
         '&[data-placement=send]': { vars: { '--coach-offset': '-279px' } },
-        // '다음'을 뺀 자리에서도 진행 표시와 안내 문구의 원래 위치를 유지한다.
-        '&:is([data-placement=timer],[data-placement=document],[data-placement=question])':
-          {
-            height: '228px',
-          },
       },
     },
     [compact]: {
@@ -49,6 +44,15 @@ export const row = style({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',
+});
+export const next = style({
+  pointerEvents: 'auto',
+  selectors: {
+    'button&': {
+      minWidth: '65px',
+      padding: `${space[8]} ${space[20]}`,
+    },
+  },
 });
 globalStyle(`.${coach} h2`, {
   '@media': {
@@ -73,14 +77,6 @@ globalStyle(`${message}:has([data-placement=send])`, {
     '(min-height: 841px) and (min-width: 961px)': { marginBottom: '-35px' },
   },
 });
-globalStyle(
-  `${message}:has([data-placement=timer],[data-placement=document],[data-placement=question]) aside > :last-child`,
-  {
-    '@media': {
-      '(min-height: 841px) and (min-width: 961px)': { marginBlock: '14px' },
-    },
-  },
-);
 globalStyle(`${message} > svg`, {
   width: space[20],
   height: space[8],

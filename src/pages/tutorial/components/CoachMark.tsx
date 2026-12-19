@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Button } from '@/components/common/Button';
 import { FloatingCard } from '@/components/common/FloatingCard';
 import * as card from '@/components/common/FloatingCard.css';
 import { Highlight } from '@/components/common/Highlight';
@@ -30,6 +31,7 @@ type CoachMarkProps = {
   total?: 1 | 3;
   title: string;
   description: string;
+  onNext?: () => void;
 };
 
 export function CoachMark({
@@ -41,6 +43,7 @@ export function CoachMark({
   total = 3,
   title,
   description,
+  onNext,
 }: CoachMarkProps) {
   const questions = placement === 'questions';
   const below = ['timer', 'npc', 'seat', 'question'].includes(placement);
@@ -62,6 +65,8 @@ export function CoachMark({
         return (
           <FloatingCard
             className={styles.coach}
+            inert={!open}
+            aria-hidden={!open}
             data-placement={placement}
             style={{
               left: `clamp(12px, ${anchor} + var(--coach-offset), 100% - 372px)`,
@@ -76,7 +81,14 @@ export function CoachMark({
             </div>
             <h2 className={card.title}>{title}</h2>
             <p className={card.description}>{description}</p>
-            <ProgressStepper total={total} current={step - 1} />
+            <div className={styles.row}>
+              <ProgressStepper total={total} current={step - 1} />
+              {onNext && (
+                <Button size='small' className={styles.next} onClick={onNext}>
+                  다음
+                </Button>
+              )}
+            </div>
           </FloatingCard>
         );
       }}

@@ -130,6 +130,7 @@ export function TutorialWaitingRoom({
   const interviewee = role === 'interviewee';
   const [step, setStep] = useState<Step>('document');
   const [expanded, setExpanded] = useState(!interviewee);
+  const [resumeKey, setResumeKey] = useState(0);
   const [micOn, setMicOn] = useState(true);
   const [anchor] = useState(createScreenAnchor);
   const [nearby, setNearby] = useState<WaitingRoomInteractable | null>(null);
@@ -137,6 +138,16 @@ export function TutorialWaitingRoom({
   const remaining = usePracticeCountdown(10 * 60, step === 'practice');
   const openDetail = () => setStep('detail');
   const closeDetail = () => (interviewee ? setStep('npc') : onEnter());
+  function advanceGuide() {
+    if (!interviewee) {
+      onEnter();
+      return;
+    }
+    // ‘다음’으로 서류를 열고 닫을 때만 DocumentPeek의 초기 펼침 상태를 다시 적용한다.
+    setResumeKey((key) => key + 1);
+    setExpanded(!expanded);
+    if (expanded) setStep('npc');
+  }
   return (
     <>
       {step !== 'detail' && (
@@ -167,6 +178,7 @@ export function TutorialWaitingRoom({
               open={step === 'document' && interviewee && !expanded}
               interviewRole={role}
               placement='timer'
+              onNext={advanceGuide}
               step={1}
               title='남은 시간을 확인해주세요'
               description='대기실은 면접 시작 10분 전에 열려요. 면접 시작까지 남은 시간은 여기서 확인해주세요.'
@@ -187,6 +199,7 @@ export function TutorialWaitingRoom({
                 open={step === 'document' && (!interviewee || expanded)}
                 interviewRole={role}
                 placement='document'
+                onNext={advanceGuide}
                 step={interviewee ? 2 : 1}
                 total={interviewee ? 3 : 1}
                 title={
@@ -203,6 +216,8 @@ export function TutorialWaitingRoom({
                 <div>
                   {interviewee ? (
                     <DocumentPeek
+                      key={resumeKey}
+                      defaultExpanded={expanded}
                       tone='interviewee'
                       label='내 자소서'
                       icon={

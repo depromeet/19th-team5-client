@@ -68,6 +68,7 @@ export function IntervieweePractice({
           open={first && !paused}
           interviewRole='interviewee'
           placement='question'
+          onNext={() => setReading(false)}
           step={2}
           title='질문 카드를 잘 봐주세요'
           description='카드는 3초 뒤 사라져요. 질문을 잘 듣고 기억해주세요.'
