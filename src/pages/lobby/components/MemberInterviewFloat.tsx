@@ -56,7 +56,7 @@ export function MemberInterviewFloat({
     setUnread(lastAction !== null && !open);
   }
   return (
-    <div className={styles.float} data-tour='interview'>
+    <div className={styles.float}>
       {!open ? (
         <FloatingButton
           className={styles.clock}

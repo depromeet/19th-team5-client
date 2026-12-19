@@ -1,5 +1,14 @@
-import { style } from '@vanilla-extract/css';
-import { space, typography } from '@/styles/token';
+import { globalStyle, style } from '@vanilla-extract/css';
+import * as panel from '@/pages/waiting-room/components/LiveParticipantsPanel.css';
+import { space } from '@/styles/token';
+
+export const scene = style({ height: '100%' });
+
+// 면접관은 하단 질문 시트 위의 공간에 맞춰 3D 장면을 그린다.
+export const interviewerScene = style({
+  height: 'clamp(200px, calc(160dvh - 720px), 100%)',
+  maskImage: 'linear-gradient(black 78%, transparent)',
+});
 
 export const participants = style({
   position: 'absolute',
@@ -13,30 +22,18 @@ export const participants = style({
 
 export const interviewerParticipants = style([
   participants,
-  {
-    maxHeight: 'max(150px, calc(100dvh - 540px))',
-    overflowY: 'auto',
-  },
+  { '@media': { '(max-height: 680px)': { display: 'none' } } },
 ]);
 
-export const notice = style({
-  position: 'absolute',
-  top: space[32],
-  left: '50%',
-  transform: 'translateX(-50%)',
+const short = '(max-height: 880px)';
+globalStyle(`${interviewerParticipants} .${panel.list}`, {
   '@media': {
-    '(max-width: 1700px)': { left: '41%', top: space[16] },
-    '(max-width: 1430px)': { left: '50%', top: '96px' },
-    '(max-height: 420px)': { top: '56px' },
-    '(max-width: 640px)': {
-      selectors: {
-        'p&': {
-          ...typography.bodyS,
-          whiteSpace: 'normal',
-          width: 'max-content',
-          maxWidth: '94vw',
-        },
-      },
+    [short]: {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
     },
   },
+});
+globalStyle(`${interviewerParticipants} .${panel.participant}`, {
+  '@media': { [short]: { paddingInline: space[4], gap: space[4] } },
 });

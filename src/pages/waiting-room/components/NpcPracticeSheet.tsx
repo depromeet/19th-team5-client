@@ -18,6 +18,8 @@ type NpcPracticeSheetProps = {
   questions: readonly NpcQuestion[];
   onClose: () => void;
   timedPractice?: {
+    startClassName?: string;
+    paused?: boolean;
     renderTimer: (paused: boolean) => ReactNode;
     endDescription: string;
     onFinish: () => void;
@@ -66,6 +68,7 @@ export function NpcPracticeSheet({
   return (
     <>
       <BottomSheet
+        className={timedPractice ? styles.timed : undefined}
         isOpen={isOpen}
         onRequestClose={requestClose}
         aria-labelledby={nameId}
@@ -110,37 +113,43 @@ export function NpcPracticeSheet({
         >
           <BottomSheet.Panel variant={showAnswer ? 'highlighted' : 'default'}>
             <div className={styles.card}>
-              <div className={styles.navigation}>
-                <div className={styles.meta}>
-                  <span>
-                    {index + 1} / {questions.length}
-                  </span>
-                  {showAnswer && (
-                    <span className={styles.answerLabel}>
-                      모범답안 · {question.title}
-                    </span>
+              {(questions.length > 1 || showAnswer) && (
+                <div className={styles.navigation}>
+                  <div className={styles.meta}>
+                    {questions.length > 1 && (
+                      <span>
+                        {index + 1} / {questions.length}
+                      </span>
+                    )}
+                    {showAnswer && (
+                      <span className={styles.answerLabel}>
+                        모범답안 · {question.title}
+                      </span>
+                    )}
+                  </div>
+                  {questions.length > 1 && (
+                    <div className={styles.controls}>
+                      <span className={styles.controlsLabel}>다른 질문</span>
+                      <IconButton
+                        variant='filled'
+                        aria-label='이전 질문'
+                        disabled={index === 0}
+                        onClick={() => changeQuestion(index - 1)}
+                      >
+                        <IconChevronLeftLine />
+                      </IconButton>
+                      <IconButton
+                        variant='filled'
+                        aria-label='다음 질문'
+                        disabled={index === questions.length - 1}
+                        onClick={() => changeQuestion(index + 1)}
+                      >
+                        <IconChevronRightLine />
+                      </IconButton>
+                    </div>
                   )}
                 </div>
-                <div className={styles.controls}>
-                  <span className={styles.controlsLabel}>다른 질문</span>
-                  <IconButton
-                    variant='filled'
-                    aria-label='이전 질문'
-                    disabled={index === 0}
-                    onClick={() => changeQuestion(index - 1)}
-                  >
-                    <IconChevronLeftLine />
-                  </IconButton>
-                  <IconButton
-                    variant='filled'
-                    aria-label='다음 질문'
-                    disabled={index === questions.length - 1}
-                    onClick={() => changeQuestion(index + 1)}
-                  >
-                    <IconChevronRightLine />
-                  </IconButton>
-                </div>
-              </div>
+              )}
               <div className={styles.details}>
                 {showAnswer ? (
                   <p className={styles.answer}>{question.answer}</p>
@@ -165,17 +174,27 @@ export function NpcPracticeSheet({
                     : '카드를 누르면 모범답안을 볼 수 있어요'}
                 </button>
               </div>
-              {isPracticing && timedPractice?.renderTimer(isEndConfirmOpen)}
+              {isPracticing &&
+                timedPractice?.renderTimer(
+                  isEndConfirmOpen || !!timedPractice.paused,
+                )}
               <div className={styles.actions}>
                 <Button
                   variant={isPracticing ? 'dark' : 'primary'}
                   size='large'
                   display='block'
-                  onClick={() =>
-                    isPracticing
-                      ? setIsEndConfirmOpen(true)
-                      : setIsPracticing(true)
+                  className={
+                    isPracticing || timedPractice?.paused
+                      ? undefined
+                      : timedPractice?.startClassName
                   }
+                  onClick={() => {
+                    if (isPracticing) setIsEndConfirmOpen(true);
+                    else {
+                      if (timedPractice) setShowAnswer(false);
+                      setIsPracticing(true);
+                    }
+                  }}
                 >
                   {isPracticing ? '연습 끝내기' : '연습하기'}
                 </Button>

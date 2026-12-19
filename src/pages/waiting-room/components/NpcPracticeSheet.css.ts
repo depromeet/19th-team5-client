@@ -1,6 +1,14 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { color, radius, space, typography } from '@/styles/token';
 
+export const timed = style({
+  '@media': {
+    '(max-height: 500px)': {
+      selectors: { 'dialog&': { padding: space[12], gap: space[8] } },
+    },
+  },
+});
+
 export const header = style({
   display: 'flex',
   alignItems: 'center',
@@ -52,6 +60,11 @@ export const card = style({
   flexDirection: 'column',
   gap: space[12],
   minHeight: '260px',
+  '@media': {
+    '(max-height: 500px)': {
+      selectors: { [`${timed} &`]: { minHeight: 0, gap: space[8] } },
+    },
+  },
 });
 
 export const navigation = style({

@@ -2,6 +2,7 @@ import { style } from '@vanilla-extract/css';
 import { color, radius, space, typography } from '@/styles/token';
 
 const narrow = '(max-width: 640px), (max-height: 540px)';
+const compact = `${narrow}, (max-width: 1280px) and (max-height: 780px)`;
 
 export const bar = style({
   position: 'fixed',
@@ -41,13 +42,13 @@ export const avatar = style({
       background: color.neutral[0],
     },
   },
-  '@media': { [narrow]: { display: 'none' } },
+  '@media': { [compact]: { display: 'none' } },
 });
 
 export const role = style({
   ...typography.title,
   margin: 0,
-  '@media': { [narrow]: { ...typography.bodySStrong } },
+  '@media': { [compact]: { ...typography.bodySStrong } },
 });
 
 export const steps = style({
@@ -61,7 +62,7 @@ export const steps = style({
   listStyle: 'none',
   color: color.neutral[300],
   '@media': {
-    [narrow]: { ...typography.bodySStrong, padding: 0, margin: 0, border: 0 },
+    [compact]: { ...typography.bodySStrong, padding: 0, margin: 0, border: 0 },
   },
 });
 
@@ -71,6 +72,6 @@ export const step = style({
   gap: space[4],
   selectors: { '&[aria-current]': { color: color.primary[400] } },
   '@media': {
-    [narrow]: { selectors: { '&:not([aria-current])': { display: 'none' } } },
+    [compact]: { selectors: { '&:not([aria-current])': { display: 'none' } } },
   },
 });

@@ -12,6 +12,7 @@ type QuestionPanelProps = {
   /** 지금 질문의 순서. 1부터 센다. */
   number: number;
   total: number;
+  listLabel?: string;
   /** 의도 앞에 "의도 ·"를 붙인다. 면접관이 직접 쓴 2부 질문에 쓴다. */
   labelIntent?: boolean;
   onPrevious?: () => void;
@@ -23,6 +24,7 @@ export function QuestionPanel({
   question,
   number,
   total,
+  listLabel,
   labelIntent = false,
   onPrevious,
   onNext,
@@ -33,6 +35,7 @@ export function QuestionPanel({
         <div className={styles.meta}>
           <Tag tone='gray'>{question.category}</Tag>
           <span>
+            {listLabel && `${listLabel} `}
             {number} / {total}
           </span>
         </div>

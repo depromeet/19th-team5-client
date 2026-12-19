@@ -19,6 +19,9 @@ type InterviewRoomSceneProps = {
   participants: readonly InterviewRoomParticipant[];
   /** 내 아바타가 자리에 앉았는지. 앉으면 3인칭에서 1인칭 시점으로 바뀐다. 면접관은 처음부터 앉아 있다. */
   isSeated: boolean;
+  canMove?: boolean;
+  /** 이동 연습 중에는 3D 씬이 거리를 계산하기 전에 착석을 안내하지 않는다. */
+  waitForProximity?: boolean;
   /** 내 아바타가 상호작용 범위에 들어오거나 나갈 때 알린다. */
   onNearbyChange: (target: InterviewRoomInteractable | null) => void;
   /**
@@ -28,17 +31,28 @@ type InterviewRoomSceneProps = {
   seatAnchor: ScreenAnchor;
 };
 
-const unavailable = <ScenePlaceholder label='3D 면접장을 표시할 수 없어요' />;
+function UnavailableRoom({
+  isSeated,
+  onNearbyChange,
+}: Pick<InterviewRoomSceneProps, 'isSeated' | 'onNearbyChange'>) {
+  const notifyNearby = useEffectEvent(onNearbyChange);
+  useEffect(() => {
+    notifyNearby(isSeated ? null : 'seat');
+  }, [isSeated]);
+  return <ScenePlaceholder label='3D 면접장을 표시할 수 없어요' />;
+}
 
 /**
  * 3D 면접장. 면접관은 자기 자리에 앉은 1인칭으로, 면접자는 문 앞 스폰 자리에 선 3인칭으로 시작한다.
  * 면접자가 방향키로 걸어 내 자리 가까이 가면 'seat'을 알리고, 앉으면 1인칭으로 바뀐다.
  * 장면을 불러오는 동안, WebGL을 쓸 수 없거나 GPU 가속이 없을 때는 placeholder를 보여준다.
- * 그때는 걸을 수 없으니 내 자리 앞에 서 있는 것으로 보고 'seat'을 알려, 단축키로 바로 앉게 한다.
+ * 튜토리얼은 거리 판정을 기다린다. 씬을 표시할 수 없을 때는 바로 앉을 수 있다.
  */
 export function InterviewRoomScene({
   participants,
   isSeated,
+  canMove,
+  waitForProximity = false,
   onNearbyChange,
   seatAnchor,
 }: InterviewRoomSceneProps) {
@@ -46,10 +60,13 @@ export function InterviewRoomScene({
   const [canRender] = useState(canRenderSpaceScene);
 
   useEffect(() => {
-    notifyNearby(isSeated ? null : 'seat');
+    if (canRender && !waitForProximity) notifyNearby(isSeated ? null : 'seat');
     return () => notifyNearby(null);
-  }, [isSeated]);
+  }, [canRender, isSeated, waitForProximity]);
 
+  const unavailable = (
+    <UnavailableRoom isSeated={isSeated} onNearbyChange={onNearbyChange} />
+  );
   if (!canRender) return unavailable;
 
   return (
@@ -58,6 +75,7 @@ export function InterviewRoomScene({
         <InterviewRoomCanvas
           participants={participants}
           isSeated={isSeated}
+          canMove={canMove}
           onNearSeatChange={(isNear) => onNearbyChange(isNear ? 'seat' : null)}
           seatAnchor={seatAnchor}
         />

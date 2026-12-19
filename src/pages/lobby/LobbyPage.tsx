@@ -41,7 +41,6 @@ import { EmptyInterviewCard } from './components/EmptyInterviewCard';
 import { KioskPrompt } from './components/KioskPrompt';
 import { LobbyBooking } from './components/LobbyBooking';
 import { type LobbyInteractable, LobbyScene } from './components/LobbyScene';
-import { LobbyTutorial } from './components/LobbyTutorial';
 import { MemberInterviewFloat } from './components/MemberInterviewFloat';
 import { NoticeCard } from './components/NoticeCard';
 import { WorldChatBar } from './components/WorldChatBar';
@@ -92,20 +91,13 @@ export function LobbyPage() {
   const notice =
     offlineAuth && notices.find((item) => !readNoticeIds.includes(item.id));
   const bookingOpen = location.pathname === '/lobby/booking';
-  const showTour =
-    !!email &&
-    location.pathname === interviewPaths.lobbyHome &&
-    location.state?.lobbyTutorial === true;
-  const [tourStep, setTourStep] = useState(0);
-  const practicingMovement = showTour && tourStep === 0;
   const closeBooking = () => navigate('/lobby', { replace: true, state: null });
   const openRooms = () =>
     !offlineAuth
       ? navigate('/lobby/booking')
       : navigate(reservationPaths.rooms);
-  // 이동 연습에서는 키오스크로 실제 예약을 열지 않고 다음 안내로 이어진다.
+  // 출입증·질문지·튜토리얼이 떠 있는 동안에는 로비 이동과 상호작용을 막는다.
   const isLobbyFocused =
-    !showTour &&
     !booking &&
     !sheet &&
     !bookingOpen &&
@@ -114,8 +106,8 @@ export function LobbyPage() {
   const closePass = () => navigate('/lobby', { replace: true, state: null });
   useKeyboardShortcut(
     shortcuts.interact,
-    practicingMovement ? () => setTourStep(1) : openRooms,
-    (isLobbyFocused || practicingMovement) && isNearKiosk,
+    openRooms,
+    isLobbyFocused && isNearKiosk,
   );
   return (
     <>
@@ -155,7 +147,7 @@ export function LobbyPage() {
             avatar={
               offlineAuth ? myAvatar : member?.avatarId === 2 ? 'girl' : 'boy'
             }
-            canMove={isLobbyFocused || practicingMovement}
+            canMove={isLobbyFocused}
             onNearbyChange={setNearby}
             kioskAnchor={kioskAnchor}
           />
@@ -219,17 +211,6 @@ export function LobbyPage() {
         )}
         <WorldChatBar className={styles.worldChat} />
       </SpaceShell>
-      {showTour && (
-        <LobbyTutorial
-          index={tourStep}
-          isNearKiosk={isNearKiosk}
-          next={() => setTourStep(tourStep + 1)}
-          close={() => {
-            setTourStep(0);
-            navigate(interviewPaths.lobbyHome, { replace: true });
-          }}
-        />
-      )}
       {bookingOpen && email && <LobbyBooking close={closeBooking} />}
       {sheet && (
         <QuestionSheetOverlay

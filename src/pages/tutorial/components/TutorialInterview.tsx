@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Toast } from '@/components/common/Toast';
 import { SpaceShell } from '@/components/space/SpaceShell';
 import {
   type InterviewRoomInteractable,
@@ -12,6 +11,7 @@ import { createScreenAnchor } from '@/utils/space/screenAnchor';
 import { tutorialParticipants } from '../tutorialData';
 import { useTutorialMic } from '../useTutorialMic';
 import { useTutorialTimer } from '../useTutorialTimer';
+import { action } from './ActionPulse.css';
 import { IntervieweePractice } from './IntervieweePractice';
 import { InterviewerPractice } from './InterviewerPractice';
 import { PracticePrompt } from './PracticePrompt';
@@ -20,10 +20,12 @@ import * as styles from './TutorialInterview.css';
 
 export function TutorialInterview({
   role,
+  paused,
   onSkip,
   onFinish,
 }: {
   role: InterviewRole;
+  paused: boolean;
   onSkip: () => void;
   onFinish: () => void;
 }) {
@@ -36,7 +38,7 @@ export function TutorialInterview({
   const mic = useTutorialMic();
   const canContinueMuted = role === 'interviewer' && question === 2;
   const sit = () => setSeated(true);
-  useTutorialTimer(seated ? null : 60_000, sit);
+  useTutorialTimer(seated ? null : 60_000, sit, paused);
   const Practice =
     role === 'interviewee' ? IntervieweePractice : InterviewerPractice;
 
@@ -46,12 +48,20 @@ export function TutorialInterview({
       <SpaceShell
         header={null}
         scene={
-          <InterviewRoomScene
-            participants={participants}
-            isSeated={seated}
-            seatAnchor={anchor}
-            onNearbyChange={setNearby}
-          />
+          <div
+            className={
+              role === 'interviewer' ? styles.interviewerScene : styles.scene
+            }
+          >
+            <InterviewRoomScene
+              participants={participants}
+              isSeated={seated}
+              waitForProximity
+              canMove={!paused}
+              seatAnchor={anchor}
+              onNearbyChange={setNearby}
+            />
+          </div>
         }
       >
         {seated ? (
@@ -70,6 +80,8 @@ export function TutorialInterview({
               }))}
             />
             <Practice
+              key={role === 'interviewee' ? question : role}
+              paused={paused || !!mic.failure}
               mic={mic}
               question={question}
               onSecond={() => setQuestion(2)}
@@ -79,21 +91,18 @@ export function TutorialInterview({
             />
           </>
         ) : (
-          <>
-            <Toast showsCheck className={styles.notice}>
-              면접자로 연습에 참여해요
-            </Toast>
-            <PracticePrompt
-              anchor={anchor}
-              nearby={nearby === 'seat'}
-              onInteract={sit}
-              kind='seat'
-            />
-          </>
+          <PracticePrompt
+            paused={paused}
+            anchor={anchor}
+            nearby={nearby === 'seat'}
+            onInteract={sit}
+            kind='seat'
+          />
         )}
       </SpaceShell>
       <MicPermissionDialog
-        isOpen={!!mic.failure}
+        isOpen={!!mic.failure && !paused}
+        retryClassName={action}
         reason={mic.failure}
         isChecking={mic.busy}
         onRetry={mic.retry}

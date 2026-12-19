@@ -3,6 +3,7 @@ import { Pulse } from '@/components/common/Pulse';
 import { LiveDock } from '@/pages/waiting-room/components/LiveDock';
 import * as styles from '@/pages/waiting-room/components/LiveDock.css';
 import type { TutorialMic } from '../useTutorialMic';
+import { microphone } from './ActionPulse.css';
 import { compact } from './PracticeDock.css';
 
 export function PracticeDock({
@@ -12,6 +13,7 @@ export function PracticeDock({
   action,
   disabled,
   onToggle,
+  guideMic,
   onSpeakingChange,
 }: {
   mic: TutorialMic;
@@ -19,6 +21,7 @@ export function PracticeDock({
   recipient?: string;
   action?: ReactNode;
   disabled?: boolean;
+  guideMic?: boolean;
   onToggle?: () => void;
   onSpeakingChange?: (speaking: boolean) => void;
 }) {
@@ -26,10 +29,12 @@ export function PracticeDock({
   const listening = mic.on && !!onSpeakingChange;
   return (
     <LiveDock
-      className={compact}
+      className={
+        guideMic && !mic.busy && !mic.on ? `${compact} ${microphone}` : compact
+      }
       remainingSeconds={null}
       isMicOn={mic.on}
-      isMicBusy={mic.busy || (!!disabled && !mic.on)}
+      isMicBusy={mic.busy || !!disabled}
       onToggleMic={onToggle ?? mic.toggle}
       stream={listening ? null : mic.stream}
       action={
@@ -44,6 +49,9 @@ export function PracticeDock({
               {recipient ? `${recipient}에게` : '연습 질문'}
             </span>
             <strong className={styles.clock}>{question} / 2</strong>
+            {mic.stream && !mic.on && (
+              <span className={styles.label}>음소거</span>
+            )}
           </div>
           {action}
         </>
