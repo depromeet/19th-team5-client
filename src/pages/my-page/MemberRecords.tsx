@@ -12,8 +12,9 @@ import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import type { ReceivedReview } from '@/types/review';
 import { formatRoomTime, recordDate } from '@/utils/reservation';
+import { RecordPeriodSelect } from './components/RecordPeriodSelect';
 import * as styles from './MyPage.css';
-import { PeriodSelect, periodStart } from './PeriodSelect';
+import { periodStart } from './PeriodSelect';
 
 type Attendance = {
   id: number;
@@ -98,7 +99,7 @@ export function RecordList({
       <header className={styles.row}>
         <h1>면접 기록</h1>
         {items.length > 0 && (
-          <PeriodSelect months={months} onChange={setMonths} />
+          <RecordPeriodSelect months={months} onChange={setMonths} />
         )}
       </header>
       {!groups.size && (

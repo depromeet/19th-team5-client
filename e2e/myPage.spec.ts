@@ -61,6 +61,46 @@ test('cancels a reservation and returns its interview ticket', async ({
   await expect(page.getByText('예약한 면접방이 없어요.')).toBeVisible();
 });
 
+test('면접 기록 조회 기간을 바꾸고 키보드와 바깥 클릭으로 목록을 닫는다', async ({
+  page,
+}) => {
+  await bookReservedRoom(page, 'interviewee');
+  await moveToReservedRoomTime(page, 40 * 24 * 60 * 60_000);
+  await page.goto('/my-page/records');
+  const trigger = page.getByRole('button', { name: /조회 기간/ });
+  const list = page.getByRole('listbox', { name: '조회 기간' });
+  await expect(trigger).toHaveText('최근 3개월');
+  await trigger.click();
+  await expect(list.getByRole('option')).toHaveText([
+    '최근 1개월',
+    '최근 3개월',
+    '최근 6개월',
+    '전체 기간',
+  ]);
+  await expect(list.getByRole('option', { selected: true })).toHaveText(
+    '최근 3개월',
+  );
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await expect(trigger).toHaveText('최근 1개월');
+  await expect(list).toBeHidden();
+  await expect(
+    page.getByText('선택한 기간에 면접 기록이 없어요.'),
+  ).toBeVisible();
+  await trigger.press('ArrowDown');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveText('최근 1개월');
+  await trigger.click();
+  await page.getByRole('heading', { name: '면접 기록' }).click();
+  await expect(list).toBeHidden();
+  await trigger.click();
+  await list.getByRole('option', { name: '전체 기간' }).click();
+  await expect(trigger).toHaveText('전체 기간');
+  await expect(page.getByText('면접자로 참여')).toBeVisible();
+});
+
 test('removes the recording from an interview record after confirmation', async ({
   page,
 }) => {
