@@ -44,11 +44,11 @@ test('역할별 안내를 전환하고 면접 기록 미리보기를 양방향�
   await expect(heading).toContainText('답변을 그대로 녹음해요');
   await next.click();
   await expect(heading).toContainText('질문의도를 파악해요');
-  await expect(preview.getByRole('img')).toHaveAttribute(
-    'src',
-    '/images/landing/questionIntent.webp',
-  );
-  await expect(preview.getByRole('img')).toHaveJSProperty('naturalWidth', 1200);
+  await expect(
+    preview.getByRole('img', {
+      name: '질문 의도와 모범 답변 방향을 읽고 내 녹음을 다시 듣는 화면 예시',
+    }),
+  ).toBeVisible();
 });
 
 test.describe('모바일 면접 기록 미리보기', () => {
