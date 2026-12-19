@@ -41,17 +41,20 @@ test('cancels a reservation and returns its interview ticket', async ({
 }) => {
   await bookReservedRoom(page, 'interviewee');
   await page.goto('/my-page/schedule');
+  const calendar = page.getByRole('complementary', { name: '예약 달력' });
+  await calendar.getByRole('button', { name: /11월 27일.*예약/ }).click();
+  await expect(calendar.getByText('18:00 · 예약')).toBeVisible();
+  await calendar.getByRole('button', { name: /11월 26일/ }).click();
+  await expect(calendar.getByText('표시할 면접 일정이 없어요.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /다음 예약/ })).toBeVisible();
   await expect(page.getByRole('banner')).toContainText('1장');
-  await page.getByRole('button', { name: '예약 수정 · 취소' }).click();
+  await page.getByRole('button', { name: '예약 취소' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', { name: '예약 취소', exact: true }).click();
   await dialog.getByRole('button', { name: '예약 취소하기' }).click();
   await expect(page.getByRole('status')).toHaveText(
     '예약을 취소하고 면접권을 돌려드렸어요.',
   );
-  await expect(
-    page.getByRole('button', { name: '예약 수정 · 취소' }),
-  ).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '예약 취소' })).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('banner')).toContainText('2장');
   await page.goto('/reservations/mine');
@@ -210,14 +213,17 @@ test('locks changes at one hour and keeps the current interview on the calendar'
   await bookReservedRoom(page, 'interviewee');
   await moveToReservedRoomTime(page, -61 * 60_000);
   await page.goto('/my-page/schedule');
-  await page.getByRole('button', { name: '예약 수정 · 취소' }).click();
+  await page.getByRole('button', { name: '예약 취소' }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('link', { name: '역할 변경' })).toBeVisible();
+  await expect(dialog.getByRole('link', { name: '역할 변경' })).toHaveCount(0);
+  await expect(
+    dialog.getByRole('button', { name: '예약 취소하기' }),
+  ).toBeEnabled();
   await moveToReservedRoomTime(page, -60 * 60_000);
   await expect(dialog.getByRole('link', { name: '역할 변경' })).toHaveCount(0);
   await expect(
-    dialog.getByRole('button', { name: '예약 취소', exact: true }),
-  ).toHaveCount(0);
+    dialog.getByRole('button', { name: '예약 취소하기', exact: true }),
+  ).toBeDisabled();
   await dialog.getByRole('button', { name: '닫기' }).click();
   await moveToReservedRoomTime(page, 5 * 60_000);
   await page.getByRole('button', { name: /11월 27일.*진행 중/ }).click();
@@ -249,10 +255,10 @@ test('allows cancellation but hides role changes when the opposite role is full'
   const startsAt = new Date('2026-11-28T19:00:00+09:00').getTime();
   await bookReservedRoom(page, 'interviewer', { startsAt });
   await page.goto('/my-page/schedule');
-  await page.getByRole('button', { name: '예약 수정 · 취소' }).click();
+  await page.getByRole('button', { name: '예약 취소' }).click();
   const dialog = page.getByRole('dialog');
   await expect(
-    dialog.getByRole('button', { name: '예약 취소', exact: true }),
+    dialog.getByRole('button', { name: '예약 취소하기', exact: true }),
   ).toBeVisible();
   await expect(dialog.getByRole('link', { name: '역할 변경' })).toHaveCount(0);
 });
