@@ -1,9 +1,10 @@
 import { globalStyle, style } from '@vanilla-extract/css';
-import { color } from '@/styles/token';
+import { color, gradient, typography } from '@/styles/token';
 
 export const page = style({
   minHeight: '100dvh',
-  backgroundColor: color.neutral[50],
+  background: gradient.background.auroraGlow,
+  ...typography.bodyM,
   color: color.neutral[900],
 });
 
@@ -22,7 +23,7 @@ export const layout = style({
 });
 
 const surface = {
-  border: `1px solid ${color.neutral[200]}`,
+  border: `1px solid ${color.neutral[100]}`,
   borderRadius: 24,
   backgroundColor: color.neutral[0],
 };
@@ -41,6 +42,7 @@ export const navigation = style({
 
 export const navLink = style({
   padding: '16px',
+  ...typography.bodyMStrong,
   color: color.neutral[600],
   borderRadius: 12,
   textDecoration: 'none',
@@ -57,14 +59,21 @@ export const navLink = style({
 export const panel = style({
   ...surface,
   padding: 48,
+  overflowWrap: 'anywhere',
   minWidth: 0,
   display: 'grid',
   gap: 24,
   '@media': { '(max-width: 600px)': { padding: 24 } },
 });
 
-globalStyle(`${panel} h1`, { fontSize: 32, margin: 0, lineHeight: 1.3 });
-globalStyle(`${panel} h2`, { fontSize: 20, margin: 0 });
+globalStyle(`${layout} a`, { textDecoration: 'none' });
+globalStyle(`${panel} > a`, {
+  color: color.neutral[600],
+  ...typography.bodySStrong,
+  justifySelf: 'start',
+});
+globalStyle(`${panel} h1`, { ...typography.h2, margin: 0 });
+globalStyle(`${panel} h2`, { ...typography.title, margin: 0 });
 globalStyle(`${panel} p`, { margin: 0 });
 
 export const split = style({
@@ -106,7 +115,7 @@ export const actions = style({
   gap: 8,
   flexWrap: 'wrap',
 });
-export const muted = style({ fontSize: 14, color: color.neutral[500] });
+export const muted = style({ ...typography.bodyS, color: color.neutral[500] });
 export const card = style({
   border: surface.border,
   borderRadius: 16,
@@ -171,6 +180,12 @@ export const summary = style({
   cursor: 'pointer',
   fontWeight: 600,
   minHeight: 24,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 16,
+  listStyle: 'none',
+  selectors: { '&::-webkit-details-marker': { display: 'none' } },
 });
 export const error = style({ color: color.danger[600] });
 export const avatar = style({ width: 120, height: 120 });
@@ -192,3 +207,43 @@ export const profile = style({
   overflowWrap: 'anywhere',
   '@media': { '(max-width: 600px)': { gridTemplateColumns: 'minmax(0, 1fr)' } },
 });
+
+globalStyle(`${summary} svg`, { flexShrink: 0 });
+globalStyle(`details[open] > ${summary} svg`, { transform: 'rotate(180deg)' });
+export const question = style([
+  card,
+  {
+    padding: '20px 24px',
+    selectors: { '&[open]': { borderColor: color.primary[300] } },
+  },
+]);
+export const answer = style({
+  display: 'grid',
+  gap: 12,
+  paddingTop: 16,
+  whiteSpace: 'pre-wrap',
+});
+export const empty = style([
+  notice,
+  {
+    display: 'grid',
+    justifyItems: 'center',
+    textAlign: 'center',
+    gap: 16,
+    padding: '48px 16px',
+    color: color.neutral[500],
+  },
+]);
+export const record = style([
+  linkCard,
+  {
+    gridTemplateColumns: 'auto minmax(0,1fr) auto',
+    alignItems: 'center',
+    gap: 24,
+    '@media': { '(max-width:600px)': { gap: 8, padding: 12 } },
+  },
+]);
+export const more = style([
+  aside,
+  { background: gradient.background.auroraGlow },
+]);

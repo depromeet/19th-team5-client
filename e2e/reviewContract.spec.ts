@@ -49,6 +49,11 @@ test('Member retries pending results and reads room evaluation status', async ({
   await expect(
     page.getByText('피드백 집계 중이에요.', { exact: false }),
   ).toBeVisible();
+  await page.goto('/my-page/records/112');
+  await expect(page.getByRole('status')).toContainText('피드백 집계 중이에요.');
+  await expect(page.getByText('내가 받은 질문')).toHaveCount(0);
+  await page.goto('/received-review?reservationId=112');
+  await expect(page.getByRole('status')).toContainText('피드백 집계 중이에요.');
   ready = true;
   await page.getByRole('button', { name: '다시 조회' }).click();
   await expect(

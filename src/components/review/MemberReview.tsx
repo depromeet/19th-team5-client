@@ -11,7 +11,7 @@ import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import * as styles from './ReviewLayout.css';
 
-function useMemberReview<T>(
+export function useMemberReview<T>(
   id: string,
   kind: string,
   fetch: (id: string, signal: AbortSignal) => Promise<T>,
@@ -61,21 +61,7 @@ export function MemberResult({ id }: { id: string }) {
           timeZone: 'Asia/Seoul',
         })}
       </time>
-      <ResultKeywords
-        keywords={data.keywords.map((k) => ({
-          label: k.label,
-          count: k.count,
-          positive: k.type === 'GOOD',
-          icon: k.type === 'GOOD' ? 'example' : 'improvement',
-        }))}
-      />
-      <ResultComments
-        comments={data.comments.map((c) => ({
-          id: c.interviewerLabel,
-          author: c.interviewerLabel,
-          text: c.text,
-        }))}
-      />
+      <MemberFeedback data={data} />
       <h2>내가 받은 질문</h2>
       {!data.questions.length && <p>표시할 질문이 없어요.</p>}
       {data.questions.map((q) => (
@@ -158,5 +144,31 @@ export function MemberEvaluations({ id }: { id: string }) {
         />
       )}
     </section>
+  );
+}
+
+export function MemberFeedback({
+  data,
+}: {
+  data: Awaited<ReturnType<typeof getResult>>;
+}) {
+  return (
+    <>
+      <ResultKeywords
+        keywords={data.keywords.map((k) => ({
+          label: k.label,
+          count: k.count,
+          positive: k.type === 'GOOD',
+          icon: k.type === 'GOOD' ? 'example' : 'improvement',
+        }))}
+      />
+      <ResultComments
+        comments={data.comments.map((c) => ({
+          id: c.interviewerLabel,
+          author: c.interviewerLabel,
+          text: c.text,
+        }))}
+      />
+    </>
   );
 }

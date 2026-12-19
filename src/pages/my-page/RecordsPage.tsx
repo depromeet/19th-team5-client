@@ -1,11 +1,14 @@
+import { IconChevronDownLine } from '@karrotmarket/react-monochrome-icon';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { localReview } from '@/apis/reviewApi';
+import { getResult, localReview } from '@/apis/reviewApi';
 import { Button } from '@/components/common/Button';
 import { button } from '@/components/common/Button.css';
 import { Dialog } from '@/components/common/Dialog';
-import { Tag } from '@/components/common/Tag';
-import { MemberResult } from '@/components/review/MemberReview';
+import {
+  MemberFeedback,
+  useMemberReview,
+} from '@/components/review/MemberReview';
 import { myPagePaths, reservationPaths } from '@/constants/common/paths';
 import { receivedReviewData } from '@/mocks/review/receivedReviewData';
 import { ResultComments } from '@/pages/received-review/components/ResultComments';
@@ -14,16 +17,9 @@ import { ResultQuestions } from '@/pages/received-review/components/ResultQuesti
 import { useAuthStore } from '@/stores/authStore';
 import type { InterviewRoom } from '@/types/reservation';
 import { formatRoomDate, formatRoomTime } from '@/utils/reservation';
-import { MemberRecords } from './MemberRecords';
+import { MemberRecords, RecordList } from './MemberRecords';
 import * as styles from './MyPage.css';
-import { PeriodSelect, periodStart } from './PeriodSelect';
 import { sampleReview, useMyInterviewRecords } from './useMyInterviewRecords';
-
-const monthLabel = new Intl.DateTimeFormat('ko-KR', {
-  timeZone: 'Asia/Seoul',
-  year: 'numeric',
-  month: 'long',
-});
 
 function recordingKey(email: string, roomId: string) {
   return `moing:mock:deleted-recording:${JSON.stringify([email, roomId])}`;
@@ -44,113 +40,97 @@ export function RecordsPage() {
   return localReview ? <LocalRecords /> : <MemberRecords />;
 }
 function LocalRecords() {
-  const [months, setMonths] = useState(3);
   const { records, now, next } = useMyInterviewRecords();
   const email = useAuthStore((state) => state.email);
-  const filtered = records.filter(
-    ({ startsAt }) => startsAt >= periodStart(now, months),
-  );
-  const groups = new Map<string, InterviewRoom[]>();
-  for (const room of filtered) {
-    const month = monthLabel.format(room.startsAt);
-    const group = groups.get(month);
-    if (group) group.push(room);
-    else groups.set(month, [room]);
-  }
-
   return (
-    <section className={styles.panel}>
-      <header className={styles.stack}>
-        <h1>면접 기록</h1>
-        <p className={styles.muted}>면접자로 참여한 면접을 모아볼 수 있어요.</p>
-      </header>
-      {next && (
-        <article className={styles.banner}>
-          <p>다가오는 면접</p>
-          <div className={styles.row}>
-            <div>
-              <h2>
-                {formatRoomDate(next.room.startsAt)}{' '}
-                {formatRoomTime(next.room.startsAt)} · {next.room.job} · 면접자
-              </h2>
-              <p className={styles.muted}>
-                {next.room.title} · 시작 15분 전부터 입장할 수 있어요.
-              </p>
-            </div>
-            <Link className={button()} to={myPagePaths.schedule}>
-              예약 캘린더 보기
-            </Link>
-          </div>
-        </article>
-      )}
-      <div className={styles.row}>
-        <h2>지난 면접</h2>
-        <PeriodSelect months={months} onChange={setMonths} />
-      </div>
-      {!filtered.length && (
-        <p className={styles.notice}>
-          {records.length
-            ? '선택한 기간에 면접 기록이 없어요.'
-            : '아직 면접 기록이 없어요.'}
-        </p>
-      )}
-      {Array.from(groups, ([month, rooms]) => (
-        <section className={styles.stack} key={month}>
-          <p className={styles.muted}>
-            {month} · {rooms.length}개
-          </p>
-          {rooms.map((room) => {
-            const review = sampleReview(room, now);
-            return (
-              <Link
-                className={styles.linkCard}
-                to={myPagePaths.record(room.id)}
-                key={room.id}
-              >
-                <div className={styles.row}>
-                  <strong>
-                    {formatRoomDate(room.startsAt)}{' '}
-                    {formatRoomTime(room.startsAt)}
-                  </strong>
-                  <span>{room.job} · 면접자 ›</span>
-                </div>
-                <p className={styles.muted}>
-                  {room.title}
-                  {email && hasRecording(email, room) ? ' · 녹음 있음' : ''}
-                </p>
-                <div className={styles.tags}>
-                  {review ? (
-                    review.keywords.map((keyword) => (
-                      <Tag
-                        key={keyword.label}
-                        tone={keyword.positive ? 'good' : 'bad'}
-                      >
-                        {keyword.label}
-                      </Tag>
-                    ))
-                  ) : (
-                    <Tag tone='gray'>피드백 기다리는 중</Tag>
-                  )}
-                </div>
-              </Link>
-            );
-          })}
-        </section>
-      ))}
-    </section>
+    <RecordList
+      now={now}
+      next={next?.room}
+      items={records.map((room) => ({
+        ...room,
+        recording: Boolean(email && hasRecording(email, room)),
+        review: sampleReview(room, now),
+      }))}
+    />
   );
 }
 
 export function RecordDetailPage() {
+  return localReview ? <LocalRecordDetail /> : <MemberRecordDetail />;
+}
+
+function MemberRecordDetail() {
   const { recordId } = useParams();
-  if (!localReview)
+  const { data, notice } = useMemberReview(recordId ?? '', 'result', getResult);
+  const back = <Link to={myPagePaths.records}>‹ 면접 기록</Link>;
+  if (notice || !data)
     return (
       <section className={styles.panel}>
-        <Link to={myPagePaths.records}>‹ 면접 기록</Link>
-        <MemberResult id={recordId ?? ''} />
+        {back}
+        <h1>면접 상세 기록</h1>
+        <div className={styles.empty}>{notice}</div>
       </section>
     );
-  return <LocalRecordDetail />;
+  const start = Date.parse(data.room.startsAt);
+  return (
+    <div className={styles.detailSplit}>
+      <section className={styles.panel}>
+        {back}
+        <h1>{formatRoomDate(start)} 면접 상세 기록</h1>
+        <section>
+          <h2>받은 피드백</h2>
+          <MemberFeedback data={data} />
+        </section>
+        <section className={styles.stack}>
+          <h2>내가 받은 질문</h2>
+          {!data.questions.length && <p>표시할 질문이 없어요.</p>}
+          {data.questions.map((q, i) => (
+            <details className={styles.question} key={JSON.stringify([q, i])}>
+              <summary className={styles.summary}>
+                <span>
+                  Q{i + 1}. {q.question}
+                </span>
+                <IconChevronDownLine size={18} aria-hidden />
+              </summary>
+              <div className={styles.answer}>
+                <p>질문 의도 · {q.intent}</p>
+                {q.answerGuide && (
+                  <p className={styles.notice}>
+                    모범 답변 방향 · {q.answerGuide}
+                  </p>
+                )}
+              </div>
+            </details>
+          ))}
+        </section>
+      </section>
+      <aside className={styles.stack}>
+        <div className={styles.aside}>
+          <strong>면접 정보</strong>
+          <h2>{data.room.title}</h2>
+          <time dateTime={data.room.startsAt}>
+            {formatRoomDate(start)} {formatRoomTime(start)}
+          </time>
+          <div className={styles.row}>
+            역할<strong>면접자</strong>
+          </div>
+          {data.activityLevel?.name && (
+            <p>활동 레벨 · {data.activityLevel.name}</p>
+          )}
+          <span>면접권 {data.ticketBalance}장</span>
+        </div>
+        <div className={styles.more}>
+          <strong>면접관 자리에도 앉아볼까요?</strong>
+          <Link className={button()} to={reservationPaths.rooms}>
+            다른 면접 예약
+          </Link>
+          <Link className={button({ variant: 'outline' })} to='/lobby'>
+            로비로 돌아가기
+          </Link>
+        </div>
+      </aside>
+    </div>
+  );
 }
 function LocalRecordDetail() {
   const { recordId } = useParams();
@@ -217,39 +197,45 @@ function RecordDetail({
             <p className={styles.notice}>피드백을 기다리는 중이에요.</p>
           )}
         </section>
-        <ResultQuestions questionGroups={receivedReviewData.questionGroups} />
-        <section className={styles.stack}>
-          <h2>내 답변 녹음</h2>
-          {recording ? (
-            <div className={styles.notice}>
-              <p className={styles.muted}>재생 예시 · 테스트 음원</p>
-              <audio
-                controls
-                className={styles.audio}
-                aria-label='답변 녹음 예시'
-                src='/audio/my-page/sample-answer.wav'
-              >
-                <track
-                  kind='captions'
-                  src='/audio/my-page/sample-answer.vtt'
-                  srcLang='en'
-                  label='English'
-                />
-              </audio>
-              <Button
-                variant='ghost'
-                onClick={() => {
-                  setError('');
-                  setConfirming(true);
-                }}
-              >
-                녹음 삭제
-              </Button>
-            </div>
-          ) : (
-            <p className={styles.notice}>저장된 녹음이 없어요.</p>
-          )}
-        </section>
+        {review && (
+          <>
+            <ResultQuestions
+              questionGroups={receivedReviewData.questionGroups}
+            />
+            <section className={styles.stack}>
+              <h2>내 답변 녹음</h2>
+              {recording ? (
+                <div className={styles.notice}>
+                  <p className={styles.muted}>재생 예시 · 테스트 음원</p>
+                  <audio
+                    controls
+                    className={styles.audio}
+                    aria-label='답변 녹음 예시'
+                    src='/audio/my-page/sample-answer.wav'
+                  >
+                    <track
+                      kind='captions'
+                      src='/audio/my-page/sample-answer.vtt'
+                      srcLang='en'
+                      label='English'
+                    />
+                  </audio>
+                  <Button
+                    variant='ghost'
+                    onClick={() => {
+                      setError('');
+                      setConfirming(true);
+                    }}
+                  >
+                    녹음 삭제
+                  </Button>
+                </div>
+              ) : (
+                <p className={styles.notice}>저장된 녹음이 없어요.</p>
+              )}
+            </section>
+          </>
+        )}
       </section>
       <aside className={styles.aside}>
         <strong>면접 정보</strong>
@@ -268,10 +254,12 @@ function RecordDetail({
           <span>면접방</span>
           <strong>{room.title}</strong>
         </div>
-        <div className={styles.row}>
-          <span>녹음</span>
-          <strong>{recording ? '있음' : '없음'}</strong>
-        </div>
+        {review && (
+          <div className={styles.row}>
+            <span>녹음</span>
+            <strong>{recording ? '있음' : '없음'}</strong>
+          </div>
+        )}
         <Link className={button()} to={reservationPaths.rooms}>
           다른 면접 예약
         </Link>
