@@ -28,15 +28,14 @@ export const question = style([
     borderRadius: radius[16],
     selectors: {
       '&:not([open])': { background: 'none' },
-    },
-    // Figma FAQ: 질문 사이를 가는 선으로 나눈다.
-    '::after': {
-      content: '""',
-      position: 'absolute',
-      insetInline: 0,
-      bottom: 0,
-      height: '1px',
-      background: color.neutral[100],
+      '&:not([open]):not(:has(+ details[open]))::after': {
+        content: '""',
+        position: 'absolute',
+        insetInline: 0,
+        bottom: 0,
+        height: '1px',
+        background: color.neutral[100],
+      },
     },
   },
 ]);
@@ -65,7 +64,7 @@ export const chevron = style({
   position: 'absolute',
   top: '50%',
   right: space[24],
-  transform: 'translateY(-50%)',
+  transform: 'translateY(-50%) rotate(-90deg)',
   color: color.neutral[300],
   selectors: {
     [`${question}[open] &`]: {

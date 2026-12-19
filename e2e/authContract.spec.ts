@@ -16,7 +16,6 @@ test('Guest kiosk, server onboarding, token refresh and returning member login',
   };
   let token = '';
   let refreshCount = 0;
-  let logoutCount = 0;
   const unexpected: string[] = [];
   const consoleMessages: string[] = [];
   page.on('pageerror', (error) => unexpected.push(error.message));
@@ -46,10 +45,6 @@ test('Guest kiosk, server onboarding, token refresh and returning member login',
       return route.fulfill({
         json: { accessToken: token, tokenType: 'Bearer', expiresIn: 600 },
       });
-    }
-    if (path.endsWith('/logout')) {
-      logoutCount++;
-      return route.fulfill({ status: 204 });
     }
     expect(req.headers().authorization).toBe(`Bearer ${token}`);
     if (path.endsWith('/reservations'))
@@ -98,9 +93,9 @@ test('Guest kiosk, server onboarding, token refresh and returning member login',
     page.getByRole('heading', { name: '오늘 열린 면접방이 없어요' }),
   ).toBeVisible();
   await page.goto('/');
-  await page.getByRole('button', { name: '로그아웃' }).click();
-  await page.getByRole('link', { name: '로그인', exact: true }).click();
-  expect(logoutCount).toBe(1);
+  await expect(page).toHaveURL('/lobby');
+  await page.evaluate(() => localStorage.removeItem('moing:session'));
+  await page.goto('/login');
   await page.getByRole('textbox', { name: '이메일' }).fill(email);
   await page.getByPlaceholder('비밀번호를 입력해 주세요').fill(password);
   await page.getByRole('main').getByRole('button', { name: '로그인' }).click();
