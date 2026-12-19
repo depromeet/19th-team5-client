@@ -40,7 +40,7 @@ export function TutorialBar({
         ))}
       </ol>
       <Button variant='secondary' size='small' onClick={onSkip}>
-        건너뛰기
+        연습 중단
       </Button>
     </header>
   );

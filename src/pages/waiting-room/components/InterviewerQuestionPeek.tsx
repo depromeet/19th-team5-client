@@ -5,6 +5,7 @@ import * as styles from './InterviewerQuestionPeek.css';
 
 export function InterviewerQuestionPeek({
   candidates,
+  label = '내 사전 질문',
   defaultExpanded,
   counts,
   onOpen,
@@ -13,6 +14,7 @@ export function InterviewerQuestionPeek({
   className,
 }: {
   candidates: readonly Candidate[];
+  label?: string;
   defaultExpanded?: boolean;
   counts: Record<string, number>;
   onOpen: () => void;
@@ -32,7 +34,7 @@ export function InterviewerQuestionPeek({
           aria-hidden='true'
         />
       }
-      label='내 사전 질문'
+      label={label}
       headerIcon={
         <IconHorizline2VerticalChatbubbleRectangularRightFill
           size={20}

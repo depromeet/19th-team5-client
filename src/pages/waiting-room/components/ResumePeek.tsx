@@ -5,12 +5,14 @@ import { DocumentPeek, ResumePreview } from './DocumentPeek';
 
 export function ResumePeek({
   resume,
+  isExample = false,
   defaultExpanded,
   failed,
   onExpandedChange,
   onOpenDetail,
 }: {
   resume?: Candidate;
+  isExample?: boolean;
   defaultExpanded?: boolean;
   failed?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
@@ -24,7 +26,7 @@ export function ResumePeek({
       tone='interviewee'
       icon={<IconIdCard width={48} height={48} aria-hidden='true' />}
       headerIcon={<IconIdCard width={20} height={20} aria-hidden='true' />}
-      label='내 자소서'
+      label={isExample ? '예시 자기소개서' : '내 자소서'}
       title={
         resume
           ? `자기소개서 ${resume.resume.length}문항`
@@ -34,7 +36,7 @@ export function ResumePeek({
       }
       description={
         resume
-          ? `이력·포트폴리오 ${resume.portfolios?.length ?? 0}개 · 면접관에게 공유됨`
+          ? `이력·포트폴리오 ${resume.portfolios?.length ?? 0}개 · ${isExample ? '연습용' : '면접관에게 공유됨'}`
           : '면접관에게 공유되는 내 서류예요'
       }
       preview={

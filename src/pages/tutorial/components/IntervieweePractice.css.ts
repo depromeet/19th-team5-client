@@ -1,5 +1,18 @@
 import { style } from '@vanilla-extract/css';
-import { color, space, typography } from '@/styles/token';
+import { color, radius, space, typography } from '@/styles/token';
+
+export const endHint = style({
+  ...typography.bodySStrong,
+  position: 'absolute',
+  bottom: `calc(100% + ${space[12]})`,
+  left: '50%',
+  transform: 'translateX(-50%)',
+  padding: `${space[8]} ${space[16]}`,
+  background: color.neutral[800],
+  color: color.neutral[0],
+  borderRadius: radius.full,
+  whiteSpace: 'nowrap',
+});
 
 export const card = style({
   position: 'absolute',

@@ -4,8 +4,7 @@ import { WrittenQuestionsOverlay } from '@/components/question-sheet/WrittenQues
 import { SpaceShell } from '@/components/space/SpaceShell';
 import { useCountdown } from '@/hooks/common/useCountdown';
 import { customQuestions } from '@/mocks/interview-room/questions';
-import { myResume } from '@/mocks/waiting-room/myResume';
-import { npc, npcQuestions } from '@/mocks/waiting-room/npc';
+import { npcQuestions } from '@/mocks/waiting-room/npc';
 import { InterviewerQuestionPeek } from '@/pages/waiting-room/components/InterviewerQuestionPeek';
 import { InterviewerWaitingRoomScene } from '@/pages/waiting-room/components/InterviewerWaitingRoomScene';
 import { MicDock } from '@/pages/waiting-room/components/MicDock';
@@ -21,7 +20,12 @@ import {
 import * as room from '@/pages/waiting-room/WaitingRoomPage.css';
 import type { InterviewRole } from '@/types/interview/interview';
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
-import { tutorialCandidates, tutorialParticipants } from '../tutorialData';
+import {
+  practiceNpc,
+  practiceResume,
+  tutorialCandidates,
+  tutorialParticipants,
+} from '../tutorialData';
 import { CoachMark } from './CoachMark';
 import { PracticePrompt } from './PracticePrompt';
 import { TutorialBar } from './TutorialBar';
@@ -62,7 +66,7 @@ export function TutorialWaitingRoom({
   const [detail, setDetail] = useState(false);
   const [anchor] = useState(createScreenAnchor);
   const [nearby, setNearby] = useState<WaitingRoomInteractable | null>(null);
-  const [participants] = useState(() => tutorialParticipants(role, false));
+  const [participants] = useState(() => tutorialParticipants(role));
   const [startedAt] = useState(Date.now);
   const remaining = useCountdown(10 * 60, startedAt);
   const documents = step === 'document';
@@ -126,7 +130,7 @@ export function TutorialWaitingRoom({
           }
           description={
             interviewee
-              ? '면접관이 보는 자기소개서와 경험을 여기서 다시 확인해주세요.'
+              ? '예시 서류로 연습해요. 실제 면접에서는 내가 제출한 서류를 여기서 다시 볼 수 있어요.'
               : '면접자마다 질문을 3개까지 써둘 수 있어요. 튜토리얼에선 미리 써뒀으니 확인해주세요.'
           }
           onNext={interviewee ? () => setStep('npc') : onEnter}
@@ -134,13 +138,15 @@ export function TutorialWaitingRoom({
           <div key={step} className={styles.document} inert={!documents}>
             {interviewee ? (
               <ResumePeek
+                isExample
                 defaultExpanded={documents}
-                resume={myResume}
+                resume={practiceResume}
                 onOpenDetail={openDetail}
               />
             ) : (
               <InterviewerQuestionPeek
                 defaultExpanded
+                label='예시 사전 질문'
                 candidates={tutorialCandidates}
                 counts={counts}
                 onOpen={openDetail}
@@ -161,7 +167,8 @@ export function TutorialWaitingRoom({
         (interviewee ? (
           <MyResumeOverlay
             isOpen
-            resume={myResume}
+            isExample
+            resume={practiceResume}
             remainingSeconds={remaining}
             onClose={closeDetail}
           />
@@ -177,7 +184,7 @@ export function TutorialWaitingRoom({
       {step === 'practice' && (
         <NpcPracticeSheet
           isOpen
-          npc={npc}
+          npc={practiceNpc}
           questions={practiceQuestions}
           timedPractice={{
             timer: <PracticeTimer onFinish={onEnter} />,

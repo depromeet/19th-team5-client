@@ -14,8 +14,9 @@ export function useTutorialMic() {
       enabled && status !== 'requesting' && status !== 'live'
         ? status
         : undefined,
-    stream,
+    stream: enabled ? stream : null,
     retry,
+    stop: () => setEnabled(false),
     toggle() {
       setEnabled(true);
       toggleMute();

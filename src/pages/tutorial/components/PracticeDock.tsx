@@ -3,6 +3,7 @@ import { Pulse } from '@/components/common/Pulse';
 import { LiveDock } from '@/pages/waiting-room/components/LiveDock';
 import * as styles from '@/pages/waiting-room/components/LiveDock.css';
 import type { TutorialMic } from '../useTutorialMic';
+import { compact } from './PracticeDock.css';
 
 export function PracticeDock({
   mic,
@@ -23,9 +24,10 @@ export function PracticeDock({
   const listening = mic.on && !!onSpeakingChange;
   return (
     <LiveDock
+      className={compact}
       remainingSeconds={null}
       isMicOn={mic.on}
-      isMicBusy={mic.busy || !!disabled}
+      isMicBusy={mic.busy || (!!disabled && !mic.on)}
       onToggleMic={onToggle ?? mic.toggle}
       stream={listening ? null : mic.stream}
       action={

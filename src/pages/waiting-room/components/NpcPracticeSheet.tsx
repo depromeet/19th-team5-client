@@ -179,7 +179,7 @@ export function NpcPracticeSheet({
                 >
                   {isPracticing ? '연습 끝내기' : '연습하기'}
                 </Button>
-                {isPracticing && (
+                {isPracticing && !timedPractice && (
                   <span
                     className={styles.voiceBadge}
                     role='img'

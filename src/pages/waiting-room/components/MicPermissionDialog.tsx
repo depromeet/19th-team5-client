@@ -28,6 +28,7 @@ type MicPermissionDialogProps = {
   reason?: keyof typeof guidance;
   isChecking: boolean;
   onRetry: () => void;
+  skipLabel?: string;
   onSkip?: () => void;
 };
 
@@ -37,6 +38,7 @@ export function MicPermissionDialog({
   reason = 'denied',
   isChecking,
   onRetry,
+  skipLabel = '나중에 하기',
   onSkip,
 }: MicPermissionDialogProps) {
   const { title, description } = guidance[reason];
@@ -63,7 +65,7 @@ export function MicPermissionDialog({
       <Dialog.Footer>
         {onSkip && (
           <Button variant='secondary' size='large' onClick={onSkip}>
-            나중에 하기
+            {skipLabel}
           </Button>
         )}
         <Button

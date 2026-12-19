@@ -30,7 +30,7 @@ export function TutorialInterview({
   const [seated, setSeated] = useState(role === 'interviewer');
   const [nearby, setNearby] = useState<InterviewRoomInteractable | null>(null);
   const [anchor] = useState(createScreenAnchor);
-  const [participants] = useState(() => tutorialParticipants(role, true));
+  const [participants] = useState(() => tutorialParticipants(role));
   const [question, setQuestion] = useState<1 | 2>(1);
   const [responding, setResponding] = useState<string | null>(null);
   const mic = useTutorialMic();
@@ -41,11 +41,7 @@ export function TutorialInterview({
 
   return (
     <>
-      <TutorialBar
-        role={role}
-        current={seated ? question : 0}
-        onSkip={onSkip}
-      />
+      <TutorialBar role={role} current={question} onSkip={onSkip} />
       <SpaceShell
         header={null}
         scene={
@@ -100,6 +96,7 @@ export function TutorialInterview({
         reason={mic.failure}
         isChecking={mic.busy}
         onRetry={mic.retry}
+        skipLabel='연습 중단'
         onSkip={onSkip}
       />
     </>
