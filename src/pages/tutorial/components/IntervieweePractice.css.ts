@@ -1,5 +1,13 @@
 import { style } from '@vanilla-extract/css';
+import * as room from '@/pages/waiting-room/components/LiveInterviewRoom.css';
 import { color, radius, space, typography } from '@/styles/token';
+
+const short = '(max-height: 420px)';
+
+export const dock = style([
+  room.dock,
+  { '@media': { [short]: { bottom: space[8] } } },
+]);
 
 export const endHint = style({
   ...typography.bodySStrong,
@@ -28,8 +36,18 @@ export const card = style({
     '(max-height: 700px), (max-width: 640px)': {
       selectors: { 'div&': { padding: space[16] } },
     },
+    [short]: {
+      top: '136px',
+      selectors: { 'div&': { padding: space[8], gap: space[4] } },
+    },
   },
 });
+
+// 두 번째 질문은 위쪽 발화 상태와 아래쪽 마이크 종료 안내 사이에 둔다.
+export const followUp = style([
+  card,
+  { '@media': { [short]: { top: '112px' } } },
+]);
 
 export const question = style({
   display: 'block',
@@ -37,6 +55,7 @@ export const question = style({
   '@media': {
     '(max-width: 1500px)': { ...typography.h2 },
     '(max-height: 700px), (max-width: 640px)': { ...typography.h3 },
+    [short]: { ...typography.title },
   },
 });
 

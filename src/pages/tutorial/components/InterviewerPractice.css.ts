@@ -29,6 +29,9 @@ export const sheet = style({
     '(max-height: 740px)': {
       selectors: { 'dialog&': { maxHeight: 'calc(100dvh - 220px)' } },
     },
+    '(max-height: 540px)': {
+      selectors: { 'dialog&': { maxHeight: 'calc(100dvh - 156px)' } },
+    },
   },
 });
 globalStyle(`${sheet} .${controls.panel}`, {

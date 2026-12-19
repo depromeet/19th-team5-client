@@ -68,6 +68,32 @@ test('출입증 첫 입장에만 튜토리얼이 열리고 건너뛰면 로비�
   await expectLobby(page);
 });
 
+test('키오스크 앞 Space는 예약 안내로 이어지고 로비에서 다시 연습할 수 있다', async ({
+  page,
+}) => {
+  // 3D 대체 화면에서는 처음부터 키오스크 앞에 있다.
+  await disableWebGL(page);
+  await page.goto('/lobby');
+  const restart = page.getByRole('link', { name: '튜토리얼 다시 하기' });
+  await restart.click();
+  await button(page, '전체 건너뛰기').click();
+  await button(page, '전체 건너뛰기').click();
+  const tour = page.getByRole('dialog');
+  await expect(tour).toContainText('Space를 누르면');
+  await expect(restart).toHaveCount(0);
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Space');
+  await expect(tour).toHaveAccessibleName('면접방 예약');
+  await expect(page).toHaveURL('/lobby');
+  await page.keyboard.press('Escape');
+  await expectLobby(page);
+  await page.reload();
+  await restart.click();
+  await expect(page.getByText('미완료', { exact: true })).toHaveCount(2);
+  await button(page, '시작하기').click();
+  await expect(page.getByText('남은 시간을 확인해주세요')).toBeVisible();
+});
+
 test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한다', async ({
   page,
 }) => {
@@ -346,6 +372,86 @@ test.describe('터치 기기', () => {
     viewport: { width: 360, height: 640 },
     hasTouch: true,
     isMobile: true,
+  });
+
+  test('작은 화면에서 면접 안내와 로비 예약 카드가 가려지지 않는다', async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    await installFakeMicrophone(page);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await startPractice(page, true);
+    await button(page, '연습 끝내기').tap();
+    await button(page, '종료하기').tap();
+    await button(page, '바로 앉기').tap();
+
+    async function expectGuide(title: string) {
+      const guide = page.getByRole('complementary').filter({ hasText: title });
+      await expect(guide).toBeInViewport({ ratio: 1 });
+      const bar = page
+        .locator('header')
+        .filter({ has: button(page, '연습 중단') });
+      const headerBottom = await bar.evaluate(
+        (el) => el.getBoundingClientRect().bottom,
+      );
+      expect(
+        await guide.evaluate((el) => el.getBoundingClientRect().top),
+      ).toBeGreaterThanOrEqual(headerBottom);
+    }
+
+    await expectGuide('질문 카드를 잘 봐주세요');
+    await page.setViewportSize({ width: 568, height: 320 });
+    await expectGuide('질문 카드를 잘 봐주세요');
+    await button(page, '다음').tap();
+    await button(page, '마이크').tap();
+    await expect(page.getByText('마이크를 켜고 답해주세요')).toBeVisible();
+    await button(page, '마이크').tap();
+    const hint = page.getByText('마이크를 끄면 답변이 끝나요');
+    await expect(hint).toBeVisible();
+    const question = page.getByText('최근에 크게 의견이 달랐던 적이 있나요?');
+    expect(
+      await question.evaluate((el) => el.getBoundingClientRect().bottom),
+    ).toBeLessThanOrEqual(
+      await hint.evaluate((el) => el.getBoundingClientRect().top),
+    );
+    await button(page, '마이크').tap();
+    await page.setViewportSize({ width: 320, height: 568 });
+    await button(page, '시작하기').tap();
+    await button(page, '다음').tap();
+    const sheet = page.getByRole('dialog', { name: '면접관 질문 카드' });
+    await sheet.getByText('차분한 수달').tap();
+    await button(page, '이 질문 선택').tap();
+    await expectGuide('마이크를 켜고 질문을 읽어주세요');
+    await button(page, '마이크').tap();
+    await button(page, '질문 보내기').tap();
+    await sheet.getByText('조용한 고래').tap();
+    await button(page, '이 질문 선택').tap();
+    await button(page, '질문 보내기').tap();
+    await expectGuide('면접 종료하기를 눌러주세요');
+    await button(page, '면접 종료하기').tap();
+    await button(page, '로비 둘러보기').tap();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toHaveAccessibleName('로비를 둘러보세요');
+    await expect(dialog).not.toContainText(/방향키|Space/);
+    await button(page, '다음').tap();
+    await button(page, '다음').tap();
+    await page.setViewportSize({ width: 667, height: 375 });
+    await expect(dialog).toHaveAccessibleName('예약한 면접 확인');
+    const card = page.getByRole('complementary', {
+      name: '예약된 면접이 없습니다',
+    });
+    await expect(card).toBeInViewport({ ratio: 1 });
+    await expect
+      .poll(async () => {
+        const guide = await dialog.boundingBox();
+        const target = await card.boundingBox();
+        return guide && target && guide.x + guide.width <= target.x;
+      })
+      .toBe(true);
+    await button(page, '다음').tap();
+    await button(page, '시작하기').tap();
+    await page.getByRole('link', { name: '튜토리얼 다시 하기' }).tap();
+    await expect(page.getByText('미완료', { exact: true })).toHaveCount(2);
   });
 
   test('이동 키 없이 대화하고 착석한 뒤 권한 안내에서 연습을 중단한다', async ({

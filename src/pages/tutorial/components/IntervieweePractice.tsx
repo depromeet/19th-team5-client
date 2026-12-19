@@ -74,7 +74,7 @@ export function IntervieweePractice({
         >
           <StageCard
             variant='question'
-            className={styles.card}
+            className={first ? styles.card : styles.followUp}
             captionSize='medium'
             caption={
               <>
@@ -107,7 +107,7 @@ export function IntervieweePractice({
         title='마이크를 켜보세요'
         description='첫 질문은 마이크 켜기만 연습해요. 마이크를 켜면 두 번째 질문으로 넘어가요.'
       >
-        <div className={room.dock}>
+        <div className={styles.dock}>
           {!first && mic.on && (
             <span className={styles.endHint}>마이크를 끄면 답변이 끝나요</span>
           )}

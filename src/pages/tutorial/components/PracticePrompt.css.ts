@@ -6,4 +6,5 @@ export const prompt = style({
   left: '50%',
   whiteSpace: 'nowrap',
   transform: 'translate(-50%, -50%)',
+  '@media': { '(max-height: 540px)': { top: '64%' } },
 });

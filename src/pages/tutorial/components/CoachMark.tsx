@@ -45,7 +45,10 @@ export function CoachMark({
             justifyContent: style.textAlign,
           }}
         >
-          <FloatingCard className={styles.coach}>
+          <FloatingCard
+            className={styles.coach}
+            data-sheet={interviewRole === 'interviewer' && !onNext}
+          >
             <div className={styles.row}>
               <Tag tone='violet'>{roleLabels[interviewRole]} 연습</Tag>
               <span aria-hidden='true'>

@@ -1,7 +1,7 @@
 import { style } from '@vanilla-extract/css';
 import { color, radius, space, typography } from '@/styles/token';
 
-const narrow = '(max-width: 640px)';
+const narrow = '(max-width: 640px), (max-height: 540px)';
 
 export const bar = style({
   position: 'fixed',
@@ -29,6 +29,7 @@ export const bar = style({
       gap: space[8],
       justifyContent: 'space-between',
     },
+    '(max-height: 540px)': { top: space[8], paddingBlock: space[4] },
   },
 });
 

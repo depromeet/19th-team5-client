@@ -16,6 +16,7 @@ export const status = style({
   '@media': {
     '(min-width: 1600px)': { left: '44%' },
     '(max-width: 480px)': { transform: 'translateX(-50%) scale(0.82)' },
+    '(max-height: 540px)': { top: '164px' },
   },
 });
 
@@ -40,6 +41,9 @@ globalStyle(`${document} aside.${peek.card}`, {
       maxHeight: 'calc(100dvh - 320px)',
       padding: space[16],
       gap: space[8],
+    },
+    '(max-height: 540px)': {
+      maxHeight: 'calc(100dvh - 176px)',
     },
   },
 });

@@ -27,6 +27,7 @@ export const notice = style({
   '@media': {
     '(max-width: 1700px)': { left: '41%', top: space[16] },
     '(max-width: 1430px)': { left: '50%', top: '96px' },
+    '(max-height: 420px)': { top: '56px' },
     '(max-width: 640px)': {
       selectors: {
         'p&': {
