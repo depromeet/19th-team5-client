@@ -75,7 +75,7 @@ export function MemberProfile() {
     );
   const data = profile.data;
   return (
-    <section className={styles.panel}>
+    <section key={email} className={styles.panel}>
       <h1>내 정보</h1>
       {notice && (
         <Toast role='status' showsCheck className={profileStyles.toast}>
@@ -122,8 +122,8 @@ export function MemberProfile() {
         />
       )}
       <MemberExperiences onSaved={showNotice} email={email} />
-      <MemberLetter key={email} onSaved={showNotice} email={email} />
-      <MemberPortfolios key={email} email={email} />
+      <MemberLetter onSaved={showNotice} email={email} />
+      <MemberPortfolios email={email} />
     </section>
   );
 }

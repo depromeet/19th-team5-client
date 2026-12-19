@@ -151,7 +151,7 @@ test('Member profile, experience, free-text letter and PDF follow the member con
     })
     .last();
   await expect(letter.getByRole('textbox')).toBeVisible();
-  const answer = letter.getByRole('textbox', {
+  const answer = page.getByRole('textbox', {
     name: '자기소개서',
     exact: true,
   });
@@ -176,10 +176,16 @@ test('Member profile, experience, free-text letter and PDF follow the member con
   await exp.getByRole('button', { name: '삭제' }).click();
   await page.getByRole('dialog').getByRole('button', { name: '삭제' }).click();
   await expect(exp.getByRole('article')).toHaveCount(0);
+  await page.reload();
   await expect(answer).toHaveValue('자유 내용');
   await expect(letter.getByRole('button', { name: /추가/ })).toHaveCount(0);
   await letter.getByRole('button', { name: '삭제' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByText('삭제했어요.')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: '자기소개서', exact: true }),
+  ).toHaveCount(1);
+  await expect(answer).toHaveCount(1);
   await expect(answer).toHaveValue('');
   await page.reload();
   await expect(answer).toBeEnabled();
