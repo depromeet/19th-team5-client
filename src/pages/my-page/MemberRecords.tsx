@@ -95,7 +95,7 @@ export function RecordList({
     else groups.set(day, [item]);
   }
   return (
-    <section className={styles.panel}>
+    <section className={styles.recordsPanel}>
       <header className={styles.row}>
         <h1>면접 기록</h1>
         {items.length > 0 && (

@@ -210,7 +210,7 @@ function ProfileContent({ email, progress, options }: ContentProps) {
   }
 
   return (
-    <section className={styles.panel}>
+    <section className={profileStyles.panel}>
       <h1>내 정보</h1>
       <ProfileHeader
         avatar={pass.avatar}
@@ -224,14 +224,14 @@ function ProfileContent({ email, progress, options }: ContentProps) {
       >
         {career && (
           <p>
-            경력 구분　
+            <span>경력 구분</span>
             <strong>
               {options.careers.find(({ id }) => id === career)?.label}
             </strong>
           </p>
         )}
         <p>
-          면접 참여　
+          <span>면접 참여</span>
           <strong>
             면접자 {records.length}회 · 면접관 {interviewerCount}회
           </strong>
@@ -397,7 +397,7 @@ function ProfileKeywords({
         <div className={styles.tags}>
           {keywords.map(({ label, count }) => (
             <span key={label} className={styles.keyword}>
-              {label} {count}
+              {label} <span>{count}</span>
             </span>
           ))}
         </div>
