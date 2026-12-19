@@ -65,10 +65,37 @@ test('removes the recording from an interview record after confirmation', async 
   page,
 }) => {
   await bookReservedRoom(page, 'interviewee');
-  await moveToReservedRoomTime(page, 75 * 60_000);
+  await moveToReservedRoomTime(page, 35 * 60_000);
   await page.goto(`/my-page/records/${reservedRoom.id}`);
+  await expect(page.getByText('피드백을 기다리는 중이에요.')).toBeVisible();
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  await expect(page.getByText('내가 받은 질문')).toHaveCount(0);
+  await expect(page.locator('audio')).toHaveCount(0);
+  await moveToReservedRoomTime(page, 75 * 60_000);
   await expect(
     page.getByRole('heading', { name: '받은 피드백' }),
+  ).toBeVisible();
+  await expect(page.getByText('근거가 부족해요')).toBeVisible();
+  await expect(page.getByText(/명이 체크했어요/)).toHaveCount(0);
+  const first = page.getByRole('tab', { name: '면접관 A' });
+  await expect(first).toHaveAttribute('aria-selected', 'true');
+  await expect(
+    page.getByText('도움을 요청하고 감사할 줄 아는 협업 태도를 봐요.'),
+  ).toBeVisible();
+  await first.press('ArrowRight');
+  await expect(page.getByText('근거가 부족해요')).toHaveCount(0);
+  await expect(page.getByText('명확한 전달')).toBeVisible();
+  await expect(page.getByRole('tab', { name: '면접관 B' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(
+    page.getByText('가설을 데이터로 검증하는 과정을 봐요.'),
+  ).toBeVisible();
+  await first.click();
+  await page.getByText(/Q2. 팀원과 의견/).click();
+  await expect(
+    page.getByText('다른 의견을 듣고 합의하는 과정을 봐요.'),
   ).toBeVisible();
   const audio = page.locator('audio');
   await expect
@@ -78,7 +105,14 @@ test('removes the recording from an interview record after confirmation', async 
     .toBeGreaterThan(0);
   await page.getByRole('button', { name: '녹음 삭제' }).click();
   await page.getByRole('dialog').getByRole('button', { name: '취소' }).click();
-  await expect(audio).toBeVisible();
+  const play = page.getByRole('button', { name: '답변 재생' });
+  await expect(play).toBeVisible();
+  await play.click();
+  await page.getByRole('button', { name: '일시 정지' }).click();
+  await expect(play).toBeVisible();
+  await expect(
+    page.getByRole('slider', { name: '답변 재생 위치' }),
+  ).toBeVisible();
   await page.getByRole('button', { name: '녹음 삭제' }).click();
   await page
     .getByRole('dialog')

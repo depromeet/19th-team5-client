@@ -265,6 +265,47 @@ test('Member profile, experience, free-text letter and PDF follow the member con
   await expect(
     page.getByRole('heading', { name: '참석한 디자인 면접' }),
   ).toBeVisible();
+  await expect(page.getByText('받은 피드백이 없어요')).toBeVisible();
+  await page.route('**/api/v1/reservations/701/result', (route) =>
+    route.fulfill({
+      json: {
+        room: {
+          title: '참석한 디자인 면접',
+          startsAt: new Date().toISOString(),
+        },
+        comments: [
+          { interviewerLabel: '면접관 2', text: '두 번째 평가' },
+          { interviewerLabel: '면접관 1', text: '첫 번째 평가' },
+        ],
+        keywords: [
+          { label: '합산 키워드', type: 'GOOD', count: 2 },
+          {
+            label: '구체적인 사례',
+            type: 'GOOD',
+            count: 1,
+            interviewerLabel: '면접관 1',
+          },
+          {
+            label: '근거가 부족해요',
+            type: 'IMPROVEMENT',
+            count: 1,
+            interviewerLabel: '면접관 2',
+          },
+        ],
+        questions: [],
+        ticketBalance: 1,
+      },
+    }),
+  );
+  await page.reload();
+  await expect(page.getByText('첫 번째 평가')).toBeVisible();
+  await expect(page.getByText('구체적인 사례')).toBeVisible();
+  await expect(page.getByText('합산 키워드')).toHaveCount(0);
+  await page.getByRole('tab', { name: '면접관 B' }).click();
+  await expect(page.getByText('두 번째 평가')).toBeVisible();
+  await expect(page.getByText('근거가 부족해요')).toBeVisible();
+  await expect(page.getByText('구체적인 사례')).toHaveCount(0);
+  await expect(page.getByText(/명이 체크했어요/)).toHaveCount(0);
   await expect(page.locator('audio')).toHaveCount(0);
   expect(errors).toEqual([]);
   await page.route('**/api/v1/reservations?status=ATTENDED', (route) =>
