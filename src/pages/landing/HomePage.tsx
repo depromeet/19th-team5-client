@@ -1,4 +1,4 @@
-import { Link, ScrollRestoration } from 'react-router';
+import { Link, Navigate, ScrollRestoration } from 'react-router';
 import { interviewPaths } from '@/constants/common/paths';
 import { useAuthStore } from '@/stores/authStore';
 import { InterviewFeatures } from './components/InterviewFeatures';
@@ -11,15 +11,22 @@ import * as styles from './HomePage.css';
 import { useSectionScroll } from './useSectionScroll';
 
 export function HomePage() {
-  const pageRef = useSectionScroll();
   const email = useAuthStore((state) => state.email);
-  const entryTo = email ? interviewPaths.lobbyHome : '/login';
+  return email !== null ? (
+    <Navigate to={interviewPaths.lobbyHome} replace />
+  ) : (
+    <LandingPage />
+  );
+}
+
+function LandingPage() {
+  const pageRef = useSectionScroll();
 
   return (
     <main ref={pageRef} className={styles.page}>
       <title>MOING | 아바타 모의면접</title>
       <ScrollRestoration />
-      <LandingHero email={email} entryTo={entryTo} />
+      <LandingHero />
       <div id='how-it-works'>
         <ServiceOverview />
         <InterviewSteps />
@@ -33,7 +40,7 @@ export function HomePage() {
             <span className={styles.divider} aria-hidden='true' />
             가입하면 면접권 2장을 드려요
           </p>
-          <Link className={styles.invitationLink} to={entryTo}>
+          <Link className={styles.invitationLink} to='/login'>
             면접하러 가기
           </Link>
         </section>
