@@ -65,7 +65,11 @@ export const keywords = style({
 });
 export const keyword = style({
   selectors: {
-    'span&': { height: '36px', paddingInline: space[12] },
+    'span&': {
+      ...typography.caption,
+      height: '36px',
+      paddingInline: space[12],
+    },
   },
 });
 export const receivedKeyword = style({
