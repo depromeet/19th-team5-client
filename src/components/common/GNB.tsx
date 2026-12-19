@@ -1,8 +1,9 @@
 import { IconLockFill } from '@karrotmarket/react-monochrome-icon';
 import type { ComponentPropsWithRef } from 'react';
 import { Link, type To } from 'react-router';
-import { IconIdMini } from '@/assets/icons';
+import { IconIdMini, IconMoingLogo } from '@/assets/icons';
 import { Button } from './Button';
+import { button } from './Button.css';
 import * as styles from './GNB.css';
 
 type MemberPage = 'lobby' | 'myPage' | 'notifications';
@@ -46,6 +47,19 @@ type GuestProps = {
   onEnter: () => void;
 };
 
+type LandingProps = {
+  variant: 'landing';
+  labels: Omit<NavigationLabels, 'lobby'> & {
+    about: string;
+    login: string;
+    logout: string;
+  };
+  aboutHref: string;
+  loginTo: To;
+  signedIn: boolean;
+  onLogout: () => void;
+};
+
 type WaitingProps = {
   variant: 'waiting';
   labels: NavigationLabels & {
@@ -59,7 +73,13 @@ export type GNBProps = Pick<
   'className' | 'ref'
 > & {
   homeTo?: To;
-} & (MemberProps | GuestProps | WaitingProps | { variant: 'interview' });
+} & (
+    | MemberProps
+    | GuestProps
+    | LandingProps
+    | WaitingProps
+    | { variant: 'interview' }
+  );
 
 function TicketBalance({ label, amount }: { label: string; amount: string }) {
   return (
@@ -175,6 +195,35 @@ function GuestNavigation({
   );
 }
 
+function LandingNavigation({
+  labels,
+  aboutHref,
+  loginTo,
+  signedIn,
+  onLogout,
+}: Omit<LandingProps, 'variant'>) {
+  return (
+    <>
+      <nav className={styles.menu} aria-label={labels.navigation}>
+        <a className={styles.menuLink} href={aboutHref}>
+          {labels.about}
+        </a>
+      </nav>
+      <div className={styles.actions}>
+        {signedIn ? (
+          <Button className={styles.gradientButton} onClick={onLogout}>
+            {labels.logout}
+          </Button>
+        ) : (
+          <Link className={`${button()} ${styles.gradientButton}`} to={loginTo}>
+            {labels.login}
+          </Link>
+        )}
+      </div>
+    </>
+  );
+}
+
 function WaitingNavigation({ labels }: Pick<WaitingProps, 'labels'>) {
   return (
     <>
@@ -209,14 +258,17 @@ export function GNB(props: GNBProps) {
     >
       <div className={styles.content}>
         {variant === 'waiting' ? (
-          <span className={styles.logo}>{labels.brand}</span>
+          <span className={styles.logo} role='img' aria-label={labels.brand}>
+            <IconMoingLogo aria-hidden='true' />
+          </span>
         ) : (
           <Link to={homeTo} className={styles.logo} aria-label={labels.home}>
-            {labels.brand}
+            <IconMoingLogo aria-hidden='true' />
           </Link>
         )}
         {props.variant === 'member' && <MemberNavigation {...props} />}
         {props.variant === 'guest' && <GuestNavigation {...props} />}
+        {props.variant === 'landing' && <LandingNavigation {...props} />}
         {props.variant === 'waiting' && (
           <WaitingNavigation labels={props.labels} />
         )}

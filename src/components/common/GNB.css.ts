@@ -28,11 +28,8 @@ export const content = style({
 });
 
 export const logo = style({
-  ...typography.h3,
-  width: space[80],
+  display: 'inline-flex',
   flexShrink: 0,
-  color: color.neutral[900],
-  textDecoration: 'none',
 });
 
 export const menu = style({
@@ -132,6 +129,24 @@ export const filledButton = style({
   '@media': {
     [mobile]: {
       selectors: { 'button&': { minWidth: 0, paddingInline: space[12] } },
+    },
+  },
+});
+
+export const gradientButton = style({
+  selectors: {
+    'button&, a&': {
+      minWidth: '118px',
+      minHeight: space[40],
+      padding: `${space[8]} ${space[16]}`,
+      borderRadius: radius[12],
+    },
+  },
+  '@media': {
+    [mobile]: {
+      selectors: {
+        'button&, a&': { minWidth: 0, paddingInline: space[12] },
+      },
     },
   },
 });

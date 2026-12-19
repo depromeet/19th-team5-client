@@ -5,15 +5,11 @@ import {
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { authApi } from '@/apis/authApi';
-import { Button } from '@/components/common/Button';
 import { button } from '@/components/common/Button.css';
-import { Chip } from '@/components/common/Chip';
-import * as navStyles from '@/components/common/GNB.css';
+import { GNB } from '@/components/common/GNB';
 import { SceneBoundary } from '@/components/space/SceneBoundary';
 import { gnbLabels } from '@/constants/common/gnbLabels';
-import { interviewPaths, signupPaths } from '@/constants/common/paths';
-import { useSignupProgress } from '@/hooks/signup/useSignupProgress';
-import { getSignupResumePath } from '@/utils/signup/avatarDraft';
+import { interviewPaths } from '@/constants/common/paths';
 import { canRenderSpaceScene } from '@/utils/space/webgl';
 import * as styles from './LandingHero.css';
 
@@ -33,12 +29,7 @@ export function LandingHero({ email, entryTo }: LandingHeroProps) {
   const [canRender] = useState(canRenderSpaceScene);
   const [pastHero, setPastHero] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
-  const signupProgress = useSignupProgress(email);
-  const resumeSignupTo =
-    email && signupProgress.data && !signupProgress.data.pass
-      ? getSignupResumePath(signupProgress.data.avatar)
-      : null;
-  const labels = gnbLabels.guest;
+  const labels = gnbLabels.landing;
 
   async function handleLogout() {
     try {
@@ -63,43 +54,16 @@ export function LandingHero({ email, entryTo }: LandingHeroProps) {
 
   return (
     <>
-      <header className={styles.header} data-scrolled={pastHero}>
-        <div className={navStyles.content}>
-          <a className={navStyles.logo} href='#top' aria-label={labels.home}>
-            {labels.brand}
-          </a>
-          <nav className={navStyles.menu} aria-label={labels.navigation}>
-            <Link className={styles.navItem} to={interviewPaths.lobbyHome}>
-              {labels.lobby}
-            </Link>
-            <a href='#service' className={styles.navItem}>
-              {labels.about}
-            </a>
-            {email === null && (
-              <Link className={styles.login} to='/login'>
-                {labels.login}
-              </Link>
-            )}
-            {resumeSignupTo && (
-              <Link className={styles.login} to={resumeSignupTo}>
-                가입 이어하기
-              </Link>
-            )}
-          </nav>
-          {logoutError && (
-            <span role='alert'>로그아웃하지 못했어요. 다시 시도해 주세요.</span>
-          )}
-          {email === null ? (
-            <Link className={styles.signupLink} to={signupPaths.account}>
-              회원가입
-            </Link>
-          ) : (
-            <Button className={styles.headerCta} onClick={handleLogout}>
-              로그아웃
-            </Button>
-          )}
-        </div>
-      </header>
+      <GNB
+        variant='landing'
+        labels={labels}
+        className={pastHero ? styles.scrolledHeader : styles.header}
+        homeTo={email ? interviewPaths.lobbyHome : '/'}
+        aboutHref='#service'
+        signedIn={email !== null}
+        loginTo='/login'
+        onLogout={handleLogout}
+      />
       <section id='top' ref={hero} tabIndex={-1} className={styles.hero}>
         <div className={styles.scene} aria-hidden='true'>
           {canRender && (
@@ -111,7 +75,6 @@ export function LandingHero({ email, entryTo }: LandingHeroProps) {
           )}
         </div>
         <div className={styles.heroCopy}>
-          <Chip className={styles.roomBadge}>매일 오전 8시 면접방 오픈</Chip>
           <h1 className={styles.headline}>실수는 여기서, 합격은 실전에서</h1>
           <p className={styles.heroDescription}>
             아바타로 보는 모의면접 MOING에서 연습하고 취뽀하자!
@@ -127,12 +90,17 @@ export function LandingHero({ email, entryTo }: LandingHeroProps) {
               className={button({ variant: 'dark', size: 'large' })}
               to={entryTo}
             >
-              {labels.enter}
+              {gnbLabels.guest.enter}
             </Link>
           </div>
           {email && (
             <p className={styles.heroNote} role='status'>
               {email} 계정으로 로그인했어요.
+            </p>
+          )}
+          {logoutError && (
+            <p className={styles.heroNote} role='alert'>
+              로그아웃하지 못했어요. 다시 시도해 주세요.
             </p>
           )}
         </div>
