@@ -52,12 +52,9 @@ type LandingProps = {
   labels: Omit<NavigationLabels, 'lobby'> & {
     about: string;
     login: string;
-    logout: string;
   };
   aboutHref: string;
   loginTo: To;
-  signedIn: boolean;
-  onLogout: () => void;
 };
 
 type WaitingProps = {
@@ -199,8 +196,6 @@ function LandingNavigation({
   labels,
   aboutHref,
   loginTo,
-  signedIn,
-  onLogout,
 }: Omit<LandingProps, 'variant'>) {
   return (
     <>
@@ -210,15 +205,9 @@ function LandingNavigation({
         </a>
       </nav>
       <div className={styles.actions}>
-        {signedIn ? (
-          <Button className={styles.gradientButton} onClick={onLogout}>
-            {labels.logout}
-          </Button>
-        ) : (
-          <Link className={`${button()} ${styles.gradientButton}`} to={loginTo}>
-            {labels.login}
-          </Link>
-        )}
+        <Link className={`${button()} ${styles.gradientButton}`} to={loginTo}>
+          {labels.login}
+        </Link>
       </div>
     </>
   );

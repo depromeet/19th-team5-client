@@ -41,10 +41,7 @@ test('가입 정보를 검증한 뒤 아바타로 이동하고 뒤로 가면 가
   ).toBeVisible();
   await expect(password).toBeEmpty();
   await page.goBack();
-  await expect(page).toHaveURL('/');
-  await expect(page.getByRole('link', { name: '가입 이어하기' })).toHaveCount(
-    0,
-  );
+  await expect(page).toHaveURL('/lobby');
 });
 
 test('닉네임은 공백 포함 6자까지 허용하고 아바타를 선택해야 다음으로 이동한다', async ({

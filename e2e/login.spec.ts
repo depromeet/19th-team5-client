@@ -104,11 +104,11 @@ test('출입증을 발급받은 계정은 새 탭에서 다시 로그인하면 �
   await chooseAvatar(page, '모의수달');
   await skipResume(page);
   await page.goto('/');
-  await expect(page.getByRole('status')).toContainText(address);
-  await page.reload();
-  await expect(page.getByRole('status')).toContainText(address);
-  await page.getByRole('button', { name: '로그아웃' }).click();
-  await expect(page.getByRole('link', { name: '로그인' })).toBeVisible();
+  await expect(page).toHaveURL('/lobby');
+  await expect(
+    page.getByText('계정으로 로그인했어요.', { exact: false }),
+  ).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '로그아웃' })).toHaveCount(0);
 
   const tab = await context.newPage();
   // 새 탭에서 중복 가입을 시도해도 기존 비밀번호가 바뀌지 않는다.
@@ -137,5 +137,8 @@ test('출입증을 발급받은 계정은 새 탭에서 다시 로그인하면 �
   await login.getByPlaceholder('비밀번호를 입력해 주세요').press('Enter');
   await expect(tab).toHaveURL('/lobby');
   await tab.goto('/');
-  await expect(tab.getByRole('status')).toContainText(address);
+  await expect(tab).toHaveURL('/lobby');
+  await expect(
+    tab.getByRole('heading', { name: '로비', exact: true }),
+  ).toBeAttached();
 });

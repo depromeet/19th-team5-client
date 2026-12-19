@@ -5,12 +5,12 @@ const address = 'reset-member@example.com';
 const oldPassword = 'Original123';
 const newPassword = 'Updated123';
 
-async function registerAndLogOut(page: Page) {
-  await page.goto('/signup');
-  await submitSignup(page, address, oldPassword);
-  await page.goto('/');
-  await page.getByRole('button', { name: '로그아웃' }).click();
-  await page.getByRole('link', { name: '로그인', exact: true }).click();
+async function registerAndOpenRecovery(page: Page) {
+  const signup = await page.context().newPage();
+  await signup.goto('/signup');
+  await submitSignup(signup, address, oldPassword);
+  await signup.close();
+  await page.goto('/login');
   await page.getByRole('link', { name: '비밀번호 찾기' }).click();
 }
 
@@ -24,7 +24,7 @@ test('재설정을 새로고침 후 이어서 완료하고 새 비밀번호로 �
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await registerAndLogOut(page);
+  await registerAndOpenRecovery(page);
   await requestLink(page, 'unknown@example.com');
   await expect(page.getByRole('alert')).toHaveText(
     '가입한 이메일을 확인해 주세요.',
@@ -81,7 +81,7 @@ test('재설정을 새로고침 후 이어서 완료하고 새 비밀번호로 �
 });
 
 test('만료된 링크는 재발급한 뒤에만 다시 사용할 수 있다', async ({ page }) => {
-  await registerAndLogOut(page);
+  await registerAndOpenRecovery(page);
   const now = new Date();
   await page.clock.setFixedTime(now);
   await requestLink(page);
