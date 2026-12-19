@@ -43,4 +43,7 @@ export async function skipTutorial(page: Page) {
       .getByRole('button', { name: '전체 건너뛰기' })
       .click();
   }
+  const tour = page.getByRole('dialog', { name: '방향키로 이동해 보세요' });
+  await tour.getByRole('button', { name: '건너뛰기' }).click();
+  await expect(tour).toBeHidden();
 }

@@ -122,3 +122,35 @@ export const sceneError = style({
   padding: 12,
   color: color.neutral[700],
 });
+
+export const tour = style({
+  selectors: {
+    'dialog&': {
+      width: 'min(330px, 90vw)',
+      position: 'fixed',
+      padding: space[20],
+      margin: 'auto',
+    },
+  },
+});
+
+export const tourFooter = style({
+  alignItems: 'center',
+  '@media': {
+    '(max-height: 600px)': {
+      selectors: { [`${tour} &`]: { marginTop: space[16] } },
+    },
+  },
+});
+
+export const tourStepper = style({
+  marginRight: 'auto',
+});
+
+export const tourTarget = style({
+  outline: `3px solid ${color.neutral[0]}`,
+  outlineOffset: 3,
+  selectors: {
+    [`${upcoming}&`]: { maxWidth: `calc(100vw - 2 * ${space[16]})` },
+  },
+});

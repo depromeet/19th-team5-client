@@ -46,6 +46,7 @@ async function expectLobby(page: Page) {
     page.getByRole('heading', { name: '로비', exact: true }),
   ).toBeAttached();
   await expect(button(page, '튜토리얼')).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
 test('출입증 첫 입장에만 튜토리얼이 열리고 건너뛰면 로비로 이동한다', async ({
@@ -231,6 +232,21 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await expect(page.getByText('튜토리얼을 모두 마쳤어요!')).toBeVisible();
   await page.reload();
   await button(page, '로비 둘러보기').click();
+  const tour = page.getByRole('dialog');
+  for (const title of [
+    '방향키로 이동해 보세요',
+    '면접방 예약',
+    '예약한 면접 확인',
+  ]) {
+    await expect(tour).toHaveAccessibleName(title);
+    await expect(button(page, '건너뛰기')).toBeVisible();
+    await button(page, '다음').click();
+  }
+  await expect(tour).toHaveAccessibleName('월드챗');
+  await expect(button(page, '건너뛰기')).toHaveCount(0);
+  await button(page, '시작하기').click();
+  await expectLobby(page);
+  await page.reload();
   await expectLobby(page);
   expect(errors).toEqual([]);
 });
