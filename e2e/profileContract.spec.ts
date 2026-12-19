@@ -151,7 +151,10 @@ test('Member profile, experience, free-text letter and PDF follow the member con
     })
     .last();
   await expect(letter.getByRole('textbox')).toBeVisible();
-  const answer = letter.getByLabel('자기소개서');
+  const answer = letter.getByRole('textbox', {
+    name: '자기소개서',
+    exact: true,
+  });
   await answer.fill('가'.repeat(2001));
   await expect(answer).toHaveAttribute('aria-invalid', 'true');
   await expect(letter.getByRole('button', { name: '저장' })).toBeDisabled();
