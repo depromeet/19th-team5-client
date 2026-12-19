@@ -24,7 +24,7 @@ export const glow = style([
     width: '400px',
     height: '400px',
     borderRadius: radius.full,
-    background: `radial-gradient(circle at 50% 72%, ${color.primary[50]}, ${color.neutral[0]} 70%)`,
+    background: `radial-gradient(50% 50% at 50% 50%, ${color.primary[100]} 0%, ${color.neutral[0]} 100%)`,
     opacity: 0.45,
     scale: '0.92',
   },

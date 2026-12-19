@@ -30,7 +30,7 @@ export function HomePage() {
           <h2 className={styles.title}>매일 아침 8시, 면접장에서 만나요</h2>
           <p className={styles.invitationDescription}>
             매일 오전 8시에 새로운 면접장이 열려요
-            <span className={styles.divider} />
+            <span className={styles.divider} aria-hidden='true' />
             가입하면 면접권 2장을 드려요
           </p>
           <Link className={styles.invitationLink} to={entryTo}>
