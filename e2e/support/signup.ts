@@ -24,13 +24,14 @@ export async function chooseAvatar(
   await page.getByRole('textbox', { name: '닉네임' }).fill(nickname);
   await page.getByRole('radio', { name: avatar }).press('Space');
   await page.getByRole('button', { name: '이 모습으로 할게요' }).click();
+  await expect(page).toHaveURL('/signup/resume-guide');
+  await page.getByRole('button', { name: '이력서 작성하기' }).click();
   await expect(page).toHaveURL('/signup/resume');
 }
 
 export async function skipResume(page: Page) {
   await page.getByRole('button', { name: '건너뛰기' }).click();
   const dialog = page.getByRole('dialog', { name: '여기까지만 작성할까요?' });
-  await dialog.getByRole('radio', { name: '신입', exact: true }).press('Space');
-  await dialog.getByRole('button', { name: '완료' }).click();
+  await dialog.getByRole('button', { name: '확인' }).click();
   await expect(page).toHaveURL('/signup/pass');
 }

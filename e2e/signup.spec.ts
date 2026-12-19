@@ -58,13 +58,17 @@ test('닉네임은 공백 포함 6자까지 허용하고 아바타를 선택해�
   const nickname = page.getByRole('textbox', { name: '닉네임' });
   await expect(confirm).toBeDisabled();
   await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
-  await expect(page.getByAltText('여자 아바타 전신 미리보기')).toBeVisible();
+  await expect(
+    page.getByRole('slider', { name: '여자 아바타 좌우 돌려보기' }),
+  ).toBeVisible();
   await nickname.fill('차분한 수달');
   await expect(page.getByText('6 / 6')).toBeVisible();
   await expect(confirm).toBeDisabled();
   await page.getByLabel('남자 아바타', { exact: true }).focus();
   await page.keyboard.press('Space');
-  await expect(page.getByAltText('남자 아바타 전신 미리보기')).toBeVisible();
+  await expect(
+    page.getByRole('slider', { name: '남자 아바타 좌우 돌려보기' }),
+  ).toBeVisible();
   await expect(confirm).toBeEnabled();
   await nickname.fill('차분한 수달달');
   await expect(page.getByText('7 / 6')).toBeVisible();
@@ -74,8 +78,15 @@ test('닉네임은 공백 포함 6자까지 허용하고 아바타를 선택해�
   await expect(confirm).toBeDisabled();
   await nickname.fill('차분한 수달');
   await confirm.click();
+  await expect(page).toHaveURL('/signup/resume-guide');
+  await page.getByRole('button', { name: '이력서 작성하기' }).click();
   await expect(page).toHaveURL('/signup/resume');
   await expect(page.getByRole('textbox', { name: '경험 제목' })).toBeVisible();
+  await page.goBack();
+  const leave = page.getByRole('dialog', { name: '여기까지만 작성할까요?' });
+  await expect(leave).toBeVisible();
+  await leave.getByRole('button', { name: '확인' }).click();
+  await expect(page).toHaveURL('/signup/resume-guide');
   await page.goBack();
   await expect(nickname).toHaveValue('차분한 수달');
   await expect(page.getByRole('radio', { name: '남자 아바타' })).toBeChecked();
@@ -120,18 +131,66 @@ test('가입 정보가 없는 직접 접근을 처리하고 모바일에서 랜�
   await page.getByRole('radio', { name: '남자 아바타' }).focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('radio', { name: '여자 아바타' })).toBeChecked();
-  const rotate = page.getByRole('button', { name: '아바타 좌우 돌려보기' });
-  await rotate.click();
-  await expect(rotate).toHaveAttribute('aria-pressed', 'true');
+  const rotate = page.getByRole('slider', {
+    name: '여자 아바타 좌우 돌려보기',
+  });
+  await expect(rotate).toHaveAttribute('aria-busy', 'false', {
+    timeout: 15000,
+  });
+  await expect(rotate.locator('canvas')).toBeVisible();
+  await expect(page.getByAltText('여자 아바타 전신 미리보기')).toHaveCount(0);
+  const bounds = await rotate.boundingBox();
+  if (!bounds) throw new Error('아바타를 찾을 수 없어요.');
+  const { x, y, width, height } = bounds;
+  await page.mouse.move(x + width / 4, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + (width * 3) / 4, y + height / 2);
+  await page.mouse.up();
+  await expect(rotate).toHaveAttribute('aria-valuenow', '180');
+  await rotate.press('ArrowLeft');
+  await expect(rotate).toHaveAttribute('aria-valuenow', '165');
+  await rotate.press('Home');
+  await expect(rotate).toHaveAttribute('aria-valuenow', '0');
   await page.getByRole('button', { name: '이 모습으로 할게요' }).click();
+  await expect(page).toHaveURL('/signup/resume-guide');
+  await page.getByRole('button', { name: '이력서 작성하기' }).click();
   await expect(page).toHaveURL('/signup/resume');
   await expect(
     page.getByRole('heading', { name: '경험을 쓸수록 질문이 날카로워져요' }),
   ).toBeVisible();
   await page.goBack();
+  const leave = page.getByRole('dialog', { name: '여기까지만 작성할까요?' });
+  await expect(leave).toBeVisible();
+  await leave.getByRole('button', { name: '확인' }).click();
+  await expect(page).toHaveURL('/signup/resume-guide');
+  await page.goBack();
   await expect(page.getByRole('radio', { name: '여자 아바타' })).toBeChecked();
+  await expect(rotate).toBeVisible();
+});
+
+test('WebGL을 지원하지 않을 때만 아바타 정면 사진을 보여준다', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+      value: function (type: string, ...args: unknown[]) {
+        return type === 'webgl2'
+          ? null
+          : Reflect.apply(original, this, [type, ...args]);
+      },
+    });
+  });
+  await page.goto('/signup');
+  await submitSignup(page);
   await expect(page.getByAltText('여자 아바타 전신 미리보기')).toHaveAttribute(
     'src',
     '/images/signup/girl.png',
+  );
+  await expect(page.getByRole('slider')).toHaveCount(0);
+  await page.getByRole('radio', { name: '남자 아바타' }).press('Space');
+  await expect(page.getByAltText('남자 아바타 전신 미리보기')).toHaveAttribute(
+    'src',
+    '/images/signup/boy.png',
   );
 });

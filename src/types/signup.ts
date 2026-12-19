@@ -15,7 +15,7 @@ export type ResumeExperience = {
 export type ResumeAnswer = { questionId: string; text: string };
 
 export type ResumeSubmission = {
-  careerId: string;
+  careerId?: string;
   experiences: ResumeExperience[];
   answers: ResumeAnswer[];
   files: File[];
@@ -33,7 +33,6 @@ export type PassLevel = { level: number; label: string; minInterviews: number };
 
 export type SignupOptions = {
   careers: readonly SignupOption[];
-  questions: readonly SignupOption[];
   previewJobLabel: string;
   navigation: { ticketCount: number; hasUnreadNotifications: boolean };
   passLevels: readonly PassLevel[];
@@ -41,7 +40,7 @@ export type SignupOptions = {
 };
 
 export type SignupSubmission = SignupProfile & {
-  careerId: string;
+  careerId?: string;
   resume?: ResumeSubmission;
 };
 

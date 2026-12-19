@@ -18,49 +18,14 @@ export function SignupPortfolioAttachments() {
 export function PortfolioAttachments({ store }: { store: ResumeStore }) {
   const { files, reading, error, attach, cancelRead, removeFile } =
     useResumeAttachments(store);
-  const input = useRef<HTMLInputElement>(null);
-  const [dragging, setDragging] = useState(false);
-
   return (
     <div className={s.uploads}>
-      <input
-        ref={input}
-        type='file'
-        accept='.pdf,application/pdf'
+      <PdfDrop
+        visible={!reading.length && files.length < resumeLimits.attachments}
         multiple
-        hidden
-        onChange={(e) => {
-          attach(e.currentTarget.files);
-          e.currentTarget.value = '';
-        }}
+        attach={attach}
+        error={!!error}
       />
-      {!reading.length && files.length < resumeLimits.attachments && (
-        <button
-          type='button'
-          className={s.drop}
-          data-dragging={dragging}
-          onClick={() => input.current?.click()}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDragging(false);
-            attach(e.dataTransfer.files);
-          }}
-        >
-          <span className={s.clip}>
-            <IconPaperclipLine size={24} aria-hidden='true' />
-          </span>
-          이력서 · 포트폴리오 파일을 여기로 끌어다 놓으세요
-          <span className={s.muted}>
-            PDF · 파일당 {resumeLimits.attachmentSizeMb}MB ·{' '}
-            {resumeLimits.attachments}개까지
-          </span>
-        </button>
-      )}
       {reading.map(({ file, loaded }) => (
         <div
           key={file.name + file.lastModified + file.size}
@@ -105,5 +70,65 @@ export function PortfolioAttachments({ store }: { store: ResumeStore }) {
         </p>
       )}
     </div>
+  );
+}
+
+export function PdfDrop({
+  visible,
+  attach,
+  error,
+  multiple = false,
+}: {
+  visible: boolean;
+  attach: (files: FileList | null) => void;
+  error: boolean;
+  multiple?: boolean;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+  return (
+    <>
+      <input
+        ref={input}
+        disabled={!visible}
+        aria-label='PDF 첨부'
+        type='file'
+        accept='.pdf,application/pdf'
+        multiple={multiple}
+        hidden
+        onChange={(e) => {
+          attach(e.currentTarget.files);
+          e.currentTarget.value = '';
+        }}
+      />
+      {visible && (
+        <button
+          type='button'
+          className={s.drop}
+          data-dragging={dragging}
+          data-error={error}
+          onClick={() => input.current?.click()}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            attach(e.dataTransfer.files);
+          }}
+        >
+          <span className={s.clip}>
+            <IconPaperclipLine size={24} aria-hidden='true' />
+          </span>
+          이력서 · 포트폴리오 파일을 여기로 끌어다 놓으세요
+          <span className={s.muted}>
+            PDF · 파일당 {resumeLimits.attachmentSizeMb}MB ·{' '}
+            {resumeLimits.attachments}개까지
+          </span>
+        </button>
+      )}
+    </>
   );
 }

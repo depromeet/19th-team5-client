@@ -3,7 +3,19 @@ import { color, radius, space, typography } from '@/styles/token';
 
 const mobile = '(max-width: 800px)';
 
-export const signup = style({ WebkitFontSmoothing: 'antialiased' });
+export const signup = style({
+  WebkitFontSmoothing: 'antialiased',
+  selectors: {
+    '&[data-pass=true]': {
+      background: `linear-gradient(to bottom right, ${color.sky[200]}BF, ${color.neutral[0]} 56%, ${color.primary[50]})`,
+    },
+  },
+});
+export const brand = style({
+  ...typography.h2,
+  color: color.primary[800],
+  letterSpacing: '-2px',
+});
 
 export const main = style({
   display: 'grid',
@@ -54,7 +66,7 @@ export const notice = style({
   margin: `${space[12]} 0 0`,
   padding: `${space[12]} ${space[16]}`,
   borderRadius: radius[12],
-  background: color.neutral[50],
+  background: color.neutral[25],
   color: color.neutral[700],
 });
 export const noticeIcon = style({ flexShrink: 0, color: color.neutral[600] });
@@ -65,10 +77,14 @@ export const preview = style({
   overflow: 'hidden',
   minHeight: 'clamp(520px, calc(100svh - 160px), 760px)',
   borderRadius: radius[24],
-  background: color.neutral[100],
+  background: `linear-gradient(to bottom right, ${color.sky[200]}BF, ${color.neutral[0]} 56%, ${color.primary[50]})`,
+  border: `1px solid ${color.sky[100]}`,
   '@media': { [mobile]: { minHeight: 'clamp(254px, 36svh, 350px)' } },
 });
-export const resumePreview = style([preview, { borderRadius: 28 }]);
+export const resumePreview = style([
+  preview,
+  { borderRadius: 28, background: color.periwinkle[50], border: 0 },
+]);
 
 export const avatarPreview = style({
   position: 'absolute',
@@ -78,29 +94,34 @@ export const avatarPreview = style({
   maxWidth: '90%',
   objectFit: 'contain',
   transform: 'translate(-50%, -50%)',
-  transition: 'transform 360ms ease',
-  selectors: {
-    '&[data-flipped="true"]': {
-      transform: 'translate(-50%, -50%) rotateY(180deg)',
-    },
+});
+export const turntable = style({
+  position: 'absolute',
+  inset: 0,
+  cursor: 'grab',
+  userSelect: 'none',
+  touchAction: 'pan-y',
+  ':active': { cursor: 'grabbing' },
+
+  ':focus-visible': {
+    outline: `2px solid ${color.primary[500]}`,
+    outlineOffset: -4,
   },
-  '@media': { '(prefers-reduced-motion: reduce)': { transition: 'none' } },
 });
 export const rotate = style({
+  ...typography.bodyS,
+  display: 'flex',
+  alignItems: 'center',
+  gap: space[8],
   position: 'absolute',
-  left: '51.5%',
-  top: 'calc(87.5% - 1px)',
+  left: '50%',
+  top: '87.5%',
+  selectors: { [`${turntable}[aria-busy=true] &`]: { top: '50%' } },
+
   transform: 'translate(-50%, -50%)',
-  width: space[48],
-  height: space[48],
-  selectors: {
-    'button&': {
-      padding: 0,
-      borderRadius: radius.full,
-      color: color.neutral[400],
-    },
-    '&:focus-visible': { outline: `2px solid ${color.primary[500]}` },
-  },
+  color: color.neutral[600],
+  whiteSpace: 'nowrap',
+  pointerEvents: 'none',
 });
 export const controls = style({
   gridArea: 'controls',
@@ -190,7 +211,7 @@ export const option = style({
   aspectRatio: '1',
   overflow: 'hidden',
   borderRadius: radius[16],
-  background: color.neutral[50],
+  background: color.neutral[25],
   cursor: 'pointer',
   selectors: {
     '&:has(:checked)::after': {
@@ -207,6 +228,7 @@ export const option = style({
   },
 });
 export const portrait = style({
+  selectors: { 'input:not(:checked) + &': { opacity: 0.65 } },
   height: '100%',
   maxWidth: '100%',
   objectFit: 'contain',
@@ -232,7 +254,7 @@ export const benefit = style({
   minHeight: 88,
   padding: space[16],
   borderRadius: radius[16],
-  background: color.neutral[50],
+  background: color.periwinkle[50],
 });
 export const benefitTitle = style({ ...typography.bodyLStrong, margin: 0 });
 export const benefitText = style({

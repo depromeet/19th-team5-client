@@ -1,83 +1,142 @@
-import {
-  IconPaperclipLine,
-  IconPencilLine,
-  IconPlusSmallLine,
-  IconTrashcanLine,
-} from '@karrotmarket/react-monochrome-icon';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { type FormEvent, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 import {
   deleteFile,
   type Experience,
+  experiencePayload,
   experiences,
-  type Letter,
   letters,
   listFiles,
   openFile,
-  type Saved,
   uploadFile,
 } from '@/apis/profileApi';
 import { AddButton } from '@/components/common/AddButton';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
-import { TextArea } from '@/components/common/TextArea';
-import { TextField } from '@/components/common/TextField';
+import { PdfDrop } from '@/pages/signup/resume/components/PortfolioAttachments';
+import {
+  ExperienceCard,
+  ExperienceEditor,
+  LetterEditor,
+} from '@/pages/signup/resume/components/ResumeEntries';
 import { ResumeSection } from '@/pages/signup/resume/components/ResumeSection';
 import * as resume from '@/pages/signup/resume/ResumeEditorPage.css';
 import { queryClient } from '@/queries/queryClient';
-import { formatFileSize, hasPdfHeader } from '@/utils/signup/resumeDraft';
-import * as profile from './MemberProfile.css';
-import * as styles from './MyPage.css';
+import type { ResumeExperience } from '@/types/signup';
+import {
+  emptyExperience,
+  formatFileSize,
+  hasPdfHeader,
+  resumeLimits,
+  validateAttachments,
+} from '@/utils/signup/resumeDraft';
 
-type EditorProps = { email: string; kind: 'experiences' | 'letters' };
-type Draft = { id?: number; value: Experience | Letter };
-const blankExperience: Experience = {
-  title: '',
-  role: '',
-  description: '',
-  startMonth: '',
-  endMonth: null,
-};
+type EditorProps = { email: string; onSaved: (message: string) => void };
+type Draft = { id?: number; value: ResumeExperience };
+function asDraft(item: Experience): ResumeExperience {
+  return {
+    title: item.title,
+    role: item.role,
+    description: item.description,
+    start: item.startMonth.replace('-', '.'),
+    end: item.endMonth?.replace('-', '.') ?? '',
+  };
+}
 
-export function MemberDocuments({
-  email,
-  kind,
-  onSaved,
-}: EditorProps & { onSaved: (message: string) => void }) {
-  const experience = kind === 'experiences';
-  const title = experience ? '경험 · 경력' : '자기소개서';
-  const key = ['my-page', email, kind];
-  const list = useQuery<Saved<Experience | Letter>[]>(
+export function MemberLetter({ email, onSaved }: EditorProps) {
+  const key = ['my-page', email, 'letters'];
+  const list = useQuery(
     {
       queryKey: key,
-      queryFn: ({ signal }) =>
-        experience ? experiences.list(signal) : letters.list(signal),
+      queryFn: ({ signal }) => letters.list(signal),
+      retry: false,
+    },
+    queryClient,
+  );
+  const [selected, select] = useState<number>();
+  const [draft, setDraft] = useState<{ id?: number; text: string } | null>(
+    null,
+  );
+  const items = list.data ?? [];
+  const index = Math.max(
+    0,
+    items.findIndex((item) => item.id === (draft?.id ?? selected)),
+  );
+  const letter = draft
+    ? items.find((item) => item.id === draft.id)
+    : items[index];
+  const change = useMutation(
+    {
+      mutationFn: async (action: 'save' | 'delete') => {
+        if (action === 'delete' && letter) await letters.remove(letter.id);
+        if (action === 'save' && draft)
+          await letters.save(draft.id, { content: draft.text });
+      },
+      onSuccess: async (_, action) => {
+        await queryClient.invalidateQueries({ queryKey: key });
+        setDraft(null);
+        if (action === 'delete') select(undefined);
+        onSaved(action === 'delete' ? '삭제했어요.' : '저장했어요.');
+      },
+    },
+    queryClient,
+  );
+  return (
+    <>
+      <LetterEditor
+        text={draft?.text ?? letter?.content ?? ''}
+        saved={letter?.content ?? ''}
+        index={index}
+        items={items}
+        select={(next) => {
+          setDraft(null);
+          change.reset();
+          select(items[next].id);
+        }}
+        disabled={!list.isSuccess || change.isPending}
+        change={(text) => setDraft({ id: letter?.id, text })}
+        clear={() => {
+          if (letter) change.mutate('delete');
+          else {
+            setDraft(null);
+            change.reset();
+          }
+        }}
+        save={() => change.mutate('save')}
+      />
+      {list.isError && (
+        <p role='alert'>
+          자기소개서를 불러오지 못했어요.{' '}
+          <Button onClick={() => void list.refetch()}>다시 시도</Button>
+        </p>
+      )}
+      {change.isError && (
+        <p role='alert'>변경하지 못했어요. 다시 시도해 주세요.</p>
+      )}
+    </>
+  );
+}
+
+export function MemberExperiences({ email, onSaved }: EditorProps) {
+  const key = ['my-page', email, 'experiences'];
+  const list = useQuery(
+    {
+      queryKey: key,
+      queryFn: ({ signal }) => experiences.list(signal),
       retry: false,
     },
     queryClient,
   );
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [deleting, setDeleting] = useState<number | null>(null);
+  const [deleting, setDeleting] = useState<number | 'draft' | null>(null);
+  const [dismissed, setDismissed] = useState(false);
   const change = useMutation(
     {
       mutationFn: async () => {
-        if (deleting !== null)
-          return (experience ? experiences : letters).remove(deleting);
+        if (typeof deleting === 'number') return experiences.remove(deleting);
         if (!draft) return;
-        if ('content' in draft.value)
-          await letters.save(draft.id, { content: draft.value.content });
-        else {
-          const { title, role, description, startMonth, endMonth } =
-            draft.value;
-          await experiences.save(draft.id, {
-            title,
-            role,
-            description,
-            startMonth,
-            endMonth,
-          });
-        }
+        await experiences.save(draft.id, experiencePayload(draft.value));
       },
       onError: () => list.refetch().then(() => undefined),
       onSuccess: async () => {
@@ -89,38 +148,27 @@ export function MemberDocuments({
     },
     queryClient,
   );
-  const invalid =
-    draft &&
-    ('content' in draft.value
-      ? !draft.value.content.trim() || draft.value.content.length > 2000
-      : !draft.value.title.trim() ||
-        !draft.value.role.trim() ||
-        !draft.value.description.trim() ||
-        draft.value.description.length > 700);
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (list.isSuccess && !change.isPending && !invalid) change.mutate();
+  const items = list.data ?? [];
+  const editor =
+    draft ??
+    (list.isSuccess && !items.length && !dismissed
+      ? { value: emptyExperience }
+      : null);
+  const creating =
+    !!draft &&
+    draft.id === undefined &&
+    Object.values(draft.value).some(Boolean);
+  function cancel() {
+    setDraft(null);
+    setDismissed(true);
+    change.reset();
   }
-  const month = new Intl.DateTimeFormat('en-CA', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    timeZone: 'Asia/Seoul',
-  })
-    .format(new Date())
-    .slice(0, 7);
   return (
     <ResumeSection
-      title={title}
-      optional
-      count={list.isSuccess ? `${list.data.length}개` : ''}
+      title='경험 · 경력'
+      count={list.isSuccess ? `${items.length + Number(creating)}개` : ''}
     >
       <div className={resume.entries}>
-        <p className={resume.help}>
-          {experience
-            ? '프로젝트 · 인턴 · 동아리 활동 등을 하나씩 추가해요.'
-            : '자기소개를 자유롭게 작성해 주세요.'}
-        </p>
         {list.isPending && <p role='status'>불러오는 중이에요.</p>}
         {list.isError && (
           <p role='alert'>
@@ -129,108 +177,57 @@ export function MemberDocuments({
           </p>
         )}
         {list.isSuccess &&
-          list.data.map((item) => (
-            <article className={profile.document} key={item.id}>
-              <div>
-                {'content' in item ? (
-                  <p className={resume.savedText}>{item.content}</p>
-                ) : (
-                  <>
-                    <strong>{item.title}</strong>
-                    <p className={styles.muted}>
-                      {item.role} · {item.startMonth} –{' '}
-                      {item.endMonth ?? '재직 중'}
-                    </p>
-                    <p className={resume.savedText}>{item.description}</p>
-                  </>
-                )}
-              </div>
-              <div className={styles.actions}>
-                <Button
-                  variant='ghost'
-                  size='small'
-                  aria-label='수정'
-                  disabled={!!draft || change.isPending}
-                  onClick={() => {
+          list.data
+            .filter((item) => item.id !== draft?.id)
+            .map((item) => (
+              <ExperienceCard
+                key={item.id}
+                saved={asDraft(item)}
+                disabled={!!draft || change.isPending}
+                edit={() => {
+                  change.reset();
+                  setDraft({ id: item.id, value: asDraft(item) });
+                }}
+                remove={() => {
+                  change.reset();
+                  setDeleting(item.id);
+                }}
+              />
+            ))}
+        {editor && (
+          <ExperienceEditor
+            index={
+              editor.id === undefined
+                ? items.length
+                : items.findIndex((item) => item.id === editor.id)
+            }
+            draft={editor.value}
+            change={(change) =>
+              setDraft({ ...editor, value: { ...editor.value, ...change } })
+            }
+            cancel={cancel}
+            disabled={!list.isSuccess || change.isPending}
+            save={() => change.mutate()}
+            remove={
+              creating || editor.id !== undefined
+                ? () => {
                     change.reset();
-                    setDraft({ id: item.id, value: item });
-                  }}
-                >
-                  <IconPencilLine size={16} aria-hidden />
-                </Button>
-                <Button
-                  variant='ghost'
-                  size='small'
-                  aria-label='삭제'
-                  className={styles.error}
-                  disabled={!!draft || change.isPending}
-                  onClick={() => {
-                    change.reset();
-                    setDeleting(item.id);
-                  }}
-                >
-                  <IconTrashcanLine size={16} aria-hidden />
-                </Button>
-              </div>
-            </article>
-          ))}
-        {!draft && (
+                    setDeleting(editor.id ?? 'draft');
+                  }
+                : undefined
+            }
+          />
+        )}
+        {!editor && (
           <AddButton
-            variant='box'
             disabled={!list.isSuccess || change.isPending}
             onClick={() => {
               change.reset();
-              setDraft({
-                value: experience ? blankExperience : { content: '' },
-              });
+              setDraft({ value: emptyExperience });
             }}
           >
-            <IconPlusSmallLine size={16} aria-hidden />
-            {experience ? '경험 추가' : '자기소개서 추가'}
+            경험 추가
           </AddButton>
-        )}
-        {draft && (
-          <form className={resume.experience} onSubmit={submit}>
-            <fieldset className={styles.fields} disabled={change.isPending}>
-              {'content' in draft.value ? (
-                <TextArea
-                  label='자기소개서 내용'
-                  maxLength={2000}
-                  placeholder='자기소개를 자유롭게 입력해 주세요.'
-                  required
-                  value={draft.value.content}
-                  onChange={(e) =>
-                    setDraft({ ...draft, value: { content: e.target.value } })
-                  }
-                />
-              ) : (
-                <ExperienceFields
-                  value={draft.value}
-                  month={month}
-                  change={(value) => setDraft({ ...draft, value })}
-                />
-              )}
-              <div className={resume.rowActions}>
-                <Button
-                  variant='dark'
-                  type='submit'
-                  disabled={!list.isSuccess || !!invalid}
-                >
-                  저장
-                </Button>
-                <Button
-                  type='button'
-                  variant='outline'
-                  onClick={() => {
-                    setDraft(null);
-                    change.reset();
-                  }}
-                >
-                  취소
-                </Button>
-              </div>
-            </fieldset>
-          </form>
         )}
       </div>
       {change.isError && deleting === null && (
@@ -241,73 +238,27 @@ export function MemberDocuments({
         pending={change.isPending}
         failed={change.isError}
         close={() => setDeleting(null)}
-        confirm={() => change.mutate()}
+        title='경험을 삭제할까요?'
+        confirm={() => {
+          if (deleting === 'draft') {
+            cancel();
+            setDeleting(null);
+          } else change.mutate();
+        }}
       />
     </ResumeSection>
   );
 }
 
-function ExperienceFields({
-  value,
-  month,
-  change,
-}: {
-  value: Experience;
-  month: string;
-  change: (value: Experience) => void;
-}) {
-  return (
-    <>
-      <TextField
-        label='경험 제목'
-        required
-        value={value.title}
-        onChange={(e) => change({ ...value, title: e.target.value })}
-      />
-      <div className={resume.threeFields}>
-        <TextField
-          label='역할'
-          required
-          value={value.role}
-          onChange={(e) => change({ ...value, role: e.target.value })}
-        />
-        <TextField
-          label='시작 월'
-          type='month'
-          required
-          max={month}
-          value={value.startMonth}
-          onChange={(e) => change({ ...value, startMonth: e.target.value })}
-        />
-        <TextField
-          label='종료 월 (재직 중이면 비워 두세요)'
-          type='month'
-          min={value.startMonth}
-          max={month}
-          value={value.endMonth ?? ''}
-          onChange={(e) =>
-            change({ ...value, endMonth: e.target.value || null })
-          }
-        />
-      </div>
-      <TextArea
-        maxLength={700}
-        label='내용'
-        required
-        value={value.description}
-        onChange={(e) => change({ ...value, description: e.target.value })}
-      />
-    </>
-  );
-}
-
 function DeleteDialog({
+  title = '항목을 삭제할까요?',
   open,
   pending,
   failed,
   close,
   confirm,
 }: {
+  title?: string;
   open: boolean;
   pending: boolean;
   failed: boolean;
@@ -316,7 +267,7 @@ function DeleteDialog({
 }) {
   return (
     <Dialog isOpen={open} onCancel={() => !pending && close()}>
-      <Dialog.Header>항목을 삭제할까요?</Dialog.Header>
+      <Dialog.Header>{title}</Dialog.Header>
       <Dialog.Description>삭제하면 복구할 수 없어요.</Dialog.Description>
       {failed && (
         <Dialog.Body role='alert'>
@@ -341,9 +292,9 @@ export function MemberPortfolios({ email }: { email: string }) {
     { queryKey: key, queryFn: ({ signal }) => listFiles(signal), retry: false },
     queryClient,
   );
-  const input = useRef<HTMLInputElement>(null);
-  const [dragging, setDragging] = useState(false);
+
   const controller = useRef<AbortController | null>(null);
+  useEffect(() => () => controller.current?.abort(), []);
   const [percent, setPercent] = useState(0);
   const [deleting, setDeleting] = useState<number | null>(null);
   const [message, setMessage] = useState('');
@@ -351,9 +302,7 @@ export function MemberPortfolios({ email }: { email: string }) {
     {
       mutationFn: async (file: File) => {
         if (
-          !file.size ||
-          file.size > 20 * 1024 * 1024 ||
-          !/\.pdf$/i.test(file.name) ||
+          validateAttachments([], [file]) ||
           !hasPdfHeader(await file.slice(0, 1024).arrayBuffer())
         )
           throw new Error('PDF_ONLY');
@@ -401,7 +350,7 @@ export function MemberPortfolios({ email }: { email: string }) {
       !selected?.length ||
       upload.isPending ||
       !files.isSuccess ||
-      files.data.length >= 2
+      files.data.length >= resumeLimits.attachments
     )
       return;
     if (selected.length > 1) {
@@ -416,8 +365,11 @@ export function MemberPortfolios({ email }: { email: string }) {
   return (
     <ResumeSection
       title='포트폴리오 · 첨부파일'
-      count={files.isSuccess ? `${files.data.length} / 2` : ''}
-      optional
+      count={
+        files.isSuccess
+          ? `${files.data.length + Number(upload.isPending)} / ${resumeLimits.attachments}`
+          : ''
+      }
     >
       <div className={resume.uploads}>
         {files.isPending && <p role='status'>불러오는 중이에요.</p>}
@@ -455,41 +407,15 @@ export function MemberPortfolios({ email }: { email: string }) {
               </Button>
             </div>
           ))}
-        <input
-          ref={input}
-          hidden
-          aria-label='PDF 첨부'
-          type='file'
-          accept='.pdf,application/pdf'
-          onChange={(e) => {
-            attach(e.target.files);
-            e.target.value = '';
-          }}
+        <PdfDrop
+          attach={attach}
+          error={!!message}
+          visible={
+            files.isSuccess &&
+            files.data.length < resumeLimits.attachments &&
+            !upload.isPending
+          }
         />
-        {files.isSuccess && files.data.length < 2 && !upload.isPending && (
-          <button
-            type='button'
-            className={resume.drop}
-            data-dragging={dragging}
-            onClick={() => input.current?.click()}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragging(false);
-              attach(e.dataTransfer.files);
-            }}
-          >
-            <span className={resume.clip}>
-              <IconPaperclipLine size={24} aria-hidden />
-            </span>
-            이력서 · 포트폴리오 파일을 여기로 끌어다 놓으세요
-            <span className={resume.muted}>PDF · 파일당 20MB · 2개까지</span>
-          </button>
-        )}
         {upload.isPending && (
           <div className={resume.progressBox}>
             <strong>{upload.variables.name}</strong>업로드 중 {percent}%
@@ -507,7 +433,11 @@ export function MemberPortfolios({ email }: { email: string }) {
             </Button>
           </div>
         )}
-        {message && <p role='alert'>{message}</p>}
+        {message && (
+          <p role='alert' className={resume.error}>
+            {message}
+          </p>
+        )}
       </div>
       {download.isError && <p role='alert'>다운로드 링크를 받지 못했어요.</p>}
       <DeleteDialog

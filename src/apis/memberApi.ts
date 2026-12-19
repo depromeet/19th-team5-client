@@ -39,7 +39,7 @@ export async function saveMemberProgress(
       pass: {
         nickname,
         avatar,
-        careerId: careerId ?? current.pass?.careerId,
+        careerId,
         issuedAt: current.pass?.issuedAt ?? Date.parse(createdAt),
         progress: current.pass?.progress ?? initialPassProgress,
       },
@@ -51,10 +51,10 @@ export async function saveMemberProgress(
 export async function onboard(
   nickname: string,
   avatarId: number,
-  careerId: string,
+  careerId?: string,
 ) {
-  const careerLevel = levels.get(careerId);
-  if (!careerLevel) throw new Error('Invalid career level');
+  const careerLevel = careerId ? levels.get(careerId) : undefined;
+  if (careerId && !careerLevel) throw new Error('Invalid career level');
   return (
     await apiClient.post<Member>('/api/v1/members/me/onboarding', {
       nickname,

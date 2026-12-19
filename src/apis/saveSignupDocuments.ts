@@ -1,5 +1,12 @@
 import type { ResumeSubmission } from '@/types/signup';
-import { experiences, letters } from './profileApi';
+import {
+  experiencePayload,
+  experiences,
+  letters,
+  listFiles,
+  matchesFile,
+  uploadFile,
+} from './profileApi';
 
 async function saveMissing<T extends object>(
   drafts: T[],
@@ -32,19 +39,31 @@ export async function saveSignupDocuments(
   resume: ResumeSubmission,
   checkSession: () => void,
 ) {
-  const entries = resume.experiences.map(
-    ({ start, end, title, role, description }) => ({
-      title,
-      role,
-      description,
-      startMonth: start.replace('.', '-'),
-      endMonth: end ? end.replace('.', '-') : null,
-    }),
-  );
+  const entries = resume.experiences.map(experiencePayload);
   await saveMissing(entries, experiences, checkSession);
   await saveMissing(
     resume.answers.map(({ text }) => ({ content: text })),
     letters,
     checkSession,
   );
+  if (!resume.files.length) return;
+  checkSession();
+  const files = await listFiles();
+  for (const file of resume.files) {
+    let matched = -1;
+    for (const [index, item] of files.entries()) {
+      if (item.fileName !== file.name || item.sizeBytes !== file.size) continue;
+      checkSession();
+      if (await matchesFile(item.id, file)) {
+        matched = index;
+        break;
+      }
+    }
+    if (matched >= 0) {
+      files.splice(matched, 1);
+      continue;
+    }
+    checkSession();
+    await uploadFile(file, () => {});
+  }
 }

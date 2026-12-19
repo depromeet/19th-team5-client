@@ -62,7 +62,6 @@ test('Guest kiosk, server onboarding, token refresh and returning member login',
       expect(req.postDataJSON()).toEqual({
         nickname: '검증수달',
         avatarId: 1,
-        careerLevel: 'OVER_3Y',
       });
       Object.assign(member, req.postDataJSON());
     } else expect(path).toBe('/api/v1/members/me');
@@ -77,9 +76,9 @@ test('Guest kiosk, server onboarding, token refresh and returning member login',
   await chooseAvatar(page);
   await page.getByRole('button', { name: '건너뛰기' }).click();
   const dialog = page.getByRole('dialog');
-  const complete = dialog.getByRole('button', { name: '완료' });
-  await expect(complete).toBeDisabled();
-  await dialog.getByRole('radio', { name: '3년 이상' }).press('Space');
+  const complete = dialog.getByRole('button', { name: '확인' });
+  await expect(complete).toBeEnabled();
+  await expect(dialog.getByRole('radio')).toHaveCount(0);
   await complete.click();
   await expect(page).toHaveURL('/signup/pass');
   expect(refreshCount).toBe(1);

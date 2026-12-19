@@ -1,12 +1,31 @@
 import { globalStyle, style } from '@vanilla-extract/css';
+import * as nav from '@/components/common/GNB.css';
 import { color, gradient, typography } from '@/styles/token';
 
 export const page = style({
   minHeight: '100dvh',
-  background: gradient.background.auroraGlow,
+  background: `linear-gradient(to bottom right, ${color.sky[200]}BF, ${color.neutral[0]} 56%, ${color.primary[50]})`,
   ...typography.bodyM,
   color: color.neutral[900],
 });
+
+export const header = style({});
+globalStyle(`${header} ${nav.logo}`, {
+  ...typography.h2,
+  textTransform: 'lowercase',
+  letterSpacing: '-2px',
+  color: color.primary[700],
+});
+globalStyle(`${header} ${nav.filledButton}`, {
+  background: gradient.button.primary,
+});
+globalStyle(`${header} ${nav.ticket}`, {
+  background: color.neutral[25],
+  color: color.primary[800],
+  justifyContent: 'center',
+});
+globalStyle(`${header} ${nav.ticketCount}`, { color: color.primary[500] });
+globalStyle(`${header} ${nav.ticketIcon}`, { display: 'none' });
 
 export const layout = style({
   display: 'grid',
@@ -49,11 +68,11 @@ export const navLink = style({
   selectors: {
     '&[aria-current=page]': {
       color: color.neutral[900],
-      backgroundColor: color.neutral[50],
+      backgroundColor: color.neutral[25],
       fontWeight: 700,
     },
   },
-  ':hover': { backgroundColor: color.neutral[50] },
+  ':hover': { backgroundColor: color.neutral[25] },
 });
 
 export const panel = style({
@@ -128,7 +147,7 @@ export const banner = style([
   { border: 0, backgroundColor: color.primary[50] },
 ]);
 export const notice = style({
-  backgroundColor: color.neutral[50],
+  backgroundColor: color.neutral[25],
   padding: '12px 16px',
   borderRadius: 12,
   color: color.neutral[700],
@@ -206,6 +225,42 @@ export const profile = style({
   gap: 32,
   overflowWrap: 'anywhere',
   '@media': { '(max-width: 600px)': { gridTemplateColumns: 'minmax(0, 1fr)' } },
+});
+
+export const portrait = style({
+  width: 160,
+  height: 188,
+  objectFit: 'contain',
+  objectPosition: 'bottom',
+  background: color.neutral[25],
+  borderRadius: 20,
+});
+globalStyle(`${profile} h2`, { ...typography.h1 });
+export const facts = style({
+  display: 'grid',
+  gap: 12,
+  paddingTop: 16,
+  borderTop: `1px solid ${color.neutral[100]}`,
+  ...typography.bodyM,
+  color: color.neutral[500],
+});
+globalStyle(`${facts} strong`, { color: color.neutral[800] });
+
+export const keyword = style({
+  padding: '12px 16px',
+  borderRadius: 32,
+  ...typography.bodySStrong,
+  background: color.neutral[25],
+  selectors: {
+    '&:nth-child(-n+3)': {
+      background: color.primary[500],
+      color: color.neutral[0],
+    },
+    '&:nth-child(4)': {
+      background: color.primary[50],
+      color: color.primary[600],
+    },
+  },
 });
 
 globalStyle(`${summary} svg`, { flexShrink: 0 });

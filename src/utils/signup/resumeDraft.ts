@@ -1,8 +1,4 @@
-import type {
-  ResumeAnswer,
-  ResumeExperience,
-  SignupOptions,
-} from '@/types/signup';
+import type { ResumeAnswer, ResumeExperience } from '@/types/signup';
 
 export type Experience = ResumeExperience;
 export type Answer = ResumeAnswer;
@@ -22,7 +18,7 @@ export type ResumeDraft = {
 
 export const resumeLimits = {
   textLength: 700,
-  questions: 3,
+  letterLength: 2000,
   attachments: 2,
   attachmentSizeMb: 20,
 } as const;
@@ -54,30 +50,45 @@ export function monthCount(start: string, end: string) {
 }
 
 export function validExperienceDates({ start, end }: Experience) {
-  const startValid = validMonth(start);
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Seoul',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  })
+    .format(new Date())
+    .slice(0, 7)
+    .replace('-', '.');
+  const startValid = validMonth(start) && start <= today;
   return {
     start: startValid,
-    end: validMonth(end) && (!startValid || end >= start),
+    end:
+      !end ||
+      (validMonth(end) && end <= today && (!startValid || end >= start)),
   };
 }
 
 export function validExperience(e: Experience) {
   const dates = validExperienceDates(e);
   return Boolean(
-    e.title.trim() &&
-      e.role.trim() &&
-      validResumeText(e.description) &&
+    validResumeText(e.title, 50) &&
+      validResumeText(e.role, 30) &&
+      validResumeText(e.description, resumeLimits.textLength) &&
       dates.start &&
       dates.end,
   );
 }
 
-function validResumeText(text: string) {
-  return text.trim().length > 0 && text.length <= resumeLimits.textLength;
+export function validResumeText(text: string, limit: number) {
+  return (
+    !!text.trim() &&
+    text.length <= limit &&
+    !/\p{Emoji_Presentation}|\uFE0F|\u20E3/u.test(text)
+  );
 }
 
 export function validAnswer(answer: Answer) {
-  return validResumeText(answer.text);
+  return validResumeText(answer.text, resumeLimits.letterLength);
 }
 
 export function getSubmittableEntry<T>(
@@ -88,13 +99,9 @@ export function getSubmittableEntry<T>(
   return row.saved !== null && valid(row.saved) ? row.saved : null;
 }
 
-export function getResumeLimitError(draft: ResumeDraft, answers: Answer[]) {
+export function getResumeLimitError(draft: ResumeDraft) {
   if (draft.files.length > resumeLimits.attachments)
     return `PDF는 최대 ${resumeLimits.attachments}개까지 제출할 수 있어요. 첨부파일을 줄여 주세요.`;
-  if (answers.length > resumeLimits.questions)
-    return `자기소개서는 최대 ${resumeLimits.questions}개까지 제출할 수 있어요. 문항을 줄여 주세요.`;
-  if (new Set(answers.map((answer) => answer.questionId)).size < answers.length)
-    return '중복된 자기소개서 문항을 변경하거나 삭제해 주세요.';
   return '';
 }
 
@@ -115,6 +122,8 @@ export function sameAttachment(a: File, b: File) {
 export function validateAttachments(files: File[], selected: File[]) {
   if (files.length + selected.length > resumeLimits.attachments)
     return `PDF는 최대 ${resumeLimits.attachments}개까지 첨부할 수 있어요.`;
+  if (selected.some((file) => Array.from(file.name).length > 255))
+    return '파일명은 255자까지 사용할 수 있어요.';
   if (selected.some((file) => !/\.pdf$/i.test(file.name)))
     return 'PDF 파일만 첨부할 수 있어요.';
   if (
@@ -147,14 +156,14 @@ export function formatFileSize(bytes: number) {
   return `${Number((bytes / bytesPerMb).toFixed(1))}MB`;
 }
 
-export function createResumeDraft({ questions }: SignupOptions): ResumeDraft {
+export function createResumeDraft(): ResumeDraft {
   return {
     careerId: null,
     // 두 탭이 초안 저장 전에 열려도 각각 같은 기본 항목을 편집한다.
     experiences: [newEntry(emptyExperience, 'initial-experience')],
-    answers: questions.length
-      ? [newEntry({ questionId: questions[0].id, text: '' }, 'initial-answer')]
-      : [],
+    answers: [
+      newEntry({ questionId: 'initial-answer', text: '' }, 'initial-answer'),
+    ],
     files: [],
   };
 }

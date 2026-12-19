@@ -18,6 +18,21 @@ test('retries an interrupted signup without duplicating saved documents', async 
     'cover-letters': [],
   };
   const requests: string[] = [];
+  const pdf = Buffer.from('%PDF-1.7 new');
+  const portfolios = [{ id: 1, fileName: 'sample.pdf', sizeBytes: pdf.length }];
+  let uploads = 0;
+  await page.route('https://storage.example.test/*', (route) => {
+    const request = route.request();
+    expect(request.headers().authorization).toBeUndefined();
+    if (request.method() === 'PUT') {
+      expect(request.postDataBuffer()).toEqual(pdf);
+      uploads++;
+      return route.fulfill({ status: 200 });
+    }
+    return route.fulfill({
+      body: request.url().endsWith('/1') ? Buffer.from('%PDF-1.7 old') : pdf,
+    });
+  });
   await page.route('**/api/v1/**', async (route) => {
     const req = route.request();
     const path = new URL(req.url()).pathname;
@@ -30,6 +45,33 @@ test('retries an interrupted signup without duplicating saved documents', async 
       return route.fulfill({ json: { ...member, ...req.postDataJSON() } });
     }
     const kind = path.slice('/api/v1/members/me/'.length);
+    const expiresAt = new Date(Date.now() + 60000).toISOString();
+    if (kind === 'portfolios') {
+      if (req.method() === 'GET')
+        return route.fulfill({ json: { items: portfolios } });
+      return route.fulfill({
+        json: {
+          id: 2,
+          upload: {
+            url: 'https://storage.example.test/2',
+            method: 'PUT',
+            headers: {},
+            expiresAt,
+          },
+        },
+      });
+    }
+    if (kind === 'portfolios/2/complete') {
+      portfolios.push({ ...portfolios[0], id: 2 });
+      return route.abort();
+    }
+    if (kind.endsWith('/file'))
+      return route.fulfill({
+        json: {
+          url: `https://storage.example.test/${kind.split('/')[1]}`,
+          expiresAt,
+        },
+      });
     const items = documents[kind];
     expect(items).toBeDefined();
     if (req.method() === 'GET') return route.fulfill({ json: { items } });
@@ -64,19 +106,29 @@ test('retries an interrupted signup without duplicating saved documents', async 
   await page.getByRole('textbox', { name: '역할' }).fill('개발');
   await page.getByRole('textbox', { name: '내용' }).fill('팀 프로젝트');
   await page
-    .getByRole('textbox', { name: '문항 1 답변', exact: true })
+    .getByRole('textbox', { name: '자기소개서', exact: true })
     .fill('협업 경험');
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'sample.pdf',
+    mimeType: 'application/pdf',
+    buffer: pdf,
+  });
+  await expect(page.getByText('sample.pdf', { exact: true })).toBeVisible();
   await page.getByRole('radio', { name: '신입', exact: true }).press('Space');
   await page.getByRole('button', { name: '등록하고 시작하기' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', { name: '완료' }).click();
+  await dialog.getByRole('button', { name: '등록하기' }).click();
   await expect(dialog.getByRole('alert')).toBeVisible();
   expect(requests).toEqual(['experiences', 'cover-letters']);
-  await dialog.getByRole('button', { name: '완료' }).click();
+  await dialog.getByRole('button', { name: '등록하기' }).click();
   await expect.poll(() => documents['cover-letters'].length).toBe(1);
   await expect(dialog.getByRole('alert')).toBeVisible();
-  await dialog.getByRole('button', { name: '완료' }).click();
+  await dialog.getByRole('button', { name: '등록하기' }).click();
+  await expect.poll(() => portfolios.length).toBe(2);
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await dialog.getByRole('button', { name: '등록하기' }).click();
   await expect(page).toHaveURL('/signup/pass');
+  expect(uploads).toBe(1);
   expect(requests).toEqual([
     'experiences',
     'cover-letters',

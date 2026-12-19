@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { color, radius, space, typography } from '@/styles/token';
 export const toast = style({
   position: 'fixed',
@@ -31,21 +31,11 @@ export const edit = style({
     outlineOffset: 3,
   },
 });
-export const avatarSelect = style({
+globalStyle(`${edit} select`, {
   position: 'absolute',
   inset: 0,
   width: '100%',
   height: '100%',
   opacity: 0,
   cursor: 'pointer',
-});
-export const document = style({
-  display: 'grid',
-  gridTemplateColumns: 'minmax(0,1fr) auto',
-  gap: space[8],
-  alignItems: 'start',
-  background: color.neutral[25],
-  padding: space[24],
-  borderRadius: radius[16],
-  overflowWrap: 'anywhere',
 });

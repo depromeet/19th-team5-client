@@ -3,7 +3,7 @@ import { color, radius, space, typography } from '@/styles/token';
 
 const narrow = '(max-width: 900px)';
 export const background = style({
-  background: color.neutral[50],
+  background: `linear-gradient(to bottom right, ${color.sky[200]}BF, ${color.neutral[0]} 56%, ${color.primary[50]})`,
   minHeight: `calc(100svh - ${space[80]})`,
   color: color.neutral[900],
   paddingBlock: space[40],
@@ -68,9 +68,8 @@ globalStyle(`${radios} legend`, {
   padding: 0,
   marginBottom: space[8],
 });
-export const star = style({ color: color.danger[500] });
 export const section = style({
-  marginTop: space[48],
+  marginTop: space[32],
   scrollMarginBlock: space[16],
 });
 export const sectionTitle = style({
@@ -92,12 +91,19 @@ export const help = style({
   color: color.neutral[500],
   margin: `${space[16]} 0`,
 });
-export const entries = style({ display: 'grid', gap: space[16] });
+export const entries = style({
+  marginTop: 16,
+  display: 'grid',
+  gap: space[16],
+});
 export const experience = style({
+  minWidth: 0,
+  border: 0,
+  margin: 0,
   display: 'grid',
   gap: space[16],
   padding: space[24],
-  background: color.neutral[50],
+  background: color.periwinkle[50],
   borderRadius: radius[16],
   '@media': { '(max-width: 520px)': { padding: space[16] } },
 });
@@ -114,6 +120,7 @@ globalStyle(`${itemHeading} h3`, {
   ...typography.bodyLStrong,
   color: color.neutral[900],
   margin: 0,
+  flex: 1,
   overflowWrap: 'anywhere',
 });
 globalStyle(`${itemHeading} button`, { padding: space[8] });
@@ -133,7 +140,11 @@ export const rowActions = style({
   gap: space[8],
 });
 globalStyle(`${rowActions} button`, { minWidth: 84 });
+export const trash = style({ color: color.danger[500] });
 export const summary = style({
+  background: color.neutral[0],
+  whiteSpace: 'pre-wrap',
+  overflowWrap: 'anywhere',
   padding: space[20],
   border: `1px solid ${color.neutral[200]}`,
   borderRadius: radius[16],
@@ -151,25 +162,14 @@ export const savedText = style({
   overflowWrap: 'anywhere',
   margin: `${space[12]} 0 0`,
 });
-export const answer = style({ display: 'grid', gap: space[12] });
-export const selectWrap = style({ position: 'relative' });
-globalStyle(`${selectWrap} select`, {
-  ...typography.bodyMStrong,
-  color: color.neutral[900],
-  background: color.neutral[0],
-  border: `1px solid ${color.neutral[200]}`,
-  borderRadius: radius[12],
-  appearance: 'none',
-  padding: `${space[12]} ${space[40]} ${space[12]} ${space[16]}`,
-  height: 52,
-  width: '100%',
-});
-globalStyle(`${selectWrap} svg`, {
-  position: 'absolute',
-  right: space[16],
-  top: '50%',
-  transform: 'translateY(-50%)',
-  pointerEvents: 'none',
+export const letter = style({});
+globalStyle(`${letter} > div`, { height: 200 });
+export const toast = style({
+  position: 'fixed',
+  top: 96,
+  left: '50%',
+  transform: 'translateX(-50%)',
+  zIndex: 2,
 });
 export const error = style({
   ...typography.bodyS,
@@ -193,13 +193,17 @@ export const drop = style({
   gap: space[8],
   padding: space[16],
   textAlign: 'center',
-  background: color.neutral[50],
+  background: color.neutral[25],
   border: `1px dashed ${color.neutral[300]}`,
   borderRadius: radius[16],
   selectors: {
+    '&[data-error=true]': {
+      background: color.danger[50],
+      borderColor: color.danger[500],
+    },
     '&[data-dragging="true"]': {
       borderColor: color.primary[500],
-      background: color.primary[50],
+      background: color.periwinkle[50],
     },
   },
 });
@@ -280,7 +284,7 @@ export const hint = style({
   ...typography.bodyS,
   display: 'grid',
   gap: space[4],
-  background: color.primary[50],
+  background: color.periwinkle[50],
   padding: `${space[12]} ${space[16]}`,
   borderRadius: radius[12],
 });
@@ -302,7 +306,7 @@ globalStyle(`${checklist} li`, {
   ...typography.bodyMStrong,
   color: color.neutral[700],
 });
-globalStyle(`${checklist} li:nth-child(2)`, { background: color.neutral[50] });
+globalStyle(`${checklist} li:nth-child(2)`, { background: color.neutral[25] });
 globalStyle(`${checklist} li[data-complete='true']`, {
   color: color.primary[500],
 });

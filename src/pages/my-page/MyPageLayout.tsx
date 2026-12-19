@@ -26,6 +26,7 @@ export function MyPageLayout() {
   return (
     <div className={styles.page}>
       <GNB
+        className={styles.header}
         variant='member'
         labels={gnbLabels.member}
         activePage='myPage'

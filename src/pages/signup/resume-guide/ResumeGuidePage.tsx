@@ -13,7 +13,7 @@ import { ResumePreview } from './components/ResumePreview';
 const benefits = [
   {
     icon: 'resumeQuestion',
-    title: '내 경험에 맞춘 2부 질문',
+    title: '내 경험에 맞춘 질문',
     description: '면접관이 이력서를 읽고 질문을 준비해요',
   },
   {
@@ -42,7 +42,7 @@ export function ResumeGuidePage() {
   return (
     <SignupStep
       title='이력서 쓰면 질문이 깊어져요'
-      notice='안 써도 기본 인성면접은 볼 수 있어요.'
+      notice='지금은 건너뛸 수 있어요. 면접자로 예약하려면 서류가 하나 이상 필요해요.'
       previewClassName={styles.resumePreview}
       preview={
         <ResumePreview
@@ -73,19 +73,20 @@ export function ResumeGuidePage() {
           <Button
             size='large'
             display='block'
-            disabled={completion.isPending}
-            onClick={() => navigate(signupPaths.resume, { state })}
-          >
-            이력서 작성하기
-          </Button>
-          <Button
-            size='large'
-            display='block'
             variant='outline'
             disabled={completion.isPending}
             onClick={() => setConfirming(true)}
           >
             {completion.isPending ? '출입증 발급 중…' : '건너뛰기'}
+          </Button>
+          <Button
+            variant='dark'
+            size='large'
+            display='block'
+            disabled={completion.isPending}
+            onClick={() => navigate(signupPaths.resume, { state })}
+          >
+            이력서 작성하기
           </Button>
           {confirming && (
             <ResumeConfirmationDialog
@@ -95,9 +96,7 @@ export function ResumeGuidePage() {
               onClose={() => {
                 if (!completion.isPending) setConfirming(false);
               }}
-              onConfirm={(careerId) =>
-                completion.complete({ ...draft, careerId })
-              }
+              onConfirm={() => completion.complete(draft)}
             />
           )}
         </div>
