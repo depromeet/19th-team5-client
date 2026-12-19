@@ -107,7 +107,7 @@ export const split = style({
 export const detailSplit = style([
   split,
   {
-    gridTemplateColumns: 'minmax(0, 1fr) minmax(240px, 32%)',
+    gridTemplateColumns: 'minmax(0, 808fr) minmax(260px, 392fr)',
     '@media': {
       '(max-width: 760px)': { gridTemplateColumns: 'minmax(0, 1fr)' },
     },
@@ -208,7 +208,6 @@ export const summary = style({
 });
 export const error = style({ color: color.danger[600] });
 export const avatar = style({ width: 120, height: 120 });
-export const audio = style({ width: '100%' });
 export const fields = style({
   display: 'grid',
   gap: 32,
@@ -292,13 +291,36 @@ export const empty = style([
 export const record = style([
   linkCard,
   {
+    border: 0,
+    borderRadius: 0,
+    borderBottom: `1px solid ${color.neutral[100]}`,
+    padding: '24px 12px',
     gridTemplateColumns: 'auto minmax(0,1fr) auto',
     alignItems: 'center',
     gap: 24,
     '@media': { '(max-width:600px)': { gap: 8, padding: 12 } },
   },
 ]);
-export const more = style([
-  aside,
-  { background: gradient.background.auroraGlow },
-]);
+export const group = style({ display: 'grid', gap: 0 });
+globalStyle(`${group} > p`, {
+  paddingBlock: 16,
+  borderBottom: `1px solid ${color.neutral[200]}`,
+});
+globalStyle(`${record} time`, {
+  ...typography.h3,
+  minWidth: 96,
+  '@media': { '(max-width:600px)': { minWidth: 0, ...typography.bodyMStrong } },
+});
+globalStyle(`${record} > div`, { gap: 6 });
+globalStyle(`${detailSplit} h1`, {
+  ...typography.h1,
+  '@media': { '(max-width:700px)': { ...typography.h3 } },
+});
+globalStyle(`${detailSplit} aside`, {
+  ...typography.bodyS,
+  gap: 20,
+  color: color.neutral[500],
+});
+globalStyle(`${detailSplit} aside strong, ${detailSplit} aside h2`, {
+  color: color.neutral[900],
+});

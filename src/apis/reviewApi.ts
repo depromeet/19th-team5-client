@@ -5,7 +5,12 @@ export const localReview =
 
 type Result = {
   room: { title: string; startsAt: string };
-  keywords: { label: string; count: number; type: 'GOOD' | 'IMPROVEMENT' }[];
+  keywords: {
+    label: string;
+    count: number;
+    type: 'GOOD' | 'IMPROVEMENT';
+    interviewerLabel?: string;
+  }[];
   comments: { interviewerLabel: string; text: string }[];
   questions: { question: string; intent: string; answerGuide: string | null }[];
   activityLevel?: { name: string } | null;
