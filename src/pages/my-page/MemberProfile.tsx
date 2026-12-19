@@ -1,5 +1,9 @@
+import {
+  IconPencilLine,
+  IconXmarkLine,
+} from '@karrotmarket/react-monochrome-icon';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { saveMemberProgress } from '@/apis/memberApi';
 import {
   type Career,
@@ -7,13 +11,20 @@ import {
   getProfile,
   type Profile,
 } from '@/apis/profileApi';
+import { signupApi } from '@/apis/signupApi';
 import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
-import { signupProgressKey } from '@/hooks/signup/useSignupProgress';
+import { Toast } from '@/components/common/Toast';
+import {
+  signupProgressKey,
+  useSignupProgress,
+} from '@/hooks/signup/useSignupProgress';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
+import { PasswordChange, ProfileHeader } from './components/ProfileHeader';
 import { MemberDocuments, MemberPortfolios } from './MemberDocuments';
+import * as profileStyles from './MemberProfile.css';
 import * as styles from './MyPage.css';
 
 const careers: Record<Career, string> = {
@@ -24,6 +35,11 @@ const careers: Record<Career, string> = {
 
 export function MemberProfile() {
   const email = useAuthStore((state) => state.email);
+  const progress = useSignupProgress(email);
+  const options = useQuery(
+    { queryKey: ['signup', 'options'], queryFn: signupApi.getOptions },
+    queryClient,
+  );
   const key = ['my-page', email, 'profile'];
   const profile = useQuery(
     {
@@ -34,6 +50,15 @@ export function MemberProfile() {
     },
     queryClient,
   );
+  const [notice, setNotice] = useState<{ message: string }>();
+  function showNotice(message: string) {
+    setNotice({ message });
+  }
+  useEffect(() => {
+    if (!notice) return;
+    const timeout = window.setTimeout(() => setNotice(undefined), 2500);
+    return () => window.clearTimeout(timeout);
+  }, [notice]);
   const [editing, setEditing] = useState(false);
   const save = useMutation(
     {
@@ -42,6 +67,7 @@ export function MemberProfile() {
         if (!email || useAuthStore.getState().email !== email) return;
         queryClient.setQueryData(key, result);
         setEditing(false);
+        showNotice('저장했어요.');
         const progress = await saveMemberProgress(result);
         if (useAuthStore.getState().email === email)
           queryClient.setQueryData(signupProgressKey(email), progress);
@@ -62,28 +88,34 @@ export function MemberProfile() {
   return (
     <section className={styles.panel}>
       <h1>내 정보</h1>
-      <div className={styles.profile}>
-        <Avatar
-          className={styles.avatar}
-          imageUrl={`/images/signup/${data.avatarId === 1 ? 'boy' : 'girl'}Profile.png`}
-        />
-        <div className={styles.stack}>
-          <h2>{data.nickname}</h2>
+      {notice && (
+        <Toast role='status' showsCheck className={profileStyles.toast}>
+          {notice.message}
+        </Toast>
+      )}
+      {options.data && (
+        <ProfileHeader
+          pass={{
+            avatar: data.avatarId === 1 ? 'boy' : 'girl',
+            nickname: data.nickname,
+            issuedAt: Date.parse(data.createdAt),
+            progress:
+              progress.data?.pass?.progress ?? options.data.initialPassProgress,
+          }}
+          options={options.data}
+          pending={save.isPending}
+          edit={() => {
+            save.reset();
+            setEditing(true);
+          }}
+        >
           <p>
             {data.email} · {careers[data.careerLevel]}
           </p>
-          <p>경고 · {data.warningCount}회</p>
-          <Button
-            variant='outline'
-            onClick={() => {
-              save.reset();
-              setEditing(true);
-            }}
-          >
-            내 정보 수정
-          </Button>
-        </div>
-      </div>
+          {data.warningCount > 0 && <p>경고 · {data.warningCount}회</p>}
+        </ProfileHeader>
+      )}
+      <h2>가장 많이 받은 키워드</h2>
       {editing && (
         <ProfileDialog
           profile={data}
@@ -93,8 +125,8 @@ export function MemberProfile() {
           failed={save.isError}
         />
       )}
-      <MemberDocuments email={email} kind='experiences' />
-      <MemberDocuments email={email} kind='letters' />
+      <MemberDocuments onSaved={showNotice} email={email} kind='experiences' />
+      <MemberDocuments onSaved={showNotice} email={email} kind='letters' />
       <MemberPortfolios email={email} />
     </section>
   );
@@ -117,22 +149,45 @@ function ProfileDialog({
   const [careerLevel, setCareer] = useState(profile.careerLevel);
   return (
     <Dialog isOpen closedby='closerequest' onCancel={() => !pending && close()}>
-      <Dialog.Header>내 정보 수정</Dialog.Header>
-      <Dialog.Description>{profile.nickname}</Dialog.Description>
+      <Dialog.Header className={styles.row}>
+        내 정보 수정
+        <Button
+          variant='ghost'
+          size='small'
+          aria-label='닫기'
+          disabled={pending}
+          onClick={close}
+        >
+          <IconXmarkLine size={20} aria-hidden />
+        </Button>
+      </Dialog.Header>
+      <Dialog.Description>
+        면접관과 면접자에게 보이는 정보예요.
+      </Dialog.Description>
       <Dialog.Body>
-        <fieldset className={styles.stack} disabled={pending}>
-          <label>
-            아바타
-            <select
-              className={styles.select}
-              value={avatarId}
-              onChange={(e) => setAvatar(e.target.value === '2' ? 2 : 1)}
-            >
-              <option value={1}>남자 아바타</option>
-              <option value={2}>여자 아바타</option>
-            </select>
-          </label>
-          <label>
+        <fieldset className={styles.fields} disabled={pending}>
+          <div className={profileStyles.portrait}>
+            <div className={profileStyles.frame}>
+              <Avatar
+                className={styles.avatar}
+                imageUrl={`/images/signup/${avatarId === 1 ? 'boy' : 'girl'}Profile.png`}
+              />
+              <label className={profileStyles.edit}>
+                <IconPencilLine size={18} aria-hidden />
+                <select
+                  aria-label='아바타'
+                  className={profileStyles.avatarSelect}
+                  value={avatarId}
+                  onChange={(e) => setAvatar(e.target.value === '2' ? 2 : 1)}
+                >
+                  <option value={1}>남자 아바타</option>
+                  <option value={2}>여자 아바타</option>
+                </select>
+              </label>
+            </div>
+            <strong>{profile.nickname}</strong>
+          </div>
+          <label className={styles.stack}>
             경력
             <select
               className={styles.select}
@@ -154,15 +209,15 @@ function ProfileDialog({
               ))}
             </select>
           </label>
+          <PasswordChange />
         </fieldset>
         {failed && <p role='alert'>저장하지 못했어요. 다시 시도해 주세요.</p>}
       </Dialog.Body>
       <Dialog.Footer>
-        <Button disabled={pending} onClick={close}>
-          취소
-        </Button>
         <Button
           disabled={pending}
+          variant='dark'
+          display='block'
           onClick={() => save({ avatarId, careerLevel })}
         >
           저장하기

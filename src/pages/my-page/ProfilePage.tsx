@@ -1,22 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { useStore } from 'zustand';
 import { signupApi } from '@/apis/signupApi';
+import { AddButton } from '@/components/common/AddButton';
 import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
-import { PassCard } from '@/components/common/PassCard';
 import { Tag } from '@/components/common/Tag';
+import { TextArea } from '@/components/common/TextArea';
 import {
   signupProgressKey,
   useSignupProgress,
 } from '@/hooks/signup/useSignupProgress';
 import { PortfolioAttachments } from '@/pages/signup/resume/components/PortfolioAttachments';
-import {
-  AnswerEntries,
-  ExperienceEntries,
-} from '@/pages/signup/resume/components/ResumeEntries';
+import { ExperienceEntries } from '@/pages/signup/resume/components/ResumeEntries';
 import { ResumeSection } from '@/pages/signup/resume/components/ResumeSection';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
@@ -32,6 +29,7 @@ import type {
 } from '@/types/signup';
 import { requestJobs } from '@/utils/reservation';
 import { newEntry } from '@/utils/signup/resumeDraft';
+import { PasswordChange, ProfileHeader } from './components/ProfileHeader';
 import { MemberProfile } from './MemberProfile';
 import * as styles from './MyPage.css';
 import { sampleReview, useMyInterviewRecords } from './useMyInterviewRecords';
@@ -90,6 +88,7 @@ function OfflineProfile() {
 function ProfileContent({ email, progress, options }: ContentProps) {
   const { pass, resume } = progress;
   const [revision, setRevision] = useState(progress.resumeRevision ?? 0);
+  const [letters, setLetters] = useState(resume?.answers ?? []);
   const [store, setStore] = useState(makeStore);
   const [settings, setSettings] = useState<{
     avatar: AvatarChoice;
@@ -104,12 +103,6 @@ function ProfileContent({ email, progress, options }: ContentProps) {
   const pendingFiles = useStore(store, (state) => state.pendingFiles);
   const career = resume?.careerId ?? pass.careerId ?? '';
   const job = progress.desiredJob ?? requestJobs[0];
-  const level = options.passLevels.find(
-    ({ level }) => level === pass.progress.level,
-  );
-  const nextLevel = options.passLevels.find(
-    ({ level }) => level === pass.progress.level + 1,
-  );
   const unfinished = [...draft.experiences, ...draft.answers].some(
     (row) => row.editing,
   );
@@ -118,7 +111,7 @@ function ProfileContent({ email, progress, options }: ContentProps) {
     return createResumeStore(options, {
       careerId: resume?.careerId ?? pass.careerId ?? null,
       experiences: resume?.experiences.map(savedEntry) ?? [],
-      answers: resume?.answers.map(savedEntry) ?? [],
+      answers: [],
       files: resume?.files ?? [],
     });
   }
@@ -163,6 +156,7 @@ function ProfileContent({ email, progress, options }: ContentProps) {
           resumeRevision: revision + 1,
           resume: {
             ...registration.submission,
+            answers: letters,
             careerId:
               current.resume?.careerId ?? registration.submission.careerId,
           },
@@ -208,68 +202,29 @@ function ProfileContent({ email, progress, options }: ContentProps) {
   return (
     <section className={styles.panel}>
       <h1>내 정보</h1>
-      <div className={styles.profile}>
-        <PassCard
-          data={{
-            kind: 'visitor',
-            size: 'S',
-            name: pass.nickname,
-            portraitUrl: `/images/signup/${pass.avatar}Portrait.png`,
-            issuedAt: pass.issuedAt,
-            interviews: pass.progress.interviewCount,
-            levelLabel:
-              `Lv.${pass.progress.level} ${level?.label ?? ''}`.trim(),
-          }}
-        />
-        <div className={styles.stack}>
-          <div className={styles.row}>
-            <h2>{pass.nickname}</h2>
-            <Button
-              variant='outline'
-              disabled={pending}
-              onClick={() => {
-                setError('');
-                setSettings({ avatar: pass.avatar, career, job });
-              }}
-            >
-              내 정보 수정
-            </Button>
-          </div>
-          <p>
-            직군 · {job} ·{' '}
-            {options.careers.find(({ id }) => id === career)?.label ?? '미설정'}
-          </p>
-          <p>아이디 · {email}</p>
-          <p>
-            경고 · {pass.progress.noShowCount}/{pass.progress.noShowLimit}
-          </p>
-          <div className={styles.notice}>
-            <div className={styles.row}>
-              <strong>
-                Lv.{pass.progress.level} {level?.label}
-              </strong>
-              {nextLevel && (
-                <span>
-                  Lv.{nextLevel.level} {nextLevel.label}
-                </span>
-              )}
-            </div>
-            {nextLevel && (
-              <progress
-                className={styles.audio}
-                aria-label='면접 레벨 진행도'
-                value={pass.progress.interviewCount}
-                max={nextLevel.minInterviews}
-              />
-            )}
-            <p>면접 횟수 {pass.progress.interviewCount}회</p>
-          </div>
-        </div>
-      </div>
+      <ProfileHeader
+        pass={pass}
+        options={options}
+        pending={pending}
+        edit={() => {
+          setError('');
+          setSettings({ avatar: pass.avatar, career, job });
+        }}
+      >
+        <p>
+          직군 · {job} ·{' '}
+          {options.careers.find(({ id }) => id === career)?.label ?? '미설정'}
+        </p>
+        <p>아이디 · {email}</p>
+        <p>
+          경고 · {pass.progress.noShowCount}/{pass.progress.noShowLimit}
+        </p>
+      </ProfileHeader>
       <ProfileKeywords />
       <fieldset className={styles.fields} disabled={pending}>
         <ResumeSection
           title='경험 · 경력'
+          optional
           count={`${draft.experiences.length}개`}
         >
           <ExperienceEntries
@@ -280,13 +235,51 @@ function ProfileContent({ email, progress, options }: ContentProps) {
         </ResumeSection>
         <ResumeSection
           title='자기소개서'
-          count={`문항 ${draft.answers.length}개`}
+          optional
+          count={`${letters.length}개`}
         >
-          <AnswerEntries
-            entries={draft.answers}
-            onChange={store.getState().setAnswers}
-            questions={options.questions}
-          />
+          <div className={styles.stack}>
+            {letters.map((letter) => (
+              <div key={letter.questionId} className={styles.stack}>
+                <TextArea
+                  label='자기소개서 내용'
+                  maxLength={2000}
+                  value={letter.text}
+                  onChange={(e) =>
+                    setLetters(
+                      letters.map((item) =>
+                        item === letter
+                          ? { ...item, text: e.target.value }
+                          : item,
+                      ),
+                    )
+                  }
+                />
+                <Button
+                  variant='outline'
+                  onClick={() =>
+                    setRemove(
+                      () => () =>
+                        setLetters(letters.filter((item) => item !== letter)),
+                    )
+                  }
+                >
+                  삭제
+                </Button>
+              </div>
+            ))}
+            <AddButton
+              variant='box'
+              onClick={() =>
+                setLetters([
+                  ...letters,
+                  { questionId: crypto.randomUUID(), text: '' },
+                ])
+              }
+            >
+              자기소개서 추가
+            </AddButton>
+          </div>
         </ResumeSection>
         <ResumeSection
           title='포트폴리오 · 첨부파일'
@@ -309,6 +302,7 @@ function ProfileContent({ email, progress, options }: ContentProps) {
           onClick={() => {
             setRevision(progress.resumeRevision ?? 0);
             setStore(makeStore());
+            setLetters(resume?.answers ?? []);
             setMessage('');
             setError('');
           }}
@@ -316,7 +310,14 @@ function ProfileContent({ email, progress, options }: ContentProps) {
           취소
         </Button>
         <Button
-          disabled={pending || pendingFiles > 0 || unfinished}
+          disabled={
+            pending ||
+            pendingFiles > 0 ||
+            unfinished ||
+            letters.some(
+              (letter) => !letter.text.trim() || letter.text.length > 2000,
+            )
+          }
           onClick={saveResume}
         >
           저장하기
@@ -392,7 +393,7 @@ function ProfileContent({ email, progress, options }: ContentProps) {
                 ))}
               </select>
             </label>
-            <Link to='/forgot-password'>비밀번호 변경</Link>
+            <PasswordChange />
             {error && (
               <p role='alert' className={styles.error}>
                 {error}
@@ -418,7 +419,7 @@ function ProfileContent({ email, progress, options }: ContentProps) {
         isOpen={Boolean(remove)}
         onCancel={() => setRemove(null)}
       >
-        <Dialog.Header>경험을 삭제할까요?</Dialog.Header>
+        <Dialog.Header>항목을 삭제할까요?</Dialog.Header>
         <Dialog.Description>저장하면 변경 사항이 반영돼요.</Dialog.Description>
         <Dialog.Footer>
           <Button variant='outline' onClick={() => setRemove(null)}>
@@ -461,7 +462,7 @@ function ProfileKeywords() {
   return (
     <section className={styles.stack}>
       <h2>가장 많이 받은 키워드</h2>
-      {keywords.length ? (
+      {keywords.length > 0 && (
         <div className={styles.tags}>
           {keywords.map(({ label, count, positive }) => (
             <Tag key={label} tone={positive ? 'good' : 'bad'}>
@@ -469,8 +470,6 @@ function ProfileKeywords() {
             </Tag>
           ))}
         </div>
-      ) : (
-        <p className={styles.muted}>아직 받은 키워드가 없어요.</p>
       )}
     </section>
   );

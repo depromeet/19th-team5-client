@@ -125,6 +125,10 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
   await page.getByRole('button', { name: '면접자로 예약' }).click();
   await confirm.click();
   await expect(page.getByRole('alert')).toContainText('마이페이지');
+  await expect(
+    page.getByRole('link', { name: '작성하러 가기' }),
+  ).toHaveAttribute('href', '/my-page');
+  await page.getByRole('dialog').getByRole('button', { name: '닫기' }).click();
   await page.getByRole('button', { name: '면접자로 예약' }).click();
   await confirm.click();
   await expect(page.getByRole('dialog')).toContainText(

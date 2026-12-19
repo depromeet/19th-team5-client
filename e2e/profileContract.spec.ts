@@ -89,6 +89,9 @@ test('Member profile, experience, free-text letter and PDF follow the member con
   await page.goto('/my-page');
   await page.getByRole('button', { name: '내 정보 수정' }).click();
   const dialog = page.getByRole('dialog');
+  await expect(
+    dialog.getByRole('button', { name: '비밀번호 변경' }),
+  ).toBeDisabled();
   await dialog.getByLabel('아바타').selectOption('2');
   await dialog.getByLabel('경력').selectOption('OVER_3Y');
   await dialog.getByRole('button', { name: '저장하기' }).click();
@@ -116,6 +119,12 @@ test('Member profile, experience, free-text letter and PDF follow the member con
     })
     .last();
   await letter.getByRole('button', { name: '자기소개서 추가' }).click();
+  const answer = letter.getByLabel('자기소개서 내용');
+  await answer.fill('가'.repeat(2001));
+  await expect(answer).toHaveAttribute('aria-invalid', 'true');
+  await expect(letter.getByRole('button', { name: '저장' })).toBeDisabled();
+  await answer.fill('가'.repeat(2000));
+  await expect(letter.getByRole('button', { name: '저장' })).toBeEnabled();
   await letter.getByLabel('자기소개서 내용').fill('자유 내용');
   await letter.getByRole('button', { name: '저장' }).click();
   await expect(letter.getByText('자유 내용')).toBeVisible();
