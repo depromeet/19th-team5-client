@@ -1,30 +1,47 @@
 import { style } from '@vanilla-extract/css';
-import { color, radius, space, typography } from '@/styles/token';
-import { mobile } from '../HomePage.css';
+import { color, fontSize, radius, space, typography } from '@/styles/token';
+import {
+  container,
+  description,
+  mobile,
+  sectionTop,
+  softBackground,
+} from '../HomePage.css';
 
-export const feature = style({
-  background: `linear-gradient(83deg, ${color.neutral[800]}, ${color.neutral[600]} 132%)`,
-  color: color.neutral[0],
+export const feature = style([
+  softBackground,
+  {
+    paddingBlock: `${sectionTop} ${space[80]}`,
+    '@media': { [mobile]: { paddingBlockEnd: space[48] } },
+  },
+]);
+export const featureGrid = style([
+  container,
+  {
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 600fr) minmax(0, 560fr)',
+    gap: 'clamp(24px, 5vw, 64px)',
+    alignItems: 'center',
+    '@media': { [mobile]: { gridTemplateColumns: '1fr' } },
+  },
+]);
+// 같은 칸에 모든 문구의 높이를 확보해 줄 수가 바뀌어도 버튼이 움직이지 않는다.
+export const copyGrid = style({ display: 'grid' });
+export const copy = style({
+  gridArea: '1 / 1',
+  selectors: {
+    '&[aria-hidden="true"]': { visibility: 'hidden' },
+  },
 });
-export const featureGrid = style({
-  display: 'grid',
-  gridTemplateColumns: 'minmax(0, 600fr) minmax(0, 560fr)',
-  gap: 'clamp(24px, 4.5vw, 64px)',
-  alignItems: 'center',
-  '@media': { [mobile]: { gridTemplateColumns: '1fr' } },
-});
-export const featureCopy = style({ minWidth: 0 });
 export const indexLabel = style({
-  ...typography.bodySStrong,
-  color: '#3182F6',
+  ...typography.bodyLStrong,
+  color: color.primary[500],
   marginBottom: space[16],
 });
-export const featureDescription = style({
-  ...typography.bodyM,
-  color: color.neutral[400],
-  marginTop: space[16],
-  whiteSpace: 'pre-line',
-});
+export const featureDescription = style([
+  description,
+  { whiteSpace: 'pre-line' },
+]);
 export const controls = style({
   display: 'flex',
   alignItems: 'center',
@@ -32,54 +49,18 @@ export const controls = style({
   marginTop: space[32],
 });
 export const arrow = style({
-  width: space[48],
-  height: space[48],
-  borderRadius: radius.full,
-  border: 0,
-  display: 'grid',
-  placeItems: 'center',
-  background: color.neutral[900],
-  color: color.neutral[0],
-  cursor: 'pointer',
-  ':hover': { background: color.neutral[800] },
-});
-export const dots = style({
-  display: 'flex',
-  alignItems: 'center',
-  gap: space[8],
-  marginLeft: space[8],
-});
-export const dot = style({
-  width: '6px',
-  height: '6px',
-  borderRadius: radius.full,
-  background: color.neutral[300],
   selectors: {
-    '&[data-active="true"]': { width: space[20], background: color.neutral[0] },
+    'button&': {
+      fontSize: fontSize[16],
+      borderRadius: radius.full,
+      border: `1px solid ${color.neutral[200]}`,
+      background: color.neutral[0],
+      color: color.neutral[800],
+    },
+    'button&:hover': {
+      borderColor: color.primary[500],
+      color: color.primary[600],
+    },
   },
 });
-export const preview = style({
-  ...typography.bodyLStrong,
-  aspectRatio: '600 / 340',
-  display: 'flex',
-  flexDirection: 'column',
-  padding: 'clamp(16px, 2.2vw, 28px)',
-  border: `1px solid ${color.neutral[200]}`,
-  borderRadius: radius[24],
-  color: color.neutral[900],
-  background: color.neutral[0],
-  gap: space[20],
-});
-export const previewBody = style({
-  ...typography.bodyM,
-  display: 'flex',
-  flexWrap: 'wrap',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: space[8],
-  flex: 1,
-  padding: space[20],
-  color: color.neutral[700],
-  borderRadius: radius[16],
-  background: color.neutral[50],
-});
+export const progress = style({ marginLeft: space[8] });

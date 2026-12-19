@@ -1,40 +1,55 @@
-import * as styles from '../HomePage.css';
-import { SectionTitle } from './SectionTitle';
+import * as pageStyles from '../HomePage.css';
+import * as styles from './ServiceOverview.css';
 
-const services = [
+const surveyResults = [
   {
-    name: '방문 출입증 발급',
-    description: '아바타를 고르면 출입증이 나와요.\n자소서는 선택이에요.',
+    topic: '면접을 준비할 때',
+    question: '가장 막막한 건 무엇인가요?',
+    answer: '말로 전달하기',
+    value: 33.3,
   },
   {
-    name: '10분씩 3부 면접',
-    description:
-      '공통 질문 · 커스텀 질문 · 자유 질문을 10분씩 진행해요.\n커스텀 질문은 건너뛸 수 있어서 최소 20분이에요.',
+    topic: '모의면접을 하지 못하는',
+    question: '가장 큰 이유는 무엇인가요?',
+    answer: '낯선 사람 앞이 부담돼요',
+    value: 42,
   },
   {
-    name: '피드백 받기',
-    description: '면접관이 체크한 키워드와 한 줄 평이 기록에 쌓여요.',
+    topic: 'AI로 면접을 연습해 봤을 때',
+    question: '가장 아쉬운 점은 무엇인가요?',
+    answer: '긴장감이 없어요',
+    value: 52.6,
   },
 ];
 
 export function ServiceOverview() {
   return (
-    <section id='service'>
-      <div className={styles.container}>
-        <SectionTitle
-          label='서비스 소개'
-          title='출입증을 받고, 면접 보고, 평가표를 받아요'
-        />
-        <ol className={styles.serviceGrid}>
-          {services.map((service, index) => (
-            <li className={styles.serviceCard} key={service.name}>
-              <p className={styles.eyebrow}>0{index + 1}</p>
-              <h3 className={styles.cardTitle}>{service.name}</h3>
-              <p className={styles.cardDescription}>{service.description}</p>
-              <div className={styles.serviceIllustration} aria-hidden='true' />
+    <section id='service' className={styles.survey}>
+      <div className={pageStyles.container}>
+        <h2 className={pageStyles.title}>면접 준비, 막막한 게 당연해요</h2>
+        <p className={styles.surveySource}>
+          5팀 유저 리서치
+          <span className={pageStyles.divider} />
+          설문 105명
+          <span className={pageStyles.divider} />
+          11/17-11/20
+        </p>
+        <ul className={styles.surveyGrid}>
+          {surveyResults.map(({ topic, question, answer, value }) => (
+            <li className={styles.surveyCard} key={topic}>
+              <p className={styles.surveyQuestion}>
+                {topic}
+                <br />
+                {question}
+              </p>
+              <p>{answer}</p>
+              <strong className={styles.surveyValue}>
+                <span className={pageStyles.accent}>{value}</span>
+                <span className={styles.percent}>%</span>
+              </strong>
             </li>
           ))}
-        </ol>
+        </ul>
       </div>
     </section>
   );

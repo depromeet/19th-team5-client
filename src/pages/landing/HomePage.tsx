@@ -1,44 +1,43 @@
 import { Link, ScrollRestoration } from 'react-router';
-import { button } from '@/components/common/Button.css';
 import { interviewPaths } from '@/constants/common/paths';
 import { useAuthStore } from '@/stores/authStore';
 import { InterviewFeatures } from './components/InterviewFeatures';
 import { InterviewSteps } from './components/InterviewSteps';
 import { LandingFaq } from './components/LandingFaq';
 import { LandingHero } from './components/LandingHero';
-import { LevelJourney } from './components/LevelJourney';
-import { LevelSummary } from './components/LevelSummary';
 import { PeerInterviews } from './components/PeerInterviews';
-import { RolePasses } from './components/RolePasses';
 import { ServiceOverview } from './components/ServiceOverview';
 import * as styles from './HomePage.css';
+import { useSectionScroll } from './useSectionScroll';
 
 export function HomePage() {
-  const entryTo = useAuthStore((state) =>
-    state.email ? interviewPaths.lobbyHome : '/login',
-  );
+  const pageRef = useSectionScroll();
+  const email = useAuthStore((state) => state.email);
+  const entryTo = email ? interviewPaths.lobbyHome : '/login';
+
   return (
-    <main className={styles.page}>
+    <main ref={pageRef} className={styles.page}>
       <title>MOING | 아바타 모의면접</title>
       <ScrollRestoration />
-      <LandingHero entryTo={entryTo} />
-      <InterviewSteps />
-      <PeerInterviews />
-      <InterviewFeatures />
-      <LevelSummary />
-      <LevelJourney />
-      <ServiceOverview />
-      <RolePasses />
-      <LandingFaq />
-      <section className={styles.lastInvitation}>
-        <h2 className={styles.title}>오늘 열린 면접방에 입장해 보세요</h2>
-        <Link
-          className={button({ variant: 'outline', size: 'large' })}
-          to={entryTo}
-        >
-          입장하기
-        </Link>
-      </section>
+      <LandingHero email={email} entryTo={entryTo} />
+      <div id='how-it-works'>
+        <ServiceOverview />
+        <InterviewSteps />
+        <PeerInterviews />
+        <InterviewFeatures />
+        <LandingFaq />
+        <section className={styles.lastInvitation}>
+          <h2 className={styles.title}>매일 아침 8시, 면접장에서 만나요</h2>
+          <p className={styles.invitationDescription}>
+            매일 오전 8시에 새로운 면접장이 열려요
+            <span className={styles.divider} />
+            가입하면 면접권 2장을 드려요
+          </p>
+          <Link className={styles.invitationLink} to={entryTo}>
+            면접하러 가기
+          </Link>
+        </section>
+      </div>
     </main>
   );
 }

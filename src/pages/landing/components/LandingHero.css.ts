@@ -2,27 +2,15 @@ import { globalStyle, keyframes, style } from '@vanilla-extract/css';
 import { button } from '@/components/common/Button.css';
 import { menuLink } from '@/components/common/GNB.css';
 import { color, radius, space, typography } from '@/styles/token';
-import { gutter, headerHeight, mobile, shortScreen } from '../HomePage.css';
+import { gutter, mobile, sectionTop, shortScreen } from '../HomePage.css';
 
 export const header = style({
   position: 'fixed',
   inset: '0 0 auto',
   zIndex: 10,
-  background: color.neutral[200],
+  background: color.neutral[0],
   selectors: {
-    '&[data-scrolled="true"]': {
-      background: color.neutral[0],
-      boxShadow: `0 1px ${color.neutral[100]}`,
-    },
-  },
-});
-export const headerInner = style({
-  selectors: {
-    'header &': {
-      minHeight: headerHeight,
-      maxWidth: 'none',
-      width: `calc(100% - 2 * ${gutter})`,
-    },
+    '&[data-scrolled="true"]': { boxShadow: `0 1px ${color.neutral[100]}` },
   },
 });
 export const backToTop = style([
@@ -49,38 +37,48 @@ export const backToTop = style([
 ]);
 export const navItem = style([
   menuLink,
-  {
-    color: color.neutral[900],
-    border: 0,
-    padding: 0,
-    background: 'transparent',
-    selectors: {
-      'a&:hover': { color: color.primary[500] },
-    },
-  },
+  { ':hover': { color: color.primary[500] } },
 ]);
 export const login = style([navItem, { color: color.primary[500] }]);
-export const headerCta = style([
-  button({}),
-  {
-    minWidth: '118px',
-    paddingBlock: space[8],
-    minHeight: space[40],
-    background: color.primary[500],
-    ':hover': { background: color.primary[600] },
-    '@media': { [mobile]: { minWidth: 0 } },
-  },
-]);
+export const headerCta = style({
+  minWidth: '118px',
+  minHeight: space[40],
+  ':hover': { background: color.primary[600] },
+  '@media': { [mobile]: { minWidth: 0 } },
+});
+export const signupLink = style([button({}), headerCta]);
 export const hero = style({
   position: 'relative',
-  background: color.neutral[200],
+  isolation: 'isolate',
+  minHeight: '100dvh',
   display: 'grid',
   placeItems: 'center',
   textAlign: 'center',
-  padding: `calc(${headerHeight} + 3dvh) ${gutter} calc(${headerHeight} + 11dvh)`,
+  padding: `${sectionTop} ${gutter} 176px`,
   '@media': {
-    [shortScreen]: {
-      paddingBlock: `calc(${headerHeight} + 2dvh) ${space[48]}`,
+    [shortScreen]: { paddingBlock: '112px 64px' },
+  },
+});
+export const scene = style({
+  pointerEvents: 'none',
+  position: 'absolute',
+  zIndex: -1,
+  inset: `${space[40]} 0 0`,
+  background: `${color.neutral[25]} url('/images/landing/lobby.webp') center / cover no-repeat`,
+  '::after': {
+    content: '""',
+    position: 'absolute',
+    inset: 0,
+    background: [
+      `radial-gradient(ellipse 54% 48% at 50% 42%, ${color.neutral[0]}fa 10%, ${color.neutral[0]}cc 46%, transparent 100%)`,
+      `linear-gradient(to bottom, ${color.neutral[0]}66, ${color.periwinkle[50]}55 72%, ${color.neutral[0]}d9)`,
+    ].join(','),
+  },
+  '@media': {
+    [mobile]: {
+      '::after': {
+        background: `linear-gradient(to bottom, ${color.neutral[0]}66, ${color.neutral[0]}ec 32%, ${color.neutral[0]}c9 58%, ${color.periwinkle[50]}66 80%, ${color.neutral[0]}d9)`,
+      },
     },
   },
 });
@@ -88,23 +86,28 @@ export const heroCopy = style({
   display: 'flex',
   alignItems: 'center',
   flexDirection: 'column',
-  gap: 'clamp(12px, 2.4dvh, 24px)',
+  gap: 'clamp(12px, 2.6dvh, 24px)',
+  maxWidth: '100%',
+  minWidth: 0,
 });
-export const roomCount = style({
-  ...typography.bodySStrong,
-  display: 'inline-flex',
+export const roomBadge = style({
   gap: space[8],
-  alignItems: 'center',
-  padding: `${space[8]} ${space[16]}`,
-  borderRadius: radius.full,
-  color: color.neutral[700],
-  background: color.neutral[0],
-});
-export const liveDot = style({
-  width: '6px',
-  height: '6px',
-  borderRadius: radius.full,
-  background: color.success[500],
+  boxShadow: '0 8px 24px rgba(14, 26, 46, 0.08)',
+  selectors: {
+    'span&': {
+      height: 'auto',
+      padding: `11px ${space[20]}`,
+      color: color.neutral[700],
+      background: color.neutral[0],
+    },
+  },
+  '::before': {
+    content: '""',
+    width: '6px',
+    height: '6px',
+    borderRadius: radius.full,
+    background: color.primary[500],
+  },
 });
 export const headline = style({
   ...typography.display,
@@ -114,23 +117,22 @@ export const headline = style({
 });
 export const heroDescription = style({
   ...typography.bodyLStrong,
-  color: color.neutral[600],
+  color: color.neutral[500],
   textWrap: 'balance',
-  '@media': { [mobile]: { ...typography.bodyMStrong } },
+  '@media': { [mobile]: { ...typography.bodyMStrong, maxWidth: '20em' } },
 });
 export const heroActions = style({
-  display: 'flex',
-  flexWrap: 'wrap',
-  justifyContent: 'center',
+  display: 'grid',
+  gridTemplateColumns: 'repeat(2, 1fr)',
+  width: 'min(100%, 444px)',
   gap: space[12],
 });
-export const browseButton = style([
-  button({ variant: 'outline', size: 'large' }),
-  { boxShadow: `inset 0 0 0 1px ${color.neutral[100]}` },
-]);
+globalStyle(`${heroActions} a:hover`, {
+  boxShadow: `0 4px 14px ${color.neutral[900]}26`,
+});
 export const heroNote = style({
   ...typography.bodyS,
-  color: color.neutral[500],
+  color: color.neutral[600],
 });
 export const scrollHint = style({
   ...typography.caption,
@@ -149,7 +151,7 @@ export const scrollHint = style({
 });
 const arrowBounce = keyframes({
   from: { transform: 'translateY(0)' },
-  to: { transform: `translateY(${space[16]})` },
+  to: { transform: `translateY(${space[8]})` },
 });
 globalStyle(`${scrollHint} > svg`, {
   '@media': {
