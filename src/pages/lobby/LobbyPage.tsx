@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { offlineAuth } from '@/apis/client';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
@@ -93,6 +93,7 @@ export function LobbyPage() {
     offlineAuth && notices.find((item) => !readNoticeIds.includes(item.id));
   const bookingOpen = location.pathname === '/lobby/booking';
   const showTour =
+    !!email &&
     location.pathname === interviewPaths.lobbyHome &&
     location.state?.lobbyTutorial === true;
   const [tourStep, setTourStep] = useState(0);
@@ -120,7 +121,7 @@ export function LobbyPage() {
     <>
       <SpaceShell
         header={
-          email || showTour ? (
+          email ? (
             <GNB
               variant='member'
               labels={gnbLabels.member}
@@ -217,11 +218,6 @@ export function LobbyPage() {
           />
         )}
         <WorldChatBar className={styles.worldChat} />
-        {isLobbyFocused && (
-          <Link className={styles.restart} to={interviewPaths.tutorial}>
-            튜토리얼 다시 하기
-          </Link>
-        )}
       </SpaceShell>
       {showTour && (
         <LobbyTutorial

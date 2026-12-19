@@ -13,10 +13,19 @@ function button(page: Page, name: string) {
   return page.getByRole('button', { name, exact: true });
 }
 
-async function startPractice(page: Page, touch = false) {
+async function enterMemberTutorial(page: Page) {
+  await issueVisitorPass(page);
+  await page.getByRole('link', { name: '로비로 입장하기' }).click();
+}
+
+async function startPractice(
+  page: Page,
+  { touch = false, member = false } = {},
+) {
   // GPU 유무에 관계없이 자리 앞에서 시작해 Space와 자동 착석을 각각 검증한다.
   await disableWebGL(page);
-  await page.goto('/tutorial');
+  if (member) await enterMemberTutorial(page);
+  else await page.goto('/tutorial');
   await button(page, '시작하기').click();
   await expect(page.getByText('남은 시간을 확인해주세요')).toBeVisible();
   await button(page, '다음').click();
@@ -46,15 +55,15 @@ async function expectLobby(page: Page) {
     page.getByRole('heading', { name: '로비', exact: true }),
   ).toBeAttached();
   await expect(button(page, '튜토리얼')).toHaveCount(0);
+  await expect(page.getByText('튜토리얼 다시 하기')).toHaveCount(0);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
 test('출입증 첫 입장에만 튜토리얼이 열리고 건너뛰면 로비로 이동한다', async ({
   page,
 }) => {
-  await issueVisitorPass(page);
+  await enterMemberTutorial(page);
   const entry = page.getByRole('link', { name: '로비로 입장하기' });
-  await entry.click();
   await button(page, '전체 건너뛰기').click();
   await button(page, '계속하기').click();
   await button(page, '시작하기').click();
@@ -68,30 +77,49 @@ test('출입증 첫 입장에만 튜토리얼이 열리고 건너뛰면 로비�
   await expectLobby(page);
 });
 
-test('키오스크 앞 Space는 예약 안내로 이어지고 로비에서 다시 연습할 수 있다', async ({
+test('비회원이 연습을 건너뛰면 로비 투어 없이 비회원 메뉴가 유지된다', async ({
+  page,
+}) => {
+  await disableWebGL(page);
+  await page.goto('/tutorial');
+  await button(page, '전체 건너뛰기').click();
+  const dialog = page.getByRole('dialog', {
+    name: '튜토리얼을 모두 건너뛸까요?',
+  });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).not.toContainText('로비에서');
+  await button(page, '전체 건너뛰기').click();
+  await expectLobby(page);
+  await expect(button(page, '로그인')).toBeVisible();
+  await expect(button(page, '면접방 예약')).toHaveCount(0);
+  await page.reload();
+  await expectLobby(page);
+  await expect(button(page, '로그인')).toBeVisible();
+  await expect(button(page, '면접방 예약')).toHaveCount(0);
+});
+
+test('회원은 키오스크 앞 Space로 예약 안내를 보고 종료 후에도 예약할 수 있다', async ({
   page,
 }) => {
   // 3D 대체 화면에서는 처음부터 키오스크 앞에 있다.
   await disableWebGL(page);
-  await page.goto('/lobby');
-  const restart = page.getByRole('link', { name: '튜토리얼 다시 하기' });
-  await restart.click();
+  await enterMemberTutorial(page);
   await button(page, '전체 건너뛰기').click();
   await button(page, '전체 건너뛰기').click();
   const tour = page.getByRole('dialog');
   await expect(tour).toContainText('Space를 누르면');
-  await expect(restart).toHaveCount(0);
+  await expect(page.getByText('튜토리얼 다시 하기')).toHaveCount(0);
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('Space');
   await expect(tour).toHaveAccessibleName('면접방 예약');
   await expect(page).toHaveURL('/lobby');
   await page.keyboard.press('Escape');
   await expectLobby(page);
+  await expect(button(page, '면접방 예약')).toBeVisible();
   await page.reload();
-  await restart.click();
-  await expect(page.getByText('미완료', { exact: true })).toHaveCount(2);
-  await button(page, '시작하기').click();
-  await expect(page.getByText('남은 시간을 확인해주세요')).toBeVisible();
+  await expectLobby(page);
+  await button(page, '면접방 예약').click();
+  await expect(page).toHaveURL('/reservations');
 });
 
 test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한다', async ({
@@ -108,7 +136,7 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
     if (response.status() >= 400) errors.push(String(response.status()));
   });
   await installFakeMicrophone(page);
-  await startPractice(page);
+  await startPractice(page, { member: true });
   await button(page, '연습 끝내기').click();
   await expect(
     page.getByText('김대리와 연습을 마치면 면접장으로 이동해요.'),
@@ -256,6 +284,7 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await expect(mic).toBeDisabled();
   await finish.click();
   await expect(page.getByText('튜토리얼을 모두 마쳤어요!')).toBeVisible();
+  await expect(page.getByRole('dialog')).not.toContainText('로비에서');
   await page.reload();
   await button(page, '로비 둘러보기').click();
   const tour = page.getByRole('dialog');
@@ -380,7 +409,7 @@ test.describe('터치 기기', () => {
     test.setTimeout(60_000);
     await installFakeMicrophone(page);
     await page.setViewportSize({ width: 844, height: 390 });
-    await startPractice(page, true);
+    await startPractice(page, { touch: true, member: true });
     await button(page, '연습 끝내기').tap();
     await button(page, '종료하기').tap();
     await button(page, '바로 앉기').tap();
@@ -450,15 +479,15 @@ test.describe('터치 기기', () => {
       .toBe(true);
     await button(page, '다음').tap();
     await button(page, '시작하기').tap();
-    await page.getByRole('link', { name: '튜토리얼 다시 하기' }).tap();
-    await expect(page.getByText('미완료', { exact: true })).toHaveCount(2);
+    await expectLobby(page);
+    await expect(button(page, '면접방 예약')).toBeVisible();
   });
 
   test('이동 키 없이 대화하고 착석한 뒤 권한 안내에서 연습을 중단한다', async ({
     page,
   }) => {
     await installFakeMicrophone(page, 'denied');
-    await startPractice(page, true);
+    await startPractice(page, { touch: true });
     await button(page, '연습 끝내기').tap();
     await button(page, '종료하기').tap();
     await button(page, '바로 앉기').tap();

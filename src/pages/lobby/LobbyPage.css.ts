@@ -1,11 +1,9 @@
 import { globalStyle, style } from '@vanilla-extract/css';
-import { button } from '@/components/common/Button.css';
 import { color, space, typography } from '@/styles/token';
 
 /** HUD 위치는 Figma(1920×1080, GNB 80px 아래 기준) 값을 따른다. */
 const sideInset = '68px';
 const mobile = '(max-width: 700px)';
-const phone = '(max-width: 527px)';
 const shortScreen = '(max-height: 740px)';
 
 export const notice = style({
@@ -73,35 +71,6 @@ export const worldChat = style({
   },
 });
 
-export const restart = style([
-  button({ variant: 'outline', size: 'small' }),
-  {
-    position: 'absolute',
-    left: sideInset,
-    bottom: '104px',
-    textDecoration: 'none',
-    selectors: {
-      [`${worldChat}:not(:has(> button)) + &`]: { display: 'none' },
-    },
-    '@media': {
-      [mobile]: {
-        left: 'auto',
-        right: space[16],
-        bottom: space[24],
-      },
-      [phone]: { left: space[16], right: 'auto', bottom: space[80] },
-    },
-  },
-]);
-
-// 좁은 폰에서는 채팅 미리보기를 줄이지 않고 그 위에 다시 하기를 둔다.
-globalStyle(`.${interviewCards}:has(~ .${restart})`, {
-  '@media': { [phone]: { maxHeight: 'calc(100% - 140px)' } },
-});
-globalStyle(`.${interviewCards}:has(~ .${restart}) > .${upcoming}`, {
-  '@media': { [phone]: { bottom: '124px' } },
-});
-
 /**
  * 키오스크 사용 안내의 기본 위치(Figma). 3D 씬이 키오스크 위 좌표를 알려주면 그 위 24px로 옮겨 가고,
  * 씬을 불러오는 중이거나 3D를 쓸 수 없을 때만 이 자리에 있다.
@@ -130,15 +99,6 @@ export const float = style({
   '@media': {
     '(max-width:700px)': { bottom: 76, maxHeight: 'calc(100% - 94px)' },
     '(max-height:550px)': { overflowY: 'auto' },
-  },
-});
-globalStyle(`.${float}:has(~ .${restart}):not(:has(> button))`, {
-  '@media': {
-    [phone]: {
-      bottom: '120px',
-      maxHeight: 'calc(100% - 136px)',
-      overflowY: 'auto',
-    },
   },
 });
 /** 높이가 좁아 float이 스크롤되면 넘친 배지가 잘리므로, 배지가 걸치는 만큼 띄운다. */

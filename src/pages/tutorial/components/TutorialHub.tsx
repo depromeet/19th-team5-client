@@ -25,14 +25,8 @@ const messages = {
     '다음은 면접관이에요',
     '면접자 연습을 마쳤어요. 이번에는 예시 질문으로 면접관이 되어봐요.',
   ],
-  complete: [
-    '튜토리얼을 모두 마쳤어요!',
-    '이제 진짜 면접을 예약해 볼까요? 튜토리얼은 로비에서 다시 할 수 있어요.',
-  ],
-  skip: [
-    '튜토리얼을 모두 건너뛸까요?',
-    '튜토리얼은 로비에서 언제든 다시 할 수 있어요.',
-  ],
+  complete: ['튜토리얼을 모두 마쳤어요!', '이제 진짜 면접을 예약해 볼까요?'],
+  skip: ['튜토리얼을 모두 건너뛸까요?'],
 };
 
 export function TutorialHub({
@@ -56,7 +50,7 @@ export function TutorialHub({
       onCancel={() => (role ? setConfirmSkip(!confirmSkip) : onExit())}
     >
       <Dialog.Header>{title}</Dialog.Header>
-      <Dialog.Description>{description}</Dialog.Description>
+      {description && <Dialog.Description>{description}</Dialog.Description>}
       {!confirmSkip && (
         <Dialog.Body className={styles.flows}>
           {flows.map((flow) => {
