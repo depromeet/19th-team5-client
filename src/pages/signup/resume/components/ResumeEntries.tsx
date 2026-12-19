@@ -2,6 +2,7 @@ import {
   IconPencilLine,
   IconTrashcanLine,
 } from '@karrotmarket/react-monochrome-icon';
+import { useState } from 'react';
 import { AddButton } from '@/components/common/AddButton';
 import { Button } from '@/components/common/Button';
 import { TextArea } from '@/components/common/TextArea';
@@ -23,11 +24,11 @@ import {
   validResumeText,
 } from '@/utils/signup/resumeDraft';
 import * as s from '../ResumeEditorPage.css';
+import { ResumeSection } from './ResumeSection';
 
 type EntryListProps<T> = {
   entries: Entry<T>[];
   onChange: (update: ResumeEntryUpdate<T>) => void;
-  confirmRemove?: (remove: () => void, title?: string) => void;
   onSaved?: () => void;
 };
 
@@ -65,7 +66,56 @@ function actionsFor<T>(
   };
 }
 
-export function ExperienceEntries(props: EntryListProps<Experience>) {
+export function ExperienceCard({
+  saved,
+  edit,
+  remove,
+  disabled,
+}: {
+  saved: Experience;
+  edit: () => void;
+  remove?: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <article className={s.summary}>
+      <div className={s.itemHeading}>
+        <h3>{saved.title}</h3>
+        <Button
+          variant='ghost'
+          aria-label='수정'
+          onClick={edit}
+          disabled={disabled}
+        >
+          <IconPencilLine size={16} aria-hidden />
+        </Button>
+        {remove && (
+          <Button
+            variant='ghost'
+            aria-label='삭제'
+            onClick={remove}
+            disabled={disabled}
+          >
+            <IconTrashcanLine className={s.trash} size={16} aria-hidden />
+          </Button>
+        )}
+      </div>
+      <p className={s.meta}>
+        <strong>{saved.role}</strong> · {saved.start} –{' '}
+        {saved.end
+          ? `${saved.end} (${monthCount(saved.start, saved.end)}개월)`
+          : '재직 중'}
+      </p>
+      <p className={s.savedText}>{saved.description}</p>
+    </article>
+  );
+}
+
+export function ExperienceEntries(
+  props: EntryListProps<Experience> & {
+    confirmRemove: (remove: () => void, title: string) => void;
+  },
+) {
   const { entries, onChange } = props;
   return (
     <div className={s.entries}>
@@ -74,73 +124,30 @@ export function ExperienceEntries(props: EntryListProps<Experience>) {
         const actions = actionsFor(props, row, validExperience);
         if (!row.editing && saved)
           return (
-            <article key={row.id} className={s.summary}>
-              <div className={s.itemHeading}>
-                <h3>{saved.title}</h3>
-                <Button
-                  variant='ghost'
-                  aria-label='수정'
-                  onClick={actions.edit}
-                >
-                  <IconPencilLine size={16} aria-hidden />
-                </Button>
-                {props.confirmRemove && (
-                  <Button
-                    variant='ghost'
-                    aria-label='삭제'
-                    onClick={() =>
-                      props.confirmRemove?.(actions.remove, saved.title)
-                    }
-                  >
-                    <IconTrashcanLine size={16} aria-hidden />
-                  </Button>
-                )}
-              </div>
-              <p className={s.meta}>
-                <strong>{saved.role}</strong> · {saved.start} –{' '}
-                {saved.end
-                  ? saved.end +
-                    ' (' +
-                    monthCount(saved.start, saved.end) +
-                    '개월)'
-                  : '재직 중'}
-              </p>
-              <p className={s.savedText}>{saved.description}</p>
-            </article>
+            <ExperienceCard
+              key={row.id}
+              saved={saved}
+              edit={actions.edit}
+              remove={() => props.confirmRemove(actions.remove, saved.title)}
+            />
           );
         return (
-          <div className={s.experience} key={row.id}>
-            <div className={s.itemHeading}>
-              <span>경험 {index + 1}</span>
-              <Button variant='ghost' onClick={actions.cancel}>
-                취소
-              </Button>
-            </div>
-            <ExperienceFields draft={draft} change={actions.change} />
-            <div className={s.rowActions}>
-              <Button
-                variant='outline'
-                disabled={!hasExperienceInput(row)}
-                onClick={() =>
-                  props.confirmRemove && hasExperienceInput(row)
-                    ? props.confirmRemove(actions.remove, draft.title)
-                    : actions.remove()
-                }
-              >
-                삭제
-              </Button>
-              <Button
-                variant='dark'
-                disabled={!validExperience(draft)}
-                onClick={() => {
-                  actions.save();
-                  props.onSaved?.();
-                }}
-              >
-                저장
-              </Button>
-            </div>
-          </div>
+          <ExperienceEditor
+            key={row.id}
+            index={index}
+            draft={draft}
+            change={actions.change}
+            cancel={actions.cancel}
+            remove={
+              hasExperienceInput(row)
+                ? () => props.confirmRemove(actions.remove, draft.title)
+                : undefined
+            }
+            save={() => {
+              actions.save();
+              props.onSaved?.();
+            }}
+          />
         );
       })}
       <AddButton
@@ -166,7 +173,58 @@ function validation(text: string, limit: number) {
       : undefined,
   };
 }
-export function ExperienceFields({
+export function ExperienceEditor({
+  index,
+  draft,
+  change,
+  cancel,
+  remove,
+  save,
+  disabled = false,
+}: {
+  index: number;
+  draft: Experience;
+  change: (value: Partial<Experience>) => void;
+  cancel: () => void;
+  remove?: () => void;
+  save: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!disabled && validExperience(draft)) save();
+      }}
+    >
+      <fieldset className={s.experience} disabled={disabled}>
+        <div className={s.itemHeading}>
+          <span>경험 {index + 1}</span>
+          <Button variant='ghost' onClick={cancel}>
+            취소
+          </Button>
+        </div>
+        <ExperienceFields draft={draft} change={change} />
+        <div className={s.rowActions}>
+          {remove && (
+            <Button variant='outline' onClick={remove}>
+              삭제
+            </Button>
+          )}
+          <Button
+            variant='dark'
+            type='submit'
+            disabled={!validExperience(draft)}
+          >
+            저장
+          </Button>
+        </div>
+      </fieldset>
+    </form>
+  );
+}
+
+function ExperienceFields({
   draft,
   change,
 }: {
@@ -231,86 +289,129 @@ export function ExperienceFields({
     </>
   );
 }
-export function LetterField({
+export function LetterEditor({
   text,
+  saved,
   change,
+  clear,
+  save,
+  items,
+  index,
+  select,
+  disabled = false,
 }: {
   text: string;
+  saved: string;
   change: (text: string) => void;
+  clear: () => void;
+  save: () => void;
+  items: { id: string | number }[];
+  index: number;
+  select: (index: number) => void;
+  disabled?: boolean;
 }) {
+  const dirty = text !== saved;
   return (
-    <TextArea
-      className={s.letter}
-      aria-label='자기소개서'
-      placeholder='자유 형식으로 최대 2,000자까지 작성 가능해요.'
-      maxLength={resumeLimits.letterLength}
-      value={text}
-      {...validation(text, resumeLimits.letterLength)}
-      onChange={(e) => change(e.target.value)}
-    />
+    <ResumeSection
+      title='자기소개서'
+      count={dirty ? '작성 중' : saved ? '작성 완료' : '작성 전'}
+    >
+      <div className={s.entries}>
+        {items.length > 1 && (
+          <select
+            aria-label='기존 자기소개서 선택'
+            value={index}
+            disabled={disabled || dirty}
+            onChange={(e) => select(Number(e.target.value))}
+          >
+            {items.map(({ id }, i) => (
+              <option key={id} value={i}>
+                자기소개서 {i + 1}
+              </option>
+            ))}
+          </select>
+        )}
+        <TextArea
+          className={s.letter}
+          aria-label='자기소개서'
+          placeholder='자유 형식으로 최대 2,000자까지 작성 가능해요.'
+          maxLength={resumeLimits.letterLength}
+          value={text}
+          disabled={disabled}
+          {...validation(text, resumeLimits.letterLength)}
+          onChange={(e) => change(e.target.value)}
+        />
+        {(text || saved) && (
+          <div className={s.rowActions}>
+            <Button variant='outline' disabled={disabled} onClick={clear}>
+              삭제
+            </Button>
+            <Button
+              variant='dark'
+              disabled={
+                disabled ||
+                !dirty ||
+                !validResumeText(text, resumeLimits.letterLength)
+              }
+              onClick={save}
+            >
+              저장
+            </Button>
+          </div>
+        )}
+      </div>
+    </ResumeSection>
   );
 }
-export function AnswerEntries(props: EntryListProps<Answer>) {
-  const { entries, onChange } = props;
+
+export function AnswerEntries({
+  entries,
+  onChange,
+  onSaved,
+}: EntryListProps<Answer>) {
+  const [selected, select] = useState(0);
+  const index = entries[selected] ? selected : 0;
+  const row = entries[index];
+  function change(text: string) {
+    onChange((rows) =>
+      row
+        ? rows.map((entry) =>
+            entry.id === row.id
+              ? {
+                  ...entry,
+                  draft: { ...entry.draft, text },
+                  editing: text !== entry.saved?.text,
+                }
+              : entry,
+          )
+        : [newEntry({ questionId: 'initial-answer', text })],
+    );
+  }
   return (
-    <div className={s.entries}>
-      {entries.map((row) => {
-        const actions = actionsFor(props, row, validAnswer);
-        const remove = () =>
-          props.confirmRemove
-            ? props.confirmRemove(actions.remove)
-            : actions.remove();
-        return (
-          <div key={row.id} className={s.answer}>
-            {row.editing ? (
-              <LetterField
-                text={row.draft.text}
-                change={(text) => actions.change({ text })}
-              />
-            ) : (
-              <p className={s.summary}>{row.saved?.text}</p>
-            )}
-            {(row.saved || row.draft.text) && (
-              <div className={s.rowActions}>
-                <Button
-                  variant='outline'
-                  onClick={row.editing && row.saved ? actions.cancel : remove}
-                >
-                  {row.editing && row.saved ? '취소' : '삭제'}
-                </Button>
-                {row.editing ? (
-                  <Button
-                    variant='dark'
-                    disabled={!validAnswer(row.draft)}
-                    onClick={() => {
-                      actions.save();
-                      props.onSaved?.();
-                    }}
-                  >
-                    저장
-                  </Button>
-                ) : (
-                  <Button variant='outline' onClick={actions.edit}>
-                    수정
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
+    <LetterEditor
+      text={row?.draft.text ?? ''}
+      saved={row?.saved?.text ?? ''}
+      change={change}
+      items={entries}
+      index={index}
+      select={select}
+      clear={() => {
+        onChange((rows) =>
+          rows.length > 1
+            ? rows.filter((item) => item.id !== row.id)
+            : [
+                newEntry(
+                  { questionId: row.draft.questionId, text: '' },
+                  row.id,
+                ),
+              ],
         );
-      })}
-      {!entries.some((row) => row.editing) && (
-        <AddButton
-          onClick={() =>
-            onChange((rows) => [
-              ...rows,
-              newEntry({ text: '', questionId: crypto.randomUUID() }),
-            ])
-          }
-        >
-          자기소개서 추가
-        </AddButton>
-      )}
-    </div>
+        select(0);
+      }}
+      save={() => {
+        actionsFor({ entries, onChange }, row, validAnswer).save();
+        onSaved?.();
+      }}
+    />
   );
 }

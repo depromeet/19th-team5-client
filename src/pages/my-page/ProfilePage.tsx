@@ -255,23 +255,11 @@ function ProfileContent({ email, progress, options }: ContentProps) {
             confirmRemove={(action) => setRemove(() => action)}
           />
         </ResumeSection>
-        <ResumeSection
-          title='자기소개서'
-          count={
-            !draft.answers.some(hasAnswerInput)
-              ? '작성 전'
-              : draft.answers.some((row) => row.editing && hasAnswerInput(row))
-                ? '작성 중'
-                : '작성 완료'
-          }
-        >
-          <AnswerEntries
-            entries={draft.answers}
-            onChange={store.getState().setAnswers}
-            onSaved={savedDraft}
-            confirmRemove={(action) => setRemove(() => action)}
-          />
-        </ResumeSection>
+        <AnswerEntries
+          entries={draft.answers}
+          onChange={store.getState().setAnswers}
+          onSaved={savedDraft}
+        />
         <ResumeSection
           title='포트폴리오 · 첨부파일'
           count={`${draft.files.length + pendingFiles} / ${resumeLimits.attachments}`}
@@ -361,7 +349,7 @@ function ProfileContent({ email, progress, options }: ContentProps) {
         isOpen={Boolean(remove)}
         onCancel={() => setRemove(null)}
       >
-        <Dialog.Header>항목을 삭제할까요?</Dialog.Header>
+        <Dialog.Header>경험을 삭제할까요?</Dialog.Header>
         <Dialog.Description>저장하면 변경 사항이 반영돼요.</Dialog.Description>
         <Dialog.Footer>
           <Button variant='outline' onClick={() => setRemove(null)}>

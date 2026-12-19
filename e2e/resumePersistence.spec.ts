@@ -112,13 +112,13 @@ test('미완성 수정본이 있어도 마지막 저장 답변으로 등록한�
     has: page.getByRole('heading', { name: '자기소개서', exact: true }),
   });
   await answers.getByRole('button', { name: '저장', exact: true }).click();
-  await page.getByRole('button', { name: '수정', exact: true }).click();
+  await expect(answer(page)).toHaveValue('마지막 저장 답변');
   await answer(page).fill('   ');
   await page
     .getByRole('complementary', { name: '이력서 작성 현황' })
     .getByRole('listitem')
     .filter({ hasText: '자기소개서' })
-    .getByText('1개')
+    .getByText('작성 완료')
     .waitFor();
   await page.getByRole('button', { name: '등록하고 시작하기' }).click();
   await expect(page.getByRole('dialog').getByRole('radio')).toHaveCount(0);

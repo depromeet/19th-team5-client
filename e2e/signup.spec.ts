@@ -79,6 +79,9 @@ test('닉네임은 공백 포함 6자까지 허용하고 아바타를 선택해�
   await expect(page).toHaveURL('/signup/resume');
   await expect(page.getByRole('textbox', { name: '경험 제목' })).toBeVisible();
   await page.goBack();
+  const leave = page.getByRole('dialog', { name: '여기까지만 작성할까요?' });
+  await expect(leave).toBeVisible();
+  await leave.getByRole('button', { name: '확인' }).click();
   await expect(page).toHaveURL('/signup/resume-guide');
   await page.goBack();
   await expect(nickname).toHaveValue('차분한 수달');
@@ -124,9 +127,19 @@ test('가입 정보가 없는 직접 접근을 처리하고 모바일에서 랜�
   await page.getByRole('radio', { name: '남자 아바타' }).focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('radio', { name: '여자 아바타' })).toBeChecked();
-  const rotate = page.getByRole('button', { name: '아바타 좌우 돌려보기' });
-  await rotate.click();
-  await expect(rotate).toHaveAttribute('aria-pressed', 'true');
+  const rotate = page.getByRole('slider', { name: '아바타 좌우 돌려보기' });
+  const bounds = await rotate.boundingBox();
+  if (!bounds) throw new Error('아바타를 찾을 수 없어요.');
+  const { x, y, width, height } = bounds;
+  await page.mouse.move(x + width / 4, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + (width * 3) / 4, y + height / 2);
+  await page.mouse.up();
+  await expect(rotate).toHaveAttribute('aria-valuenow', '180');
+  await rotate.press('ArrowLeft');
+  await expect(rotate).toHaveAttribute('aria-valuenow', '165');
+  await rotate.press('Home');
+  await expect(rotate).toHaveAttribute('aria-valuenow', '0');
   await page.getByRole('button', { name: '이 모습으로 할게요' }).click();
   await expect(page).toHaveURL('/signup/resume-guide');
   await page.getByRole('button', { name: '이력서 작성하기' }).click();
@@ -135,6 +148,9 @@ test('가입 정보가 없는 직접 접근을 처리하고 모바일에서 랜�
     page.getByRole('heading', { name: '경험을 쓸수록 질문이 날카로워져요' }),
   ).toBeVisible();
   await page.goBack();
+  const leave = page.getByRole('dialog', { name: '여기까지만 작성할까요?' });
+  await expect(leave).toBeVisible();
+  await leave.getByRole('button', { name: '확인' }).click();
   await expect(page).toHaveURL('/signup/resume-guide');
   await page.goBack();
   await expect(page.getByRole('radio', { name: '여자 아바타' })).toBeChecked();

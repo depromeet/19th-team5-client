@@ -1,20 +1,14 @@
-import {
-  IconPencilLine,
-  IconTrashcanLine,
-} from '@karrotmarket/react-monochrome-icon';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 import {
   deleteFile,
   type Experience,
   experiencePayload,
   experiences,
-  type Letter,
   letters,
   listFiles,
   openFile,
-  type Saved,
   uploadFile,
 } from '@/apis/profileApi';
 import { AddButton } from '@/components/common/AddButton';
@@ -22,8 +16,9 @@ import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
 import { PdfDrop } from '@/pages/signup/resume/components/PortfolioAttachments';
 import {
-  ExperienceFields,
-  LetterField,
+  ExperienceCard,
+  ExperienceEditor,
+  LetterEditor,
 } from '@/pages/signup/resume/components/ResumeEntries';
 import { ResumeSection } from '@/pages/signup/resume/components/ResumeSection';
 import * as resume from '@/pages/signup/resume/ResumeEditorPage.css';
@@ -35,16 +30,11 @@ import {
   hasPdfHeader,
   resumeLimits,
   validateAttachments,
-  validExperience,
-  validResumeText,
 } from '@/utils/signup/resumeDraft';
-import * as profile from './MemberProfile.css';
-import * as styles from './MyPage.css';
 
-type EditorProps = { email: string; kind: 'experiences' | 'letters' };
-type Draft = { id?: number; value: ResumeExperience | Letter };
-function asDraft(item: Experience | Letter): Draft['value'] {
-  if ('content' in item) return { content: item.content };
+type EditorProps = { email: string; onSaved: (message: string) => void };
+type Draft = { id?: number; value: ResumeExperience };
+function asDraft(item: Experience): ResumeExperience {
   return {
     title: item.title,
     role: item.role,
@@ -54,33 +44,99 @@ function asDraft(item: Experience | Letter): Draft['value'] {
   };
 }
 
-export function MemberDocuments({
-  email,
-  kind,
-  onSaved,
-}: EditorProps & { onSaved: (message: string) => void }) {
-  const experience = kind === 'experiences';
-  const title = experience ? '경험 · 경력' : '자기소개서';
-  const key = ['my-page', email, kind];
-  const list = useQuery<Saved<Experience | Letter>[]>(
+export function MemberLetter({ email, onSaved }: EditorProps) {
+  const key = ['my-page', email, 'letters'];
+  const list = useQuery(
     {
       queryKey: key,
-      queryFn: ({ signal }) =>
-        experience ? experiences.list(signal) : letters.list(signal),
+      queryFn: ({ signal }) => letters.list(signal),
+      retry: false,
+    },
+    queryClient,
+  );
+  const [selected, select] = useState<number>();
+  const [draft, setDraft] = useState<{ id?: number; text: string } | null>(
+    null,
+  );
+  const items = list.data ?? [];
+  const index = Math.max(
+    0,
+    items.findIndex((item) => item.id === (draft?.id ?? selected)),
+  );
+  const letter = draft
+    ? items.find((item) => item.id === draft.id)
+    : items[index];
+  const change = useMutation(
+    {
+      mutationFn: async (action: 'save' | 'delete') => {
+        if (action === 'delete' && letter) await letters.remove(letter.id);
+        if (action === 'save' && draft)
+          await letters.save(draft.id, { content: draft.text });
+      },
+      onSuccess: async (_, action) => {
+        await queryClient.invalidateQueries({ queryKey: key });
+        setDraft(null);
+        if (action === 'delete') select(undefined);
+        onSaved(action === 'delete' ? '삭제했어요.' : '저장했어요.');
+      },
+    },
+    queryClient,
+  );
+  return (
+    <>
+      <LetterEditor
+        text={draft?.text ?? letter?.content ?? ''}
+        saved={letter?.content ?? ''}
+        index={index}
+        items={items}
+        select={(next) => {
+          setDraft(null);
+          change.reset();
+          select(items[next].id);
+        }}
+        disabled={!list.isSuccess || change.isPending}
+        change={(text) => setDraft({ id: letter?.id, text })}
+        clear={() => {
+          if (letter) change.mutate('delete');
+          else {
+            setDraft(null);
+            change.reset();
+          }
+        }}
+        save={() => change.mutate('save')}
+      />
+      {list.isError && (
+        <p role='alert'>
+          자기소개서를 불러오지 못했어요.{' '}
+          <Button onClick={() => void list.refetch()}>다시 시도</Button>
+        </p>
+      )}
+      {change.isError && (
+        <p role='alert'>변경하지 못했어요. 다시 시도해 주세요.</p>
+      )}
+    </>
+  );
+}
+
+export function MemberExperiences({ email, onSaved }: EditorProps) {
+  const key = ['my-page', email, 'experiences'];
+  const list = useQuery(
+    {
+      queryKey: key,
+      queryFn: ({ signal }) => experiences.list(signal),
       retry: false,
     },
     queryClient,
   );
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [deleting, setDeleting] = useState<number | null>(null);
+  const [deleting, setDeleting] = useState<number | 'draft' | null>(null);
+  const [dismissed, setDismissed] = useState(false);
   const change = useMutation(
     {
       mutationFn: async () => {
-        if (deleting !== null)
-          return (experience ? experiences : letters).remove(deleting);
+        if (typeof deleting === 'number') return experiences.remove(deleting);
         if (!draft) return;
-        if ('content' in draft.value) await letters.save(draft.id, draft.value);
-        else await experiences.save(draft.id, experiencePayload(draft.value));
+        await experiences.save(draft.id, experiencePayload(draft.value));
       },
       onError: () => list.refetch().then(() => undefined),
       onSuccess: async () => {
@@ -92,25 +148,25 @@ export function MemberDocuments({
     },
     queryClient,
   );
+  const items = list.data ?? [];
   const editor =
     draft ??
-    (list.isSuccess && !list.data.length
-      ? { value: experience ? emptyExperience : { content: '' } }
+    (list.isSuccess && !items.length && !dismissed
+      ? { value: emptyExperience }
       : null);
-  const invalid =
-    draft &&
-    ('content' in draft.value
-      ? !validResumeText(draft.value.content, resumeLimits.letterLength)
-      : !validExperience(draft.value));
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (draft && list.isSuccess && !change.isPending && !invalid)
-      change.mutate();
+  const creating =
+    !!draft &&
+    draft.id === undefined &&
+    Object.values(draft.value).some(Boolean);
+  function cancel() {
+    setDraft(null);
+    setDismissed(true);
+    change.reset();
   }
   return (
     <ResumeSection
-      title={title}
-      count={list.isSuccess ? `${list.data.length}개` : ''}
+      title='경험 · 경력'
+      count={list.isSuccess ? `${items.length + Number(creating)}개` : ''}
     >
       <div className={resume.entries}>
         {list.isPending && <p role='status'>불러오는 중이에요.</p>}
@@ -124,111 +180,54 @@ export function MemberDocuments({
           list.data
             .filter((item) => item.id !== draft?.id)
             .map((item) => (
-              <article className={profile.document} key={item.id}>
-                <div>
-                  {'content' in item ? (
-                    <p className={resume.savedText}>{item.content}</p>
-                  ) : (
-                    <>
-                      <strong>{item.title}</strong>
-                      <p className={styles.muted}>
-                        {item.role} · {item.startMonth} –{' '}
-                        {item.endMonth ?? '재직 중'}
-                      </p>
-                      <p className={resume.savedText}>{item.description}</p>
-                    </>
-                  )}
-                </div>
-                <div className={styles.actions}>
-                  <Button
-                    variant='ghost'
-                    size='small'
-                    aria-label='수정'
-                    disabled={!!draft || change.isPending}
-                    onClick={() => {
-                      change.reset();
-                      setDraft({ id: item.id, value: asDraft(item) });
-                    }}
-                  >
-                    <IconPencilLine size={16} aria-hidden />
-                  </Button>
-                  <Button
-                    variant='ghost'
-                    size='small'
-                    aria-label='삭제'
-                    className={styles.error}
-                    disabled={!!draft || change.isPending}
-                    onClick={() => {
-                      change.reset();
-                      setDeleting(item.id);
-                    }}
-                  >
-                    <IconTrashcanLine size={16} aria-hidden />
-                  </Button>
-                </div>
-              </article>
+              <ExperienceCard
+                key={item.id}
+                saved={asDraft(item)}
+                disabled={!!draft || change.isPending}
+                edit={() => {
+                  change.reset();
+                  setDraft({ id: item.id, value: asDraft(item) });
+                }}
+                remove={() => {
+                  change.reset();
+                  setDeleting(item.id);
+                }}
+              />
             ))}
+        {editor && (
+          <ExperienceEditor
+            index={
+              editor.id === undefined
+                ? items.length
+                : items.findIndex((item) => item.id === editor.id)
+            }
+            draft={editor.value}
+            change={(change) =>
+              setDraft({ ...editor, value: { ...editor.value, ...change } })
+            }
+            cancel={cancel}
+            disabled={!list.isSuccess || change.isPending}
+            save={() => change.mutate()}
+            remove={
+              creating || editor.id !== undefined
+                ? () => {
+                    change.reset();
+                    setDeleting(editor.id ?? 'draft');
+                  }
+                : undefined
+            }
+          />
+        )}
         {!editor && (
           <AddButton
             disabled={!list.isSuccess || change.isPending}
             onClick={() => {
               change.reset();
-              setDraft({
-                value: experience ? emptyExperience : { content: '' },
-              });
+              setDraft({ value: emptyExperience });
             }}
           >
-            {experience ? '경험 추가' : '자기소개서 추가'}
+            경험 추가
           </AddButton>
-        )}
-        {editor && (
-          <form
-            className={experience ? resume.experience : resume.answer}
-            onSubmit={submit}
-          >
-            <fieldset className={styles.fields} disabled={change.isPending}>
-              {'content' in editor.value ? (
-                <LetterField
-                  text={editor.value.content}
-                  change={(content) =>
-                    setDraft({ ...editor, value: { content } })
-                  }
-                />
-              ) : (
-                <ExperienceFields
-                  draft={editor.value}
-                  change={(change) => {
-                    if (!('content' in editor.value))
-                      setDraft({
-                        ...editor,
-                        value: { ...editor.value, ...change },
-                      });
-                  }}
-                />
-              )}
-              {draft && (
-                <div className={resume.rowActions}>
-                  <Button
-                    variant='dark'
-                    type='submit'
-                    disabled={!list.isSuccess || !!invalid}
-                  >
-                    저장
-                  </Button>
-                  <Button
-                    type='button'
-                    variant='outline'
-                    onClick={() => {
-                      setDraft(null);
-                      change.reset();
-                    }}
-                  >
-                    취소
-                  </Button>
-                </div>
-              )}
-            </fieldset>
-          </form>
         )}
       </div>
       {change.isError && deleting === null && (
@@ -239,19 +238,27 @@ export function MemberDocuments({
         pending={change.isPending}
         failed={change.isError}
         close={() => setDeleting(null)}
-        confirm={() => change.mutate()}
+        title='경험을 삭제할까요?'
+        confirm={() => {
+          if (deleting === 'draft') {
+            cancel();
+            setDeleting(null);
+          } else change.mutate();
+        }}
       />
     </ResumeSection>
   );
 }
 
 function DeleteDialog({
+  title = '항목을 삭제할까요?',
   open,
   pending,
   failed,
   close,
   confirm,
 }: {
+  title?: string;
   open: boolean;
   pending: boolean;
   failed: boolean;
@@ -260,7 +267,7 @@ function DeleteDialog({
 }) {
   return (
     <Dialog isOpen={open} onCancel={() => !pending && close()}>
-      <Dialog.Header>항목을 삭제할까요?</Dialog.Header>
+      <Dialog.Header>{title}</Dialog.Header>
       <Dialog.Description>삭제하면 복구할 수 없어요.</Dialog.Description>
       {failed && (
         <Dialog.Body role='alert'>

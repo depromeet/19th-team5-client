@@ -4,7 +4,12 @@ import {
 } from '@karrotmarket/react-monochrome-icon';
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Navigate, useLocation } from 'react-router';
+import {
+  Navigate,
+  useBeforeUnload,
+  useBlocker,
+  useLocation,
+} from 'react-router';
 import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
@@ -21,7 +26,6 @@ import { isCompleteAvatarDraft } from '@/utils/signup/avatarDraft';
 import {
   getResumeLimitError,
   getSubmittableEntry,
-  hasAnswerInput,
   hasExperienceInput,
   resumeLimits,
   validAnswer,
@@ -79,6 +83,14 @@ export function ResumeEditorPage() {
   const registrationSync = useMutation({ mutationFn: syncResumeDraft });
   const pending = registrationSync.isPending || completion.isPending;
   const { state } = useLocation();
+  const back = useBlocker(
+    ({ historyAction }) =>
+      historyAction === 'POP' && isCompleteAvatarDraft(avatar),
+  );
+  useBeforeUnload((event) => {
+    event.preventDefault();
+    event.returnValue = true;
+  });
   if (!isCompleteAvatarDraft(avatar))
     return <Navigate to={signupPaths.avatar} state={state} replace />;
   const experienceCount = resume.experiences.filter((entry) =>
@@ -94,7 +106,12 @@ export function ResumeEditorPage() {
     experienceCount + answerCount + Math.min(1, fileCount),
   );
   function confirm() {
-    if (!isCompleteAvatarDraft(avatar) || !confirmation || pending) return;
+    if (!isCompleteAvatarDraft(avatar) || pending) return;
+    if (back.state === 'blocked') {
+      back.proceed();
+      return;
+    }
+    if (!confirmation) return;
     if (confirmation === 'skip') {
       completion.complete(avatar);
       return;
@@ -120,6 +137,7 @@ export function ResumeEditorPage() {
   }
   function closeConfirmation() {
     if (pending) return;
+    back.reset?.();
     registrationSync.reset();
     completion.reset();
     setConfirmation(null);
@@ -132,7 +150,7 @@ export function ResumeEditorPage() {
       hasCareer,
     ],
     ['경험', `${experienceCount}개`, experienceCount > 0],
-    ['자기소개서', `${answerCount}개`, answerCount > 0],
+    ['자기소개서', answerCount ? '작성 완료' : '작성 전', answerCount > 0],
     ['포트폴리오 · 첨부', `${fileCount}개 첨부`, fileCount > 0],
   ] as const;
   return (
@@ -173,22 +191,11 @@ export function ResumeEditorPage() {
               onChange={setExperiences}
             />
           </ResumeSection>
-          <ResumeSection
-            title='자기소개서'
-            count={
-              resume.answers.some(hasAnswerInput)
-                ? answerCount
-                  ? '작성 완료'
-                  : '작성 중'
-                : '작성 전'
-            }
-          >
-            <AnswerEntries
-              {...actions}
-              entries={resume.answers}
-              onChange={setAnswers}
-            />
-          </ResumeSection>
+          <AnswerEntries
+            onSaved={actions.onSaved}
+            entries={resume.answers}
+            onChange={setAnswers}
+          />
           <ResumeSection
             title='포트폴리오 · 첨부파일'
             count={`${fileCount + pendingFiles} / ${resumeLimits.attachments}`}
@@ -287,11 +294,7 @@ export function ResumeEditorPage() {
         closedby='closerequest'
         onCancel={() => setRemove(null)}
       >
-        <Dialog.Header>
-          {remove?.title !== undefined
-            ? '경험을 삭제할까요?'
-            : '자기소개서를 삭제할까요?'}
-        </Dialog.Header>
+        <Dialog.Header>경험을 삭제할까요?</Dialog.Header>
         <Dialog.Description>
           {remove?.title && `“${remove.title}” 항목을 삭제해요.`} 삭제한 내용은
           되돌릴 수 없어요.
@@ -312,8 +315,8 @@ export function ResumeEditorPage() {
         </Dialog.Footer>
       </Dialog>
       <ResumeConfirmationDialog
-        register={confirmation === 'register'}
-        isOpen={confirmation !== null}
+        register={back.state !== 'blocked' && confirmation === 'register'}
+        isOpen={confirmation !== null || back.state === 'blocked'}
         pending={pending}
         failed={registrationSync.isError || completion.isError}
         onClose={closeConfirmation}

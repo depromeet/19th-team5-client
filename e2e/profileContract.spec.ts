@@ -159,7 +159,8 @@ test('Member profile, experience, free-text letter and PDF follow the member con
   await expect(letter.getByRole('button', { name: '저장' })).toBeEnabled();
   await letter.getByLabel('자기소개서').fill('자유 내용');
   await letter.getByRole('button', { name: '저장' }).click();
-  await expect(letter.getByText('자유 내용')).toBeVisible();
+  await expect(answer).toHaveValue('자유 내용');
+  await expect(letter.getByText('작성 완료')).toBeVisible();
   await page.getByLabel('PDF 첨부').setInputFiles({
     name: 'sample.pdf',
     mimeType: 'application/pdf',
@@ -169,14 +170,29 @@ test('Member profile, experience, free-text letter and PDF follow the member con
   await expect(page.getByText(/sample\.pdf/)).toBeVisible();
   await page.reload();
   await expect(exp.getByText('수정한 경험')).toBeVisible();
-  for (const section of [exp, letter]) {
-    await section.getByRole('button', { name: '삭제' }).click();
-    await page
-      .getByRole('dialog')
-      .getByRole('button', { name: '삭제' })
-      .click();
-    await expect(section.getByRole('article')).toHaveCount(0);
-  }
+  await exp.getByRole('button', { name: '삭제' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '삭제' }).click();
+  await expect(exp.getByRole('article')).toHaveCount(0);
+  await expect(answer).toHaveValue('자유 내용');
+  await expect(letter.getByRole('button', { name: /추가/ })).toHaveCount(0);
+  await letter.getByRole('button', { name: '삭제' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(answer).toHaveValue('');
+  await page.reload();
+  await expect(answer).toBeEnabled();
+  await expect(answer).toHaveValue('');
+  collections['cover-letters'] = [
+    { id: 1, content: '기존 소개서' },
+    { id: 2, content: '다른 소개서' },
+  ];
+  await page.reload();
+  await expect(answer).toHaveValue('기존 소개서');
+  await letter.getByLabel('기존 자기소개서 선택').selectOption('1');
+  await expect(answer).toHaveValue('다른 소개서');
+  await expect(letter.getByRole('textbox')).toHaveCount(1);
+  collections['cover-letters'] = [];
+  await page.reload();
+  await expect(answer).toBeEnabled();
   await page.route('https://example.test/sample.pdf', (route) =>
     route.fulfill({ contentType: 'text/html', body: 'PDF' }),
   );

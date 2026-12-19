@@ -94,29 +94,31 @@ export const avatarPreview = style({
   maxWidth: '90%',
   objectFit: 'contain',
   transform: 'translate(-50%, -50%)',
-  transition: 'transform 360ms ease',
-  selectors: {
-    '&[data-flipped="true"]': {
-      transform: 'translate(-50%, -50%) rotateY(180deg)',
-    },
+});
+export const turntable = style({
+  position: 'absolute',
+  inset: 0,
+  cursor: 'grab',
+  userSelect: 'none',
+  touchAction: 'pan-y',
+  ':active': { cursor: 'grabbing' },
+  ':focus-visible': {
+    outline: `2px solid ${color.primary[500]}`,
+    outlineOffset: -4,
   },
-  '@media': { '(prefers-reduced-motion: reduce)': { transition: 'none' } },
 });
 export const rotate = style({
+  ...typography.bodyS,
+  display: 'flex',
+  alignItems: 'center',
+  gap: space[8],
   position: 'absolute',
-  left: '51.5%',
-  top: 'calc(87.5% - 1px)',
+  left: '50%',
+  top: '87.5%',
   transform: 'translate(-50%, -50%)',
-  width: space[48],
-  height: space[48],
-  selectors: {
-    'button&': {
-      padding: 0,
-      borderRadius: radius.full,
-      color: color.neutral[400],
-    },
-    '&:focus-visible': { outline: `2px solid ${color.primary[500]}` },
-  },
+  color: color.neutral[600],
+  whiteSpace: 'nowrap',
+  pointerEvents: 'none',
 });
 export const controls = style({
   gridArea: 'controls',

@@ -97,6 +97,9 @@ export const entries = style({
   gap: space[16],
 });
 export const experience = style({
+  minWidth: 0,
+  border: 0,
+  margin: 0,
   display: 'grid',
   gap: space[16],
   padding: space[24],
@@ -137,7 +140,9 @@ export const rowActions = style({
   gap: space[8],
 });
 globalStyle(`${rowActions} button`, { minWidth: 84 });
+export const trash = style({ color: color.danger[500] });
 export const summary = style({
+  background: color.neutral[0],
   whiteSpace: 'pre-wrap',
   overflowWrap: 'anywhere',
   padding: space[20],
@@ -157,7 +162,6 @@ export const savedText = style({
   overflowWrap: 'anywhere',
   margin: `${space[12]} 0 0`,
 });
-export const answer = style({ display: 'grid', gap: space[12] });
 export const letter = style({});
 globalStyle(`${letter} > div`, { height: 200 });
 export const toast = style({

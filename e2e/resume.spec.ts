@@ -61,19 +61,18 @@ test('경험과 답변을 저장·수정하고 등록하면 선택한 아바타�
   );
   await saveLetter.click();
   await expect(page.getByText('임시 저장 되었습니다.')).toBeVisible();
+  await expect(letter).toHaveValue(
+    '맡은 결과를 팀과 투명하게 공유하는 일을 중요하게 생각합니다.',
+  );
   await expect(
-    page.getByText(
-      '맡은 결과를 팀과 투명하게 공유하는 일을 중요하게 생각합니다.',
-    ),
-  ).toBeVisible();
-  await page.getByRole('button', { name: '자기소개서 추가' }).click();
-  await letter.fill('추가 자기소개서');
-  await page.getByRole('button', { name: '삭제', exact: true }).last().click();
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: '삭제하기' })
-    .click();
-  await expect(letter).toHaveCount(0);
+    page.getByRole('button', { name: /자기소개서 추가/ }),
+  ).toHaveCount(0);
+  const section = page.locator('section').filter({ has: letter });
+  await section.getByRole('button', { name: '삭제' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(letter).toHaveValue('');
+  await letter.fill('새로운 자기소개서');
+  await saveLetter.click();
   await page.getByRole('radio', { name: '1–3년' }).press('Space');
   await register.click();
   const dialog = page.getByRole('dialog', { name: '이대로 등록할까요?' });
@@ -238,4 +237,22 @@ test('빈 경험을 취소하고 다시 추가한 뒤 건너뛰기 팝업에서 
   await expect(dialog.getByRole('radio')).toHaveCount(0);
   await dialog.getByRole('button', { name: '확인' }).click();
   await expect(page).toHaveURL(/\/signup\/pass$/);
+});
+
+test('뒤로가기를 취소하면 초안을 유지하고 탭 닫기는 브라우저 확인창으로 보호한다', async ({
+  page,
+}) => {
+  const letter = page.getByRole('textbox', { name: '자기소개서' });
+  await letter.fill('작성중');
+  await page.goBack();
+  const leave = page.getByRole('dialog', { name: '여기까지만 작성할까요?' });
+  await leave.getByRole('button', { name: '좀 더 쓸게요' }).click();
+  await expect(page).toHaveURL('/signup/resume');
+  await expect(letter).toHaveValue('작성중');
+  const next = page.waitForEvent('dialog');
+  await page.close({ runBeforeUnload: true });
+  const dialog = await next;
+  expect(dialog.type()).toBe('beforeunload');
+  await dialog.dismiss();
+  await expect(letter).toHaveValue('작성중');
 });

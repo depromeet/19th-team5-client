@@ -39,13 +39,3 @@ globalStyle(`${edit} select`, {
   opacity: 0,
   cursor: 'pointer',
 });
-export const document = style({
-  display: 'grid',
-  gridTemplateColumns: 'minmax(0,1fr) auto',
-  gap: space[8],
-  alignItems: 'start',
-  background: color.neutral[25],
-  padding: space[24],
-  borderRadius: radius[16],
-  overflowWrap: 'anywhere',
-});

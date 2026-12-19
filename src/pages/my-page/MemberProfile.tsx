@@ -13,7 +13,11 @@ import { signupProgressKey } from '@/hooks/signup/useSignupProgress';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import { ProfileDialog, ProfileHeader } from './components/ProfileHeader';
-import { MemberDocuments, MemberPortfolios } from './MemberDocuments';
+import {
+  MemberExperiences,
+  MemberLetter,
+  MemberPortfolios,
+} from './MemberDocuments';
 import * as profileStyles from './MemberProfile.css';
 import * as styles from './MyPage.css';
 
@@ -117,8 +121,8 @@ export function MemberProfile() {
           failed={save.isError}
         />
       )}
-      <MemberDocuments onSaved={showNotice} email={email} kind='experiences' />
-      <MemberDocuments onSaved={showNotice} email={email} kind='letters' />
+      <MemberExperiences onSaved={showNotice} email={email} />
+      <MemberLetter key={email} onSaved={showNotice} email={email} />
       <MemberPortfolios key={email} email={email} />
     </section>
   );
