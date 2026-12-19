@@ -1,6 +1,8 @@
 import * as pageStyles from '../HomePage.css';
+import { useMotionTrigger } from '../useMotionTrigger';
 import { LandingTabs } from './LandingTabs';
 import * as styles from './PeerInterviews.css';
+import { RolePairIllustration } from './RolePairIllustration';
 
 const roles = [
   {
@@ -46,8 +48,10 @@ const roles = [
 ];
 
 export function PeerInterviews() {
+  const sectionRef = useMotionTrigger<HTMLElement>();
+
   return (
-    <section>
+    <section ref={sectionRef}>
       <div className={styles.intro}>
         <div>
           <h2 className={pageStyles.title}>오늘은 면접자, 내일은 면접관</h2>
@@ -56,14 +60,7 @@ export function PeerInterviews() {
             <br />그 면접권으로 면접자 자리를 예약해요.
           </p>
         </div>
-        <img
-          className={pageStyles.fluidImage}
-          src='/images/landing/rolePair.webp'
-          width={600}
-          height={440}
-          alt='면접자 차분한 수달의 방문증과 면접관 단단한 곰의 사원증'
-          loading='lazy'
-        />
+        <RolePairIllustration label='면접자 차분한 수달의 방문증과 면접관 단단한 곰의 사원증' />
       </div>
       <div className={styles.roles}>
         <div className={pageStyles.container}>

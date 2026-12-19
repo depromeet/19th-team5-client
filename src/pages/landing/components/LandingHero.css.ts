@@ -1,6 +1,5 @@
-import { globalStyle, keyframes, style } from '@vanilla-extract/css';
+import { keyframes, style } from '@vanilla-extract/css';
 import { button } from '@/components/common/Button.css';
-import { menuLink } from '@/components/common/GNB.css';
 import { color, radius, space, typography } from '@/styles/token';
 import { gutter, mobile, sectionTop, shortScreen } from '../HomePage.css';
 
@@ -8,10 +7,18 @@ export const header = style({
   position: 'fixed',
   inset: '0 0 auto',
   zIndex: 10,
-  background: color.neutral[0],
-  selectors: {
-    '&[data-scrolled="true"]': { boxShadow: `0 1px ${color.neutral[100]}` },
-  },
+});
+export const scrolledHeader = style([
+  header,
+  { boxShadow: `0 1px ${color.neutral[100]}` },
+]);
+// 스크롤 위치와 관계없이 보이도록 고정 GNB 아래에 띄운다.
+export const logoutToast = style({
+  position: 'fixed',
+  top: 96,
+  left: '50%',
+  transform: 'translateX(-50%)',
+  zIndex: 10,
 });
 export const backToTop = style([
   button({ variant: 'outline' }),
@@ -35,18 +42,6 @@ export const backToTop = style([
     },
   },
 ]);
-export const navItem = style([
-  menuLink,
-  { ':hover': { color: color.primary[500] } },
-]);
-export const login = style([navItem, { color: color.primary[500] }]);
-export const headerCta = style({
-  minWidth: '118px',
-  minHeight: space[40],
-  ':hover': { background: color.primary[600] },
-  '@media': { [mobile]: { minWidth: 0 } },
-});
-export const signupLink = style([button({}), headerCta]);
 export const hero = style({
   position: 'relative',
   isolation: 'isolate',
@@ -90,25 +85,6 @@ export const heroCopy = style({
   maxWidth: '100%',
   minWidth: 0,
 });
-export const roomBadge = style({
-  gap: space[8],
-  boxShadow: '0 8px 24px rgba(14, 26, 46, 0.08)',
-  selectors: {
-    'span&': {
-      height: 'auto',
-      padding: `11px ${space[20]}`,
-      color: color.neutral[700],
-      background: color.neutral[0],
-    },
-  },
-  '::before': {
-    content: '""',
-    width: '6px',
-    height: '6px',
-    borderRadius: radius.full,
-    background: color.primary[500],
-  },
-});
 export const headline = style({
   ...typography.display,
   fontSize: 'clamp(36px, 5vw, 56px)',
@@ -126,9 +102,6 @@ export const heroActions = style({
   gridTemplateColumns: 'repeat(2, 1fr)',
   width: 'min(100%, 444px)',
   gap: space[12],
-});
-globalStyle(`${heroActions} a:hover`, {
-  boxShadow: `0 4px 14px ${color.neutral[900]}26`,
 });
 export const heroNote = style({
   ...typography.bodyS,
@@ -149,16 +122,12 @@ export const scrollHint = style({
     [shortScreen]: { bottom: space[20], display: 'flex', alignItems: 'center' },
   },
 });
-const arrowBounce = keyframes({
-  from: { transform: 'translateY(0)' },
-  to: { transform: `translateY(${space[8]})` },
-});
-globalStyle(`${scrollHint} > svg`, {
-  '@media': {
-    '(prefers-reduced-motion: no-preference)': {
-      animation: `${arrowBounce} 800ms ease-in-out infinite alternate`,
-    },
-  },
+// Figma 모션(Mouse 3313:6683): 1.2초마다 12px 내려갔다가 올라온 뒤 잠시 멈춘다.
+const mouseScroll = keyframes({
+  '0%': { translate: '0 0', animationTimingFunction: 'ease-in' },
+  '16.67%': { translate: '0 12px', animationTimingFunction: 'ease-out' },
+  '41.67%': { translate: '0 0' },
+  '100%': { translate: '0 0' },
 });
 export const mouse = style({
   width: space[24],
@@ -168,7 +137,12 @@ export const mouse = style({
   display: 'flex',
   justifyContent: 'center',
   paddingTop: '6px',
-  '@media': { [shortScreen]: { display: 'none' } },
+  '@media': {
+    [shortScreen]: { display: 'none' },
+    '(prefers-reduced-motion: no-preference)': {
+      animation: `${mouseScroll} 1.2s infinite`,
+    },
+  },
   '::after': {
     content: '""',
     width: '3px',

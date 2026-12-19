@@ -24,10 +24,11 @@ test('휠로 위아래로 이동하면 섹션의 시작점에 정렬한다', asy
   await expect.poll(() => sectionEdge(steps, 'top')).toBe(0);
 });
 
-test('서비스 소개 이후에도 각 섹션과 마지막 안내가 화면 상단에 정렬된다', async ({
+test('서비스 소개 이후에도 각 섹션은 화면 상단에, 마지막 안내는 화면 하단에 정렬된다', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1280, height: 1024 });
+  const viewport = { width: 1280, height: 1024 };
+  await page.setViewportSize(viewport);
   await page.goto('/');
   await page.locator('header a[href="#service"]').click();
   await expect.poll(() => sectionEdge(page.locator('#service'), 'top')).toBe(0);
@@ -35,7 +36,9 @@ test('서비스 소개 이후에도 각 섹션과 마지막 안내가 화면 상
   const sections = page.locator('#how-it-works > section');
   await expect(sections).toHaveCount(6);
   await page.mouse.move(640, 512);
-  for (const section of (await sections.all()).slice(1)) {
+  const all = await sections.all();
+  const lastInvitation = all[all.length - 1];
+  for (const section of all.slice(1, -1)) {
     const heading = section.getByRole('heading', { level: 2 });
     // 높이가 다른 각 섹션의 시작점을 지나치지 않고 100px 앞까지 접근한다.
     await page.mouse.wheel(0, (await sectionEdge(section, 'top')) - 100);
@@ -44,6 +47,13 @@ test('서비스 소개 이후에도 각 섹션과 마지막 안내가 화면 상
       await sectionEdge(page.locator('header'), 'bottom'),
     );
   }
+
+  // 마지막 안내는 화면보다 낮아 상단까지 올라올 수 없으므로 페이지 끝에서 전부 보이면 된다.
+  await page.mouse.wheel(0, await sectionEdge(lastInvitation, 'top'));
+  await expect
+    .poll(() => sectionEdge(lastInvitation, 'bottom'))
+    .toBeCloseTo(viewport.height, 0);
+  await expect(lastInvitation).toBeInViewport({ ratio: 1 });
 
   await page.getByRole('link', { name: '맨 위로 이동' }).click();
   await expect.poll(() => sectionEdge(page.locator('#top'), 'top')).toBe(0);

@@ -1,8 +1,7 @@
 import { style } from '@vanilla-extract/css';
-import { color, radius, space, typography } from '@/styles/token';
+import { color, space, typography } from '@/styles/token';
 import {
   container,
-  fluidImage,
   mobile,
   sectionTop,
   tablet,
@@ -20,7 +19,6 @@ export const stepGrid = style([
     '@media': { [mobile]: { rowGap: space[32] } },
   },
 ]);
-export const stepImage = style([fluidImage, { borderRadius: radius[24] }]);
 export const stepLabel = style({
   ...typography.bodyMStrong,
   color: color.primary[500],
