@@ -20,7 +20,7 @@ type Stage =
 export function TutorialPage() {
   const navigate = useNavigate();
   const { state } = useLocation();
-  // 현재 방문 기록에만 완료한 역할을 남긴다. 로비에서 다시 시작하면 새 기록이 열린다.
+  // 새로고침해도 완료한 역할이 유지되도록 현재 방문 기록에만 남긴다.
   const completed = state?.completedRole;
   const role: InterviewRole | null =
     completed === 'interviewer'

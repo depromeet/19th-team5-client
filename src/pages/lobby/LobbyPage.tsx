@@ -210,15 +210,6 @@ export function LobbyPage() {
           />
         )}
         <WorldChatBar className={styles.worldChat} />
-        {isLobbyFocused && (
-          <Button
-            variant='outline'
-            className={styles.tutorial}
-            onClick={() => navigate(interviewPaths.tutorial)}
-          >
-            튜토리얼
-          </Button>
-        )}
       </SpaceShell>
       {bookingOpen && email && <LobbyBooking close={closeBooking} />}
       {sheet && (

@@ -1,4 +1,4 @@
-// 가입 직후의 자동 안내만 출입증별로 한 번 표시한다. 로비에서는 항상 다시 시작할 수 있다.
+// 가입 직후 튜토리얼을 출입증별로 한 번만 자동으로 연다.
 function entryKey(issuedAt: number) {
   return `moing:tutorial:${issuedAt}`;
 }

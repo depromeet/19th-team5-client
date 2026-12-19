@@ -40,23 +40,31 @@ async function startPractice(page: Page, touch = false) {
   await expect(page.getByLabel('연습 중', { exact: true })).toHaveCount(0);
 }
 
-test('출입증 첫 입장과 로비 재시작, 건너뛰기 취소와 미완료 복귀', async ({
+async function expectLobby(page: Page) {
+  await expect(page).toHaveURL('/lobby');
+  await expect(
+    page.getByRole('heading', { name: '로비', exact: true }),
+  ).toBeAttached();
+  await expect(button(page, '튜토리얼')).toHaveCount(0);
+}
+
+test('출입증 첫 입장에만 튜토리얼이 열리고 건너뛰면 로비로 이동한다', async ({
   page,
 }) => {
   await issueVisitorPass(page);
   const entry = page.getByRole('link', { name: '로비로 입장하기' });
   await entry.click();
-  await skipTutorial(page);
-  await expect(page).toHaveURL('/lobby');
-  await page.goto('/signup/pass');
-  await expect(entry).toHaveAttribute('href', '/lobby');
-  await entry.click();
-  await button(page, '튜토리얼').click();
   await button(page, '전체 건너뛰기').click();
   await button(page, '계속하기').click();
   await button(page, '시작하기').click();
   await button(page, '연습 중단').click();
   await expect(page.getByText('미완료', { exact: true })).toHaveCount(2);
+  await skipTutorial(page);
+  await expectLobby(page);
+  await page.goto('/signup/pass');
+  await expect(entry).toHaveAttribute('href', '/lobby');
+  await entry.click();
+  await expectLobby(page);
 });
 
 test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한다', async ({
@@ -138,7 +146,13 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await send.click();
   await expect(send).toBeDisabled();
   await expect(
-    page.getByText(/차분한 수달 · 예약을 시작한 사람/),
+    page.getByRole('status').filter({ hasText: '차분한 수달' }),
+  ).toHaveCount(0);
+  await expect(
+    page
+      .getByRole('listitem')
+      .filter({ hasText: '차분한 수달' })
+      .getByRole('img', { name: '마이크 켜짐' }),
   ).toBeVisible();
   await mic.click();
   await expect(mic).toHaveAttribute('aria-pressed', 'false');
@@ -217,9 +231,7 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await expect(page.getByText('튜토리얼을 모두 마쳤어요!')).toBeVisible();
   await page.reload();
   await button(page, '로비 둘러보기').click();
-  await expect(page).toHaveURL('/lobby');
-  await button(page, '튜토리얼').click();
-  await expect(page.getByText('미완료', { exact: true })).toHaveCount(2);
+  await expectLobby(page);
   expect(errors).toEqual([]);
 });
 

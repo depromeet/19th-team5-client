@@ -19,7 +19,7 @@ import {
   type CandidateMemos,
   getMemoKey,
 } from '@/stores/interview-room/interviewMemoStore';
-import { interviewees, practiceReplies } from '../tutorialData';
+import { interviewees } from '../tutorialData';
 import type { TutorialMic } from '../useTutorialMic';
 import { useTutorialTimer } from '../useTutorialTimer';
 import { CoachMark } from './CoachMark';
@@ -142,7 +142,7 @@ export function InterviewerPractice({
       return '작성한 메모를 저장하거나 저장 없이 계속해주세요';
     if (step === 'reply') {
       return text.trim() === card.text
-        ? `${candidate.name} · ${practiceReplies[card.id]}`
+        ? null
         : `${candidate.name}에게 수정한 질문을 보냈어요`;
     }
     if (guided || step === 'end') return null;
