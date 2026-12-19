@@ -1,4 +1,5 @@
 import * as pageStyles from '../HomePage.css';
+import { useMotionTrigger } from '../useMotionTrigger';
 import * as styles from './ServiceOverview.css';
 
 const surveyResults = [
@@ -23,8 +24,10 @@ const surveyResults = [
 ];
 
 export function ServiceOverview() {
+  const sectionRef = useMotionTrigger<HTMLElement>();
+
   return (
-    <section id='service' className={styles.survey}>
+    <section id='service' ref={sectionRef} className={styles.survey}>
       <div className={pageStyles.container}>
         <h2 className={pageStyles.title}>면접 준비, 막막한 게 당연해요</h2>
         <p className={styles.surveySource}>
@@ -35,8 +38,11 @@ export function ServiceOverview() {
           11/17-11/20
         </p>
         <ul className={styles.surveyGrid}>
-          {surveyResults.map(({ topic, question, answer, value }) => (
-            <li className={styles.surveyCard} key={topic}>
+          {surveyResults.map(({ topic, question, answer, value }, index) => (
+            <li
+              className={`${styles.surveyCard} ${styles.surveyCardMotion[index]}`}
+              key={topic}
+            >
               <p className={styles.surveyQuestion}>
                 {topic}
                 <br />
