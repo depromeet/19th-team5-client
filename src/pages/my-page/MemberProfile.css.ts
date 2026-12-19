@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { color, radius, space, typography } from '@/styles/token';
 export const toast = style({
   position: 'fixed',
@@ -31,7 +31,7 @@ export const edit = style({
     outlineOffset: 3,
   },
 });
-export const avatarSelect = style({
+globalStyle(`${edit} select`, {
   position: 'absolute',
   inset: 0,
   width: '100%',

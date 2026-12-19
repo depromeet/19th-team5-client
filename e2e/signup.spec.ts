@@ -74,8 +74,12 @@ test('닉네임은 공백 포함 6자까지 허용하고 아바타를 선택해�
   await expect(confirm).toBeDisabled();
   await nickname.fill('차분한 수달');
   await confirm.click();
+  await expect(page).toHaveURL('/signup/resume-guide');
+  await page.getByRole('button', { name: '이력서 작성하기' }).click();
   await expect(page).toHaveURL('/signup/resume');
   await expect(page.getByRole('textbox', { name: '경험 제목' })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL('/signup/resume-guide');
   await page.goBack();
   await expect(nickname).toHaveValue('차분한 수달');
   await expect(page.getByRole('radio', { name: '남자 아바타' })).toBeChecked();
@@ -124,10 +128,14 @@ test('가입 정보가 없는 직접 접근을 처리하고 모바일에서 랜�
   await rotate.click();
   await expect(rotate).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: '이 모습으로 할게요' }).click();
+  await expect(page).toHaveURL('/signup/resume-guide');
+  await page.getByRole('button', { name: '이력서 작성하기' }).click();
   await expect(page).toHaveURL('/signup/resume');
   await expect(
     page.getByRole('heading', { name: '경험을 쓸수록 질문이 날카로워져요' }),
   ).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL('/signup/resume-guide');
   await page.goBack();
   await expect(page.getByRole('radio', { name: '여자 아바타' })).toBeChecked();
   await expect(page.getByAltText('여자 아바타 전신 미리보기')).toHaveAttribute(

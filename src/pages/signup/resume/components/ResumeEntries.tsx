@@ -1,9 +1,11 @@
-import { IconChevronDownLine } from '@karrotmarket/react-monochrome-icon';
+import {
+  IconPencilLine,
+  IconTrashcanLine,
+} from '@karrotmarket/react-monochrome-icon';
 import { AddButton } from '@/components/common/AddButton';
 import { Button } from '@/components/common/Button';
 import { TextArea } from '@/components/common/TextArea';
 import { TextField } from '@/components/common/TextField';
-import type { SignupOption } from '@/types/signup';
 import { formatInputChange } from '@/utils/formatInput';
 import {
   type Answer,
@@ -18,12 +20,15 @@ import {
   validAnswer,
   validExperience,
   validExperienceDates,
+  validResumeText,
 } from '@/utils/signup/resumeDraft';
 import * as s from '../ResumeEditorPage.css';
 
 type EntryListProps<T> = {
   entries: Entry<T>[];
   onChange: (update: ResumeEntryUpdate<T>) => void;
+  confirmRemove?: (remove: () => void, title?: string) => void;
+  onSaved?: () => void;
 };
 
 function actionsFor<T>(
@@ -60,11 +65,7 @@ function actionsFor<T>(
   };
 }
 
-export function ExperienceEntries(
-  props: EntryListProps<Experience> & {
-    confirmRemove?: (remove: () => void) => void;
-  },
-) {
+export function ExperienceEntries(props: EntryListProps<Experience>) {
   const { entries, onChange } = props;
   return (
     <div className={s.entries}>
@@ -76,28 +77,37 @@ export function ExperienceEntries(
             <article key={row.id} className={s.summary}>
               <div className={s.itemHeading}>
                 <h3>{saved.title}</h3>
-                <Button variant='ghost' onClick={actions.edit}>
-                  수정
+                <Button
+                  variant='ghost'
+                  aria-label='수정'
+                  onClick={actions.edit}
+                >
+                  <IconPencilLine size={16} aria-hidden />
                 </Button>
                 {props.confirmRemove && (
                   <Button
                     variant='ghost'
-                    onClick={() => props.confirmRemove?.(actions.remove)}
+                    aria-label='삭제'
+                    onClick={() =>
+                      props.confirmRemove?.(actions.remove, saved.title)
+                    }
                   >
-                    삭제
+                    <IconTrashcanLine size={16} aria-hidden />
                   </Button>
                 )}
               </div>
               <p className={s.meta}>
-                <strong>{saved.role}</strong> · {saved.start} – {saved.end}　(
-                {monthCount(saved.start, saved.end)}개월)
+                <strong>{saved.role}</strong> · {saved.start} –{' '}
+                {saved.end
+                  ? saved.end +
+                    ' (' +
+                    monthCount(saved.start, saved.end) +
+                    '개월)'
+                  : '재직 중'}
               </p>
               <p className={s.savedText}>{saved.description}</p>
             </article>
           );
-        const dates = validExperienceDates(draft);
-        const badStart = Boolean(draft.start) && !dates.start;
-        const badEnd = Boolean(draft.end) && !dates.end;
         return (
           <div className={s.experience} key={row.id}>
             <div className={s.itemHeading}>
@@ -106,70 +116,27 @@ export function ExperienceEntries(
                 취소
               </Button>
             </div>
-            <TextField
-              label='경험 제목'
-              required
-              value={draft.title}
-              placeholder='예) 프로젝트 · 인턴 · 동아리 활동'
-              onChange={(e) => actions.change({ title: e.target.value })}
-            />
-            <div className={s.threeFields}>
-              <TextField
-                label='시작'
-                required
-                value={draft.start}
-                placeholder='YYYY.MM'
-                inputMode='numeric'
-                error={badStart}
-                onChange={(e) =>
-                  actions.change({ start: formatInputChange(e, 'month') })
-                }
-              />
-              <TextField
-                label='종료'
-                required
-                value={draft.end}
-                placeholder='YYYY.MM'
-                inputMode='numeric'
-                error={badEnd}
-                onChange={(e) =>
-                  actions.change({ end: formatInputChange(e, 'month') })
-                }
-              />
-              <TextField
-                label='역할'
-                required
-                value={draft.role}
-                placeholder='예) 팀장'
-                onChange={(e) => actions.change({ role: e.target.value })}
-              />
-            </div>
-            {(badStart || badEnd) && (
-              <p className={s.error}>
-                기간은 YYYY.MM 형식으로, 종료일은 시작일 이후로 입력해주세요.
-              </p>
-            )}
-            <TextArea
-              label='내용'
-              required
-              maxLength={resumeLimits.textLength}
-              value={draft.description}
-              placeholder='무엇을 했고, 어떤 결과가 있었는지 적어 주세요'
-              onChange={(e) => actions.change({ description: e.target.value })}
-            />
+            <ExperienceFields draft={draft} change={actions.change} />
             <div className={s.rowActions}>
               <Button
                 variant='outline'
                 disabled={!hasExperienceInput(row)}
                 onClick={() =>
-                  props.confirmRemove && saved
-                    ? props.confirmRemove(actions.remove)
+                  props.confirmRemove && hasExperienceInput(row)
+                    ? props.confirmRemove(actions.remove, draft.title)
                     : actions.remove()
                 }
               >
                 삭제
               </Button>
-              <Button disabled={!validExperience(draft)} onClick={actions.save}>
+              <Button
+                variant='dark'
+                disabled={!validExperience(draft)}
+                onClick={() => {
+                  actions.save();
+                  props.onSaved?.();
+                }}
+              >
                 저장
               </Button>
             </div>
@@ -188,100 +155,162 @@ export function ExperienceEntries(
   );
 }
 
-export function AnswerEntries(
-  props: EntryListProps<Answer> & { questions: readonly SignupOption[] },
-) {
-  const { entries, onChange, questions } = props;
-  const findNextQuestion = (current: Entry<Answer>[]) =>
-    questions.find(
-      ({ id }) => !current.some((row) => row.draft.questionId === id),
-    );
-  const nextQuestion = findNextQuestion(entries);
+function validation(text: string, limit: number) {
+  const error = !!text && !validResumeText(text, limit);
+  return {
+    error,
+    helperText: error
+      ? '공백만 입력하거나 그림 이모지를 사용할 수 없어요. 최대 ' +
+        limit +
+        '자까지 입력해 주세요.'
+      : undefined,
+  };
+}
+export function ExperienceFields({
+  draft,
+  change,
+}: {
+  draft: Experience;
+  change: (value: Partial<Experience>) => void;
+}) {
+  const dates = validExperienceDates(draft);
+  const badStart = Boolean(draft.start) && !dates.start;
+  const badEnd = Boolean(draft.end) && !dates.end;
+  return (
+    <>
+      <TextField
+        label='경험 제목'
+        required
+        value={draft.title}
+        {...validation(draft.title, 50)}
+        placeholder='예) 프로젝트 · 인턴 · 동아리 활동'
+        onChange={(e) => change({ title: e.target.value })}
+      />
+      <div className={s.threeFields}>
+        <TextField
+          label='시작 월'
+          required
+          value={draft.start}
+          placeholder='YYYY.MM'
+          inputMode='numeric'
+          error={badStart}
+          onChange={(e) => change({ start: formatInputChange(e, 'month') })}
+        />
+        <TextField
+          label='종료 월'
+          value={draft.end}
+          placeholder='재직 중이면 공란'
+          inputMode='numeric'
+          error={badEnd}
+          onChange={(e) => change({ end: formatInputChange(e, 'month') })}
+        />
+        <TextField
+          label='역할'
+          required
+          value={draft.role}
+          {...validation(draft.role, 30)}
+          placeholder='예) 팀장'
+          onChange={(e) => change({ role: e.target.value })}
+        />
+      </div>
+      {(badStart || badEnd) && (
+        <p className={s.error}>
+          이번 달까지 YYYY.MM 형식으로 입력해 주세요. 종료 월은 시작 월보다 빠를
+          수 없어요.
+        </p>
+      )}
+      <TextArea
+        label='내용'
+        required
+        maxLength={resumeLimits.textLength}
+        value={draft.description}
+        {...validation(draft.description, resumeLimits.textLength)}
+        placeholder='무엇을 했고, 어떤 결과가 있었는지 적어 주세요'
+        onChange={(e) => change({ description: e.target.value })}
+      />
+    </>
+  );
+}
+export function LetterField({
+  text,
+  change,
+}: {
+  text: string;
+  change: (text: string) => void;
+}) {
+  return (
+    <TextArea
+      className={s.letter}
+      aria-label='자기소개서'
+      placeholder='자유 형식으로 최대 2,000자까지 작성 가능해요.'
+      maxLength={resumeLimits.letterLength}
+      value={text}
+      {...validation(text, resumeLimits.letterLength)}
+      onChange={(e) => change(e.target.value)}
+    />
+  );
+}
+export function AnswerEntries(props: EntryListProps<Answer>) {
+  const { entries, onChange } = props;
   return (
     <div className={s.entries}>
-      {entries.map((row, index) => {
+      {entries.map((row) => {
         const actions = actionsFor(props, row, validAnswer);
-        const questionIndex = questions.findIndex(
-          ({ id }) => id === row.draft.questionId,
-        );
-        const questionNumber = questionIndex + 1;
-        const valid = validAnswer(row.draft);
-        if (!row.editing && row.saved)
-          return (
-            <article key={row.id} className={s.summary}>
-              <div className={s.itemHeading}>
-                <h3>
-                  문항 {questionNumber} · {questions[questionIndex]?.label}
-                </h3>
-                <Button variant='ghost' onClick={actions.edit}>
-                  수정
-                </Button>
-              </div>
-              <p className={s.savedText}>{row.saved.text}</p>
-            </article>
-          );
+        const remove = () =>
+          props.confirmRemove
+            ? props.confirmRemove(actions.remove)
+            : actions.remove();
         return (
           <div key={row.id} className={s.answer}>
-            <div className={s.selectWrap}>
-              <select
-                aria-label={`자기소개서 ${index + 1}번째 문항 선택`}
-                value={row.draft.questionId}
-                onChange={(e) => {
-                  actions.change({ questionId: e.currentTarget.value });
-                }}
-              >
-                {questions.map(({ id, label }, index) => (
-                  <option
-                    key={id}
-                    value={id}
-                    disabled={entries.some(
-                      (other) =>
-                        other.id !== row.id && other.draft.questionId === id,
-                    )}
-                  >
-                    문항 {index + 1} · {label}
-                  </option>
-                ))}
-              </select>
-              <IconChevronDownLine size={18} aria-hidden='true' />
-            </div>
-            <TextArea
-              aria-label={`문항 ${questionNumber} 답변`}
-              value={row.draft.text}
-              maxLength={resumeLimits.textLength}
-              placeholder='문항을 선택하고 답변을 입력해 주세요.'
-              onChange={(e) => actions.change({ text: e.target.value })}
-            />
-            {(row.saved || row.draft.text || entries.length > 1) && (
+            {row.editing ? (
+              <LetterField
+                text={row.draft.text}
+                change={(text) => actions.change({ text })}
+              />
+            ) : (
+              <p className={s.summary}>{row.saved?.text}</p>
+            )}
+            {(row.saved || row.draft.text) && (
               <div className={s.rowActions}>
-                <Button variant='outline' onClick={actions.remove}>
-                  삭제
+                <Button
+                  variant='outline'
+                  onClick={row.editing && row.saved ? actions.cancel : remove}
+                >
+                  {row.editing && row.saved ? '취소' : '삭제'}
                 </Button>
-                <Button disabled={!valid} onClick={actions.save}>
-                  저장
-                </Button>
+                {row.editing ? (
+                  <Button
+                    variant='dark'
+                    disabled={!validAnswer(row.draft)}
+                    onClick={() => {
+                      actions.save();
+                      props.onSaved?.();
+                    }}
+                  >
+                    저장
+                  </Button>
+                ) : (
+                  <Button variant='outline' onClick={actions.edit}>
+                    수정
+                  </Button>
+                )}
               </div>
             )}
           </div>
         );
       })}
-      <AddButton
-        aria-label='+ 문항 추가'
-        disabled={!nextQuestion || entries.length >= resumeLimits.questions}
-        onClick={() =>
-          onChange((current) => {
-            const question = findNextQuestion(current);
-            if (!question || current.length >= resumeLimits.questions)
-              return current;
-            return [
-              ...current,
-              newEntry({ questionId: question.id, text: '' }),
-            ];
-          })
-        }
-      >
-        문항 추가
-      </AddButton>
+      {!entries.some((row) => row.editing) && (
+        <AddButton
+          onClick={() =>
+            onChange((rows) => [
+              ...rows,
+              newEntry({ text: '', questionId: crypto.randomUUID() }),
+            ])
+          }
+        >
+          자기소개서 추가
+        </AddButton>
+      )}
     </div>
   );
 }

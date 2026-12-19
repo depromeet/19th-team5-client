@@ -12,12 +12,15 @@ export function nicknameLength(text: string) {
   return Array.from(segmenter.segment(text)).length;
 }
 
+export const invalidNicknameSpacing = /^\s|\s$|\s{2}/u;
+
 export function isCompleteAvatarDraft(
   draft: AvatarDraft,
 ): draft is SignupProfile {
   return (
     draft.avatar !== null &&
-    draft.nickname.trim().length > 0 &&
+    draft.nickname.length > 0 &&
+    !invalidNicknameSpacing.test(draft.nickname) &&
     nicknameLength(draft.nickname) <= nicknameLimit
   );
 }

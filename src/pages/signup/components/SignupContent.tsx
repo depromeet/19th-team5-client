@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Outlet, ScrollRestoration, useMatch } from 'react-router';
-import { GNB } from '@/components/common/GNB';
+import * as gnb from '@/components/common/GNB.css';
 import { gnbLabels } from '@/constants/common/gnbLabels';
-import { myPagePaths, signupPaths } from '@/constants/common/paths';
+import { signupPaths } from '@/constants/common/paths';
 import type { SignupContext } from '@/hooks/signup/useSignupContext';
 import { useSignupDraftPersistence } from '@/hooks/signup/useSignupDraftPersistence';
 import { createResumeStore } from '@/stores/signup/resumeStore';
@@ -23,7 +23,8 @@ export function SignupContent({
   progress,
 }: SignupContentProps) {
   const draft = useState(progress.avatar ?? emptyAvatarDraft);
-  const [resume] = useState(() => createResumeStore(options, progress.draft));
+  const [resume] = useState(() => createResumeStore(progress.draft));
+  const pass = useMatch(signupPaths.pass);
   const editor = useMatch(signupPaths.resume);
   const { saveError, syncResumeDraft } = useSignupDraftPersistence(
     email,
@@ -32,20 +33,14 @@ export function SignupContent({
   );
 
   return (
-    <div className={styles.signup}>
-      {/* 회원 메뉴는 각 목적지 화면이 연결되면 활성화한다. */}
-      <div inert>
-        <GNB
-          variant='member'
-          labels={gnbLabels.member}
-          lobbyTo='/'
-          myPageTo={myPagePaths.profile}
-          notificationsTo='/notifications'
-          ticketCount={options.navigation.ticketCount}
-          hasUnreadNotifications={options.navigation.hasUnreadNotifications}
-          onBookInterview={() => {}}
-        />
-      </div>
+    <div className={styles.signup} data-pass={!!pass}>
+      <header className={gnb.header}>
+        <div className={gnb.content}>
+          <span className={styles.brand}>
+            {gnbLabels.member.brand.toLowerCase()}
+          </span>
+        </div>
+      </header>
       <main className={editor ? undefined : styles.main}>
         {saveError && (
           <p className={styles.helper} role='alert'>

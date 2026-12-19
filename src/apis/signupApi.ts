@@ -28,7 +28,12 @@ export const signupApi: SignupDataSource = offlineAuth
             throw new Error('Session changed');
         }
         checkSession();
-        if (resume && (resume.experiences.length || resume.answers.length)) {
+        if (
+          resume &&
+          (resume.experiences.length ||
+            resume.answers.length ||
+            resume.files.length)
+        ) {
           await navigator.locks.request(`moing:signup-documents:${email}`, () =>
             saveSignupDocuments(resume, checkSession),
           );

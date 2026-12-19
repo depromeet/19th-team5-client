@@ -3,11 +3,13 @@ import {
   IconILowercaseSerifCircleLine,
 } from '@karrotmarket/react-monochrome-icon';
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/common/Button';
+import { Dialog } from '@/components/common/Dialog';
 import { Radio } from '@/components/common/Radio';
+import { Toast } from '@/components/common/Toast';
 import { signupPaths } from '@/constants/common/paths';
 import { useSignupCompletion } from '@/hooks/signup/useSignupCompletion';
 import {
@@ -37,8 +39,9 @@ type ResumeConfirmation = 'register' | 'skip';
 export function ResumeEditorPage() {
   const {
     avatar: [avatar],
-    options: { careers, questions },
+    options: { careers },
     syncResumeDraft,
+    resume: store,
   } = useSignupContext();
   const resume = useResumeStore((state) => state.draft);
   const pendingFiles = useResumeStore((state) => state.pendingFiles);
@@ -52,6 +55,26 @@ export function ResumeEditorPage() {
   const [confirmation, setConfirmation] = useState<ResumeConfirmation | null>(
     null,
   );
+  const [remove, setRemove] = useState<{
+    action: () => void;
+    title?: string;
+  } | null>(null);
+  const [notice, setNotice] = useState(0);
+  useEffect(() => {
+    if (!notice) return;
+    const id = window.setTimeout(() => setNotice(0), 2500);
+    return () => window.clearTimeout(id);
+  }, [notice]);
+  const actions = {
+    onSaved: () => {
+      void syncResumeDraft().then(
+        () => setNotice(Date.now()),
+        () => setNotice(0),
+      );
+    },
+    confirmRemove: (action: () => void, title?: string) =>
+      setRemove({ action, title }),
+  };
   const completion = useSignupCompletion();
   const registrationSync = useMutation({ mutationFn: syncResumeDraft });
   const pending = registrationSync.isPending || completion.isPending;
@@ -61,27 +84,26 @@ export function ResumeEditorPage() {
   const experienceCount = resume.experiences.filter((entry) =>
     getSubmittableEntry(entry, validExperience),
   ).length;
-  const answers = resume.answers.flatMap(
-    (entry) => getSubmittableEntry(entry, validAnswer) ?? [],
-  );
-  const answerCount = answers.length;
-  const limitError = getResumeLimitError(resume, answers);
+  const answerCount = resume.answers.filter((entry) =>
+    getSubmittableEntry(entry, validAnswer),
+  ).length;
+  const limitError = getResumeLimitError(resume);
   const fileCount = resume.files.length;
   const score = Math.min(
     5,
     experienceCount + answerCount + Math.min(1, fileCount),
   );
-  function confirm(careerId: string) {
+  function confirm() {
     if (!isCompleteAvatarDraft(avatar) || !confirmation || pending) return;
     if (confirmation === 'skip') {
-      completion.complete({ ...avatar, careerId });
+      completion.complete(avatar);
       return;
     }
-    if (!resume.careerId) setCareer(careerId);
+
     registrationSync.mutate(undefined, {
       onSuccess: () => {
         const registration = prepareRegistration();
-        if (!registration) {
+        if (!registration || !canRegisterResume(store.getState())) {
           setConfirmation(null);
           return;
         }
@@ -104,13 +126,22 @@ export function ResumeEditorPage() {
   }
   const hasCareer = careers.some(({ id }) => id === resume.careerId);
   const checks = [
-    ['지원 정보', hasCareer ? '완료' : '미작성', hasCareer],
-    ['경험 · 경력', `${experienceCount}개`, experienceCount > 0],
+    [
+      '경력',
+      careers.find((c) => c.id === resume.careerId)?.label ?? '미작성',
+      hasCareer,
+    ],
+    ['경험', `${experienceCount}개`, experienceCount > 0],
     ['자기소개서', `${answerCount}개`, answerCount > 0],
-    ['포트폴리오 · 첨부', `선택 · ${fileCount}개`, fileCount > 0],
+    ['포트폴리오 · 첨부', `${fileCount}개 첨부`, fileCount > 0],
   ] as const;
   return (
     <div className={s.background}>
+      {notice > 0 && (
+        <Toast className={s.toast} role='status' showsCheck>
+          임시 저장 되었습니다.
+        </Toast>
+      )}
       <div className={s.layout}>
         <div className={s.paper}>
           <h1 className={signup.title}>경험을 쓸수록 질문이 날카로워져요</h1>
@@ -120,11 +151,16 @@ export function ResumeEditorPage() {
               size={20}
               aria-hidden='true'
             />
-            면접관이 이 내용을 보고 2부 질문을 만들어요. 안 채워도 면접은 볼 수
-            있어요.
+            <span>
+              면접관이 이 내용을 보고 질문을 만들어요.
+              <br />
+              지금은 건너뛸 수 있지만, 면접 예약 전까지{' '}
+              <strong>경험·자기소개서·포트폴리오</strong> 중 하나 이상 등록해
+              주세요.
+            </span>
           </p>
           <ResumeSection
-            title='경험 · 경력'
+            title='경험'
             count={`${resume.experiences.filter(hasExperienceInput).length}개`}
           >
             <p className={s.help}>
@@ -132,28 +168,30 @@ export function ResumeEditorPage() {
               아래로 늘어나요.
             </p>
             <ExperienceEntries
+              {...actions}
               entries={resume.experiences}
               onChange={setExperiences}
             />
           </ResumeSection>
           <ResumeSection
             title='자기소개서'
-            count={`문항 ${resume.answers.filter(hasAnswerInput).length}개`}
+            count={
+              resume.answers.some(hasAnswerInput)
+                ? answerCount
+                  ? '작성 완료'
+                  : '작성 중'
+                : '작성 전'
+            }
           >
-            <p className={s.help}>
-              기본 문항 {questions.length}개 중 최대 {resumeLimits.questions}
-              개를 골라 답을 적어요.
-            </p>
             <AnswerEntries
+              {...actions}
               entries={resume.answers}
               onChange={setAnswers}
-              questions={questions}
             />
           </ResumeSection>
           <ResumeSection
             title='포트폴리오 · 첨부파일'
             count={`${fileCount + pendingFiles} / ${resumeLimits.attachments}`}
-            optional
           >
             <SignupPortfolioAttachments />
           </ResumeSection>
@@ -165,12 +203,7 @@ export function ResumeEditorPage() {
               {avatar.nickname}
             </div>
             <fieldset className={s.radios}>
-              <legend>
-                경력 구분{' '}
-                <span className={s.star} aria-hidden='true'>
-                  *
-                </span>
-              </legend>
+              <legend>경력 구분</legend>
               {careers.map(({ id, label }) => (
                 <Radio
                   key={id}
@@ -211,17 +244,19 @@ export function ResumeEditorPage() {
               <strong>자소서가 왜 필요하나요?</strong>경험과 자기소개서를 채우면
               맞춤 질문이 준비돼요
             </div>
-            <ul className={s.checklist}>
-              {checks.map(([name, detail, complete]) => (
-                <li key={name} data-complete={complete}>
-                  {complete && (
-                    <IconCheckmarkLine size={18} aria-hidden='true' />
-                  )}
-                  {name}
-                  <small>{detail}</small>
-                </li>
-              ))}
-            </ul>
+            {(hasCareer || score > 0) && (
+              <ul className={s.checklist}>
+                {checks.map(([name, detail, complete]) => (
+                  <li key={name} data-complete={complete}>
+                    {complete && (
+                      <IconCheckmarkLine size={18} aria-hidden='true' />
+                    )}
+                    {name}
+                    <small>{detail}</small>
+                  </li>
+                ))}
+              </ul>
+            )}
             {limitError && (
               <p className={s.error} role='alert'>
                 {limitError}
@@ -230,23 +265,54 @@ export function ResumeEditorPage() {
             <Button
               size='large'
               display='block'
-              disabled={!ready}
-              onClick={() => setConfirmation('register')}
-            >
-              등록하고 시작하기
-            </Button>
-            <Button
-              size='large'
-              display='block'
               variant='outline'
               onClick={() => setConfirmation('skip')}
             >
               건너뛰기
             </Button>
+            <Button
+              variant='dark'
+              size='large'
+              display='block'
+              disabled={!ready}
+              onClick={() => setConfirmation('register')}
+            >
+              등록하고 시작하기
+            </Button>
           </div>
         </aside>
       </div>
+      <Dialog
+        isOpen={!!remove}
+        closedby='closerequest'
+        onCancel={() => setRemove(null)}
+      >
+        <Dialog.Header>
+          {remove?.title !== undefined
+            ? '경험을 삭제할까요?'
+            : '자기소개서를 삭제할까요?'}
+        </Dialog.Header>
+        <Dialog.Description>
+          {remove?.title && `“${remove.title}” 항목을 삭제해요.`} 삭제한 내용은
+          되돌릴 수 없어요.
+        </Dialog.Description>
+        <Dialog.Footer>
+          <Button variant='secondary' onClick={() => setRemove(null)}>
+            취소
+          </Button>
+          <Button
+            variant='danger'
+            onClick={() => {
+              remove?.action();
+              setRemove(null);
+            }}
+          >
+            삭제하기
+          </Button>
+        </Dialog.Footer>
+      </Dialog>
       <ResumeConfirmationDialog
+        register={confirmation === 'register'}
         isOpen={confirmation !== null}
         pending={pending}
         failed={registrationSync.isError || completion.isError}

@@ -26,6 +26,10 @@ pnpm dev                    # http://localhost:5173
 
 `VITE_API_BASE_URL` · `VITE_REALTIME_URL` → [`.env.example`](.env.example)
 
+### 아바타와 마이페이지
+
+가입 후 아바타와 닉네임을 정하면 이력서 안내가 표시됩니다. 경력 구분과 서류 등록은 건너뛸 수 있습니다. 이력서 편집기와 마이페이지의 내 정보에서 경험, 자기소개서, PDF 첨부 입력과 검증을 공유합니다. 입력 제한은 [서버 정책](https://github.com/depromeet/19th-team5-server/blob/develop/docs/policy.md)의 MEM·DOC 항목을 따릅니다.
+
 ### 스크립트
 
 | 명령                          | 설명                                |

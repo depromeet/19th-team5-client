@@ -29,18 +29,6 @@ const signupOptions: SignupOptions = {
     { id: 'one-to-three', label: '1–3년' },
     { id: 'three-plus', label: '3년 이상' },
   ],
-  questions: [
-    { id: 'motivation', label: '지원 동기와 입사 후 포부' },
-    { id: 'problem-solving', label: '문제를 해결한 경험' },
-    { id: 'teamwork', label: '팀으로 협업한 경험' },
-    { id: 'strength', label: '나의 강점을 발휘한 경험' },
-    { id: 'weakness', label: '나의 약점과 이를 보완한 방법' },
-    { id: 'failure', label: '실패한 경험에서 배운 점' },
-    { id: 'conflict', label: '팀원과 의견 차이를 조율한 경험' },
-    { id: 'goal', label: '도전적인 목표를 세우고 달성한 경험' },
-    { id: 'preparation', label: '지원 직무를 위해 준비한 과정' },
-    { id: 'values', label: '일할 때 가장 중요하게 생각하는 가치' },
-  ],
   previewJobLabel: '디자인 · 신입',
   navigation: {
     ticketCount: initialPassProgress.ticketCount,

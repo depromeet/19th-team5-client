@@ -35,7 +35,7 @@ export function VisitorPassPage() {
         levelLabel={levelLabel}
       />
       <section className={s.details}>
-        <Tag tone='green'>가입 완료</Tag>
+        <Tag tone='violet'>가입 완료</Tag>
         <h1 className={signup.title}>
           출입증 나왔어요
           <br />
@@ -44,27 +44,8 @@ export function VisitorPassPage() {
         <p className={s.description}>
           이제 모잉기업 면접을 볼 수 있어요.
           <br />
-          면접을 볼수록 레벨이 올라 면접 마스터에 가까워져요.
+          모의면접을 통해 나의 면접 스킬을 다듬어가보세요!
         </p>
-        <div className={s.journey}>
-          <h2>합격까지의 여정</h2>
-          <ol>
-            {passLevels.map(({ level, label, minInterviews }) => (
-              <li
-                key={level}
-                aria-current={level === progress.level ? 'step' : undefined}
-              >
-                <span>Lv.{level}</span>
-                {label}
-                {level === progress.level ? (
-                  <Tag>지금</Tag>
-                ) : (
-                  <small>면접 {minInterviews}회</small>
-                )}
-              </li>
-            ))}
-          </ol>
-        </div>
         <dl className={s.stats}>
           <div>
             <dt>받은 면접권</dt>

@@ -1,7 +1,3 @@
-import {
-  IconPencilLine,
-  IconXmarkLine,
-} from '@karrotmarket/react-monochrome-icon';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { saveMemberProgress } from '@/apis/memberApi';
@@ -11,18 +7,12 @@ import {
   getProfile,
   type Profile,
 } from '@/apis/profileApi';
-import { signupApi } from '@/apis/signupApi';
-import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/common/Button';
-import { Dialog } from '@/components/common/Dialog';
 import { Toast } from '@/components/common/Toast';
-import {
-  signupProgressKey,
-  useSignupProgress,
-} from '@/hooks/signup/useSignupProgress';
+import { signupProgressKey } from '@/hooks/signup/useSignupProgress';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
-import { PasswordChange, ProfileHeader } from './components/ProfileHeader';
+import { ProfileDialog, ProfileHeader } from './components/ProfileHeader';
 import { MemberDocuments, MemberPortfolios } from './MemberDocuments';
 import * as profileStyles from './MemberProfile.css';
 import * as styles from './MyPage.css';
@@ -35,11 +25,6 @@ const careers: Record<Career, string> = {
 
 export function MemberProfile() {
   const email = useAuthStore((state) => state.email);
-  const progress = useSignupProgress(email);
-  const options = useQuery(
-    { queryKey: ['signup', 'options'], queryFn: signupApi.getOptions },
-    queryClient,
-  );
   const key = ['my-page', email, 'profile'];
   const profile = useQuery(
     {
@@ -93,31 +78,38 @@ export function MemberProfile() {
           {notice.message}
         </Toast>
       )}
-      {options.data && (
-        <ProfileHeader
-          pass={{
-            avatar: data.avatarId === 1 ? 'boy' : 'girl',
-            nickname: data.nickname,
-            issuedAt: Date.parse(data.createdAt),
-            progress:
-              progress.data?.pass?.progress ?? options.data.initialPassProgress,
-          }}
-          options={options.data}
-          pending={save.isPending}
-          edit={() => {
-            save.reset();
-            setEditing(true);
-          }}
-        >
+      <ProfileHeader
+        avatar={data.avatarId === 1 ? 'boy' : 'girl'}
+        nickname={data.nickname}
+        email={data.email}
+        pending={save.isPending}
+        edit={() => {
+          save.reset();
+          setEditing(true);
+        }}
+      >
+        {data.careerLevel && (
           <p>
-            {data.email} · {careers[data.careerLevel]}
+            경력 구분　<strong>{careers[data.careerLevel]}</strong>
           </p>
-          {data.warningCount > 0 && <p>경고 · {data.warningCount}회</p>}
-        </ProfileHeader>
-      )}
-      <h2>가장 많이 받은 키워드</h2>
+        )}
+        {data.intervieweeCount != null && data.interviewerCount != null && (
+          <p>
+            면접 참여　
+            <strong>
+              면접자 {data.intervieweeCount}회 · 면접관 {data.interviewerCount}
+              회
+            </strong>
+          </p>
+        )}
+        {data.warningCount > 0 && <p>경고 · {data.warningCount}회</p>}
+      </ProfileHeader>
+      <section className={styles.stack}>
+        <h2>가장 많이 받은 키워드</h2>
+        <p className={styles.muted}>표시할 키워드가 없어요.</p>
+      </section>
       {editing && (
-        <ProfileDialog
+        <MemberDialog
           profile={data}
           close={() => setEditing(false)}
           save={(input) => save.mutate(input)}
@@ -127,12 +119,12 @@ export function MemberProfile() {
       )}
       <MemberDocuments onSaved={showNotice} email={email} kind='experiences' />
       <MemberDocuments onSaved={showNotice} email={email} kind='letters' />
-      <MemberPortfolios email={email} />
+      <MemberPortfolios key={email} email={email} />
     </section>
   );
 }
 
-function ProfileDialog({
+function MemberDialog({
   profile,
   close,
   save,
@@ -148,81 +140,45 @@ function ProfileDialog({
   const [avatarId, setAvatar] = useState(profile.avatarId);
   const [careerLevel, setCareer] = useState(profile.careerLevel);
   return (
-    <Dialog isOpen closedby='closerequest' onCancel={() => !pending && close()}>
-      <Dialog.Header className={styles.row}>
-        내 정보 수정
-        <Button
-          variant='ghost'
-          size='small'
-          aria-label='닫기'
-          disabled={pending}
-          onClick={close}
+    <ProfileDialog
+      avatar={avatarId === 1 ? 'boy' : 'girl'}
+      nickname={profile.nickname}
+      pending={pending}
+      close={close}
+      error={failed ? '저장하지 못했어요. 다시 시도해 주세요.' : ''}
+      save={() => save({ avatarId, careerLevel })}
+      avatarSelect={
+        <select
+          aria-label='아바타'
+          value={avatarId}
+          onChange={(e) => setAvatar(e.target.value === '2' ? 2 : 1)}
         >
-          <IconXmarkLine size={20} aria-hidden />
-        </Button>
-      </Dialog.Header>
-      <Dialog.Description>
-        면접관과 면접자에게 보이는 정보예요.
-      </Dialog.Description>
-      <Dialog.Body>
-        <fieldset className={styles.fields} disabled={pending}>
-          <div className={profileStyles.portrait}>
-            <div className={profileStyles.frame}>
-              <Avatar
-                className={styles.avatar}
-                imageUrl={`/images/signup/${avatarId === 1 ? 'boy' : 'girl'}Profile.png`}
-              />
-              <label className={profileStyles.edit}>
-                <IconPencilLine size={18} aria-hidden />
-                <select
-                  aria-label='아바타'
-                  className={profileStyles.avatarSelect}
-                  value={avatarId}
-                  onChange={(e) => setAvatar(e.target.value === '2' ? 2 : 1)}
-                >
-                  <option value={1}>남자 아바타</option>
-                  <option value={2}>여자 아바타</option>
-                </select>
-              </label>
-            </div>
-            <strong>{profile.nickname}</strong>
-          </div>
-          <label className={styles.stack}>
-            경력
-            <select
-              className={styles.select}
-              value={careerLevel}
-              onChange={(e) => {
-                const value = e.target.value;
-                if (
-                  value === 'UNDER_1Y' ||
-                  value === 'Y1_TO_3' ||
-                  value === 'OVER_3Y'
-                )
-                  setCareer(value);
-              }}
-            >
-              {Object.entries(careers).map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <PasswordChange />
-        </fieldset>
-        {failed && <p role='alert'>저장하지 못했어요. 다시 시도해 주세요.</p>}
-      </Dialog.Body>
-      <Dialog.Footer>
-        <Button
-          disabled={pending}
-          variant='dark'
-          display='block'
-          onClick={() => save({ avatarId, careerLevel })}
-        >
-          저장하기
-        </Button>
-      </Dialog.Footer>
-    </Dialog>
+          <option value={1}>남자 아바타</option>
+          <option value={2}>여자 아바타</option>
+        </select>
+      }
+    >
+      <select
+        id='profile-career'
+        className={styles.select}
+        value={careerLevel ?? ''}
+        onChange={(e) => {
+          const value = e.target.value;
+          if (
+            value === 'UNDER_1Y' ||
+            value === 'Y1_TO_3' ||
+            value === 'OVER_3Y'
+          )
+            setCareer(value);
+        }}
+      >
+        {!profile.careerLevel && <option value=''>미설정</option>}
+        {Object.entries(careers).map(([id, label]) => (
+          <option key={id} value={id}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </ProfileDialog>
   );
 }

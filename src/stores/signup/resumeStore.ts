@@ -1,5 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { ResumeSubmission, SignupOptions } from '@/types/signup';
+import type { ResumeSubmission } from '@/types/signup';
 import {
   type Answer,
   createResumeDraft,
@@ -43,25 +43,22 @@ function getRegistration({ draft, pendingFiles }: ResumeState) {
   if (pendingFiles) return null;
   const experiences = submittableEntries(draft.experiences, validExperience);
   const answers = submittableEntries(draft.answers, validAnswer);
-  if (
-    getResumeLimitError(
-      draft,
-      answers.map(({ value }) => value),
-    )
-  )
-    return null;
-  if (
-    draft.careerId === null &&
-    !experiences.length &&
-    !answers.length &&
-    !draft.files.length
-  )
-    return null;
+  if (getResumeLimitError(draft)) return null;
+
   return { experiences, answers };
 }
 
 export function canRegisterResume(state: ResumeState) {
-  return getRegistration(state) !== null;
+  const data = getRegistration(state);
+  return (
+    !!data &&
+    Boolean(
+      state.draft.careerId ||
+        data.experiences.length ||
+        data.answers.length ||
+        state.draft.files.length,
+    )
+  );
 }
 
 function saveRegisteredEntries<T>(
@@ -78,12 +75,9 @@ function saveRegisteredEntries<T>(
   );
 }
 
-export function createResumeStore(
-  options: SignupOptions,
-  initialDraft?: ResumeDraft,
-) {
+export function createResumeStore(initialDraft?: ResumeDraft) {
   return createStore<ResumeState>()((set, get) => ({
-    draft: initialDraft ?? createResumeDraft(options),
+    draft: initialDraft ?? createResumeDraft(),
     pendingFiles: 0,
     setCareer: (careerId) =>
       set(({ draft }) => ({
@@ -127,10 +121,10 @@ export function createResumeStore(
     prepareRegistration: () => {
       const state = get();
       const registration = getRegistration(state);
-      if (!registration || !state.draft.careerId) return null;
+      if (!registration) return null;
       return {
         submission: {
-          careerId: state.draft.careerId,
+          careerId: state.draft.careerId ?? undefined,
           experiences: registration.experiences.map(({ value }) => value),
           answers: registration.answers.map(({ value }) => value),
           files: state.draft.files,

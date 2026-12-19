@@ -8,6 +8,7 @@ import { useSignupContext } from '@/hooks/signup/useSignupContext';
 import type { Avatar } from '@/types/signup';
 import {
   avatars,
+  invalidNicknameSpacing,
   isCompleteAvatarDraft,
   nicknameLength,
   nicknameLimit,
@@ -27,12 +28,12 @@ export function AvatarSelectionPage() {
     mutationFn: signupApi.suggestNickname,
   });
   const count = nicknameLength(draft.nickname);
-  const hasOnlySpaces = count > 0 && !draft.nickname.trim();
+  const invalidSpacing = invalidNicknameSpacing.test(draft.nickname);
   const error =
     count > nicknameLimit
       ? '공백 포함 최대 6자 이내로 입력해주세요.'
-      : hasOnlySpaces
-        ? '공백만으로는 닉네임을 만들 수 없어요.'
+      : invalidSpacing
+        ? '앞뒤 공백이나 연속된 공백은 사용할 수 없어요.'
         : '';
   const helper =
     error || '면접 시 사용할 이름이에요. 가입 후에는 바꿀 수 없어요.';
@@ -54,7 +55,7 @@ export function AvatarSelectionPage() {
 
   function confirm(event: FormEvent) {
     event.preventDefault();
-    if (ready) navigate(signupPaths.resume, { state });
+    if (ready) navigate(signupPaths.resumeGuide, { state });
   }
 
   return (
@@ -93,6 +94,7 @@ export function AvatarSelectionPage() {
             </span>
           </div>
           <Button
+            variant='dark'
             className={styles.randomButton}
             onClick={drawNickname}
             disabled={nicknameSuggestion.isPending}
@@ -138,7 +140,13 @@ export function AvatarSelectionPage() {
           ))}
         </fieldset>
         <div className={styles.actions}>
-          <Button type='submit' size='large' display='block' disabled={!ready}>
+          <Button
+            variant='dark'
+            type='submit'
+            size='large'
+            display='block'
+            disabled={!ready}
+          >
             이 모습으로 할게요
           </Button>
         </div>

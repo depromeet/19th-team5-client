@@ -227,6 +227,42 @@ export const profile = style({
   '@media': { '(max-width: 600px)': { gridTemplateColumns: 'minmax(0, 1fr)' } },
 });
 
+export const portrait = style({
+  width: 160,
+  height: 188,
+  objectFit: 'contain',
+  objectPosition: 'bottom',
+  background: color.neutral[25],
+  borderRadius: 20,
+});
+globalStyle(`${profile} h2`, { ...typography.h1 });
+export const facts = style({
+  display: 'grid',
+  gap: 12,
+  paddingTop: 16,
+  borderTop: `1px solid ${color.neutral[100]}`,
+  ...typography.bodyM,
+  color: color.neutral[500],
+});
+globalStyle(`${facts} strong`, { color: color.neutral[800] });
+
+export const keyword = style({
+  padding: '12px 16px',
+  borderRadius: 32,
+  ...typography.bodySStrong,
+  background: color.neutral[25],
+  selectors: {
+    '&:nth-child(-n+3)': {
+      background: color.primary[500],
+      color: color.neutral[0],
+    },
+    '&:nth-child(4)': {
+      background: color.primary[50],
+      color: color.primary[600],
+    },
+  },
+});
+
 globalStyle(`${summary} svg`, { flexShrink: 0 });
 globalStyle(`details[open] > ${summary} svg`, { transform: 'rotate(180deg)' });
 export const question = style([

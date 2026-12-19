@@ -140,7 +140,7 @@ test('preserves the saved resume when a second tab submits an older copy', async
   await page.goto('/my-page');
   const other = await duplicateTab(page);
   const save = (tab: Page) =>
-    tab.getByRole('button', { name: '저장하기', exact: true });
+    tab.getByRole('button', { name: '변경사항 저장하기', exact: true });
   await expect(save(other)).toBeVisible();
   await page.locator('input[type=file]').setInputFiles({
     name: 'portfolio.pdf',
@@ -175,7 +175,7 @@ test('can attach a new PDF after cancelling a pending upload', async ({
   };
   await input.setInputFiles(file);
   await expect(page.getByRole('button', { name: '첨부 취소' })).toBeVisible();
-  await page.getByRole('button', { name: '취소', exact: true }).click();
+  await page.getByRole('button', { name: '변경 취소', exact: true }).click();
   await expect(page.getByRole('button', { name: '첨부 취소' })).toHaveCount(0);
   await input.setInputFiles(file);
   await expect(page.getByText('portfolio.pdf', { exact: true })).toBeVisible();

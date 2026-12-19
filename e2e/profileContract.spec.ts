@@ -11,6 +11,8 @@ test('Member profile, experience, free-text letter and PDF follow the member con
     avatarId: 1,
     careerLevel: 'UNDER_1Y',
     warningCount: 0,
+    intervieweeCount: 3,
+    interviewerCount: 2,
     createdAt: '2026-01-01T00:00:00Z',
   };
   const collections: Record<string, Record<string, unknown>[]> = {
@@ -25,6 +27,16 @@ test('Member profile, experience, free-text letter and PDF follow the member con
       errors.push(`${String(response.status())} ${response.url()}`);
   });
   let downloads = 0;
+  let uploaded = false;
+  await page.route('https://example.test/upload', async (route) => {
+    const req = route.request();
+    expect(req.method()).toBe('PUT');
+    expect(req.headers().authorization).toBeUndefined();
+    expect(req.headers()['content-type']).toBe('application/pdf');
+    expect(req.postDataBuffer()?.toString()).toBe('%PDF-1.7\n%%EOF');
+    uploaded = true;
+    await route.fulfill({ status: 200 });
+  });
   await page.route('**/api/v1/**', async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
@@ -41,6 +53,16 @@ test('Member profile, experience, free-text letter and PDF follow the member con
       }
       return route.fulfill({ json: profile });
     }
+    if (path.endsWith('/portfolios/1/complete')) {
+      expect(uploaded).toBe(true);
+      expect(request.method()).toBe('POST');
+      collections.portfolios.push({
+        id: 1,
+        fileName: 'sample.pdf',
+        sizeBytes: 14,
+      });
+      return route.abort();
+    }
     const [, kind, id, file] =
       path
         .split('/members/me/')[1]
@@ -51,7 +73,7 @@ test('Member profile, experience, free-text letter and PDF follow the member con
       downloads++;
       return route.fulfill({
         json: {
-          downloadUrl: 'https://example.test/sample.pdf',
+          url: 'https://example.test/sample.pdf',
           expiresAt: new Date(Date.now() + 300000).toISOString(),
         },
       });
@@ -63,14 +85,22 @@ test('Member profile, experience, free-text letter and PDF follow the member con
       return route.fulfill({ status: 204 });
     }
     if (kind === 'portfolios') {
-      expect(request.headers()['content-type']).toContain(
-        'multipart/form-data; boundary=',
-      );
-      expect(request.postDataBuffer()?.toString()).toContain(
-        'name="file"; filename="sample.pdf"',
-      );
-      items.push({ id: 1, fileName: 'sample.pdf', sizeBytes: 14 });
-      return route.abort();
+      expect(request.postDataJSON()).toEqual({
+        fileName: 'sample.pdf',
+        sizeBytes: 14,
+      });
+      return route.fulfill({
+        status: 201,
+        json: {
+          id: 1,
+          upload: {
+            url: 'https://example.test/upload',
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/pdf' },
+            expiresAt: new Date(Date.now() + 300000).toISOString(),
+          },
+        },
+      });
     } else {
       const value = request.postDataJSON();
       if (kind === 'experiences')
@@ -95,14 +125,16 @@ test('Member profile, experience, free-text letter and PDF follow the member con
   await dialog.getByLabel('아바타').selectOption('2');
   await dialog.getByLabel('경력').selectOption('OVER_3Y');
   await dialog.getByRole('button', { name: '저장하기' }).click();
-  await expect(page.getByText(`${email} · 3년 이상`)).toBeVisible();
+  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByText('3년 이상', { exact: true })).toBeVisible();
+  await expect(page.getByText('면접자 3회 · 면접관 2회')).toBeVisible();
   const exp = page
     .locator('section')
     .filter({
       has: page.getByRole('heading', { name: '경험 · 경력', exact: true }),
     })
     .last();
-  await exp.getByRole('button', { name: '경험 추가' }).click();
+  await expect(exp.getByLabel('경험 제목')).toBeVisible();
   await exp.getByLabel('경험 제목').fill('프로젝트');
   await exp.getByLabel('역할').fill('개발');
   await exp.getByLabel('시작 월').fill('2024-02');
@@ -118,14 +150,14 @@ test('Member profile, experience, free-text letter and PDF follow the member con
       has: page.getByRole('heading', { name: '자기소개서', exact: true }),
     })
     .last();
-  await letter.getByRole('button', { name: '자기소개서 추가' }).click();
-  const answer = letter.getByLabel('자기소개서 내용');
+  await expect(letter.getByRole('textbox')).toBeVisible();
+  const answer = letter.getByLabel('자기소개서');
   await answer.fill('가'.repeat(2001));
   await expect(answer).toHaveAttribute('aria-invalid', 'true');
   await expect(letter.getByRole('button', { name: '저장' })).toBeDisabled();
   await answer.fill('가'.repeat(2000));
   await expect(letter.getByRole('button', { name: '저장' })).toBeEnabled();
-  await letter.getByLabel('자기소개서 내용').fill('자유 내용');
+  await letter.getByLabel('자기소개서').fill('자유 내용');
   await letter.getByRole('button', { name: '저장' }).click();
   await expect(letter.getByText('자유 내용')).toBeVisible();
   await page.getByLabel('PDF 첨부').setInputFiles({

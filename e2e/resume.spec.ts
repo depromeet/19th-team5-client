@@ -46,30 +46,40 @@ test('경험과 답변을 저장·수정하고 등록하면 선택한 아바타�
   ).toBeVisible();
   await page.getByRole('button', { name: '+ 경험 추가' }).click();
   await page.getByRole('button', { name: '취소' }).click();
-  const picker = page.getByRole('combobox', {
-    name: '자기소개서 1번째 문항 선택',
-  });
-  const lastQuestion = '문항 10 · 일할 때 가장 중요하게 생각하는 가치';
-  await expect(picker.getByRole('option')).toHaveCount(10);
-  await picker.selectOption({ label: lastQuestion });
-  await page
-    .getByRole('textbox', { name: '문항 10 답변' })
-    .fill('맡은 결과를 팀과 투명하게 공유하는 일을 중요하게 생각합니다.');
-  await page.getByRole('button', { name: '저장' }).click();
-  await expect(page.getByRole('heading', { name: lastQuestion })).toBeVisible();
-  await page.getByRole('button', { name: '+ 문항 추가' }).click();
-  await expect(page.getByRole('option', { name: lastQuestion })).toBeDisabled();
-  await page.getByRole('button', { name: '+ 문항 추가' }).click();
+  const letter = page.getByRole('textbox', { name: '자기소개서' });
+  const saveLetter = page.getByRole('button', { name: '저장', exact: true });
+  await expect(page.getByRole('combobox')).toHaveCount(0);
+  await letter.fill('가'.repeat(2001));
+  await expect(letter).toHaveAttribute('aria-invalid', 'true');
+  await expect(saveLetter).toBeDisabled();
+  await letter.fill('협업 😀');
+  await expect(saveLetter).toBeDisabled();
+  await letter.fill('★'.repeat(2000));
+  await expect(saveLetter).toBeEnabled();
+  await letter.fill(
+    '맡은 결과를 팀과 투명하게 공유하는 일을 중요하게 생각합니다.',
+  );
+  await saveLetter.click();
+  await expect(page.getByText('임시 저장 되었습니다.')).toBeVisible();
   await expect(
-    page.getByRole('button', { name: '+ 문항 추가' }),
-  ).toBeDisabled();
+    page.getByText(
+      '맡은 결과를 팀과 투명하게 공유하는 일을 중요하게 생각합니다.',
+    ),
+  ).toBeVisible();
+  await page.getByRole('button', { name: '자기소개서 추가' }).click();
+  await letter.fill('추가 자기소개서');
   await page.getByRole('button', { name: '삭제', exact: true }).last().click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: '삭제하기' })
+    .click();
+  await expect(letter).toHaveCount(0);
   await page.getByRole('radio', { name: '1–3년' }).press('Space');
   await register.click();
-  const dialog = page.getByRole('dialog', { name: '여기까지만 작성할까요?' });
+  const dialog = page.getByRole('dialog', { name: '이대로 등록할까요?' });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('radio')).toHaveCount(0);
-  await dialog.getByRole('button', { name: '완료' }).click();
+  await dialog.getByRole('button', { name: '등록하기' }).click();
   await expect(page).toHaveURL(/\/signup\/pass$/);
   await expect(
     page.getByRole('img', { name: /차분한수달님의 MOING 방문 출입증/ }),
@@ -125,11 +135,8 @@ test('PDF 형식·용량·개수를 검증하고 첨부 삭제 후 건너뛸 수
   await expect(page.getByText(/첨부 완료/)).toHaveCount(1);
   await expect(register).toBeEnabled();
   await page.getByRole('button', { name: '건너뛰기' }).click();
-  await page
-    .getByRole('dialog')
-    .getByRole('radio', { name: '신입', exact: true })
-    .press('Space');
-  await page.getByRole('dialog').getByRole('button', { name: '완료' }).click();
+  await expect(page.getByRole('dialog').getByRole('radio')).toHaveCount(0);
+  await page.getByRole('dialog').getByRole('button', { name: '확인' }).click();
   await expect(page).toHaveURL(/\/signup\/pass$/);
 });
 
@@ -138,20 +145,20 @@ test('미선택 상태에서 경력을 고르면 지원 정보만으로 등록�
 }) => {
   const career = page.getByRole('radio', { name: '신입', exact: true });
   const register = page.getByRole('button', { name: '등록하고 시작하기' });
-  const status = page.getByRole('listitem').filter({ hasText: '지원 정보' });
+  const status = page.getByRole('listitem').filter({ hasText: '경력' });
   await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
-  await expect(status.getByText('미작성')).toBeVisible();
+  await expect(status).toHaveCount(0);
   await expect(status.locator('svg')).toHaveCount(0);
   await expect(register).toBeDisabled();
   await career.press('Space');
   await expect(career).toBeChecked();
-  await expect(status.getByText('완료')).toBeVisible();
+  await expect(status.getByText('신입')).toBeVisible();
   await expect(status.locator('svg')).toBeVisible();
   await expect(register).toBeEnabled();
   await register.click();
-  const dialog = page.getByRole('dialog', { name: '여기까지만 작성할까요?' });
+  const dialog = page.getByRole('dialog', { name: '이대로 등록할까요?' });
   await expect(dialog).toBeVisible();
-  await dialog.getByRole('button', { name: '완료' }).click();
+  await dialog.getByRole('button', { name: '등록하기' }).click();
   await expect(page).toHaveURL(/\/signup\/pass$/);
 });
 
@@ -160,11 +167,11 @@ test('완성한 답변만 등록하고 미완성 경험은 초안으로 보관�
 }) => {
   const title = page.getByRole('textbox', { name: '경험 제목' });
   const register = page.getByRole('button', { name: '등록하고 시작하기' });
-  const dialog = page.getByRole('dialog', { name: '여기까지만 작성할까요?' });
+  const dialog = page.getByRole('dialog', { name: '이대로 등록할까요?' });
   await title.fill('작성 중인 경험');
   await expect(register).toBeDisabled();
   await page
-    .getByRole('textbox', { name: '문항 1 답변' })
+    .getByRole('textbox', { name: '자기소개서' })
     .fill('팀과 진행 상황을 공유했습니다.');
   await expect(register).toBeEnabled();
   await register.click();
@@ -172,8 +179,8 @@ test('완성한 답변만 등록하고 미완성 경험은 초안으로 보관�
   await expect(dialog).toBeHidden();
   await expect(register).toBeFocused();
   await register.click();
-  await dialog.getByRole('radio', { name: '신입', exact: true }).press('Space');
-  await dialog.getByRole('button', { name: '완료' }).click();
+  await expect(dialog.getByRole('radio')).toHaveCount(0);
+  await dialog.getByRole('button', { name: '등록하기' }).click();
   await expect(page).toHaveURL(/\/signup\/pass$/);
   const stored = await page.evaluate(
     async ({ modulePath, email }) => {
@@ -203,11 +210,11 @@ test('빈 경험을 취소하고 다시 추가한 뒤 건너뛰기 팝업에서 
   await page.setViewportSize({ width: 375, height: 812 });
   const experience = page
     .locator('section')
-    .filter({ has: page.getByRole('heading', { name: '경험 · 경력' }) });
+    .filter({ has: page.getByRole('heading', { name: '경험' }) });
   await experience.getByRole('button', { name: '취소' }).click();
   await expect(experience.getByText('0개', { exact: true })).toBeVisible();
   await expect(experience.getByRole('textbox')).toHaveCount(0);
-  await expect(page.getByRole('textbox', { name: '문항 1 답변' })).toHaveValue(
+  await expect(page.getByRole('textbox', { name: '자기소개서' })).toHaveValue(
     '',
   );
   await expect(
@@ -228,7 +235,7 @@ test('빈 경험을 취소하고 다시 추가한 뒤 건너뛰기 팝업에서 
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await skip.click();
-  await dialog.getByRole('radio', { name: '신입', exact: true }).press('Space');
-  await dialog.getByRole('button', { name: '완료' }).click();
+  await expect(dialog.getByRole('radio')).toHaveCount(0);
+  await dialog.getByRole('button', { name: '확인' }).click();
   await expect(page).toHaveURL(/\/signup\/pass$/);
 });

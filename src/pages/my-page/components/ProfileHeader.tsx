@@ -1,81 +1,127 @@
+import {
+  IconPencilLine,
+  IconXmarkLine,
+} from '@karrotmarket/react-monochrome-icon';
 import type { ReactNode } from 'react';
+import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/common/Button';
-import { PassCard } from '@/components/common/PassCard';
-import * as resume from '@/pages/signup/resume/ResumeEditorPage.css';
-import type { IssuedPass, SignupOptions } from '@/types/signup';
+import { Dialog } from '@/components/common/Dialog';
+import type { Avatar as AvatarChoice } from '@/types/signup';
+import * as profileStyles from '../MemberProfile.css';
 import * as styles from '../MyPage.css';
 export function ProfileHeader({
-  pass,
-  options,
+  avatar,
+  nickname,
+  email,
   pending,
   edit,
   children,
 }: {
-  pass: IssuedPass;
-  options: SignupOptions;
+  avatar: string;
+  nickname: string;
+  email: string;
   pending: boolean;
   edit: () => void;
   children: ReactNode;
 }) {
-  const level = options.passLevels.find(
-    ({ level }) => level === pass.progress.level,
-  );
-  const nextLevel = options.passLevels.find(
-    ({ level }) => level === pass.progress.level + 1,
-  );
-
   return (
     <div className={styles.profile}>
-      {' '}
-      <PassCard
-        data={{
-          kind: 'visitor',
-          size: 'S',
-          name: pass.nickname,
-          portraitUrl: `/images/signup/${pass.avatar}Portrait.png`,
-          issuedAt: pass.issuedAt,
-          interviews: pass.progress.interviewCount,
-          levelLabel: `Lv.${pass.progress.level} ${level?.label ?? ''}`.trim(),
-        }}
+      <img
+        className={styles.portrait}
+        src={`/images/signup/${avatar}Portrait.png`}
+        alt=''
       />
       <div className={styles.stack}>
         <div className={styles.row}>
-          <h2>{pass.nickname}</h2>
+          <div>
+            <h2>{nickname}</h2>
+            <p className={styles.muted}>{email}</p>
+          </div>
           <Button variant='outline' disabled={pending} onClick={edit}>
             내 정보 수정
           </Button>
         </div>
-        {children}
-        <div className={styles.notice}>
-          <div className={styles.row}>
-            <strong>
-              Lv.{pass.progress.level} {level?.label}
-            </strong>
-            {nextLevel && (
-              <span>
-                Lv.{nextLevel.level} {nextLevel.label}
-              </span>
-            )}
-          </div>
-          {nextLevel && (
-            <progress
-              className={resume.progress}
-              aria-label='면접 레벨 진행도'
-              value={pass.progress.interviewCount}
-              max={nextLevel.minInterviews}
-            />
-          )}
-          <p>면접 횟수 {pass.progress.interviewCount}회</p>
-        </div>
+        <div className={styles.facts}>{children}</div>
       </div>
     </div>
   );
 }
-export function PasswordChange() {
-  // FIXME: 로그인한 회원의 비밀번호 변경 API와 후속 화면이 없어 연결 전까지 비활성화해요.
+
+export function ProfileDialog({
+  avatar,
+  nickname,
+  avatarSelect,
+  pending,
+  error,
+  close,
+  save,
+  children,
+}: {
+  avatar: AvatarChoice;
+  nickname: string;
+  avatarSelect: ReactNode;
+  pending: boolean;
+  error: string;
+  close: () => void;
+  save: () => void;
+  children: ReactNode;
+}) {
   return (
-    <Button disabled variant='secondary'>
-      비밀번호 변경
-    </Button>
+    <Dialog isOpen closedby='closerequest' onCancel={() => !pending && close()}>
+      <Dialog.Header className={styles.row}>
+        내 정보 수정
+        <Button
+          variant='ghost'
+          size='small'
+          aria-label='닫기'
+          disabled={pending}
+          onClick={close}
+        >
+          <IconXmarkLine size={20} aria-hidden />
+        </Button>
+      </Dialog.Header>
+      <Dialog.Description>
+        면접관과 면접자에게 보이는 정보예요.
+      </Dialog.Description>
+      <Dialog.Body>
+        <fieldset className={styles.fields} disabled={pending}>
+          <div className={profileStyles.portrait}>
+            <div className={profileStyles.frame}>
+              <Avatar
+                className={styles.avatar}
+                imageUrl={`/images/signup/${avatar}Profile.png`}
+              />
+              <div className={profileStyles.edit}>
+                <IconPencilLine size={18} aria-hidden />
+                {avatarSelect}
+              </div>
+            </div>
+            <strong>{nickname}</strong>
+          </div>
+          <label htmlFor='profile-career' className={styles.stack}>
+            경력
+            {children}
+          </label>
+          <Button disabled variant='secondary' display='block'>
+            비밀번호 변경
+          </Button>
+        </fieldset>
+        {error && (
+          <p role='alert' className={styles.error}>
+            {error}
+          </p>
+        )}
+      </Dialog.Body>
+      <Dialog.Footer>
+        <Button
+          disabled={pending}
+          variant='dark'
+          display='block'
+          onClick={save}
+        >
+          저장하기
+        </Button>
+      </Dialog.Footer>
+    </Dialog>
   );
 }

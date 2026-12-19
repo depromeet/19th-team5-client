@@ -1,6 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { button } from '@/components/common/Button.css';
-import { color, radius, space, typography } from '@/styles/token';
+import { color, gradient, radius, space, typography } from '@/styles/token';
 
 const narrow = '(max-width: 800px)';
 
@@ -20,14 +20,13 @@ export const scene = style({
   position: 'relative',
   overflow: 'hidden',
   minWidth: 0,
-  background: color.neutral[0],
   '@media': { [narrow]: { height: 'clamp(300px,52svh,480px)' } },
 });
 export const rings = style({
   position: 'absolute',
   inset: '16% 3.33% auto',
   aspectRatio: '1',
-  background: `radial-gradient(circle, ${color.primary[50]}, ${color.neutral[0]})`,
+  background: `radial-gradient(circle, ${color.primary[50]}, transparent)`,
   border: `1px solid ${color.neutral[100]}`,
   borderRadius: '50%',
   selectors: {
@@ -68,7 +67,7 @@ export const levelLabel = style([
   {
     top: '62%',
     right: '7.5%',
-    background: color.neutral[800],
+    background: gradient.button.primary,
     color: color.neutral[0],
     '@media': { [narrow]: { right: 0 } },
   },
@@ -101,62 +100,6 @@ export const description = style({
   margin: 0,
   wordBreak: 'keep-all',
 });
-export const journey = style({
-  padding: space[24],
-  marginTop: 'auto',
-  width: '100%',
-});
-globalStyle(`${journey} h2`, {
-  ...typography.bodySStrong,
-  color: color.neutral[500],
-  margin: `0 0 ${space[12]}`,
-});
-globalStyle(`${journey} ol`, { listStyle: 'none', margin: 0, padding: 0 });
-globalStyle(`${journey} li`, {
-  ...typography.bodyM,
-  position: 'relative',
-  display: 'flex',
-  alignItems: 'center',
-  gap: space[8],
-  paddingLeft: space[32],
-  minHeight: 38,
-  color: color.neutral[500],
-});
-globalStyle(`${journey} li::before`, {
-  content: '""',
-  position: 'absolute',
-  left: 4,
-  top: '50%',
-  transform: 'translateY(-50%)',
-  width: 10,
-  height: 10,
-  borderRadius: radius.full,
-  background: color.neutral[300],
-});
-globalStyle(`${journey} li:not(:last-child)::after`, {
-  content: '""',
-  position: 'absolute',
-  left: 8,
-  top: 'calc(50% + 6px)',
-  height: 26,
-  width: 2,
-  background: color.neutral[200],
-});
-globalStyle(`${journey} li[aria-current]`, {
-  ...typography.bodyMStrong,
-  color: color.neutral[900],
-});
-globalStyle(`${journey} li[aria-current]::before`, {
-  width: 16,
-  height: 16,
-  left: 1,
-  background: color.neutral[900],
-});
-globalStyle(`${journey} li > :last-child`, { marginLeft: 'auto' });
-globalStyle(`${journey} small`, {
-  ...typography.caption,
-  color: color.neutral[400],
-});
 export const stats = style({
   display: 'grid',
   gridTemplateColumns: '1fr 1fr',
@@ -166,14 +109,18 @@ export const stats = style({
 });
 globalStyle(`${stats} div`, {
   padding: `${space[16]} ${space[24]}`,
-  background: color.neutral[50],
+  background: color.primary[50],
   borderRadius: radius[16],
 });
 globalStyle(`${stats} dt`, {
   ...typography.caption,
   color: color.neutral[500],
 });
-globalStyle(`${stats} dd`, { ...typography.h3, margin: `${space[4]} 0 0` });
+globalStyle(`${stats} dd`, {
+  ...typography.h3,
+  color: color.primary[500],
+  margin: `${space[4]} 0 0`,
+});
 export const footer = style({
   width: '100%',
   marginTop: 'auto',
@@ -181,6 +128,6 @@ export const footer = style({
 });
 
 export const entryLink = style([
-  button({ size: 'large', display: 'block' }),
+  button({ variant: 'dark', size: 'large', display: 'block' }),
   { textDecoration: 'none' },
 ]);

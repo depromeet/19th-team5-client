@@ -11,7 +11,7 @@ type StoredResume = {
 const email = 'tester@example.com';
 const password = 'Example123';
 const answer = (page: Page) =>
-  page.getByRole('textbox', { name: '문항 1 답변', exact: true });
+  page.getByRole('textbox', { name: '자기소개서', exact: true });
 const experienceTitle = (page: Page) =>
   page.getByRole('textbox', { name: '경험 제목', exact: true });
 
@@ -26,6 +26,8 @@ async function startResume(page: Page) {
   await page.getByRole('textbox', { name: '닉네임' }).fill('검증수달');
   await page.getByRole('radio', { name: '남자 아바타' }).press('Space');
   await page.getByRole('button', { name: '이 모습으로 할게요' }).click();
+  await expect(page).toHaveURL('/signup/resume-guide');
+  await page.getByRole('button', { name: '이력서 작성하기' }).click();
   await expect(page).toHaveURL('/signup/resume');
 }
 
@@ -93,7 +95,7 @@ test('두 탭의 서로 다른 편집을 병합하고 제출 직전 다른 탭�
   await otherTab.getByRole('button', { name: '등록하고 시작하기' }).click();
   await otherTab
     .getByRole('dialog')
-    .getByRole('button', { name: '완료' })
+    .getByRole('button', { name: '등록하기' })
     .click();
   await expect(otherTab).toHaveURL('/signup/pass');
   await expect
@@ -119,11 +121,11 @@ test('미완성 수정본이 있어도 마지막 저장 답변으로 등록한�
     .getByText('1개')
     .waitFor();
   await page.getByRole('button', { name: '등록하고 시작하기' }).click();
+  await expect(page.getByRole('dialog').getByRole('radio')).toHaveCount(0);
   await page
     .getByRole('dialog')
-    .getByRole('radio', { name: '신입', exact: true })
-    .press('Space');
-  await page.getByRole('dialog').getByRole('button', { name: '완료' }).click();
+    .getByRole('button', { name: '등록하기' })
+    .click();
   await expect(page).toHaveURL('/signup/pass');
   await expect
     .poll(() => readProgress(page))
