@@ -1,12 +1,31 @@
 import { globalStyle, style } from '@vanilla-extract/css';
+import * as nav from '@/components/common/GNB.css';
 import { color, gradient, typography } from '@/styles/token';
 
 export const page = style({
   minHeight: '100dvh',
-  background: gradient.background.auroraGlow,
+  background: `linear-gradient(to bottom right, ${color.sky[200]}BF, ${color.neutral[0]} 56%, ${color.primary[50]})`,
   ...typography.bodyM,
   color: color.neutral[900],
 });
+
+export const header = style({});
+globalStyle(`${header} ${nav.logo}`, {
+  ...typography.h2,
+  textTransform: 'lowercase',
+  letterSpacing: '-2px',
+  color: color.primary[700],
+});
+globalStyle(`${header} ${nav.filledButton}`, {
+  background: gradient.button.primary,
+});
+globalStyle(`${header} ${nav.ticket}`, {
+  background: color.neutral[25],
+  color: color.primary[800],
+  justifyContent: 'center',
+});
+globalStyle(`${header} ${nav.ticketCount}`, { color: color.primary[500] });
+globalStyle(`${header} ${nav.ticketIcon}`, { display: 'none' });
 
 export const layout = style({
   display: 'grid',
@@ -49,11 +68,11 @@ export const navLink = style({
   selectors: {
     '&[aria-current=page]': {
       color: color.neutral[900],
-      backgroundColor: color.neutral[50],
+      backgroundColor: color.neutral[25],
       fontWeight: 700,
     },
   },
-  ':hover': { backgroundColor: color.neutral[50] },
+  ':hover': { backgroundColor: color.neutral[25] },
 });
 
 export const panel = style({
@@ -128,7 +147,7 @@ export const banner = style([
   { border: 0, backgroundColor: color.primary[50] },
 ]);
 export const notice = style({
-  backgroundColor: color.neutral[50],
+  backgroundColor: color.neutral[25],
   padding: '12px 16px',
   borderRadius: 12,
   color: color.neutral[700],
