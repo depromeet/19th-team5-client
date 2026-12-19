@@ -1,4 +1,6 @@
 import {
+  IconChevronDownLine,
+  IconChevronRightLine,
   IconPencilLine,
   IconXmarkLine,
 } from '@karrotmarket/react-monochrome-icon';
@@ -67,43 +69,59 @@ export function ProfileDialog({
   children: ReactNode;
 }) {
   return (
-    <Dialog isOpen closedby='closerequest' onCancel={() => !pending && close()}>
-      <Dialog.Header className={styles.row}>
+    <Dialog
+      className={profileStyles.dialog}
+      isOpen
+      closedby='closerequest'
+      onCancel={() => !pending && close()}
+    >
+      <Dialog.Header>
         내 정보 수정
         <Button
+          className={profileStyles.close}
           variant='ghost'
           size='small'
           aria-label='닫기'
           disabled={pending}
           onClick={close}
         >
-          <IconXmarkLine size={20} aria-hidden />
+          <IconXmarkLine size={24} aria-hidden />
         </Button>
       </Dialog.Header>
       <Dialog.Description>
-        면접관과 면접자에게 보이는 정보예요.
+        면접관과 면접자에게 보이는 정보예요
       </Dialog.Description>
-      <Dialog.Body>
+      <Dialog.Body className={profileStyles.body}>
         <fieldset className={styles.fields} disabled={pending}>
           <div className={profileStyles.portrait}>
             <div className={profileStyles.frame}>
               <Avatar
-                className={styles.avatar}
-                imageUrl={`/images/signup/${avatar}Profile.png`}
+                className={profileStyles.avatar}
+                imageUrl={`/images/signup/${avatar}Portrait.png`}
               />
               <div className={profileStyles.edit}>
-                <IconPencilLine size={18} aria-hidden />
+                <IconPencilLine size={16} aria-hidden />
                 {avatarSelect}
               </div>
             </div>
             <strong>{nickname}</strong>
           </div>
-          <label htmlFor='profile-career' className={styles.stack}>
-            경력
+          <label htmlFor='profile-career' className={profileStyles.career}>
+            <span>경력</span>
             {children}
+            <IconChevronDownLine size={24} aria-hidden />
           </label>
-          <Button disabled variant='secondary' display='block'>
-            비밀번호 변경
+          <Button
+            disabled
+            aria-label='비밀번호 변경'
+            className={profileStyles.password}
+            variant='secondary'
+          >
+            <span>
+              비밀번호 변경
+              <small>계정 보안을 위해 주기적으로 바꿔 주세요</small>
+            </span>
+            <IconChevronRightLine size={16} aria-hidden />
           </Button>
         </fieldset>
         {error && (
@@ -116,6 +134,7 @@ export function ProfileDialog({
         <Button
           disabled={pending}
           variant='dark'
+          size='large'
           display='block'
           onClick={save}
         >

@@ -21,12 +21,12 @@ export const trigger = style({
   justifyContent: 'space-between',
   gap: space[8],
   paddingInline: space[16],
-  minWidth: 122,
+  minWidth: 119,
   height: 44,
   color: color.neutral[900],
   cursor: 'pointer',
   selectors: {
-    '&[aria-expanded=true]': { borderColor: color.neutral[900] },
+    '&[aria-expanded=true]': { minWidth: 123, borderColor: color.neutral[900] },
   },
 });
 
@@ -44,6 +44,7 @@ export const list = style({
 
 export const option = style({
   ...typography.bodyM,
+  lineHeight: '26px',
   color: color.neutral[900],
   background: 'transparent',
   cursor: 'pointer',

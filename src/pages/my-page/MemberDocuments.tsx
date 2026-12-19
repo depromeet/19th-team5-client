@@ -418,7 +418,13 @@ export function MemberPortfolios({ email }: { email: string }) {
         />
         {upload.isPending && (
           <div className={resume.progressBox}>
-            <strong>{upload.variables.name}</strong>업로드 중 {percent}%
+            <strong>PDF·{upload.variables.name}</strong>
+            <span>
+              {formatFileSize(
+                Math.round((upload.variables.size * percent) / 100),
+              )}{' '}
+              / {formatFileSize(upload.variables.size)} · 업로드 중 {percent}%
+            </span>
             <progress
               className={resume.progress}
               aria-label='PDF 업로드 진행률'
