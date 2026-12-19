@@ -87,7 +87,7 @@ export function ExperienceCard({
           onClick={edit}
           disabled={disabled}
         >
-          <IconPencilLine size={16} aria-hidden />
+          <IconPencilLine size={15} aria-hidden />
         </Button>
         {remove && (
           <Button
@@ -96,15 +96,14 @@ export function ExperienceCard({
             onClick={remove}
             disabled={disabled}
           >
-            <IconTrashcanLine className={s.trash} size={16} aria-hidden />
+            <IconTrashcanLine className={s.trash} size={15} aria-hidden />
           </Button>
         )}
       </div>
       <p className={s.meta}>
-        <strong>{saved.role}</strong> · {saved.start} –{' '}
-        {saved.end
-          ? `${saved.end} (${monthCount(saved.start, saved.end)}개월)`
-          : '재직 중'}
+        <strong>{saved.role}</strong> <span>·</span> {saved.start} –{' '}
+        {saved.end || '재직 중'}
+        {saved.end && <small>({monthCount(saved.start, saved.end)}개월)</small>}
       </p>
       <p className={s.savedText}>{saved.description}</p>
     </article>
@@ -190,11 +189,12 @@ export function ExperienceEditor({
   save: () => void;
   disabled?: boolean;
 }) {
+  const canSave = !disabled && validExperience(draft);
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        if (!disabled && validExperience(draft)) save();
+        if (canSave) save();
       }}
     >
       <fieldset className={s.experience} disabled={disabled}>
@@ -205,20 +205,18 @@ export function ExperienceEditor({
           </Button>
         </div>
         <ExperienceFields draft={draft} change={change} />
-        <div className={s.rowActions}>
-          {remove && (
-            <Button variant='outline' onClick={remove}>
-              삭제
+        {(remove || canSave) && (
+          <div className={s.rowActions}>
+            {remove && (
+              <Button variant='outline' onClick={remove}>
+                삭제
+              </Button>
+            )}
+            <Button variant='dark' type='submit' disabled={!canSave}>
+              저장
             </Button>
-          )}
-          <Button
-            variant='dark'
-            type='submit'
-            disabled={!validExperience(draft)}
-          >
-            저장
-          </Button>
-        </div>
+          </div>
+        )}
       </fieldset>
     </form>
   );

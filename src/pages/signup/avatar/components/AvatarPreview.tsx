@@ -1,4 +1,4 @@
-import { IconArrowClockwiseOvalLine } from '@karrotmarket/react-monochrome-icon';
+import { IconArrowClockwiseOvalFill } from '@karrotmarket/react-monochrome-icon';
 import { lazy, Suspense, useCallback, useRef, useState } from 'react';
 import { SceneBoundary } from '@/components/space/SceneBoundary';
 import type { Avatar } from '@/types/signup';
@@ -35,6 +35,7 @@ export function AvatarPreview({ avatar }: { avatar: Avatar }) {
       <div
         className={styles.turntable}
         role='slider'
+        title='드래그해서 돌려보기'
         aria-label={`${avatars[avatar]} 좌우 돌려보기`}
         aria-busy={!ready}
         aria-valuemin={0}
@@ -69,8 +70,8 @@ export function AvatarPreview({ avatar }: { avatar: Avatar }) {
           <AvatarModel avatar={avatar} angle={angle} onReady={onReady} />
         </Suspense>
         <span className={styles.rotate}>
-          {ready && <IconArrowClockwiseOvalLine size={34} aria-hidden />}
-          {!ready ? '불러오는 중…' : '드래그해서 돌려보기'}
+          {ready && <IconArrowClockwiseOvalFill size={32} aria-hidden />}
+          {!ready && '불러오는 중…'}
         </span>
       </div>
     </SceneBoundary>
