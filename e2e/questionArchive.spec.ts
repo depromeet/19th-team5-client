@@ -52,6 +52,24 @@ test('shows the member archive by period and recovers from a denied request', as
     const months = url.searchParams.get('months');
     if (months === '12') return route.fulfill({ json: { groups: [] } });
     if (months === '1' && deny) return route.fulfill({ status: 403, json: {} });
+    if (months === '6') {
+      const card = {
+        question: '협업 사례',
+        intent: '과정',
+        answerGuide: '목표와 결과',
+      };
+      return route.fulfill({
+        json: {
+          groups: [
+            {
+              roomId: 20,
+              startsAt: '2026-12-15T12:00:00Z',
+              questions: [card, card],
+            },
+          ],
+        },
+      });
+    }
     expect(['1', '3']).toContain(months);
     const question = {
       question: 'Describe a project',
@@ -76,13 +94,37 @@ test('shows the member archive by period and recovers from a denied request', as
   await expect(
     page.getByRole('link', { name: '질문 카드 만들기' }),
   ).toHaveAttribute('href', '/reservations/rooms/19/preparation');
-  await page.getByText('Q2. Describe a project').click();
+  await page
+    .locator('summary')
+    .filter({ hasText: /Q2\s*Describe a project/ })
+    .click();
   await expect(page.getByText(/Collaboration/).last()).toBeVisible();
   await expect(page.getByText(/모범 답변 방향/)).toHaveCount(0);
-  const period = page.getByLabel('조회 기간');
-  await period.selectOption('12');
+  const period = page.getByRole('button', { name: /조회 기간/ });
+  await expect(period).toHaveText('최근 3개월');
+  await period.click();
+  await expect(page.getByRole('option')).toHaveText([
+    '최근 1개월',
+    '최근 3개월',
+    '최근 6개월',
+    '최근 12개월',
+  ]);
+  const selected = page.getByRole('option', { selected: true });
+  await expect(selected).toHaveText('최근 3개월');
+  await selected.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(period).toHaveText('최근 6개월');
+  await expect(page.getByText('26.12.15 (화) 21:00 · 2개')).toBeVisible();
+  const cards = page.locator('summary').filter({ hasText: '협업 사례' });
+  await cards.first().click();
+  await cards.last().click();
+  await expect(page.locator('details[open]')).toHaveCount(2);
+  await expect(page.getByText('목표와 결과').last()).toBeVisible();
+  await period.click();
+  await page.getByRole('option', { name: '최근 12개월' }).click();
   await expect(page.getByText('보관된 질문이 없어요.')).toBeVisible();
-  await period.selectOption('1');
+  await period.click();
+  await page.getByRole('option', { name: '최근 1개월' }).click();
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByText(/Candidate A/)).toHaveCount(0);
   deny = false;
