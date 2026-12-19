@@ -175,6 +175,47 @@ export const calendar = style({
   gap: 4,
   alignItems: 'center',
 });
+export const reserved = style({ color: color.primary[500] });
+export const booking = style([
+  card,
+  {
+    padding: 20,
+    selectors: {
+      '&[data-next=true]': {
+        background: gradient.surface.deepInk,
+        color: color.neutral[0],
+        border: 0,
+      },
+    },
+  },
+]);
+globalStyle(`${booking} strong`, { ...typography.title });
+globalStyle(`${booking} p`, {
+  ...typography.bodyS,
+  opacity: 0.8,
+  marginTop: 6,
+});
+export const bookingNotice = style([
+  notice,
+  {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+    ...typography.bodyS,
+    selectors: {
+      '&[data-locked=true]': {
+        background: color.danger[50],
+        color: color.danger[500],
+      },
+      [`${booking}[data-next=true] &`]: {
+        background: `${color.neutral[0]}1F`,
+        color: color.neutral[0],
+      },
+    },
+  },
+]);
+globalStyle(`${bookingNotice} svg`, { flexShrink: 0 });
+
 export const day = style({
   border: 0,
   borderRadius: 8,
@@ -183,6 +224,7 @@ export const day = style({
   height: 32,
   cursor: 'pointer',
   selectors: {
+    '&[aria-current=date]': { fontWeight: 700, color: color.neutral[900] },
     '&[data-status=reserved]': {
       backgroundColor: color.primary[50],
       color: color.primary[600],
