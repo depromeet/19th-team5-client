@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { skipResume, submitSignup } from './support/signup.ts';
+import { skipResume, skipTutorial, submitSignup } from './support/signup.ts';
 
 test('가입 정보를 검증한 뒤 아바타로 이동하고 뒤로 가면 가입 폼으로 돌아간다', async ({
   page,
@@ -105,6 +105,7 @@ test('닉네임은 공백 포함 6자까지 허용하고 아바타를 선택해�
   await expect(page).toHaveURL('/signup/pass');
   await expect(issuedPass).toBeVisible();
   await page.getByRole('link', { name: '로비로 입장하기' }).click();
+  await skipTutorial(page);
   await expect(page).toHaveURL('/lobby');
   await expect(
     page.getByRole('heading', { name: '예약된 면접이 없습니다' }),

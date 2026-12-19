@@ -9,6 +9,7 @@ import { InterviewPass } from '@/components/reservation/InterviewPass';
 import { SpaceShell } from '@/components/space/SpaceShell';
 import { gnbLabels } from '@/constants/common/gnbLabels';
 import {
+  interviewPaths,
   myPagePaths,
   reservationPaths,
   signupPaths,
@@ -40,7 +41,7 @@ import { EmptyInterviewCard } from './components/EmptyInterviewCard';
 import { KioskPrompt } from './components/KioskPrompt';
 import { LobbyBooking } from './components/LobbyBooking';
 import { type LobbyInteractable, LobbyScene } from './components/LobbyScene';
-import { LobbyTour } from './components/LobbyTour';
+import { LobbyTutorial } from './components/LobbyTutorial';
 import { MemberInterviewFloat } from './components/MemberInterviewFloat';
 import { NoticeCard } from './components/NoticeCard';
 import { WorldChatBar } from './components/WorldChatBar';
@@ -91,24 +92,30 @@ export function LobbyPage() {
   const notice =
     offlineAuth && notices.find((item) => !readNoticeIds.includes(item.id));
   const bookingOpen = location.pathname === '/lobby/booking';
+  const showTour =
+    !!email &&
+    location.pathname === interviewPaths.lobbyHome &&
+    location.state?.lobbyTutorial === true;
+  const [tourStep, setTourStep] = useState(0);
+  const practicingMovement = showTour && tourStep === 0;
   const closeBooking = () => navigate('/lobby', { replace: true, state: null });
   const openRooms = () =>
     !offlineAuth
       ? navigate('/lobby/booking')
       : navigate(reservationPaths.rooms);
-  // 출입증·질문지가 떠 있는 동안에는 캐릭터 이동과 공간의 단축키, 상호작용 안내를 쓰지 않는다.
-  const showTour =
-    !!location.state?.lobbyTour &&
-    !!email &&
-    !offlineAuth &&
-    !localStorage.getItem('moing:lobby-tour:' + email);
-  const isLobbyFocused = !showTour && !booking && !sheet && !bookingOpen;
+  // 이동 연습에서는 키오스크로 실제 예약을 열지 않고 다음 안내로 이어진다.
+  const isLobbyFocused =
+    !showTour &&
+    !booking &&
+    !sheet &&
+    !bookingOpen &&
+    location.pathname !== interviewPaths.tutorial;
   const isNearKiosk = nearby === 'kiosk';
   const closePass = () => navigate('/lobby', { replace: true, state: null });
   useKeyboardShortcut(
     shortcuts.interact,
-    openRooms,
-    isLobbyFocused && isNearKiosk,
+    practicingMovement ? () => setTourStep(1) : openRooms,
+    (isLobbyFocused || practicingMovement) && isNearKiosk,
   );
   return (
     <>
@@ -148,7 +155,7 @@ export function LobbyPage() {
             avatar={
               offlineAuth ? myAvatar : member?.avatarId === 2 ? 'girl' : 'boy'
             }
-            canMove={isLobbyFocused}
+            canMove={isLobbyFocused || practicingMovement}
             onNearbyChange={setNearby}
             kioskAnchor={kioskAnchor}
           />
@@ -213,10 +220,13 @@ export function LobbyPage() {
         <WorldChatBar className={styles.worldChat} />
       </SpaceShell>
       {showTour && (
-        <LobbyTour
+        <LobbyTutorial
+          index={tourStep}
+          isNearKiosk={isNearKiosk}
+          next={() => setTourStep(tourStep + 1)}
           close={() => {
-            localStorage.setItem('moing:lobby-tour:' + email, '1');
-            navigate('/lobby', { replace: true, state: null });
+            setTourStep(0);
+            navigate(interviewPaths.lobbyHome, { replace: true });
           }}
         />
       )}

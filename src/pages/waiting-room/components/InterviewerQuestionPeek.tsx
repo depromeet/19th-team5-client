@@ -5,6 +5,8 @@ import * as styles from './InterviewerQuestionPeek.css';
 
 export function InterviewerQuestionPeek({
   candidates,
+  label = '내 사전 질문',
+  defaultExpanded,
   counts,
   onOpen,
   onExpandedChange,
@@ -12,6 +14,8 @@ export function InterviewerQuestionPeek({
   className,
 }: {
   candidates: readonly Candidate[];
+  label?: string;
+  defaultExpanded?: boolean;
   counts: Record<string, number>;
   onOpen: () => void;
   onExpandedChange?: (expanded: boolean) => void;
@@ -21,6 +25,7 @@ export function InterviewerQuestionPeek({
   const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
   return (
     <DocumentPeek
+      defaultExpanded={defaultExpanded}
       className={[styles.root, className].filter(Boolean).join(' ')}
       tone='interviewer'
       icon={
@@ -29,7 +34,7 @@ export function InterviewerQuestionPeek({
           aria-hidden='true'
         />
       }
-      label='내 사전 질문'
+      label={label}
       headerIcon={
         <IconHorizline2VerticalChatbubbleRectangularRightFill
           size={20}

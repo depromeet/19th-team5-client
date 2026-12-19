@@ -6,6 +6,7 @@ import * as styles from './MyResumeOverlay.css';
 
 type MyResumeOverlayProps = {
   isOpen: boolean;
+  isExample?: boolean;
   resume: Candidate;
   remainingSeconds?: number;
   onClose: () => void;
@@ -14,6 +15,7 @@ type MyResumeOverlayProps = {
 /** 면접자가 대기실에서 보는 내 자소서. 면접관에게 공유된 서류를 읽기만 한다. */
 export function MyResumeOverlay({
   isOpen,
+  isExample = false,
   resume,
   remainingSeconds,
   onClose,
@@ -21,7 +23,7 @@ export function MyResumeOverlay({
   return (
     <DocumentOverlay
       isOpen={isOpen}
-      title='내 자소서'
+      title={isExample ? '예시 자기소개서' : '내 자소서'}
       remainingSeconds={remainingSeconds}
       onClose={onClose}
     >
@@ -29,7 +31,11 @@ export function MyResumeOverlay({
         className={styles.panel}
         candidate={resume}
         variant='interviewee'
-        badge={<Tag tone='gray'>면접관에게 공유됨 · 읽기 전용</Tag>}
+        badge={
+          <Tag tone='gray'>
+            {isExample ? '연습용' : '면접관에게 공유됨'} · 읽기 전용
+          </Tag>
+        }
       />
     </DocumentOverlay>
   );

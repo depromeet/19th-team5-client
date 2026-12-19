@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from '../support/contract.ts';
-import { mockRoomAccess, skipWaitingRoomIntro } from '../support/memberRoom.ts';
+import { mockRoomAccess, skipMicTest } from '../support/memberRoom.ts';
 import { disableWebGL } from '../support/webgl.ts';
 
 const participants = [
@@ -129,7 +129,7 @@ test('실시간 대기실의 면접관은 면접 준비에서 작성한 질문�
     const requested = await mockDocuments(interviewer);
     await joinWaitingRoomAs(interviewer, 'interviewer');
     await interviewer.goto('/interviews/31/waiting-room');
-    await skipWaitingRoomIntro(interviewer);
+    await skipMicTest(interviewer);
     const open = interviewer.getByRole('button', {
       name: '내 사전 질문 펼치기',
     });
@@ -217,7 +217,7 @@ test('실시간 대기실의 면접관은 면접 준비에서 작성한 질문�
     await mockDocuments(closed, 409);
     await joinWaitingRoomAs(closed, 'interviewer');
     await closed.goto('/interviews/31/waiting-room');
-    await skipWaitingRoomIntro(closed);
+    await skipMicTest(closed);
     await closed.getByRole('button', { name: '내 사전 질문 펼치기' }).click();
     await closed.getByRole('button', { name: '상세보기' }).click();
     await expect(closed.getByRole('alert')).toContainText(
@@ -230,7 +230,7 @@ test('실시간 대기실의 면접관은 면접 준비에서 작성한 질문�
     // 면접자에게는 작성한 질문지가 없다.
     await joinWaitingRoomAs(candidate, 'candidate');
     await candidate.goto('/interviews/31/waiting-room');
-    await skipWaitingRoomIntro(candidate);
+    await skipMicTest(candidate);
     await expect(
       candidate.getByRole('heading', { name: '대기 중' }),
     ).toBeVisible();

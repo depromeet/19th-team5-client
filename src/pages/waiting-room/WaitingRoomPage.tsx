@@ -30,7 +30,6 @@ import { MicTestDialog } from './components/MicTestDialog';
 import { MyResumeOverlay } from './components/MyResumeOverlay';
 import { NpcPracticeSheet } from './components/NpcPracticeSheet';
 import { ResumePeek } from './components/ResumePeek';
-import { WaitingRoomOnboarding } from './components/WaitingRoomOnboarding';
 import { WaitingRoomSpace } from './components/WaitingRoomSpace';
 import * as styles from './WaitingRoomPage.css';
 
@@ -91,7 +90,6 @@ function WaitingRoom({
 }: WaitingRoomProps) {
   const navigate = useNavigate();
   const [isMicReady, setIsMicReady] = useState(false);
-  const [onboardingDone, setOnboardingDone] = useState(false);
   // 마이크는 꺼진 채로 들어오지만, 마이크 테스트 동안에는 목소리 크기를 보여주려고 입력을 받는다.
   const microphone = useRoomMicrophone({ isTesting: !isMicReady });
   const isOnline = useNetworkStatus();
@@ -112,8 +110,7 @@ function WaitingRoom({
   );
   const isMicOn = microphone.status === 'live' && !microphone.isMuted;
   // 다이얼로그·시트가 하나도 없을 때만 단축키와 상호작용 안내를 쓴다.
-  const isRoomFocused =
-    isMicReady && onboardingDone && panel === null && isOnline && !isStarting;
+  const isRoomFocused = isMicReady && panel === null && isOnline && !isStarting;
   const questionSheet = useQuestionSheetStore(
     (state) => state.sheets[interviewId],
   );
@@ -189,12 +186,6 @@ function WaitingRoom({
         microphone={microphone}
         onComplete={() => setIsMicReady(true)}
       />
-      {isMicReady && !onboardingDone && !isStarting && (
-        <WaitingRoomOnboarding
-          interviewRole={role}
-          onClose={() => setOnboardingDone(true)}
-        />
-      )}
       <MicPermissionDialog
         isOpen={!isStarting && !isMicReady && microphone.isPermissionDenied}
         isChecking={microphone.status === 'requesting'}

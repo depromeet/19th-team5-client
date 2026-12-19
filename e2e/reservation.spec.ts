@@ -5,7 +5,12 @@ import {
   moveToReservedRoomTime,
   reservationStart,
 } from './support/reservation.ts';
-import { chooseAvatar, skipResume, submitSignup } from './support/signup.ts';
+import {
+  chooseAvatar,
+  skipResume,
+  skipTutorial,
+  submitSignup,
+} from './support/signup.ts';
 import { finishMicTest } from './support/waitingRoom.ts';
 
 async function selectOpenRoom(page: Page, index = 0) {
@@ -42,6 +47,7 @@ test('게스트가 로비 키오스크에서 가입을 마치면 로비로 돌�
   await chooseAvatar(page);
   await skipResume(page);
   await page.getByRole('link', { name: '로비로 입장하기' }).click();
+  await skipTutorial(page);
   await expect(page).toHaveURL('/lobby');
   await page
     .getByRole('button', { name: 'Space 예약 키오스크 사용하기' })

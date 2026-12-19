@@ -6,6 +6,7 @@ export const interviewPaths = {
     `/interviews/${encodeURIComponent(interviewId)}/interview-room`,
   /** 면접이 끝난 뒤 돌아가는 로비 */
   lobbyHome: '/lobby',
+  tutorial: '/tutorial',
   /** 면접관이 면접자를 평가하는 화면 */
   writeReview: '/write-review',
   /** 면접자가 면접관에게 받은 평가(결과)를 보는 화면 */
