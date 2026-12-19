@@ -61,7 +61,7 @@ test('3D 모듈을 받지 못해도 가입 화면에 같은 방문증이 표시�
   expect(blocked).toBe(true);
   await expect(
     page.getByRole('link', { name: '로비로 입장하기' }),
-  ).toHaveAttribute('href', '/lobby');
+  ).toHaveAttribute('href', '/tutorial');
 });
 
 test('WebGL을 사용할 수 없으면 정적 방문증의 사진과 비율을 유지한다', async ({

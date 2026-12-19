@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from '../support/contract.ts';
 import { installFakeMicrophone } from '../support/fakeMicrophone.ts';
-import { mockRoomAccess } from '../support/memberRoom.ts';
+import { mockRoomAccess, skipMicTest } from '../support/memberRoom.ts';
 import { micTestDialog, voiceReviewDialog } from '../support/waitingRoom.ts';
 import { disableWebGL } from '../support/webgl.ts';
 
@@ -105,13 +105,7 @@ test('실제 면접자 대기실에서 마이크를 재생하고 내 서류·준
   await voiceReviewDialog(page)
     .getByRole('button', { name: '확인', exact: true })
     .click();
-  await page.getByRole('button', { name: '다음' }).click();
-  await expect(
-    page.getByRole('heading', {
-      name: '면접 도우미와 면접 연습을 할 수 있어요',
-    }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: '대기실 안내 닫기' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   const panel = page.getByRole('region', { name: '참가자' });
   await expect(panel).toContainText('회원 면접자 (나)');
   await page.getByRole('button', { name: '준비 완료' }).click();
@@ -167,8 +161,7 @@ test('마이크를 거부해도 입장하고 실패한 내 서류 조회를 다�
   await expect(
     page.getByRole('dialog', { name: '마이크 권한이 꺼져 있어요' }),
   ).toBeVisible();
-  await page.getByRole('button', { name: '나중에 하기' }).click();
-  await page.getByRole('button', { name: '대기실 안내 닫기' }).click();
+  await skipMicTest(page);
   await page.getByRole('button', { name: '내 자소서 펼치기' }).click();
   await page.getByRole('button', { name: '자세히 보기' }).click();
   const sheet = page.getByRole('dialog', { name: '내 자소서' });

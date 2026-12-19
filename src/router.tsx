@@ -2,7 +2,11 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter } from 'react-router';
 import { offlineAuth } from '@/apis/client';
 import { ReviewLoadState } from '@/components/review/ReviewLoadState';
-import { myPagePaths, reservationPaths } from '@/constants/common/paths';
+import {
+  interviewPaths,
+  myPagePaths,
+  reservationPaths,
+} from '@/constants/common/paths';
 import {
   ForgotPasswordPage,
   requestResetAction,
@@ -34,6 +38,7 @@ import { VisitorPassPage } from '@/pages/signup/pass/VisitorPassPage';
 import { ResumeEditorPage } from '@/pages/signup/resume/ResumeEditorPage';
 import { ResumeGuidePage } from '@/pages/signup/resume-guide/ResumeGuidePage';
 import { SignupLayout } from '@/pages/signup/SignupLayout';
+import { TutorialPage } from '@/pages/tutorial/TutorialPage';
 import { WaitingRoomPage } from '@/pages/waiting-room/WaitingRoomPage';
 import { queryClient } from '@/queries/queryClient';
 
@@ -74,6 +79,7 @@ export const router = createBrowserRouter([
     Component: InterviewRoomPage,
   },
   { path: '/lobby', Component: LobbyPage },
+  { path: interviewPaths.tutorial, Component: TutorialPage },
   {
     Component: RequireReservationAccount,
     children: [

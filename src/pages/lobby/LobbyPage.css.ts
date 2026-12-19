@@ -1,5 +1,5 @@
 import { globalStyle, style } from '@vanilla-extract/css';
-import { color, space } from '@/styles/token';
+import { color, space, typography } from '@/styles/token';
 
 /** HUD 위치는 Figma(1920×1080, GNB 80px 아래 기준) 값을 따른다. */
 const sideInset = '68px';
@@ -122,15 +122,42 @@ export const sceneError = style({
   padding: 12,
   color: color.neutral[700],
 });
+
 export const tour = style({
-  width: 'min(330px,90vw)',
-  position: 'fixed',
-  padding: 20,
-  margin: 'auto',
+  selectors: {
+    'dialog&': {
+      width: 'min(330px, 90vw)',
+      position: 'fixed',
+      padding: space[20],
+      margin: 'auto',
+      wordBreak: 'keep-all',
+    },
+    'dialog&[data-movement="true"]': {
+      margin: 0,
+      left: space[24],
+      top: '104px',
+    },
+    '&[data-movement="true"]::backdrop': {
+      background: `${color.neutral[900]}26`,
+    },
+  },
+  '@media': {
+    '(max-height: 520px)': {
+      selectors: {
+        'dialog&': { padding: space[12] },
+        'dialog&[data-movement="true"]': { top: space[12], left: space[12] },
+      },
+    },
+  },
 });
 
 export const tourFooter = style({
   alignItems: 'center',
+  '@media': {
+    '(max-height: 600px)': {
+      selectors: { [`${tour} &`]: { marginTop: space[16] } },
+    },
+  },
 });
 
 export const tourStepper = style({
@@ -138,6 +165,42 @@ export const tourStepper = style({
 });
 
 export const tourTarget = style({
-  outline: '3px solid white',
+  outline: `3px solid ${color.neutral[0]}`,
   outlineOffset: 3,
+  selectors: {
+    [`${upcoming}&`]: { maxWidth: `calc(100vw - 2 * ${space[16]})` },
+  },
+});
+
+// 작은 가로 화면에서는 예약 카드를 스크롤하지 않아도 보이도록 안내와 나란히 놓는다.
+const landscape = '(max-height: 520px) and (min-width: 520px)';
+globalStyle(`.${tour} h2, .${upcoming}.${tourTarget} h2`, {
+  '@media': { '(max-height: 520px)': { ...typography.title } },
+});
+globalStyle(`.${tour} p, .${upcoming}.${tourTarget} p`, {
+  '@media': { '(max-height: 520px)': { ...typography.bodyS } },
+});
+globalStyle(`dialog.${tour}, .${interviewCards} > .${upcoming}.${tourTarget}`, {
+  '@media': {
+    [landscape]: { maxWidth: 'calc(50vw - 24px)' },
+  },
+});
+globalStyle(`.${interviewCards}:has(.${tourTarget})`, {
+  '@media': {
+    [landscape]: {
+      top: space[8],
+      right: space[16],
+      maxHeight: 'calc(100% - 16px)',
+    },
+  },
+});
+globalStyle(`.${interviewCards}:has(.${tourTarget}) ~ .${worldChat}`, {
+  '@media': {
+    [landscape]: { left: space[16], maxWidth: 'calc(50vw - 24px)' },
+  },
+});
+globalStyle(`aside.${upcoming}.${tourTarget}`, {
+  '@media': {
+    [landscape]: { padding: space[12], gap: space[8] },
+  },
 });

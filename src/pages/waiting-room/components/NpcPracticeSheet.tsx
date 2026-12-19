@@ -4,7 +4,7 @@ import {
   IconChevronRightLine,
   IconXmarkLine,
 } from '@karrotmarket/react-monochrome-icon';
-import { useId, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
@@ -17,6 +17,11 @@ type NpcPracticeSheetProps = {
   npc: Npc;
   questions: readonly NpcQuestion[];
   onClose: () => void;
+  timedPractice?: {
+    renderTimer: (paused: boolean) => ReactNode;
+    endDescription: string;
+    onFinish: () => void;
+  };
 };
 
 /**
@@ -27,6 +32,7 @@ export function NpcPracticeSheet({
   isOpen,
   npc,
   questions,
+  timedPractice,
   onClose,
 }: NpcPracticeSheetProps) {
   const nameId = useId();
@@ -51,7 +57,8 @@ export function NpcPracticeSheet({
     setIsPracticing(false);
     setShowAnswer(false);
     setIsEndConfirmOpen(false);
-    onClose();
+    if (timedPractice) timedPractice.onFinish();
+    else onClose();
   }
 
   if (!question) return null;
@@ -158,6 +165,7 @@ export function NpcPracticeSheet({
                     : '카드를 누르면 모범답안을 볼 수 있어요'}
                 </button>
               </div>
+              {isPracticing && timedPractice?.renderTimer(isEndConfirmOpen)}
               <div className={styles.actions}>
                 <Button
                   variant={isPracticing ? 'dark' : 'primary'}
@@ -171,7 +179,7 @@ export function NpcPracticeSheet({
                 >
                   {isPracticing ? '연습 끝내기' : '연습하기'}
                 </Button>
-                {isPracticing && (
+                {isPracticing && !timedPractice && (
                   <span
                     className={styles.voiceBadge}
                     role='img'
@@ -199,7 +207,8 @@ export function NpcPracticeSheet({
           연습을 종료할까요?
         </Dialog.Header>
         <Dialog.Description className={styles.centeredText}>
-          종료하면 대기실로 돌아가요. 연습은 언제든 다시 할 수 있어요
+          {timedPractice?.endDescription ??
+            '종료하면 대기실로 돌아가요. 연습은 언제든 다시 할 수 있어요'}
         </Dialog.Description>
         <Dialog.Footer>
           <Button

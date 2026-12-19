@@ -25,6 +25,7 @@ type DocumentPeekProps = {
   preview: ReactNode;
   /** 자세히 보기를 누르면 부른다. */
   onOpenDetail: () => void;
+  defaultExpanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
   className?: string;
 };
@@ -43,6 +44,7 @@ export function DocumentPeek({
   detailLabel = '자세히 보기',
   preview,
   onOpenDetail,
+  defaultExpanded = false,
   onExpandedChange,
   className,
 }: DocumentPeekProps) {
@@ -51,8 +53,8 @@ export function DocumentPeek({
   const toggleRef = useRef<HTMLButtonElement>(null);
   const detailButtonRef = useRef<HTMLButtonElement>(null);
   const cardRef = useRef<HTMLElement>(null);
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [hasExpanded, setHasExpanded] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(defaultExpanded);
+  const [hasExpanded, setHasExpanded] = useState(defaultExpanded);
   // 펼치거나 접은 뒤 포커스를 옮길 곳
   const focusTarget = useRef<'card' | 'toggle' | null>(null);
 

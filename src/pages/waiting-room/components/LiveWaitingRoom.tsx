@@ -23,10 +23,9 @@ import { MicDock } from './MicDock';
 import { MicPermissionDialog } from './MicPermissionDialog';
 import { MicTestDialog } from './MicTestDialog';
 import { NpcPracticeSheet } from './NpcPracticeSheet';
-import { WaitingRoomOnboarding } from './WaitingRoomOnboarding';
 import { WaitingRoomSpace } from './WaitingRoomSpace';
 
-type Panel = 'mic' | 'guide' | 'document' | 'practice' | null;
+type Panel = 'mic' | 'document' | 'practice' | null;
 
 export function LiveWaitingRoom({
   roomId,
@@ -56,11 +55,7 @@ export function LiveWaitingRoom({
       : undefined;
   const starting = seconds !== undefined && seconds > 0 && seconds <= 3;
   const [panel, setPanel] = useState<Panel>('mic');
-  const [visited, setVisited] = useState(false);
-  if (starting && panel !== null) {
-    setPanel(null);
-    setVisited(true);
-  }
+  if (starting && panel !== null) setPanel(null);
   const participants = room.participants
     .filter((p) => p.role === self.role)
     .map(
@@ -151,18 +146,7 @@ export function LiveWaitingRoom({
               onClose={() => setPanel(null)}
             />
           )}
-          {panel === 'mic' && (
-            <LocalMicTest onClose={() => setPanel(visited ? null : 'guide')} />
-          )}
-          {panel === 'guide' && (
-            <WaitingRoomOnboarding
-              interviewRole={role}
-              onClose={() => {
-                setVisited(true);
-                setPanel(null);
-              }}
-            />
-          )}
+          {panel === 'mic' && <LocalMicTest onClose={() => setPanel(null)} />}
           {!isInterviewer && panel === 'practice' && (
             <NpcPracticeSheet
               isOpen

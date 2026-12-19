@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from '../support/contract.ts';
-import { mockRoomAccess, skipWaitingRoomIntro } from '../support/memberRoom.ts';
+import { mockRoomAccess, skipMicTest } from '../support/memberRoom.ts';
 import { disableWebGL } from '../support/webgl.ts';
 
 /** 대기 중인 면접방에 함께 있는 면접관과 면접자 */
@@ -67,7 +67,7 @@ test('실시간 대기실도 면접관에게는 면접관 대기실을, 면접�
       expect((await page.goto('/interviews/31/waiting-room'))?.status()).toBe(
         200,
       );
-      await skipWaitingRoomIntro(page);
+      await skipMicTest(page);
 
       await expect(
         page.getByRole('heading', { name: '대기 중' }),

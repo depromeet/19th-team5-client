@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import { test } from './support/contract.ts';
-import { chooseAvatar, submitSignup } from './support/signup.ts';
+import { chooseAvatar, skipTutorial, submitSignup } from './support/signup.ts';
 
 test('Guest kiosk, server onboarding, token refresh and returning member login', async ({
   page,
@@ -84,11 +84,10 @@ test('Guest kiosk, server onboarding, token refresh and returning member login',
   expect(refreshCount).toBe(1);
   await page.reload();
   await page.getByRole('link', { name: '로비로 입장하기' }).click();
+  await skipTutorial(page);
   expect(refreshCount).toBe(2);
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: '건너뛰기' })
-    .click();
+  await expect(page).toHaveURL('/lobby');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page
     .getByRole('button', { name: 'Space 예약 키오스크 사용하기' })
     .press('Space');

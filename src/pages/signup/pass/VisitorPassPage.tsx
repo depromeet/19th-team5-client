@@ -2,6 +2,7 @@ import { Link, Navigate, useLocation } from 'react-router';
 import { Tag } from '@/components/common/Tag';
 import { interviewPaths } from '@/constants/common/paths';
 import { useSignupContext } from '@/hooks/signup/useSignupContext';
+import { hasEnteredTutorial } from '@/pages/tutorial/tutorialEntry';
 import { getSignupResumePath } from '@/utils/signup/avatarDraft';
 import * as signup from '../SignupLayout.css';
 import { PassPreview } from './components/PassPreview';
@@ -61,8 +62,12 @@ export function VisitorPassPage() {
         <div className={s.footer}>
           <Link
             className={s.entryLink}
-            to={interviewPaths.lobbyHome}
-            state={{ lobbyTour: true }}
+            to={
+              hasEnteredTutorial(issuedAt)
+                ? interviewPaths.lobbyHome
+                : interviewPaths.tutorial
+            }
+            state={{ passIssuedAt: issuedAt }}
           >
             로비로 입장하기
           </Link>

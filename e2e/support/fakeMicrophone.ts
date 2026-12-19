@@ -5,6 +5,7 @@ export type FakeMicMode = 'granted' | 'denied' | 'missing';
 
 /** init script 시점에는 document가 비어 있어서 모드와 음량 조절 장치를 window에 둔다. */
 const modeKey = '__fakeMicMode';
+const trackKey = '__fakeMicTrack';
 const gainsKey = '__fakeMicGains';
 const contextsKey = '__fakeMicAudioContexts';
 
@@ -18,7 +19,7 @@ export async function installFakeMicrophone(
   mode: FakeMicMode = 'granted',
 ) {
   await page.addInitScript(
-    ({ key, gains, contexts, initialMode }) => {
+    ({ key, gains, contexts, track, initialMode }) => {
       Reflect.set(window, key, initialMode);
       Reflect.set(window, gains, []);
       const currentMode = () => Reflect.get(window, key);
@@ -69,11 +70,27 @@ export async function installFakeMicrophone(
         tone.connect(gain).connect(output);
         tone.start();
         Reflect.get(window, gains).push(gain);
+        Reflect.set(window, track, output.stream.getAudioTracks()[0]);
         return output.stream;
       };
     },
-    { key: modeKey, gains: gainsKey, contexts: contextsKey, initialMode: mode },
+    {
+      key: modeKey,
+      gains: gainsKey,
+      contexts: contextsKey,
+      track: trackKey,
+      initialMode: mode,
+    },
   );
+}
+
+export async function disconnectFakeMicrophone(page: Page) {
+  await page.evaluate((key) => {
+    const track: MediaStreamTrack = Reflect.get(window, key);
+    track.stop();
+    // stop()만 호출하면 기기 분리 시 발생하는 ended 이벤트가 전달되지 않는다.
+    track.dispatchEvent(new Event('ended'));
+  }, trackKey);
 }
 
 export async function setFakeMicMode(page: Page, mode: FakeMicMode) {
@@ -92,7 +109,7 @@ export async function setFakeMicLevel(page: Page, level: number) {
       // 파형을 그리는 쪽의 오디오까지 모두 다시 켜야 소리 크기가 반영된다.
       const resumes: Promise<void>[] = [];
       for (const context of Reflect.get(window, contexts)) {
-        resumes.push(context.resume());
+        if (context.state === 'suspended') resumes.push(context.resume());
       }
       await Promise.all(resumes);
     },
