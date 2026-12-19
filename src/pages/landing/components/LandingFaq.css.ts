@@ -28,7 +28,7 @@ export const question = style([
     borderRadius: radius[16],
     selectors: {
       '&:not([open])': { background: 'none' },
-      '&:not([open])::after': {
+      '&:not([open]):not(:has(+ details[open]))::after': {
         content: '""',
         position: 'absolute',
         insetInline: 0,
