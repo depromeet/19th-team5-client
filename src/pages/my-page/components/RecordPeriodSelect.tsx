@@ -2,25 +2,27 @@ import { IconChevronDownLine } from '@karrotmarket/react-monochrome-icon';
 import { useEffect, useId, useRef, useState } from 'react';
 import * as styles from './RecordPeriodSelect.css';
 
-const periods = [1, 3, 6, 0];
 const label = (months: number) => (months ? `최근 ${months}개월` : '전체 기간');
 
 export function RecordPeriodSelect({
   months,
+  maxMonths,
   onChange,
 }: {
   months: number;
+  maxMonths?: 12;
   onChange: (months: number) => void;
 }) {
+  const periods = [1, 3, 6, maxMonths ?? 0];
+  const selected = periods.indexOf(months);
   const listId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const options = useRef<(HTMLButtonElement | null)[]>([]);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (open)
-      options.current[periods.indexOf(months)]?.focus({ preventScroll: true });
-  }, [open, months]);
+    if (open) options.current[selected]?.focus({ preventScroll: true });
+  }, [open, selected]);
 
   function close() {
     setOpen(false);
