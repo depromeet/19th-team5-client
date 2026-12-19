@@ -168,7 +168,7 @@ export function WorldChatBar({ className }: { className?: string }) {
     </>
   );
   return (
-    <section className={className} aria-label='월드 채팅' data-tour='chat'>
+    <section className={className} aria-label='월드 채팅'>
       {mode === 'panel' ? (
         <div className={s.panel}>{content}</div>
       ) : (

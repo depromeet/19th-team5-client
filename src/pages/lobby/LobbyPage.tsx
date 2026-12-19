@@ -40,7 +40,6 @@ import { EmptyInterviewCard } from './components/EmptyInterviewCard';
 import { KioskPrompt } from './components/KioskPrompt';
 import { LobbyBooking } from './components/LobbyBooking';
 import { type LobbyInteractable, LobbyScene } from './components/LobbyScene';
-import { LobbyTour } from './components/LobbyTour';
 import { MemberInterviewFloat } from './components/MemberInterviewFloat';
 import { NoticeCard } from './components/NoticeCard';
 import { WorldChatBar } from './components/WorldChatBar';
@@ -97,12 +96,7 @@ export function LobbyPage() {
       ? navigate('/lobby/booking')
       : navigate(reservationPaths.rooms);
   // 출입증·질문지가 떠 있는 동안에는 캐릭터 이동과 공간의 단축키, 상호작용 안내를 쓰지 않는다.
-  const showTour =
-    !!location.state?.lobbyTour &&
-    !!email &&
-    !offlineAuth &&
-    !localStorage.getItem('moing:lobby-tour:' + email);
-  const isLobbyFocused = !showTour && !booking && !sheet && !bookingOpen;
+  const isLobbyFocused = !booking && !sheet && !bookingOpen;
   const isNearKiosk = nearby === 'kiosk';
   const closePass = () => navigate('/lobby', { replace: true, state: null });
   useKeyboardShortcut(
@@ -212,14 +206,6 @@ export function LobbyPage() {
         )}
         <WorldChatBar className={styles.worldChat} />
       </SpaceShell>
-      {showTour && (
-        <LobbyTour
-          close={() => {
-            localStorage.setItem('moing:lobby-tour:' + email, '1');
-            navigate('/lobby', { replace: true, state: null });
-          }}
-        />
-      )}
       {bookingOpen && email && <LobbyBooking close={closeBooking} />}
       {sheet && (
         <QuestionSheetOverlay

@@ -122,22 +122,3 @@ export const sceneError = style({
   padding: 12,
   color: color.neutral[700],
 });
-export const tour = style({
-  width: 'min(330px,90vw)',
-  position: 'fixed',
-  padding: 20,
-  margin: 'auto',
-});
-
-export const tourFooter = style({
-  alignItems: 'center',
-});
-
-export const tourStepper = style({
-  marginRight: 'auto',
-});
-
-export const tourTarget = style({
-  outline: '3px solid white',
-  outlineOffset: 3,
-});

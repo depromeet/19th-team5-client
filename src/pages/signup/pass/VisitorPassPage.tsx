@@ -78,11 +78,7 @@ export function VisitorPassPage() {
           </div>
         </dl>
         <div className={s.footer}>
-          <Link
-            className={s.entryLink}
-            to={interviewPaths.lobbyHome}
-            state={{ lobbyTour: true }}
-          >
+          <Link className={s.entryLink} to={interviewPaths.lobbyHome}>
             로비로 입장하기
           </Link>
         </div>

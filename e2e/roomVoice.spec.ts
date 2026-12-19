@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import { test } from './support/contract.ts';
-import { mockRoomAccess, skipWaitingRoomIntro } from './support/memberRoom.ts';
+import { mockRoomAccess, skipMicTest } from './support/memberRoom.ts';
 
 test.use({
   launchOptions: {
@@ -97,7 +97,7 @@ test('대기 중에는 누구와도 음성을 주고받지 않고, 면접이 시
   });
   await page.goto('/interviews/31/waiting-room');
 
-  await skipWaitingRoomIntro(page);
+  await skipMicTest(page);
   await expect(page.getByRole('heading', { name: '대기 중' })).toBeVisible();
   await expect(
     page.getByText('대기실에서는 서로의 목소리가 들리지 않아요.', {
