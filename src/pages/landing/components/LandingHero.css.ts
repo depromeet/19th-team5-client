@@ -12,6 +12,14 @@ export const scrolledHeader = style([
   header,
   { boxShadow: `0 1px ${color.neutral[100]}` },
 ]);
+// 스크롤 위치와 관계없이 보이도록 고정 GNB 아래에 띄운다.
+export const logoutToast = style({
+  position: 'fixed',
+  top: 96,
+  left: '50%',
+  transform: 'translateX(-50%)',
+  zIndex: 10,
+});
 export const backToTop = style([
   button({ variant: 'outline' }),
   {
