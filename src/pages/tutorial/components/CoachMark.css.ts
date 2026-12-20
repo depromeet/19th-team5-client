@@ -55,6 +55,8 @@ export const next = style({
   },
 });
 globalStyle(`.${coach} h2`, {
+  wordBreak: 'keep-all',
+  textWrap: 'balance',
   '@media': {
     [compact]: { ...typography.title },
     [short]: { ...typography.bodyLStrong },
@@ -64,8 +66,16 @@ globalStyle(`.${coach} p`, {
   color: color.neutral[500],
   lineHeight: '26px',
   whiteSpace: 'pre-line',
-  wordBreak: 'normal',
+  wordBreak: 'keep-all',
+  textWrap: 'pretty',
   '@media': { [compact]: { ...typography.bodyS } },
+});
+globalStyle(`aside.${coach}[data-placement=timer]`, {
+  '@media': {
+    '(min-width: 500px) and (max-height: 360px)': {
+      width: 'calc(100% - 144px)',
+    },
+  },
 });
 
 const message = `.${highlight.message}:has(.${coach})`;
@@ -98,6 +108,8 @@ globalStyle(`${message}:has([data-placement=send]) > svg`, {
 });
 
 const landscape = '(max-height: 610px) and (min-width: 768px)';
+const smallLandscape =
+  '(min-width: 500px) and (max-width: 767px) and (max-height: 610px)';
 const document = `.${coach}[data-placement=document]`;
 globalStyle(`aside${document}`, {
   '@media': {
@@ -106,10 +118,16 @@ globalStyle(`aside${document}`, {
       top: '144px',
       left: 'max(12px, (100% - 768px) / 2) !important',
     },
+    [smallLandscape]: {
+      position: 'fixed',
+      width: 'calc(50vw - 24px)',
+      left: '12px !important',
+      top: 'max(80px, 50dvh - 88px)',
+    },
   },
 });
 globalStyle(`.${highlight.message}:has(${document}) > svg`, {
-  '@media': { [landscape]: { display: 'none' } },
+  '@media': { [`${landscape}, ${smallLandscape}`]: { display: 'none' } },
 });
 const sheet = `.${coach}:is([data-placement=candidates],[data-placement=questions],[data-placement=send],[data-placement=end])`;
 // 낮은 화면에서는 질문 시트와 진행 바가 겹치지 않는 상단 여백에 둔다.

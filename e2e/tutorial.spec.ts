@@ -84,8 +84,8 @@ async function startPractice(
   await expect(start).toBeFocused();
   await expectAction(start);
   await start.click();
-  await expect(page.getByText(/대기실은 면접 시작 10분 전에/)).toContainText(
-    '면접 시작까지 남은 시간은 여기서 확인해주세요',
+  await expect(page.getByText(/화면 위 타이머에서/)).toContainText(
+    '면접 시작까지 남은 시간을 확인해주세요',
   );
   await expect(page.getByRole('timer')).toContainText('면접 시작까지');
   if (!touch)
@@ -162,9 +162,8 @@ test('비회원이 연습을 건너뛰면 로비 투어 없이 비회원 메뉴�
     name: '튜토리얼을 모두 건너뛸까요?',
   });
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText(
-    '튜토리얼은 로비에서 언제든 다시 할 수 있어요.',
-  );
+  await expect(dialog).toContainText('건너뛰면 연습을 마치고 로비로 이동해요.');
+  await expect(dialog).not.toContainText('다시 할 수 있어요');
   await button(page, '건너뛰기').click();
   await expectLobby(page);
   await expect(button(page, '로그인')).toBeVisible();
@@ -516,8 +515,9 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await finish.click();
   await expect(page.getByText('튜토리얼을 모두 마쳤어요!')).toBeVisible();
   await expect(page.getByRole('dialog')).toContainText(
-    '튜토리얼은 로비에서 다시 할 수 있어요.',
+    '이제 진짜 면접을 예약해 볼까요?',
   );
+  await expect(page.getByRole('dialog')).not.toContainText('다시 할 수 있어요');
   await page.reload();
   await expectAction(button(page, '로비 둘러보기'));
   await button(page, '로비 둘러보기').click();
@@ -673,6 +673,22 @@ test.describe('터치 기기', () => {
     viewport: { width: 360, height: 640 },
     hasTouch: true,
     isMobile: true,
+  });
+
+  test('가로 화면에서 남은 시간과 서류 안내 및 조작 버튼이 모두 보인다', async ({
+    page,
+  }) => {
+    await disableWebGL(page);
+    await page.setViewportSize({ width: 568, height: 320 });
+    await page.goto('/tutorial');
+    await button(page, '시작하기').tap();
+    await expectCoach(page, '남은 시간을 확인해주세요', '1 / 3', '다음');
+    await button(page, '다음').tap();
+    await expectCoach(page, '내 서류를 확인해주세요', '2 / 3', '다음');
+    await expectAction(button(page, '상세보기'));
+    await button(page, '다음').tap();
+    await expectCoach(page, '김대리와 예상 질문을 연습해주세요', '3 / 3');
+    await expectAction(button(page, '김대리에게 말 걸기'));
   });
 
   test('작은 화면에서도 면접 동작과 안내가 가려지지 않고 바로 로비로 복귀한다', async ({

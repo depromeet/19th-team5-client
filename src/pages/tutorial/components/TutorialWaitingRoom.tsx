@@ -181,10 +181,16 @@ export function TutorialWaitingRoom({
               onNext={advanceGuide}
               step={1}
               title='남은 시간을 확인해주세요'
-              description='대기실은 면접 시작 10분 전에 열려요. 면접 시작까지 남은 시간은 여기서 확인해주세요.'
+              description='화면 위 타이머에서 면접 시작까지 남은 시간을 확인해주세요. 기다리는 동안 김대리와 답변을 연습할 수 있어요.'
             >
               <RoomStatus
-                className={expanded ? styles.statusWithDocument : styles.status}
+                className={
+                  expanded
+                    ? styles.statusWithDocument
+                    : step === 'npc'
+                      ? styles.statusWithPrompt
+                      : styles.status
+                }
                 title='연습 대기실'
                 remainingSeconds={remaining}
               />
@@ -270,7 +276,7 @@ export function TutorialWaitingRoom({
           />
         )}
         {!interviewee && (
-          <div className={prompt} inert>
+          <div className={`${prompt} ${styles.previewPrompt}`} inert>
             <InteractionPrompt
               label='김대리에게 말 걸기'
               shortcut={shortcuts.interact}

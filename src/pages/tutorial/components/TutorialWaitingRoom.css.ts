@@ -16,6 +16,7 @@ export const status = style({
   '@media': {
     '(max-width: 480px)': { transform: 'translateX(-50%) scale(0.77)' },
     '(max-height: 540px)': { top: '64px' },
+    '(max-height: 360px)': { transform: 'translateX(-50%) scale(0.8)' },
   },
 });
 
@@ -23,6 +24,7 @@ export const statusWithDocument = style([
   status,
   {
     '@media': {
+      '(max-width: 767px) and (max-height: 620px)': { visibility: 'hidden' },
       '(min-width: 960px) and (max-width: 1440px) and (max-height: 720px)': {
         left: 'calc((100% - 520px) / 2)',
       },
@@ -35,12 +37,21 @@ export const statusWithDocument = style([
   },
 ]);
 
+export const statusWithPrompt = style([
+  status,
+  { '@media': { '(max-height: 420px)': { visibility: 'hidden' } } },
+]);
+
+export const previewPrompt = style({
+  '@media': { '(max-width: 960px), (max-height: 610px)': { display: 'none' } },
+});
+
 export const participants = style([
   panel.panel,
   {
     position: 'absolute',
     left: 'clamp(24px, 5.625vw, 108px)',
-    top: '106px',
+    top: '78px',
     '@media': {
       '(max-width: 1180px), (max-width: 1440px) and (max-height: 720px)': {
         display: 'none',
@@ -49,6 +60,8 @@ export const participants = style([
   },
 ]);
 globalStyle(`${participants} .${panel.avatar}`, { background: 'transparent' });
+globalStyle(`${participants} .${panel.text}`, { gap: space[4] });
+globalStyle(`${participants} .${panel.list}`, { gap: space[8] });
 globalStyle(`${participants} .${panel.avatar} img`, {
   transform: 'scale(1.06)',
 });
@@ -74,7 +87,7 @@ globalStyle(`${document} .${preview.counts}`, {
   color: color.neutral[500],
   paddingTop: space[12],
   '@media': {
-    '(max-height: 480px) and (max-width: 767px)': { display: 'none' },
+    '(max-height: 540px) and (max-width: 767px)': { display: 'none' },
   },
 });
 globalStyle(`${document} .${preview.row} strong`, {
@@ -130,5 +143,11 @@ globalStyle(`${document} aside.${peek.card}`, {
   '@media': {
     '(max-height: 700px)': { padding: space[16], gap: space[8] },
     '(max-height: 460px)': { padding: space[12], gap: space[4] },
+    '(min-width: 500px) and (max-width: 767px) and (max-height: 610px)': {
+      width: 'calc(50vw - 28px)',
+    },
   },
+});
+globalStyle(`${document} .${card.title}`, {
+  '@media': { '(max-height: 610px)': { ...typography.title } },
 });

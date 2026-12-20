@@ -70,6 +70,9 @@ globalStyle(`${dialog} button[autofocus]:focus-visible`, { outline: 'none' });
 globalStyle(`${dialog} > div`, {
   '@media': { [short]: { marginTop: space[12] } },
 });
+globalStyle(`${dialog} h2`, {
+  '@media': { [short]: { ...typography.title } },
+});
 globalStyle(`${dialog} button`, {
   '@media': {
     [compact]: {
@@ -81,7 +84,18 @@ globalStyle(`${dialog} button`, {
 });
 
 export const description = style({
-  selectors: { 'p&': { color: color.neutral[500], lineHeight: '26px' } },
+  selectors: {
+    'dialog p&': {
+      color: color.neutral[500],
+      lineHeight: '26px',
+      marginTop: space[12],
+    },
+  },
+  '@media': {
+    [short]: {
+      selectors: { 'dialog p&': { ...typography.bodyS, marginTop: space[4] } },
+    },
+  },
 });
 
 export const flows = style({
@@ -128,14 +142,17 @@ export const detail = style({
   ...typography.bodyS,
   flex: 1,
   display: 'grid',
+  gap: space[4],
   lineHeight: '22px',
   color: color.neutral[500],
+  '@media': { [short]: { gap: 0, lineHeight: typography.bodyS.lineHeight } },
 });
 
 export const title = style({
   ...typography.bodyLStrong,
   color: color.neutral[900],
   selectors: { '&[data-done=true]': { color: color.neutral[500] } },
+  '@media': { [short]: { ...typography.bodyMStrong } },
 });
 
 export const current = style({
