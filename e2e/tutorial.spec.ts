@@ -720,12 +720,14 @@ test.describe('터치 기기', () => {
     await page.setViewportSize({ width: 568, height: 320 });
     await expectGuide('마이크를 켜고 답해주세요');
     await button(page, '마이크').tap();
+    await expectGuide('이번엔 직접 답해보세요');
     await expect(
       page.getByText('최근에 크게 의견이 달랐던 적이 있나요?'),
     ).toBeVisible();
     await button(page, '마이크').tap();
     const hint = button(page, '마이크');
     await expect(hint).toHaveAttribute('aria-pressed', 'true');
+    await expectGuide('다 말하면 김대리가 연습을 마무리해요');
     const question = page.getByText('최근에 크게 의견이 달랐던 적이 있나요?');
     expect(
       await question.evaluate((el) => el.getBoundingClientRect().bottom),
@@ -748,6 +750,7 @@ test.describe('터치 기기', () => {
     await button(page, '마이크').tap();
     await button(page, '질문 보내기').tap();
     await page.setViewportSize({ width: 844, height: 390 });
+    await expectGuide('이번엔 직접 질문해보세요');
     await sheet.getByRole('tab', { name: '공통 질문 5' }).tap();
     await sheet.getByText('조용한 고래').tap();
     await expectAction(button(page, '질문 보내기'));

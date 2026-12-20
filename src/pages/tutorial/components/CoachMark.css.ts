@@ -129,7 +129,24 @@ globalStyle(`aside${document}`, {
 globalStyle(`.${highlight.message}:has(${document}) > svg`, {
   '@media': { [`${landscape}, ${smallLandscape}`]: { display: 'none' } },
 });
-const sheet = `.${coach}:is([data-placement=candidates],[data-placement=questions],[data-placement=send],[data-placement=end])`;
+// 마이크를 켠 뒤에는 읽을 질문 위를 비운다.
+globalStyle(`${message}:has([data-placement=read])`, {
+  '@media': {
+    '(min-width: 768px) and (min-height: 611px)': {
+      top: '112px',
+      bottom: 'auto !important',
+    },
+  },
+});
+globalStyle(`${message}:has([data-placement=read]) > svg`, { display: 'none' });
+globalStyle(`aside.${coach}[data-placement=read]`, {
+  '@media': {
+    '(min-width: 768px) and (min-height: 611px)': {
+      left: 'calc(50% - 180px) !important',
+    },
+  },
+});
+const sheet = `.${coach}:is([data-placement=candidates],[data-placement=questions],[data-placement=send],[data-placement=read],[data-placement=end])`;
 // 낮은 화면에서는 질문 시트와 진행 바가 겹치지 않는 상단 여백에 둔다.
 globalStyle(`aside${sheet}`, {
   '@media': {

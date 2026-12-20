@@ -7,7 +7,7 @@ export const prompt = style({
   left: '50%',
   whiteSpace: 'nowrap',
   transform: 'translate(-50%, -50%)',
-  '@media': { '(max-height: 360px)': { top: '38%' } },
+  '@media': { '(max-height: 360px)': { top: '39.5%' } },
 });
 
 export const seat = style([

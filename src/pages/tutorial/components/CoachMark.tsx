@@ -19,6 +19,7 @@ const cornerRadii = {
   candidates: 12,
   questions: 16,
   send: 36,
+  read: 36,
   end: 24,
 };
 

@@ -1,6 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import * as panel from '@/pages/waiting-room/components/LiveParticipantsPanel.css';
-import { color, space } from '@/styles/token';
+import { color, space, typography } from '@/styles/token';
 
 export const scene = style({ height: '100%' });
 
@@ -12,11 +12,11 @@ export const interviewerScene = style({
 
 export const participants = style({
   position: 'absolute',
-  top: '34px',
+  top: '6px',
   left: '36px',
   '@media': {
     '(max-width: 1500px)': { top: space[16], left: space[16] },
-    '(max-width: 1360px)': { display: 'none' },
+    '(max-width: 1360px), (max-height: 540px)': { display: 'none' },
   },
 });
 
@@ -48,7 +48,13 @@ export const notice = style({
     '(max-width: 1360px)': { left: '28%' },
     '(max-width: 1100px)': { left: '40%' },
     '(max-width: 767px)': { left: '50%', top: '84px' },
-    '(max-height: 540px)': { display: 'none' },
+    '(max-height: 540px)': {
+      top: '56px',
+      left: '50%',
+      selectors: {
+        'p&': { ...typography.bodyS, paddingBlock: space[4] },
+      },
+    },
   },
 });
 export const seatDock = style({
@@ -59,6 +65,8 @@ export const seatDock = style({
   '@media': { '(max-height: 600px)': { display: 'none' } },
 });
 
+globalStyle(`${participants} .${panel.text}`, { gap: space[4] });
+globalStyle(`${participants} .${panel.list}`, { gap: space[8] });
 globalStyle(`${participants} .${panel.mic}`, {
   width: space[16],
   height: space[16],

@@ -6,6 +6,7 @@ import { color, radius, space, typography } from '@/styles/token';
 
 const compact = '(max-width: 767px), (max-height: 780px)';
 const narrow = '(max-width: 480px)';
+const landscape = '(max-width: 767px) and (max-height: 360px)';
 
 export const sheet = style({
   WebkitFontSmoothing: 'antialiased',
@@ -26,7 +27,10 @@ export const sheet = style({
       selectors: { 'dialog&': { paddingBlock: space[8], gap: space[4] } },
     },
     '(max-width: 767px) and (max-height: 540px)': {
-      selectors: { 'dialog&': { maxHeight: 'calc(100dvh - 200px)' } },
+      selectors: {
+        'dialog&': { maxHeight: 'calc(100dvh - 196px)' },
+        'dialog&[data-guided=false]': { maxHeight: 'calc(100dvh - 96px)' },
+      },
     },
   },
 });
@@ -53,6 +57,7 @@ globalStyle(
 globalStyle(`${header} button`, {
   '@media': {
     '(min-width: 768px) and (min-height: 781px)': { marginBottom: '-4px' },
+    [landscape]: { width: space[40], height: space[40] },
   },
 });
 globalStyle(`${header} fieldset label:last-child span`, {
@@ -70,6 +75,7 @@ globalStyle(`${sheet} .${header} fieldset label input + span`, {
   '@media': {
     '(min-width: 481px)': { minWidth: '96px' },
     [narrow]: { paddingInline: space[8] },
+    [landscape]: { minHeight: space[40], paddingBlock: space[4] },
   },
 });
 globalStyle(
@@ -89,7 +95,7 @@ export const questions = style({
   '@media': { [compact]: { gap: space[8] } },
 });
 export const tabs = style({
-  selectors: { 'div&': { gap: space[24], boxShadow: 'none' } },
+  selectors: { 'div&': { gap: space[24] } },
   '@media': {
     '(min-width: 768px)': { paddingInline: space[12] },
     '(min-width: 768px) and (min-height: 781px)': { marginBottom: '1px' },
@@ -108,12 +114,26 @@ globalStyle(`${tabs} [role="tab"]`, {
   },
 });
 export const memo = style({
+  position: 'relative',
   display: 'flex',
   flex: 1,
   paddingTop: '65px',
   '@media': {
     [compact]: { paddingTop: '56px' },
     '(max-width: 767px)': { paddingTop: 0 },
+    '(min-width: 768px)': {
+      '::before': {
+        content: '""',
+        position: 'absolute',
+        top: '47px',
+        left: `-${space[24]}`,
+        right: 0,
+        borderTop: `1px solid ${color.neutral[100]}`,
+      },
+    },
+    '(min-width: 768px) and (max-height: 540px)': {
+      '::before': { top: '31px' },
+    },
   },
 });
 

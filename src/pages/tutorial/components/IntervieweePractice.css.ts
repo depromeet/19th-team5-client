@@ -64,3 +64,6 @@ globalStyle(`${card} h2`, {
     '(max-height: 420px), (max-width: 640px)': { ...typography.title },
   },
 });
+globalStyle(`${card}:has(.${tag})`, {
+  '@media': { '(max-height: 540px)': { top: '96px' } },
+});

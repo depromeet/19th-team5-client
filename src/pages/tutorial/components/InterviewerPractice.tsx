@@ -235,6 +235,7 @@ export function InterviewerPractice({
       isOpen
       aria-label='면접관 질문 카드'
       className={styles.sheet}
+      data-guided={guided || step === 'end'}
       onRequestClose={onSkip}
     >
       <BottomSheet.Header className={styles.header}>
@@ -382,7 +383,7 @@ export function InterviewerPractice({
                 <CoachMark
                   open={sending}
                   interviewRole='interviewer'
-                  placement='send'
+                  placement={mic.on ? 'read' : 'send'}
                   step={3}
                   title='마이크를 켜고 질문을 보내주세요'
                   description='질문 보내기를 누르면 면접자 화면에 카드가 3초 동안 떠요. 마이크를 켜고 질문을 읽어주세요.'

@@ -7,7 +7,9 @@ export const root = style({
   position: 'relative',
   selectors: { 'div&': { paddingInline: `${space[24]} ${space[16]}` } },
   '@media': {
-    [narrow]: { selectors: { 'div&': { gap: space[8], padding: space[8] } } },
+    [`${narrow}, (max-height: 360px)`]: {
+      selectors: { 'div&': { gap: space[8], padding: space[8] } },
+    },
   },
 });
 globalStyle(`${root} .${dock.time}`, {
