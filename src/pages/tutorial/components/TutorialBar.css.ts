@@ -22,11 +22,13 @@ export const bar = style({
   whiteSpace: 'nowrap',
   selectors: { '&[data-waiting=true]': { top: '104px' } },
   '@media': {
+    '(max-width: 1730px)': {
+      selectors: { '&[data-waiting=true]': { top: space[16] } },
+    },
     '(max-width: 1600px)': {
       top: space[16],
       right: space[16],
       padding: space[12],
-      selectors: { '&[data-waiting=true]': { top: space[16] } },
     },
     [narrow]: {
       left: space[12],

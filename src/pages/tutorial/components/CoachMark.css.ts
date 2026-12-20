@@ -26,6 +26,13 @@ export const coach = style({
     '&[data-placement=send]': { vars: { '--coach-offset': '-284px' } },
   },
   '@media': {
+    '(min-width: 1181px) and (max-width: 1650px)': {
+      selectors: {
+        '&[data-placement=timer], &[data-placement=npc]': {
+          vars: { '--coach-offset': '-180px' },
+        },
+      },
+    },
     '(min-height: 841px) and (min-width: 961px)': {
       selectors: {
         '&[data-placement=send]': { vars: { '--coach-offset': '-279px' } },
@@ -142,7 +149,7 @@ globalStyle(`${message}:has([data-placement=read]) > svg`, { display: 'none' });
 globalStyle(`aside.${coach}[data-placement=read]`, {
   '@media': {
     '(min-width: 768px) and (min-height: 611px)': {
-      left: 'calc(50% - 180px) !important',
+      left: 'calc(100% - 396px) !important',
     },
   },
 });

@@ -9,6 +9,13 @@ import { CoachMark } from './CoachMark';
 import * as styles from './PracticePrompt.css';
 
 const inset = { top: 112, right: 24, bottom: 264, left: 24 };
+// 카메라가 움직여도 대화 버튼이 타이머를 가리지 않도록 위쪽 공간을 남긴다.
+const npcInset = {
+  ...inset,
+  get top() {
+    return window.innerHeight <= 420 ? inset.top : 192;
+  },
+};
 
 export function PracticePrompt({
   kind,
@@ -78,7 +85,7 @@ export function PracticePrompt({
     <ScreenAnchored
       anchor={anchor}
       fallbackClassName={npc ? styles.prompt : styles.seat}
-      inset={inset}
+      inset={npc ? npcInset : inset}
     >
       {actionButton}
     </ScreenAnchored>

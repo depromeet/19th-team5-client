@@ -109,7 +109,7 @@ export const flow = style({
   display: 'flex',
   alignItems: 'center',
   gap: space[16],
-  padding: `${space[16]} ${space[20]} ${space[16]} ${space[16]}`,
+  padding: '17.5px 21.5px 17.5px 17.5px',
   borderRadius: radius[16],
   background: color.neutral[25],
   selectors: {
@@ -119,11 +119,6 @@ export const flow = style({
     },
   },
   '@media': {
-    '(min-width: 541px) and (min-height: 481px)': {
-      selectors: {
-        '&[aria-current]': { padding: '17.5px 21.5px 17.5px 17.5px' },
-      },
-    },
     '(max-width: 540px)': { gap: space[8], padding: space[12] },
     [short]: { padding: space[8] },
   },
