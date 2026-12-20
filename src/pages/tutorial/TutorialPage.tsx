@@ -50,7 +50,12 @@ export function TutorialPage() {
       <TutorialHub
         role={role}
         onStart={() => setStage('toWaiting')}
-        onExit={() => navigate(interviewPaths.lobbyHome, { replace: true })}
+        onExit={() =>
+          navigate(interviewPaths.lobbyHome, {
+            replace: true,
+            state: { lobbyTour: typeof passIssuedAt === 'number' },
+          })
+        }
       />
     );
   }

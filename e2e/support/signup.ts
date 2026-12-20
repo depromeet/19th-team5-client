@@ -45,5 +45,33 @@ export async function skipTutorial(page: Page) {
       .click();
   }
   await expect(page).toHaveURL('/lobby');
+  await skipLobbyTour(page);
+}
+
+export async function skipLobbyTour(page: Page) {
+  const tour = page.getByRole('dialog', { name: '방향키로 이동해 보세요' });
+  await tour.getByRole('button', { name: '건너뛰기' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
+export async function finishLobbyTour(page: Page) {
+  const steps = [
+    '방향키로 이동해 보세요',
+    '면접방 예약',
+    '예약한 면접 확인',
+    '월드챗',
+  ];
+  for (const [index, title] of steps.entries()) {
+    const tour = page.getByRole('dialog', { name: title, exact: true });
+    const last = index === steps.length - 1;
+    await expect(tour).toContainText(`${index + 1} / 4`);
+    await expect(tour).toContainText(`4단계 중 ${index + 1}단계`);
+    await expect(tour.getByRole('button', { name: '건너뛰기' })).toHaveCount(
+      last ? 0 : 1,
+    );
+    const next = tour.getByRole('button', { name: last ? '시작하기' : '다음' });
+    await expect(next).toBeInViewport({ ratio: 1 });
+    await next.click();
+  }
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }

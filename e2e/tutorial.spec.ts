@@ -6,7 +6,11 @@ import {
   setFakeMicMode,
 } from './support/fakeMicrophone.ts';
 import { issueVisitorPass } from './support/reservation.ts';
-import { skipTutorial } from './support/signup.ts';
+import {
+  finishLobbyTour,
+  skipLobbyTour,
+  skipTutorial,
+} from './support/signup.ts';
 import { disableWebGL } from './support/webgl.ts';
 
 function button(page: Page, name: string) {
@@ -174,7 +178,7 @@ test('비회원이 연습을 건너뛰면 로비 투어 없이 비회원 메뉴�
   await expect(button(page, '면접방 예약')).toHaveCount(0);
 });
 
-test('회원은 건너뛴 직후 키오스크와 예약 버튼을 사용할 수 있다', async ({
+test('회원은 로비 안내를 건너뛴 직후 키오스크와 예약 버튼을 사용할 수 있다', async ({
   page,
 }) => {
   // 3D 대체 화면에서는 처음부터 키오스크 앞에 있다.
@@ -182,6 +186,7 @@ test('회원은 건너뛴 직후 키오스크와 예약 버튼을 사용할 수 
   await enterMemberTutorial(page);
   await button(page, '건너뛰기').click();
   await button(page, '건너뛰기').click();
+  await skipLobbyTour(page);
   await expectLobby(page);
   await expect(button(page, '면접방 예약')).toBeVisible();
   await page.keyboard.press('Space');
@@ -521,6 +526,7 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await page.reload();
   await expectAction(button(page, '로비 둘러보기'));
   await button(page, '로비 둘러보기').click();
+  await finishLobbyTour(page);
   await expectLobby(page);
   await expect(button(page, '면접방 예약')).toBeEnabled();
   await page.reload();
@@ -691,7 +697,7 @@ test.describe('터치 기기', () => {
     await expectAction(button(page, '김대리에게 말 걸기'));
   });
 
-  test('작은 화면에서도 면접 동작과 안내가 가려지지 않고 바로 로비로 복귀한다', async ({
+  test('작은 화면에서도 면접 동작과 안내가 가려지지 않고 로비 투어를 마친다', async ({
     page,
   }) => {
     test.setTimeout(60_000);
@@ -759,6 +765,7 @@ test.describe('터치 기기', () => {
     await expectGuide('면접 종료 버튼을 눌러주세요');
     await button(page, '면접 종료하기').tap();
     await button(page, '로비 둘러보기').tap();
+    await finishLobbyTour(page);
     await expectLobby(page);
     await page.setViewportSize({ width: 667, height: 375 });
     await expect(
