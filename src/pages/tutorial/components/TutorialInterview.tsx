@@ -77,13 +77,6 @@ export function TutorialInterview({
           </div>
         }
       >
-        {role === 'interviewer' &&
-          question === 2 &&
-          interviewerStep !== 'end' && (
-            <Toast className={styles.notice} role='status' showsCheck>
-              이번엔 직접 질문해보세요
-            </Toast>
-          )}
         {seated ? (
           <>
             <LiveParticipantsPanel

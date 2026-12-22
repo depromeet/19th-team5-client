@@ -8,6 +8,7 @@ import { BottomSheet } from '@/components/common/BottomSheet';
 import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
 import { Tabs } from '@/components/common/Tabs';
+import { Toast } from '@/components/common/Toast';
 import {
   commonQuestions,
   customQuestions,
@@ -25,6 +26,7 @@ import { useTutorialTimer } from '../useTutorialTimer';
 import { CoachMark } from './CoachMark';
 import * as styles from './InterviewerPractice.css';
 import { PracticeDock } from './PracticeDock';
+import { notice } from './TutorialInterview.css';
 
 export type InterviewerStep =
   | 'choose'
@@ -230,7 +232,18 @@ export function InterviewerPractice({
   const choosingCard = guided && !!target && choosing && showAction;
   const sending = guided && ready && showAction;
 
-  return (
+  function secondQuestionNotice() {
+    if (step === 'reply') return '면접자가 답변 중이에요';
+    if (step === 'finishMemo') return '메모를 저장하거나 지워주세요';
+    if (choosing || memoTab) return '이번엔 직접 질문해보세요';
+    if (!target)
+      return individual
+        ? `${individual.owner.name}님을 선택하세요`
+        : '질문할 면접자를 골라주세요';
+    return text.trim() ? '질문을 보내주세요' : '질문을 입력해주세요';
+  }
+
+  const sheet = (
     <BottomSheet
       isOpen
       aria-label='면접관 질문 카드'
@@ -417,5 +430,16 @@ export function InterviewerPractice({
         </CoachMark>
       </BottomSheet.Body>
     </BottomSheet>
+  );
+
+  return (
+    <>
+      {!guided && step !== 'end' && (
+        <Toast className={notice} role='status' showsCheck>
+          {secondQuestionNotice()}
+        </Toast>
+      )}
+      {sheet}
+    </>
   );
 }

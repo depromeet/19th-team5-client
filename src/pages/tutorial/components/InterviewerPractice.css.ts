@@ -48,12 +48,6 @@ export const header = style({
   '@media': { [narrow]: { gap: space[4] } },
 });
 
-globalStyle(
-  `${header} button:disabled, ${sheet} .${controls.row} button:disabled`,
-  {
-    color: color.neutral[700],
-  },
-);
 globalStyle(`${header} button`, {
   '@media': {
     '(min-width: 768px) and (min-height: 781px)': { marginBottom: '-4px' },
@@ -78,15 +72,15 @@ globalStyle(`${sheet} .${header} fieldset label input + span`, {
     [landscape]: { minHeight: space[40], paddingBlock: space[4] },
   },
 });
-globalStyle(
-  `${sheet} .${header} fieldset label input:checked + span,
-  ${sheet} .${header} fieldset:not(:has(:checked)) label:first-child input:enabled + span`,
-  {
-    background: color.neutral[900],
-    color: color.neutral[0],
-    boxShadow: 'none',
-  },
-);
+globalStyle(`${sheet} .${header} fieldset label input:checked + span`, {
+  background: color.neutral[900],
+  color: color.neutral[0],
+  boxShadow: 'none',
+});
+globalStyle(`${sheet} .${header} input:disabled:not(:checked) + span`, {
+  color: color.neutral[300],
+  background: color.neutral[25],
+});
 
 export const questions = style({
   display: 'grid',
@@ -181,12 +175,12 @@ export const intent = style({
 export const send = style({
   selectors: {
     'button&': { width: '144px', height: space[48] },
-    'button&:disabled': {
-      background: color.neutral[800],
-      color: color.neutral[0],
-    },
   },
   '@media': {
     '(max-width: 960px)': { selectors: { 'button&': { width: 'auto' } } },
   },
+});
+globalStyle(`${sheet} .${controls.dock} button:disabled`, {
+  background: color.neutral[25],
+  color: color.neutral[400],
 });
