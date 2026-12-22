@@ -14,6 +14,7 @@ import type {
 } from '@/hooks/waiting-room/roomSnapshot';
 import { useRoomMicrophone } from '@/hooks/waiting-room/useRoomMicrophone';
 import { npc, npcQuestions } from '@/mocks/waiting-room/npc';
+import { useRecordingConsentStore } from '@/stores/waiting-room/recordingConsentStore';
 import type { Participant } from '@/types/waiting-room/participant';
 import { seatsPerRole } from '@/utils/reservation';
 import * as styles from '../WaitingRoomPage.css';
@@ -141,7 +142,9 @@ export function LiveWaitingRoom({
               onClose={() => setPanel(null)}
             />
           )}
-          {panel === 'mic' && <LocalMicTest onClose={() => setPanel(null)} />}
+          {panel === 'mic' && (
+            <LocalMicTest roomId={roomId} onClose={() => setPanel(null)} />
+          )}
           {!isInterviewer && panel === 'practice' && (
             <NpcPracticeSheet
               isOpen
@@ -162,9 +165,19 @@ export function LiveWaitingRoom({
 }
 
 /** 테스트 음성은 브라우저에서만 재생한다. 닫거나 서버 단계가 바뀌면 트랙과 녹음을 정리한다. */
-function LocalMicTest({ onClose }: { onClose: () => void }) {
+function LocalMicTest({
+  roomId,
+  onClose,
+}: {
+  roomId: string;
+  onClose: () => void;
+}) {
   const [started, setStarted] = useState(false);
   const mic = useRoomMicrophone({ enabled: started, isTesting: true });
+  const recordingSelected = useRecordingConsentStore(
+    (state) => state.consents[roomId] ?? false,
+  );
+  const setConsent = useRecordingConsentStore((state) => state.setConsent);
   return mic.isPermissionDenied ? (
     <MicPermissionDialog
       isOpen
@@ -178,7 +191,8 @@ function LocalMicTest({ onClose }: { onClose: () => void }) {
       microphone={mic}
       onStart={started ? undefined : () => setStarted(true)}
       onComplete={onClose}
-      showRecordingOption={false}
+      recordingSelected={recordingSelected}
+      onRecordingChange={(selected) => setConsent(roomId, selected)}
     />
   );
 }

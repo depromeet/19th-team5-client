@@ -28,20 +28,19 @@ type MicTestDialogProps = {
   microphone: RoomMicrophone;
   onComplete: () => void;
   onStart?: () => void;
-  showRecordingOption?: boolean;
+  /** 답변 녹음 동의. 동의 팝업에서 고른 값으로 바뀐다. */
+  recordingSelected: boolean;
+  onRecordingChange: (selected: boolean) => void;
 };
 
 export function MicTestDialog({ isOpen, ...props }: MicTestDialogProps) {
   const [attempt, setAttempt] = useState(0);
-  const [recordingSelected, setRecordingSelected] = useState(false);
   if (!isOpen) return null;
 
   return (
     <MicTestSession
       key={`${props.microphone.stream?.id}:${attempt}`}
       {...props}
-      recordingSelected={recordingSelected}
-      setRecordingSelected={setRecordingSelected}
       onRetest={() => setAttempt((previous) => previous + 1)}
     />
   );
@@ -51,15 +50,10 @@ function MicTestSession({
   microphone,
   onComplete,
   onStart,
-  showRecordingOption = true,
   recordingSelected,
-  setRecordingSelected,
+  onRecordingChange,
   onRetest,
-}: Omit<MicTestDialogProps, 'isOpen'> & {
-  recordingSelected: boolean;
-  setRecordingSelected: (selected: boolean) => void;
-  onRetest: () => void;
-}) {
+}: Omit<MicTestDialogProps, 'isOpen'> & { onRetest: () => void }) {
   const [consentOpenedFrom, setConsentOpenedFrom] = useState<
     'capture' | 'playback' | null
   >(null);
@@ -99,7 +93,7 @@ function MicTestSession({
   }
 
   function selectRecording(selected: boolean) {
-    setRecordingSelected(selected);
+    onRecordingChange(selected);
     setConsentOpenedFrom(null);
   }
 
@@ -170,16 +164,14 @@ function MicTestSession({
             onSelect={microphone.selectDevice}
             onRetry={microphone.retry}
           />
-          {showRecordingOption && (
-            <RecordingOption
-              checked={recordingSelected}
-              onChange={(selected) => {
-                if (selected)
-                  setConsentOpenedFrom(playback ? 'playback' : 'capture');
-                else setRecordingSelected(false);
-              }}
-            />
-          )}
+          <RecordingOption
+            checked={recordingSelected}
+            onChange={(selected) => {
+              if (selected)
+                setConsentOpenedFrom(playback ? 'playback' : 'capture');
+              else onRecordingChange(false);
+            }}
+          />
         </Dialog.Body>
         <Dialog.Footer>
           {(playback || failed) && (

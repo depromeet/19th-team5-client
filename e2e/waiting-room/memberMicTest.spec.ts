@@ -9,7 +9,11 @@ import { mockRoomAccess } from '../support/memberRoom.ts';
 import { micTestDialog, voiceReviewDialog } from '../support/waitingRoom.ts';
 import { disableWebGL } from '../support/webgl.ts';
 
-async function openWaitingRoom(page: Page, mic: FakeMicMode) {
+async function openWaitingRoom(
+  page: Page,
+  mic: FakeMicMode,
+  role: 'INTERVIEWEE' | 'INTERVIEWER' = 'INTERVIEWEE',
+) {
   await disableWebGL(page);
   await mockRoomAccess(page);
   await installFakeMicrophone(page, mic);
@@ -23,8 +27,8 @@ async function openWaitingRoom(page: Page, mic: FakeMicMode) {
         participants: [
           {
             participantId: 'self',
-            nickname: '회원 면접자',
-            role: 'INTERVIEWEE',
+            nickname: '회원',
+            role,
             avatar: '1',
             state: 'CONNECTED',
           },
@@ -96,3 +100,51 @@ test('연결된 마이크가 없으면 완료를 막고, 마이크를 연결하�
   await expect(micTest.getByText('연결된 마이크가 없어요')).toHaveCount(0);
   await expect(complete).toBeEnabled();
 });
+
+for (const role of ['INTERVIEWEE', 'INTERVIEWER'] as const) {
+  test(`${role}: 답변 녹음은 동의 팝업에서 고른 대로 체크되고, 다시 열어도 유지된다`, async ({
+    page,
+  }) => {
+    await openWaitingRoom(page, 'granted', role);
+    const micTest = micTestDialog(page);
+    await micTest.getByRole('button', { name: '마이크 테스트 시작' }).click();
+    const checkbox = micTest.getByRole('checkbox', {
+      name: /내 답변 녹음으로 기록하기 \(선택\)/,
+    });
+    await expect(checkbox).not.toBeChecked();
+
+    const consent = page.getByRole('dialog', {
+      name: '이번 면접, 내 답변을 녹음할까요?',
+    });
+    await checkbox.click();
+    await expect(consent).toContainText(
+      '면접 중 내 목소리만 녹음돼요. 녹음 파일은 나만 들을 수 있어요.',
+    );
+    await expect(micTest).toBeHidden();
+    await consent.getByRole('button', { name: '녹음하지 않음' }).click();
+    await expect(checkbox).not.toBeChecked();
+
+    await checkbox.click();
+    await consent.getByRole('button', { name: '녹음하기' }).click();
+    await expect(checkbox).toBeChecked();
+    // 체크를 풀 때는 묻지 않는다.
+    await checkbox.click();
+    await expect(consent).toBeHidden();
+    await expect(checkbox).not.toBeChecked();
+
+    // 목소리 확인 화면에서 동의해도 같은 값이 남는다.
+    await micTest.getByRole('button', { name: '완료', exact: true }).click();
+    const review = voiceReviewDialog(page);
+    const reviewCheckbox = review.getByRole('checkbox');
+    await reviewCheckbox.click();
+    await consent.getByRole('button', { name: '녹음하기' }).click();
+    await expect(reviewCheckbox).toBeChecked();
+    await review.getByRole('button', { name: '완료', exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page
+      .getByRole('button', { name: '마이크 테스트', exact: true })
+      .click();
+    await expect(micTest.getByRole('checkbox')).toBeChecked();
+  });
+}
