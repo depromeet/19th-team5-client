@@ -8,6 +8,8 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER']) {
   }) => {
     await mockRoomAccess(page);
     const received: string[] = [];
+    // 대기 단계가 끝났다는 서버 신호. 대기실에는 단계를 넘기는 버튼이 없다.
+    let finishWaiting = () => {};
     await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {
       const send = (type: string, payload: object) =>
         ws.send(JSON.stringify({ type, payload }));
@@ -17,7 +19,6 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER']) {
           nickname: 'Member',
           avatar: '1',
           role,
-          ready: false,
           state: 'CONNECTED',
         },
         {
@@ -25,12 +26,13 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER']) {
           nickname: 'Candidate',
           avatar: '2',
           role: 'INTERVIEWEE',
-          ready: false,
           state: 'CONNECTED',
         },
       ];
       const stage = (stage: string, extra: object = {}) =>
         send('interview.state', { stage, seatedParticipantIds: [], ...extra });
+      finishWaiting = () =>
+        stage(role === 'INTERVIEWER' ? 'INTERVIEWING' : 'SEATING');
       ws.onMessage((raw) => {
         const { type, payload } = JSON.parse(String(raw));
         received.push(type);
@@ -39,10 +41,6 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER']) {
             send('room.joined', { participantId: 'self' });
             send('room.participants', { participants });
             stage('WAITING');
-            break;
-          case 'room.setReady':
-            expect(payload.ready).toBe(true);
-            stage(role === 'INTERVIEWER' ? 'INTERVIEWING' : 'SEATING');
             break;
           case 'interview.sit':
             stage('INTERVIEWING', { seatedParticipantIds: ['self'] });
@@ -65,7 +63,7 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER']) {
     await skipMicTest(page);
     const scene = page.getByRole('region', { name: '3D 면접장' });
     await expect(scene).toHaveCount(0);
-    await page.getByRole('button', { name: '준비 완료' }).click();
+    finishWaiting();
     await expect(scene).toBeVisible();
     if (role === 'INTERVIEWEE') {
       await page.getByRole('button', { name: '앉기' }).click();
@@ -90,7 +88,7 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER']) {
         page.getByRole('link', { name: '평가표 작성하기' }),
       ).toHaveAttribute('href', '/write-review?roomId=31');
     }
-    expect(received).toContain('room.setReady');
+    expect(received).not.toContain('room.setReady');
   });
 }
 
@@ -206,7 +204,6 @@ test('선택한 면접자의 개별 질문을 메모 탭에서도 전송하고 �
           role,
           avatar: '1',
           state: 'CONNECTED',
-          ready: true,
         })),
       });
       const now = Date.now();

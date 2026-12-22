@@ -12,6 +12,7 @@ type ConnectionState =
   | 'unavailable'
   | 'forbidden'
   | 'replaced'
+  | 'noShow'
   | 'closed'
   | 'login';
 
@@ -117,6 +118,10 @@ export function useRoomConnection(roomId: string) {
               break;
             case 4009:
               setState('replaced');
+              break;
+            // 노쇼·중도 이탈이 확정되면 서버가 다시 받지 않으므로 재연결하지 않는다.
+            case 4010:
+              setState('noShow');
               break;
             case 4012:
               setState('closed');

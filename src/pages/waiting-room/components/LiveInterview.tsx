@@ -31,7 +31,8 @@ export function LiveInterview({
       role: p.role === 'INTERVIEWER' ? 'interviewer' : 'interviewee',
       avatar: p.avatar === '2' || p.avatar === 'girl' ? 'girl' : 'boy',
       isMe: p.participantId === room.selfId,
-      isReady: p.ready,
+      // 면접방에서는 준비 상태를 보여주지 않는다.
+      isReady: true,
     }),
   );
   const isSeated =

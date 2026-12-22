@@ -4,7 +4,6 @@ export type RoomParticipant = {
   role: 'INTERVIEWER' | 'INTERVIEWEE';
   avatar: string;
   state: string;
-  ready: boolean;
 };
 export type Movement = { x: number; z: number; yawRad: number; pose: string };
 export type AvatarPosition = Movement & { participantId: string };
@@ -25,8 +24,7 @@ function participant(value: unknown): value is RoomParticipant {
     typeof value.nickname === 'string' &&
     (value.role === 'INTERVIEWER' || value.role === 'INTERVIEWEE') &&
     typeof value.avatar === 'string' &&
-    typeof value.state === 'string' &&
-    typeof value.ready === 'boolean'
+    typeof value.state === 'string'
   );
 }
 function position(value: unknown): value is AvatarPosition {

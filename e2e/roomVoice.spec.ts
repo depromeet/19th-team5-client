@@ -87,7 +87,6 @@ test('대기 중에는 누구와도 음성을 주고받지 않고, 면접이 시
             nickname: 'Member',
             avatar: '1',
             role: 'INTERVIEWER',
-            ready: false,
             state: 'CONNECTED',
           },
         ],

@@ -10,7 +10,6 @@ const self = {
   nickname: '차분한 수달',
   avatar: '1',
   role: 'INTERVIEWEE',
-  ready: true,
   state: 'CONNECTED',
 };
 const others = [
@@ -19,7 +18,6 @@ const others = [
     nickname: '조용한 고래',
     avatar: '2',
     role: 'INTERVIEWEE',
-    ready: true,
     state: 'RECONNECTING',
   },
   {
@@ -27,7 +25,6 @@ const others = [
     nickname: '단단한 곰',
     avatar: '1',
     role: 'INTERVIEWER',
-    ready: true,
     state: 'CONNECTED',
   },
 ];

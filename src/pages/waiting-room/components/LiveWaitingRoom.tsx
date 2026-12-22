@@ -65,7 +65,8 @@ export function LiveWaitingRoom({
         role,
         avatar: p.avatar === '2' || p.avatar === 'girl' ? 'girl' : 'boy',
         isMe: p.participantId === room.selfId,
-        isReady: p.ready,
+        // 서버가 준비 상태를 보내지 않는다. 내 마이크 체크 상태는 참가자 패널 단계에서 연결한다.
+        isReady: false,
         isReconnecting: p.state === 'RECONNECTING',
       }),
     );
@@ -110,12 +111,6 @@ export function LiveWaitingRoom({
               label='마이크 테스트'
               onToggleMic={() => setPanel('mic')}
             />
-            <Button
-              variant='dark'
-              onClick={() => send('room.setReady', { ready: !self.ready })}
-            >
-              {self.ready ? '준비 취소' : '준비 완료'}
-            </Button>
           </div>
           {isDemoRoom(roomId) && isInterviewer && (
             <Button

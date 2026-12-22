@@ -21,7 +21,6 @@ async function connectRoom(page: Page) {
       nickname: '회원 면접자',
       avatar: '2',
       state: 'CONNECTED',
-      ready: false,
     };
     const participants = () =>
       send('room.participants', { participants: [member] });
@@ -29,7 +28,7 @@ async function connectRoom(page: Page) {
       send('interview.state', { stage: 'SEATING', seatedParticipantIds: [] });
     };
     ws.onMessage((raw) => {
-      const { type, payload } = JSON.parse(String(raw));
+      const { type } = JSON.parse(String(raw));
       sent.push(type);
       if (type === 'room.join') {
         send('room.joined', { participantId: 'self' });
@@ -42,16 +41,12 @@ async function connectRoom(page: Page) {
           stageEndTime: new Date(now + 600_000).toISOString(),
         });
       }
-      if (type === 'room.setReady') {
-        member.ready = payload.ready;
-        participants();
-      }
     });
   });
   return { sent, seat: () => seat() };
 }
 
-test('실제 면접자 대기실에서 마이크를 재생하고 내 서류·준비 상태·연습을 확인한 뒤 서버 신호로 면접장에 들어간다', async ({
+test('실제 면접자 대기실에서 마이크를 재생하고 내 서류·연습을 확인한 뒤 서버 신호로 면접장에 들어간다', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -108,8 +103,6 @@ test('실제 면접자 대기실에서 마이크를 재생하고 내 서류·준
   await expect(page.getByRole('dialog')).toHaveCount(0);
   const panel = page.getByRole('region', { name: '참가자' });
   await expect(panel).toContainText('회원 면접자 (나)');
-  await page.getByRole('button', { name: '준비 완료' }).click();
-  await expect(panel).toContainText('준비 완료');
   await expect(page.getByRole('timer')).toContainText('면접 시작까지');
   await page.getByRole('button', { name: '내 자소서 펼치기' }).click();
   await expect(page.getByRole('region', { name: '내 자소서' })).toContainText(
@@ -134,7 +127,7 @@ test('실제 면접자 대기실에서 마이크를 재생하고 내 서류·준
   await expect(page.getByRole('button', { name: '연습 끝내기' })).toHaveCount(
     0,
   );
-  expect(room.sent).toContain('room.setReady');
+  expect(room.sent).not.toContain('room.setReady');
   expect(room.sent).not.toContain('voice.join');
   expect(errors).toEqual([]);
 });

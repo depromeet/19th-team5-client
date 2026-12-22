@@ -10,7 +10,6 @@ const participants = [
     nickname: 'Interviewer',
     avatar: '1',
     role: 'INTERVIEWER',
-    ready: false,
     state: 'CONNECTED',
   },
   {
@@ -18,7 +17,6 @@ const participants = [
     nickname: 'Candidate',
     avatar: '2',
     role: 'INTERVIEWEE',
-    ready: false,
     state: 'CONNECTED',
   },
 ];
@@ -82,22 +80,25 @@ test('실시간 대기실도 면접관에게는 면접관 대기실을, 면접�
       ).toBeVisible();
       await expect(page.getByText(scene, { exact: true })).toBeVisible();
       await expect(page.getByText(otherScene, { exact: true })).toHaveCount(0);
-      // 작은 화면에서도 준비 버튼과 우측 서류 버튼이 서로를 가리지 않아야 한다.
+      // 작은 화면에서도 하단 마이크 버튼과 우측 서류 버튼이 서로를 가리지 않아야 한다.
       await page.setViewportSize({ width: 360, height: 780 });
-      const ready = page.getByRole('button', { name: '준비 완료' });
+      const mic = page.getByRole('button', {
+        name: '마이크 테스트',
+        exact: true,
+      });
       const documents = page.getByRole('button', {
         name:
           participantId === 'interviewer'
             ? '내 사전 질문 펼치기'
             : '내 자소서 펼치기',
       });
-      const [readyBox, documentsBox] = await Promise.all([
-        ready.boundingBox(),
+      const [micBox, documentsBox] = await Promise.all([
+        mic.boundingBox(),
         documents.boundingBox(),
       ]);
-      if (!readyBox || !documentsBox)
+      if (!micBox || !documentsBox)
         throw new Error('대기실 버튼이 보이지 않아요.');
-      expect(readyBox.x + readyBox.width).toBeLessThanOrEqual(documentsBox.x);
+      expect(micBox.x + micBox.width).toBeLessThanOrEqual(documentsBox.x);
       expect(errors).toEqual([]);
     } finally {
       await context.close();

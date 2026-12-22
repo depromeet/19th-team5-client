@@ -9,7 +9,6 @@ const participants = [
     nickname: 'Interviewer',
     avatar: '1',
     role: 'INTERVIEWER',
-    ready: false,
     state: 'CONNECTED',
   },
   {
@@ -17,7 +16,6 @@ const participants = [
     nickname: 'Candidate',
     avatar: '2',
     role: 'INTERVIEWEE',
-    ready: false,
     state: 'CONNECTED',
   },
 ];

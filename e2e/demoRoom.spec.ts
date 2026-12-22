@@ -65,7 +65,6 @@ for (const role of ['INTERVIEWER', 'INTERVIEWEE']) {
                 nickname: 'Member',
                 avatar: '1',
                 state: 'CONNECTED',
-                ready: false,
               },
             ],
           });
