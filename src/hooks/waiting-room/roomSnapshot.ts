@@ -53,9 +53,11 @@ export function roomSnapshot(
   if (!object(payload)) return room;
   switch (type) {
     case 'room.joined':
-      return typeof payload.participantId === 'string'
-        ? { ...emptyRoom, selfId: payload.participantId }
-        : room;
+      if (typeof payload.participantId !== 'string') return room;
+      // 유예 안에 다시 들어오면 같은 participantId를 받는다. 새 스냅샷이 올 때까지 화면을 유지한다.
+      return payload.participantId === room.selfId
+        ? { ...room, notice: '' }
+        : { ...emptyRoom, selfId: payload.participantId };
     case 'room.participants': {
       const members = payload.participants;
       if (!Array.isArray(members) || !members.every(participant)) return room;

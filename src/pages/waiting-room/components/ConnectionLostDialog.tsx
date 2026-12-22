@@ -9,7 +9,8 @@ type ConnectionLostDialogProps = {
   /** 연결이 끊긴 뒤 다시 들어올 수 있는 시간(초) */
   rejoinSeconds: number;
   onLeave: () => void;
-  onReconnect: () => void;
+  /** 팝업을 닫고 연결을 기다린다. */
+  onConfirm: () => void;
 };
 
 /**
@@ -19,7 +20,7 @@ type ConnectionLostDialogProps = {
 export function ConnectionLostDialog({
   rejoinSeconds,
   onLeave,
-  onReconnect,
+  onConfirm,
 }: ConnectionLostDialogProps) {
   const [openedAt] = useState(Date.now);
   const remainingSeconds = useCountdown(rejoinSeconds, openedAt);
@@ -30,7 +31,7 @@ export function ConnectionLostDialog({
         앗, 연결이 끊겼어요
       </Dialog.Header>
       <Dialog.Description className={styles.centeredText}>
-        연결되면 대기실로 다시 돌아가요.
+        연결되면 이전 화면으로 다시 돌아가요.
       </Dialog.Description>
       <Dialog.Body>
         <div className={styles.rejoin}>
@@ -47,13 +48,8 @@ export function ConnectionLostDialog({
         >
           대기실 나가기
         </Button>
-        <Button
-          variant='dark'
-          size='large'
-          display='block'
-          onClick={onReconnect}
-        >
-          다시 연결하기
+        <Button variant='dark' size='large' display='block' onClick={onConfirm}>
+          확인
         </Button>
       </Dialog.Footer>
     </Dialog>

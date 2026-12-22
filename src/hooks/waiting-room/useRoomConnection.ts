@@ -16,6 +16,12 @@ type ConnectionState =
   | 'closed'
   | 'login';
 
+/** 서버가 끊긴 참가자의 자리를 지켜 주는 시간(5분 유예). 이 동안은 계속 다시 연결한다. */
+export const rejoinGraceSeconds = 5 * 60;
+/** 처음 입장할 때는 오래 기다리지 않고 몇 번만 다시 시도한다. */
+const entryRetryLimit = 3;
+const maxRetryDelay = 10_000;
+
 export function useRoomConnection(roomId: string) {
   const [state, setState] = useState<ConnectionState>('connecting');
 
@@ -28,14 +34,21 @@ export function useRoomConnection(roomId: string) {
     let timer: number | undefined;
     let joined = false;
     let retries = 0;
+    // 입장한 뒤 연결이 끊긴 시각. 이때부터 유예 시간 동안 다시 연결한다.
+    let lostAt: number | null = null;
 
     function reconnect() {
-      if (retries >= 3) {
+      const canRetry =
+        lostAt === null
+          ? retries < entryRetryLimit
+          : Date.now() - lostAt < rejoinGraceSeconds * 1000;
+      if (!canRetry) {
         setState('unavailable');
         return;
       }
       setState('reconnecting');
-      const delay = 1000 * 2 ** retries + Math.random() * 250;
+      const delay =
+        Math.min(1000 * 2 ** retries, maxRetryDelay) + Math.random() * 250;
       retries++;
       timer = window.setTimeout(connect, delay);
     }
@@ -86,6 +99,7 @@ export function useRoomConnection(roomId: string) {
               window.clearTimeout(timer);
               joined = true;
               retries = 0;
+              lostAt = null;
               setState('joined');
               setChannel(ws);
             } else if (event.type === 'room.error' && !joined) {
@@ -106,6 +120,7 @@ export function useRoomConnection(roomId: string) {
         };
         ws.onclose = ({ code }) => {
           window.clearTimeout(timer);
+          if (joined && lostAt === null) lostAt = Date.now();
           joined = false;
           setChannel(null);
           if (signal.aborted) return;

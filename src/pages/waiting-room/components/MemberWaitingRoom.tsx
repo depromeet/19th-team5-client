@@ -63,13 +63,16 @@ function ConnectedRoom({
     self?.role === 'INTERVIEWER' && stage === 'INTERVIEWING' && !!channel;
   const isFinished = stage === 'FINISHED';
   if (state === 'login') return <Navigate to='/login' replace />;
-  if (stage === 'WAITING' && self && channel) {
+  // 다시 연결하는 동안에도 대기실을 그대로 두어 마이크와 열어 둔 화면을 지킨다.
+  const isReconnecting = state === 'reconnecting';
+  if (stage === 'WAITING' && self && (channel || isReconnecting)) {
     return (
       <LiveWaitingRoom
         roomId={roomId}
         room={room}
         self={self}
         channel={channel}
+        isReconnecting={isReconnecting}
       />
     );
   }

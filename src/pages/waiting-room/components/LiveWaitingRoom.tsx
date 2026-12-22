@@ -1,10 +1,10 @@
 import { IconBracketLeftArrowRightLine } from '@karrotmarket/react-monochrome-icon';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { CountDown } from '@/components/common/CountDown';
 import { iconButton } from '@/components/common/IconButton.css';
-import { reservationPaths } from '@/constants/common/paths';
+import { interviewPaths, reservationPaths } from '@/constants/common/paths';
 import { isDemoRoom } from '@/constants/demoRoom';
 import { useNow } from '@/hooks/common/useNow';
 import { useMemberReservations } from '@/hooks/reservation/useMemberReservations';
@@ -12,6 +12,7 @@ import type {
   emptyRoom,
   RoomParticipant,
 } from '@/hooks/waiting-room/roomSnapshot';
+import { rejoinGraceSeconds } from '@/hooks/waiting-room/useRoomConnection';
 import {
   type RoomMicrophone,
   useRoomMicrophone,
@@ -21,6 +22,7 @@ import { useRecordingConsentStore } from '@/stores/waiting-room/recordingConsent
 import type { Participant } from '@/types/waiting-room/participant';
 import { seatsPerRole } from '@/utils/reservation';
 import * as styles from '../WaitingRoomPage.css';
+import { ConnectionLostDialog } from './ConnectionLostDialog';
 import { MemberResume } from './MemberResume';
 import { MemberWrittenQuestions } from './MemberWrittenQuestions';
 import { MicDock } from './MicDock';
@@ -36,11 +38,13 @@ export function LiveWaitingRoom({
   room,
   self,
   channel,
+  isReconnecting,
 }: {
   roomId: string;
   room: typeof emptyRoom;
   self: RoomParticipant;
-  channel: WebSocket;
+  channel: WebSocket | null;
+  isReconnecting: boolean;
 }) {
   const isInterviewer = self.role === 'INTERVIEWER';
   const role = isInterviewer ? 'interviewer' : 'interviewee';
@@ -58,7 +62,11 @@ export function LiveWaitingRoom({
       ? Math.max(0, Math.ceil((startsAt - now) / 1000))
       : undefined;
   const starting = seconds !== undefined && seconds > 0 && seconds <= 3;
+  const navigate = useNavigate();
   const [panel, setPanel] = useState<Panel>('mic');
+  // 확인을 누르면 이번 끊김 동안에는 끊김 안내를 다시 띄우지 않는다.
+  const [isLostNoticeClosed, setIsLostNoticeClosed] = useState(false);
+  if (!isReconnecting && isLostNoticeClosed) setIsLostNoticeClosed(false);
   if (starting && panel !== null) setPanel(null);
   // 마이크는 테스트를 시작할 때 켜고, 대기실에 있는 동안 유지한다. 테스트 중에만 소리를 받고
   // 테스트를 마치면 꺼진(음소거) 채로 들어와 하단 독에서 켜고 끈다.
@@ -82,7 +90,7 @@ export function LiveWaitingRoom({
       }),
     );
   function send(type: string, payload: object) {
-    if (channel.readyState === WebSocket.OPEN)
+    if (channel?.readyState === WebSocket.OPEN)
       channel.send(JSON.stringify({ type, payload }));
   }
   return (
@@ -174,6 +182,13 @@ export function LiveWaitingRoom({
         <p className={styles.memberNotice} role='alert'>
           {room.notice}
         </p>
+      )}
+      {isReconnecting && !isLostNoticeClosed && (
+        <ConnectionLostDialog
+          rejoinSeconds={rejoinGraceSeconds}
+          onLeave={() => navigate(interviewPaths.lobbyHome)}
+          onConfirm={() => setIsLostNoticeClosed(true)}
+        />
       )}
     </WaitingRoomSpace>
   );

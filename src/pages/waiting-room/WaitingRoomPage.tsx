@@ -227,7 +227,7 @@ function WaitingRoom({
         <ConnectionLostDialog
           rejoinSeconds={mockCountdowns.rejoin}
           onLeave={leaveRoom}
-          onReconnect={recheckConnection}
+          onConfirm={recheckConnection}
         />
       )}
     </>
