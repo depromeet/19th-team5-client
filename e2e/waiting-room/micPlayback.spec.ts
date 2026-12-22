@@ -27,7 +27,7 @@ test('버튼을 누르지 않아도 10초가 되면 녹음이 끝나고 두 버�
   await expect(capture.getByText('00:09')).toBeVisible({ timeout: 11_000 });
   await expect(review.getByText('00:10')).toBeVisible({ timeout: 3_000 });
   await expect(
-    review.getByRole('button', { name: '확인', exact: true }),
+    review.getByRole('button', { name: '완료', exact: true }),
   ).toBeVisible();
   const retry = review.getByRole('button', { name: '다시 하기' });
   await expect(retry).toBeVisible();
@@ -58,7 +58,7 @@ test('확인 후 방금 녹음한 소리를 재생하고, 다시 하기로 새�
   const clipRequest = page.waitForRequest((request) =>
     request.url().startsWith('blob:'),
   );
-  await capture.getByRole('button', { name: '확인', exact: true }).click();
+  await capture.getByRole('button', { name: '완료', exact: true }).click();
   await expect(review.getByRole('checkbox')).not.toBeChecked();
   const url = (await clipRequest).url();
 
@@ -95,9 +95,9 @@ test('확인 후 방금 녹음한 소리를 재생하고, 다시 하기로 새�
   const nextClip = page.waitForRequest((request) =>
     request.url().startsWith('blob:'),
   );
-  await capture.getByRole('button', { name: '확인', exact: true }).click();
+  await capture.getByRole('button', { name: '완료', exact: true }).click();
   expect((await nextClip).url()).not.toBe(url);
-  await review.getByRole('button', { name: '확인', exact: true }).click();
+  await review.getByRole('button', { name: '완료', exact: true }).click();
   await expect(review).toBeHidden();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(

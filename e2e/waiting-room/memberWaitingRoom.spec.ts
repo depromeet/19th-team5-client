@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from '../support/contract.ts';
-import { mockRoomAccess, skipMicTest } from '../support/memberRoom.ts';
+import { installFakeMicrophone } from '../support/fakeMicrophone.ts';
+import { mockRoomAccess, passMicTest } from '../support/memberRoom.ts';
 import { disableWebGL } from '../support/webgl.ts';
 
 /** 대기 중인 면접방에 함께 있는 면접관과 면접자 */
@@ -62,10 +63,11 @@ test('실시간 대기실도 면접관에게는 면접관 대기실을, 면접�
       await disableWebGL(page);
       await mockRoomAccess(page);
       await joinWaitingRoomAs(page, participantId);
+      await installFakeMicrophone(page);
       expect((await page.goto('/interviews/31/waiting-room'))?.status()).toBe(
         200,
       );
-      await skipMicTest(page);
+      await passMicTest(page);
 
       await expect(
         page.getByRole('heading', { name: '대기 중' }),

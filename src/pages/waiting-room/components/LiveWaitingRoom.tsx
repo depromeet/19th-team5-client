@@ -178,7 +178,6 @@ function LocalMicTest({ onClose }: { onClose: () => void }) {
       microphone={mic}
       onStart={started ? undefined : () => setStarted(true)}
       onComplete={onClose}
-      onSkip={onClose}
       showRecordingOption={false}
     />
   );

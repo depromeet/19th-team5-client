@@ -27,7 +27,6 @@ type MicTestDialogProps = {
   isOpen: boolean;
   microphone: RoomMicrophone;
   onComplete: () => void;
-  onSkip?: () => void;
   onStart?: () => void;
   showRecordingOption?: boolean;
 };
@@ -52,7 +51,6 @@ function MicTestSession({
   microphone,
   onComplete,
   onStart,
-  onSkip,
   showRecordingOption = true,
   recordingSelected,
   setRecordingSelected,
@@ -184,11 +182,6 @@ function MicTestSession({
           )}
         </Dialog.Body>
         <Dialog.Footer>
-          {onSkip && !playback && !failed && (
-            <Button variant='secondary' size='large' onClick={onSkip}>
-              나중에 하기
-            </Button>
-          )}
           {(playback || failed) && (
             <Button
               variant='secondary'
@@ -206,13 +199,7 @@ function MicTestSession({
             disabled={!onStart && !canConfirm}
             onClick={onStart ?? confirm}
           >
-            {onStart
-              ? '마이크 테스트 시작'
-              : failed
-                ? '대기실로'
-                : isMissing
-                  ? '완료'
-                  : '확인'}
+            {onStart ? '마이크 테스트 시작' : failed ? '대기실로' : '완료'}
           </Button>
         </Dialog.Footer>
       </Dialog>
