@@ -192,6 +192,7 @@ export function useRoomMicrophone({
         if (isCancelled) return;
         status = result;
         status.addEventListener('change', onChange);
+        onChange();
       })
       // 마이크 권한 조회를 지원하지 않는 브라우저는 다시 테스트 버튼으로만 확인한다.
       .catch(() => {});

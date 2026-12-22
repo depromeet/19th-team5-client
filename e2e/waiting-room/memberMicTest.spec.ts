@@ -188,6 +188,38 @@ test('마이크 권한을 거부하면 건너뛸 수 없고, 다시 테스트 �
   await expect(micTestDialog(page).getByText('듣고 있어요')).toBeVisible();
 });
 
+test('마이크 권한 조회 결과가 이미 허용이면 변경 이벤트 없이 다시 연결한다', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const promise = new Promise<PermissionStatus>((resolve) => {
+      Reflect.set(window, '__resolveMicPermission', () => {
+        resolve(
+          Object.assign(new EventTarget(), {
+            name: 'microphone',
+            state: 'granted' as const,
+            onchange: null,
+          }),
+        );
+      });
+    });
+    navigator.permissions.query = () => promise;
+  });
+  await openWaitingRoom(page, 'denied');
+  await micTestDialog(page)
+    .getByRole('button', { name: '마이크 테스트 시작' })
+    .click();
+  const permission = page.getByRole('dialog', {
+    name: '마이크 권한이 꺼져 있어요',
+  });
+  await expect(permission).toBeVisible();
+
+  await setFakeMicMode(page, 'granted');
+  await page.evaluate(() => Reflect.get(window, '__resolveMicPermission')());
+  await expect(permission).toBeHidden();
+  await expect(micTestDialog(page).getByText('듣고 있어요')).toBeVisible();
+});
+
 test('마이크 체크를 마치면 마이크가 꺼진 채 들어오고, 하단 독에서 켜고 끈다', async ({
   page,
 }) => {
