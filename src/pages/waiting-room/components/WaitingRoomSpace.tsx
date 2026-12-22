@@ -40,6 +40,7 @@ const npcPromptInset: ScreenInset = {
 export function WaitingRoomSpace({
   interviewRole: role,
   participants,
+  roster = participants,
   capacity,
   title,
   remainingSeconds,
@@ -52,6 +53,8 @@ export function WaitingRoomSpace({
 }: {
   interviewRole: InterviewRole;
   participants: readonly Participant[];
+  /** 참가자 패널 목록. 3D 장면에는 같은 역할만 보이지만 패널에는 다른 역할도 보일 때 넘긴다. */
+  roster?: readonly Participant[];
   capacity: number;
   title: string;
   remainingSeconds?: number;
@@ -100,7 +103,7 @@ export function WaitingRoomSpace({
       {countdown ?? (
         <ParticipantsPanel
           className={styles.participants}
-          participants={participants}
+          participants={roster}
           capacity={capacity}
         />
       )}

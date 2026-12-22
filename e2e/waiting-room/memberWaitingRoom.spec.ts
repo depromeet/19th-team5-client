@@ -73,9 +73,11 @@ test('실시간 대기실도 면접관에게는 면접관 대기실을, 면접�
         page.getByRole('heading', { name: '대기 중' }),
       ).toBeVisible();
       const panel = page.getByRole('region', { name: '참가자' });
-      await expect(panel.getByRole('listitem')).toHaveCount(1);
-      await expect(panel).toContainText(
-        participantId === 'interviewer' ? 'Interviewer (나)' : 'Candidate (나)',
+      // 참가자 목록에는 다른 역할도 함께 보이고, 나는 맨 앞에 있다.
+      await expect(panel.getByRole('listitem')).toHaveText(
+        participantId === 'interviewer'
+          ? [/^Interviewer \(나\)/, /^Candidate/]
+          : [/^Candidate \(나\)/, /^Interviewer/],
       );
       await expect(
         page.getByRole('button', { name: '마이크', exact: true }),

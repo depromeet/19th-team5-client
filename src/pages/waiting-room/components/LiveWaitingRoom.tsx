@@ -75,20 +75,27 @@ export function LiveWaitingRoom({
     enabled: isMicStarted,
     isTesting: panel === 'mic',
   });
-  const participants = room.participants
-    .filter((p) => p.role === self.role)
+  // 마이크 확인을 마쳤는지는 나만 안다. 서버가 다른 참가자의 상태를 보내지 않아 배지는 내 것만 띄운다.
+  const [isMicChecked, setIsMicChecked] = useState(false);
+  // 패널에는 면접자와 면접관을 모두 나를 맨 앞, 면접자, 면접관 순으로 보여 주고, 3D 장면에는 같은 역할만 둔다.
+  const roster = room.participants
     .map(
       (p): Participant => ({
         id: p.participantId,
         nickname: p.nickname,
-        role,
+        role: p.role === 'INTERVIEWER' ? 'interviewer' : 'interviewee',
         avatar: p.avatar === '2' || p.avatar === 'girl' ? 'girl' : 'boy',
         isMe: p.participantId === room.selfId,
-        // 서버가 준비 상태를 보내지 않는다. 내 마이크 체크 상태는 참가자 패널 단계에서 연결한다.
-        isReady: false,
+        isReady: p.participantId === room.selfId ? isMicChecked : undefined,
         isReconnecting: p.state === 'RECONNECTING',
       }),
+    )
+    .sort(
+      (a, b) =>
+        Number(b.isMe) - Number(a.isMe) ||
+        Number(a.role === 'interviewer') - Number(b.role === 'interviewer'),
     );
+  const participants = roster.filter((p) => p.role === role);
   function send(type: string, payload: object) {
     if (channel?.readyState === WebSocket.OPEN)
       channel.send(JSON.stringify({ type, payload }));
@@ -97,7 +104,8 @@ export function LiveWaitingRoom({
     <WaitingRoomSpace
       interviewRole={role}
       participants={participants}
-      capacity={seatsPerRole}
+      roster={roster}
+      capacity={seatsPerRole * 2}
       title={booking?.room.title ?? '면접 대기실'}
       remainingSeconds={seconds}
       positions={room.positions}
@@ -165,7 +173,10 @@ export function LiveWaitingRoom({
               roomId={roomId}
               mic={mic}
               onStart={isMicStarted ? undefined : () => setIsMicStarted(true)}
-              onClose={() => setPanel(null)}
+              onClose={() => {
+                setIsMicChecked(true);
+                setPanel(null);
+              }}
             />
           )}
           {!isInterviewer && panel === 'practice' && (
