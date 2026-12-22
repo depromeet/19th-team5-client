@@ -1,4 +1,8 @@
-import { IconILowercaseSerifCircleLine } from '@karrotmarket/react-monochrome-icon';
+import {
+  IconChevronLeftLine,
+  IconChevronRightLine,
+  IconILowercaseSerifCircleLine,
+} from '@karrotmarket/react-monochrome-icon';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -168,7 +172,7 @@ export function SchedulePage() {
   const ready = offlineAuth || apiBookings.isSuccess;
   return (
     <div className={styles.split}>
-      <section className={styles.panel}>
+      <section className={styles.schedulePanel}>
         <h1>면접 스케줄</h1>
         {!offlineAuth && apiBookings.isPending && (
           <p role='status'>예약 일정을 확인하고 있어요.</p>
@@ -206,6 +210,7 @@ export function SchedulePage() {
             const entry = item.demo || now >= item.opensAt;
             const ongoing = offlineAuth && startsAt <= now;
             const locked = !canCancel(item, now);
+            const confirmed = item.confirmed && now < item.cancelUntil;
             return (
               <section key={item.id} className={styles.stack}>
                 {index === 0 ? (
@@ -275,7 +280,8 @@ export function SchedulePage() {
                   </div>
                   <div
                     className={styles.bookingNotice}
-                    data-locked={locked && !entry}
+                    data-locked={locked && !entry && !confirmed}
+                    data-confirmed={confirmed && !entry}
                   >
                     <IconILowercaseSerifCircleLine size={16} aria-hidden />
                     {entry
@@ -297,16 +303,23 @@ export function SchedulePage() {
           items
             .filter((item) => item.status === 'CANCELED')
             .map((item) => (
-              <article key={item.id} className={styles.card}>
-                <strong>{item.title} · 예약 취소</strong>
-                <p>
+              <article key={item.id} className={styles.booking}>
+                <div>
+                  <strong>
+                    {recordDate(item.startsAt).slice(5)}{' '}
+                    {formatRoomTime(item.startsAt)}
+                  </strong>
+                  <p>{item.title} · 예약 취소</p>
+                </div>
+                <div className={styles.bookingNotice} data-locked>
+                  <IconILowercaseSerifCircleLine size={16} aria-hidden />
                   면접관이 모이지 않아 면접이 취소됐어요. 면접권 1장을
                   돌려드렸어요.
-                </p>
+                </div>
               </article>
             ))}
       </section>
-      <aside className={styles.aside} aria-label='예약 달력'>
+      <aside className={styles.calendarPanel} aria-label='예약 달력'>
         <div className={styles.row}>
           <strong>{monthLabel.format(month)}</strong>
           <div className={styles.actions}>
@@ -316,7 +329,7 @@ export function SchedulePage() {
               aria-label='이전 달'
               onClick={() => moveMonth(-1)}
             >
-              ‹
+              <IconChevronLeftLine size={20} aria-hidden />
             </Button>
             <Button
               size='small'
@@ -324,7 +337,7 @@ export function SchedulePage() {
               aria-label='다음 달'
               onClick={() => moveMonth(1)}
             >
-              ›
+              <IconChevronRightLine size={20} aria-hidden />
             </Button>
           </div>
         </div>
@@ -364,8 +377,9 @@ export function SchedulePage() {
             );
           })}
         </div>
-        <p className={styles.muted}>
-          <span className={styles.reserved}>● 예약</span>　● 진행 완료
+        <p className={styles.legend}>
+          <span>예약</span>
+          <span>진행 완료</span>
         </p>
         {ready && selectedDay !== null && (
           <div className={styles.stack} aria-live='polite'>
@@ -395,6 +409,7 @@ export function SchedulePage() {
         )}
       </aside>
       <Dialog
+        className={styles.cancelDialog}
         isOpen={!!selected}
         closedby='closerequest'
         onCancel={() => !cancellation.isPending && select(null)}
@@ -422,6 +437,7 @@ export function SchedulePage() {
         <Dialog.Footer>
           <Button
             variant='secondary'
+            size='large'
             display='block'
             disabled={cancellation.isPending}
             onClick={() => select(null)}
@@ -430,6 +446,7 @@ export function SchedulePage() {
           </Button>
           <Button
             variant='danger'
+            size='large'
             display='block'
             disabled={
               cancellation.isPending || !selected || !canCancel(selected, now)

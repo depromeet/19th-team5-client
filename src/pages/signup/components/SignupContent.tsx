@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Outlet, ScrollRestoration, useMatch } from 'react-router';
+import { IconMoingLogo } from '@/assets/icons';
 import * as gnb from '@/components/common/GNB.css';
 import { gnbLabels } from '@/constants/common/gnbLabels';
 import { signupPaths } from '@/constants/common/paths';
@@ -36,8 +37,12 @@ export function SignupContent({
     <div className={styles.signup} data-pass={!!pass}>
       <header className={gnb.header}>
         <div className={gnb.content}>
-          <span className={styles.brand}>
-            {gnbLabels.member.brand.toLowerCase()}
+          <span
+            className={gnb.logo}
+            role='img'
+            aria-label={gnbLabels.member.brand}
+          >
+            <IconMoingLogo aria-hidden />
           </span>
         </div>
       </header>

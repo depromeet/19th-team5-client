@@ -104,6 +104,7 @@ export const invitationDescription = style({
   },
 });
 globalStyle(`${invitationDescription} ${divider}`, {
+  height: '11px',
   '@media': { [mobile]: { display: 'block', height: 0 } },
 });
 export const invitationLink = style([

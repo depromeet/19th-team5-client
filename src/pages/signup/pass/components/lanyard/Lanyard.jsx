@@ -230,7 +230,12 @@ const Lanyard = ({
     const bandGeometry = buildBandGeometry(SAMPLES);
     const band = new THREE.Mesh(bandGeometry, bandMaterial);
     band.frustumCulled = false;
-    scene.add(band);
+    const otherBand = band.clone();
+    const slope = Math.tan(THREE.MathUtils.degToRad(26.34));
+    band.matrixAutoUpdate = otherBand.matrixAutoUpdate = false;
+    band.matrix.makeShear(0, 0, -slope, 0, 0, 0);
+    otherBand.matrix.makeShear(0, 0, slope, 0, 0, 0);
+    scene.add(band, otherBand);
 
     const clampGroup = new THREE.Group();
     const clampMesh = new THREE.Mesh(
@@ -473,6 +478,10 @@ const Lanyard = ({
         curve.getPointAt(i / (SAMPLES - 1), points[i]);
       const length = curve.getLength();
       const held = 1 - mouth.distanceTo(tuck) / Math.max(length, 0.001);
+      // 같은 천을 클립에서 만나는 두 가닥으로 펼친다.
+      band.matrix.setPosition(slope * tuck.y, 0, 0);
+      otherBand.matrix.setPosition(-slope * tuck.y, 0, 0);
+      band.matrixWorldNeedsUpdate = otherBand.matrixWorldNeedsUpdate = true;
       const position = bandGeometry.getAttribute('position');
       const normal = bandGeometry.getAttribute('normal');
       const uv = bandGeometry.getAttribute('uv');
@@ -541,6 +550,10 @@ const Lanyard = ({
     const render = () => {
       cardGroup.position.copy(sim.body.position);
       cardGroup.quaternion.copy(sim.body.quaternion);
+      // 고리를 축으로 카드만 살짝 기울인다.
+      cardGroup.translateY(layout.ringY);
+      cardGroup.rotateZ(-Math.PI / 60);
+      cardGroup.translateY(-layout.ringY);
       updateBand();
       renderer.render(scene, camera);
       if (!canvas.isConnected) container.appendChild(canvas);

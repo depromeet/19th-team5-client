@@ -2,7 +2,7 @@ import {
   IconChevronDownLine,
   IconChevronLeftLine,
 } from '@karrotmarket/react-monochrome-icon';
-import { type ReactNode, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Avatar } from '@/components/common/Avatar';
 import { Glyph } from '@/components/common/Glyph';
@@ -83,6 +83,11 @@ function SamplePlayer() {
           <input
             aria-label='답변 재생 위치'
             type='range'
+            style={
+              {
+                '--played': `${duration ? (100 * time) / duration : 0}%`,
+              } as CSSProperties
+            }
             min={0}
             max={duration}
             step={0.01}
@@ -181,12 +186,13 @@ export function RecordDetail({
             )}
           </section>
           {!pending && (
-            <section className={styles.stack}>
+            <section className={s.comments}>
               <h2>한 줄 평</h2>
               {active?.comment ? (
                 <div className={s.comment}>
                   <div className={s.author}>
                     <Avatar
+                      className={s.avatar}
                       imageUrl={
                         recording !== undefined
                           ? '/images/kimDaeriProfile.png'
@@ -230,7 +236,7 @@ export function RecordDetail({
                       }}
                     >
                       <summary className={result.questionSummary}>
-                        <IconChevronDownLine size={14} aria-hidden />Q{i + 1}.{' '}
+                        <IconChevronDownLine size={16} aria-hidden />Q{i + 1}.{' '}
                         {q.question}
                       </summary>
                       <div className={s.body}>

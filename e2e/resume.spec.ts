@@ -38,6 +38,20 @@ test('경험과 답변을 저장·수정하고 등록하면 선택한 아바타�
   await page.getByRole('button', { name: '저장' }).click();
   await expect(register).toBeEnabled();
   await expect(page.getByText(/2개월/)).toBeVisible();
+  await page.getByRole('button', { name: '삭제', exact: true }).click();
+  const remove = page.getByRole('dialog', { name: '경험을 삭제할까요?' });
+  await expect(remove).toBeVisible();
+  expect(
+    await remove.evaluate(
+      (element) => getComputedStyle(element, '::backdrop').backgroundColor,
+    ),
+  ).toBe('rgba(25, 40, 57, 0.6)');
+  await page.goBack();
+  const leave = page.getByRole('dialog', { name: '여기까지만 작성할까요?' });
+  await expect(leave).toBeVisible();
+  await expect(page.locator('dialog:modal')).toHaveCount(1);
+  await leave.getByRole('button', { name: '좀 더 쓸게요' }).click();
+  await remove.getByRole('button', { name: '취소' }).click();
   await page.getByRole('button', { name: '수정' }).click();
   await page.getByRole('textbox', { name: '경험 제목' }).fill('취소할 수정');
   await page.getByRole('button', { name: '취소' }).click();

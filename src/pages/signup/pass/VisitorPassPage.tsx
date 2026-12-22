@@ -36,7 +36,9 @@ export function VisitorPassPage() {
         levelLabel={levelLabel}
       />
       <section className={s.details}>
-        <Tag tone='violet'>가입 완료</Tag>
+        <Tag tone='violet' className={s.tag}>
+          가입 완료
+        </Tag>
         <h1 className={signup.title}>
           출입증 나왔어요
           <br />

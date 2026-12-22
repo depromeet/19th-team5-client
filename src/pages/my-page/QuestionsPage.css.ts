@@ -27,8 +27,9 @@ export const summary = style([
   {
     ...typography.bodyLStrong,
     display: 'grid',
-    gridTemplateColumns: '36px minmax(0, 1fr) 20px',
-    gap: space[24],
+    gridTemplateColumns: '28px minmax(0, 1fr) 20px',
+    gap: space[32],
+    alignItems: 'start',
     padding: `${space[20]} ${space[24]}`,
     borderRadius: radius[16],
     '@media': {
@@ -50,12 +51,6 @@ export const number = style({
 globalStyle(`${card} > ${page.answer}`, {
   // 질문 번호와 화살표를 제외한 본문 열에 맞춘다.
   padding: '4px 76px 20px 84px',
-  color: color.neutral[700],
-  lineHeight: '26px',
+  color: color.neutral[600],
   '@media': { [narrow]: { padding: '0 16px 16px' } },
 });
-globalStyle(`${card} ${page.notice}`, {
-  display: 'grid',
-  gap: space[4],
-});
-globalStyle(`${card} strong`, typography.bodyMStrong);

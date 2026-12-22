@@ -1,6 +1,13 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import * as result from '@/pages/received-review/ReceivedReviewPage.css';
-import { color } from '@/styles/token';
+import { color, typography } from '@/styles/token';
+import * as page from '../MyPage.css';
+
+globalStyle(`${page.answer} ${page.notice}`, { display: 'grid', gap: 4 });
+globalStyle(`${page.answer} strong`, {
+  ...typography.bodyMStrong,
+  color: color.neutral[600],
+});
 
 export const guide = style([
   result.guide,
@@ -16,4 +23,4 @@ export const guide = style([
     borderColor: color.periwinkle[600],
   },
 ]);
-globalStyle(`${guide} strong`, { color: color.periwinkle[600] });
+globalStyle(`${page.answer} ${guide} strong`, { color: color.periwinkle[600] });

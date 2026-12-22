@@ -51,7 +51,7 @@ export function RecordPeriodSelect({
         }}
       >
         {label(months)}
-        <IconChevronDownLine size={20} aria-hidden />
+        <IconChevronDownLine size={open ? 20 : 16} aria-hidden />
       </button>
       {open && (
         <div

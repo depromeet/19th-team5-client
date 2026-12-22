@@ -75,7 +75,7 @@ export function MemberProfile() {
     );
   const data = profile.data;
   return (
-    <section key={email} className={styles.panel}>
+    <section key={email} className={profileStyles.panel}>
       <h1>내 정보</h1>
       {notice && (
         <Toast role='status' showsCheck className={profileStyles.toast}>
@@ -94,12 +94,13 @@ export function MemberProfile() {
       >
         {data.careerLevel && (
           <p>
-            경력 구분　<strong>{careers[data.careerLevel]}</strong>
+            <span>경력 구분</span>
+            <strong>{careers[data.careerLevel]}</strong>
           </p>
         )}
         {data.intervieweeCount != null && data.interviewerCount != null && (
           <p>
-            면접 참여　
+            <span>면접 참여</span>
             <strong>
               면접자 {data.intervieweeCount}회 · 면접관 {data.interviewerCount}
               회

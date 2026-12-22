@@ -1,4 +1,5 @@
 import glyphSprite from '@/assets/icons/glyphs.svg?no-inline';
+import wordmark from '@/assets/icons/moingLogo.svg?raw';
 import {
   color,
   fontFamily,
@@ -154,14 +155,46 @@ function drawBackground(
   ctx.restore();
 }
 
+function drawVisitorFront(
+  ctx: CanvasRenderingContext2D,
+  logo: HTMLImageElement,
+  watermark: HTMLImageElement,
+) {
+  const { width, height } = passLayouts.L;
+  const background = ctx.createLinearGradient(0, 0, width * 0.45, height);
+  background.addColorStop(0, color.periwinkle[200]);
+  background.addColorStop(0.36, color.primary[100]);
+  background.addColorStop(0.55, color.periwinkle[50]);
+  background.addColorStop(1, color.sky[200]);
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, width, height);
+  ctx.save();
+  ctx.globalAlpha = 0.5;
+  ctx.drawImage(watermark, 80, 174, 228, 228);
+  ctx.restore();
+  ctx.drawImage(logo, 123, 364, 42, 13);
+  const accent = ctx.createLinearGradient(0, 0, width, 0);
+  accent.addColorStop(0, color.primary[300]);
+  accent.addColorStop(1, color.periwinkle[400]);
+  ctx.fillStyle = accent;
+  ctx.fillRect(0, 384, width, 8);
+}
+
 export async function makePassArtwork(data: PassCardData) {
   const layout = passLayouts[data.size];
   const { width, height, details } = layout;
   const labels = getPassLabels(data);
   const style = passStyles[data.kind];
-  const [portrait, watermark] = await Promise.all([
+  const largeVisitor = data.kind === 'visitor' && data.size === 'L';
+  const ink = '#2A2068';
+  const [portrait, watermark, logo] = await Promise.all([
     loadImage(data.portraitUrl),
     loadWatermark(),
+    largeVisitor
+      ? loadImage(
+          `data:image/svg+xml;charset=utf-8,${encodeURIComponent(wordmark.replace(color.primary[700], ink))}`,
+        )
+      : null,
     Promise.allSettled([
       document.fonts.load('700 24px Pretendard'),
       document.fonts.load('600 14px Pretendard'),
@@ -201,11 +234,14 @@ export async function makePassArtwork(data: PassCardData) {
   text('MOING', width / 2, height * 0.47, layout.name[2] + 10, fontWeight.bold);
   text('INTERVIEW PASS', width / 2, height * 0.54, 12, fontWeight.semibold);
   const back = canvas.toDataURL('image/png');
-  drawBase();
+  if (logo) drawVisitorFront(ctx, logo, watermark);
+  else drawBase();
 
-  const [photoX, photoY, photoWidth, photoHeight, photoRadius] = layout.photo;
+  const [photoX, photoY, photoWidth, photoHeight, photoRadius] = largeVisitor
+    ? [86.75, 49, 114.5, 111, 18]
+    : layout.photo;
   ctx.save();
-  ctx.fillStyle = style.photo;
+  ctx.fillStyle = largeVisitor ? color.neutral[0] : style.photo;
   ctx.beginPath();
   ctx.roundRect(photoX, photoY, photoWidth, photoHeight, photoRadius);
   ctx.fill();
@@ -225,57 +261,69 @@ export async function makePassArtwork(data: PassCardData) {
   );
   ctx.restore();
 
-  const [nameX, nameY, nameSize] = layout.name;
-  ctx.textAlign = details ? 'start' : 'center';
-  text(
-    data.name,
-    nameX,
-    nameY,
-    nameSize,
-    fontWeight.bold,
-    details ? width - nameX - details.x : width - 20,
-  );
-  text(labels.role, nameX, layout.roleY, data.size === 'S' ? 12 : 14);
-  setFont(14, fontWeight.semibold);
-  const badgeWidth = Math.min(
-    Math.ceil(ctx.measureText(labels.badge).width) + 24,
-    details ? width - nameX - details.x : width - 20,
-  );
-  ctx.fillStyle = style.badge;
-  ctx.beginPath();
-  ctx.roundRect(
-    details ? nameX : (width - badgeWidth) / 2,
-    layout.badgeY,
-    badgeWidth,
-    28,
-    14,
-  );
-  ctx.fill();
-  ctx.fillStyle = color.neutral[0];
-  text(
-    labels.badge,
-    details ? nameX + 12 : nameX,
-    layout.badgeY + 19,
-    14,
-    fontWeight.semibold,
-    badgeWidth - 24,
-  );
-
+  if (largeVisitor) {
+    ctx.fillStyle = color.neutral[900];
+    text(data.name, width / 2, 196, 24, fontWeight.bold, 244);
+  } else {
+    const [nameX, nameY, nameSize] = layout.name;
+    ctx.textAlign = details ? 'start' : 'center';
+    text(
+      data.name,
+      nameX,
+      nameY,
+      nameSize,
+      fontWeight.bold,
+      details ? width - nameX - details.x : width - 20,
+    );
+    text(labels.role, nameX, layout.roleY, data.size === 'S' ? 12 : 14);
+    setFont(14, fontWeight.semibold);
+    const badgeWidth = Math.min(
+      Math.ceil(ctx.measureText(labels.badge).width) + 24,
+      details ? width - nameX - details.x : width - 20,
+    );
+    ctx.fillStyle = style.badge;
+    ctx.beginPath();
+    ctx.roundRect(
+      details ? nameX : (width - badgeWidth) / 2,
+      layout.badgeY,
+      badgeWidth,
+      28,
+      14,
+    );
+    ctx.fill();
+    ctx.fillStyle = color.neutral[0];
+    text(
+      labels.badge,
+      details ? nameX + 12 : nameX,
+      layout.badgeY + 19,
+      14,
+      fontWeight.semibold,
+      badgeWidth - 24,
+    );
+  }
   if (details) {
-    ctx.fillStyle = style.rule;
+    ctx.fillStyle = largeVisitor ? color.primary[300] : style.rule;
     ctx.fillRect(
-      details.x,
-      details.dividerY,
+      largeVisitor ? 21.8 : details.x,
+      largeVisitor ? 220 : details.dividerY,
       details.dividerWidth,
       data.size === 'L' ? 1.3 : 1,
     );
-    ctx.fillStyle = color.neutral[0];
+    ctx.fillStyle = largeVisitor ? ink : color.neutral[0];
     const date = dateFormatter.format(data.issuedAt).replaceAll('-', '.');
     for (const [index, [label, value]] of [
       ['소속', 'MOING'],
       ['가입일', date],
       [labels.stats, `${data.interviews}회`],
     ].entries()) {
+      if (largeVisitor) {
+        const y = 257 + index * 29;
+        ctx.textAlign = 'left';
+        text(label, 22, y, 16);
+        ctx.textAlign = 'right';
+        text(value, width - 22, y, 18, fontWeight.semibold);
+        continue;
+      }
       const y = details.rowY + index * details.gap;
       text(label, details.x, y, 14);
       text(value, details.valueX, y, 14, fontWeight.semibold);
@@ -284,7 +332,10 @@ export async function makePassArtwork(data: PassCardData) {
 
   const front = canvas.toDataURL('image/png');
   // 3D 모델의 구멍은 형상에서 뚫고, 정적 카드에는 시안의 슬롯을 그린다.
-  const [slotY, slotWidth, slotHeight] = layout.slot;
+  const [slotY, slotWidth, slotHeight] = largeVisitor
+    ? [22, 46.8, 10.4]
+    : layout.slot;
+  ctx.fillStyle = color.neutral[0];
   ctx.beginPath();
   ctx.roundRect(
     (width - slotWidth) / 2,
@@ -294,10 +345,10 @@ export async function makePassArtwork(data: PassCardData) {
     slotHeight / 2,
   );
   ctx.fill();
-  ctx.lineWidth = data.size === 'L' ? 2.6 : 2;
-  ctx.strokeStyle = color.neutral[500];
+  ctx.lineWidth = largeVisitor ? 1 : data.size === 'L' ? 2.6 : 2;
+  ctx.strokeStyle = largeVisitor ? color.neutral[200] : color.neutral[500];
   ctx.stroke();
-  // 시안의 흰 테두리. 3D 카드는 형상의 모서리가 달라 정적 카드에만 그린다.
+  // 3D 카드의 테두리는 모델의 옆면으로 표현한다.
   const borderWidth = data.size === 'L' ? 1.3 : 1;
   ctx.beginPath();
   ctx.roundRect(
@@ -308,7 +359,7 @@ export async function makePassArtwork(data: PassCardData) {
     layout.radius - borderWidth / 2,
   );
   ctx.lineWidth = borderWidth;
-  ctx.strokeStyle = color.neutral[0];
+  ctx.strokeStyle = largeVisitor ? color.periwinkle[200] : color.neutral[0];
   ctx.stroke();
   return { front, back, staticFront: canvas.toDataURL('image/png') };
 }
