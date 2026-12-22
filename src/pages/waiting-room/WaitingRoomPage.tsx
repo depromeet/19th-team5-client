@@ -197,6 +197,7 @@ function WaitingRoom({
         isOpen={!isStarting && !isMicReady && microphone.isPermissionDenied}
         isChecking={microphone.status === 'requesting'}
         onRetry={microphone.retry}
+        retryLabel='다시 테스트 하기'
       />
       {!isInterviewer && !isStarting && (
         <NpcPracticeSheet

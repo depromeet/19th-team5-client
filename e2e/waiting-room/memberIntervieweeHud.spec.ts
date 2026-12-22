@@ -1,7 +1,10 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from '../support/contract.ts';
-import { installFakeMicrophone } from '../support/fakeMicrophone.ts';
-import { mockRoomAccess, skipMicPermission } from '../support/memberRoom.ts';
+import {
+  installFakeMicrophone,
+  setFakeMicMode,
+} from '../support/fakeMicrophone.ts';
+import { mockRoomAccess } from '../support/memberRoom.ts';
 import { micTestDialog, voiceReviewDialog } from '../support/waitingRoom.ts';
 import { disableWebGL } from '../support/webgl.ts';
 
@@ -132,7 +135,7 @@ test('실제 면접자 대기실에서 마이크를 재생하고 내 서류·연
   expect(errors).toEqual([]);
 });
 
-test('마이크를 거부해도 입장하고 실패한 내 서류 조회를 다시 시도할 수 있다', async ({
+test('마이크 권한을 다시 허용해 입장하고 실패한 내 서류 조회를 다시 시도할 수 있다', async ({
   page,
 }) => {
   await connectRoom(page);
@@ -151,10 +154,21 @@ test('마이크를 거부해도 입장하고 실패한 내 서류 조회를 다�
     );
   await page.goto('/interviews/31/waiting-room');
   await page.getByRole('button', { name: '마이크 테스트 시작' }).click();
-  await expect(
-    page.getByRole('dialog', { name: '마이크 권한이 꺼져 있어요' }),
-  ).toBeVisible();
-  await skipMicPermission(page);
+  const permission = page.getByRole('dialog', {
+    name: '마이크 권한이 꺼져 있어요',
+  });
+  await expect(permission).toBeVisible();
+  // 마이크 체크는 필수라서 권한을 허용해야 대기실로 들어간다.
+  await setFakeMicMode(page, 'granted');
+  await permission.getByRole('button', { name: '다시 테스트 하기' }).click();
+  await expect(micTestDialog(page).getByText('00:01')).toBeVisible();
+  await micTestDialog(page)
+    .getByRole('button', { name: '완료', exact: true })
+    .click();
+  await voiceReviewDialog(page)
+    .getByRole('button', { name: '완료', exact: true })
+    .click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button', { name: '내 자소서 펼치기' }).click();
   await page.getByRole('button', { name: '자세히 보기' }).click();
   const sheet = page.getByRole('dialog', { name: '내 자소서' });

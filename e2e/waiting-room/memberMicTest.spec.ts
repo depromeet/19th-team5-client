@@ -148,3 +148,47 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER'] as const) {
     await expect(micTest.getByRole('checkbox')).toBeChecked();
   });
 }
+
+test('마이크 권한을 거부하면 건너뛸 수 없고, 다시 테스트 하기나 브라우저 설정 변경으로 다시 연결한다', async ({
+  page,
+}) => {
+  // 브라우저 설정에서 권한을 바꾸는 상황을 흉내 내려고 권한 조회를 가짜로 둔다.
+  await page.addInitScript(() => {
+    let state: PermissionState = 'denied';
+    const status = new EventTarget();
+    Object.defineProperty(status, 'state', { get: () => state });
+    navigator.permissions.query = async () => status as PermissionStatus;
+    Reflect.set(window, '__allowMic', () => {
+      state = 'granted';
+      status.dispatchEvent(new Event('change'));
+    });
+  });
+  await openWaitingRoom(page, 'denied');
+  await micTestDialog(page)
+    .getByRole('button', { name: '마이크 테스트 시작' })
+    .click();
+  const permission = page.getByRole('dialog', {
+    name: '마이크 권한이 꺼져 있어요',
+  });
+  await expect(permission).toContainText(
+    '면접에 참여하려면 마이크가 꼭 필요해요.',
+  );
+  await expect(permission.getByRole('listitem')).toHaveText([
+    /주소창 왼쪽 자물쇠 아이콘을 눌러요/,
+    /마이크를 “허용”으로 바꿔요/,
+    /아래 버튼으로 다시 확인해요/,
+  ]);
+  await expect(permission.getByRole('button')).toHaveText(['다시 테스트 하기']);
+  await page.keyboard.press('Escape');
+  await expect(permission).toBeVisible();
+
+  // 아직 거부 상태면 다시 눌러도 안내가 남는다.
+  await permission.getByRole('button', { name: '다시 테스트 하기' }).click();
+  await expect(permission).toBeVisible();
+
+  // 설정에서 허용으로 바꾸면 버튼 없이도 바로 마이크 테스트로 돌아간다.
+  await setFakeMicMode(page, 'granted');
+  await page.evaluate(() => Reflect.get(window, '__allowMic')());
+  await expect(permission).toBeHidden();
+  await expect(micTestDialog(page).getByText('듣고 있어요')).toBeVisible();
+});

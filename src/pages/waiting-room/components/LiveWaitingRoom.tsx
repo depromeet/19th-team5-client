@@ -183,7 +183,7 @@ function LocalMicTest({
       isOpen
       isChecking={mic.status === 'requesting'}
       onRetry={mic.retry}
-      onSkip={onClose}
+      retryLabel='다시 테스트 하기'
     />
   ) : (
     <MicTestDialog

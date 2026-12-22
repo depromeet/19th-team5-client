@@ -43,9 +43,3 @@ export async function passMicTest(page: Page) {
     .click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }
-
-/** 마이크 권한 안내를 넘긴다. */
-export async function skipMicPermission(page: Page) {
-  await page.getByRole('button', { name: '나중에 하기' }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-}

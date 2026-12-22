@@ -22,7 +22,7 @@ test('마이크 권한이 꺼져 있으면 안내하고, 권한을 켠 뒤 다�
   await expect(permission).toBeVisible();
 
   await setFakeMicMode(page, 'granted');
-  await permission.getByRole('button', { name: '다시 확인하기' }).click();
+  await permission.getByRole('button', { name: '다시 테스트 하기' }).click();
   await expect(permission).toBeHidden();
   await expect(micTestDialog(page).getByText('듣고 있어요')).toBeVisible();
 });
