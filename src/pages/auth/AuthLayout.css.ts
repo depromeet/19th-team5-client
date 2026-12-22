@@ -8,113 +8,135 @@ export const page = style({
   flexDirection: 'column',
   minHeight: '100dvh',
   color: color.neutral[900],
+  background: [
+    `radial-gradient(118% 83.53% at 127.64% 133.61%, ${color.primary[200]}A3, transparent)`,
+    `radial-gradient(158.65% 115.22% at -36.18% -35.86%, ${color.sky[400]}78, transparent)`,
+    color.neutral[0],
+  ].join(', '),
+  backgroundBlendMode: 'multiply',
 });
+
+globalStyle(`${page} nav`, {
+  '@media': {
+    '(min-width: 300px) and (max-width: 640px)': {
+      order: 0,
+      width: 'auto',
+      marginInlineStart: 'auto',
+    },
+  },
+});
+globalStyle(`${page} header > div`, {
+  '@media': { [mobile]: { paddingBlock: 0, columnGap: space[16] } },
+});
+globalStyle(`${page} nav a`, { color: color.neutral[900] });
+globalStyle(`${page} header a`, { textDecoration: 'none' });
 
 export const main = style({
   display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr)',
   flex: 1,
   placeItems: 'center',
   padding: space[24],
-  backgroundColor: color.neutral[200],
-  backgroundImage: 'linear-gradient(#12161C59, #12161C59)',
+  backgroundColor: `${color.neutral[900]}73`,
+  position: 'relative',
+  '::before': {
+    content: '""',
+    position: 'absolute',
+    inset: 0,
+    backdropFilter: 'blur(7px)',
+    pointerEvents: 'none',
+  },
   '@media': { [mobile]: { padding: space[16] } },
 });
 
 export const card = style({
+  position: 'relative',
   width: '100%',
   maxWidth: '600px',
   padding: space[40],
   borderRadius: radius[24],
   backgroundColor: color.neutral[0],
   boxShadow: '0 20px 56px rgb(18 23 28 / 16%)',
-  '@media': { [mobile]: { padding: space[24] } },
+  '@media': {
+    [mobile]: { padding: space[24] },
+    '(max-width: 360px)': { paddingInline: space[16] },
+  },
 });
 
-export const brand = style({
-  ...typography.h3,
-  display: 'flex',
-  alignItems: 'center',
-  gap: space[12],
-  marginBottom: space[24],
+globalStyle(`${card} input::placeholder`, {
+  '@media': { '(max-width: 360px)': { fontSize: '14px' } },
 });
 
 export const title = style({ ...typography.h3, margin: 0 });
+export const brand = style([title, { marginBottom: space[24] }]);
 export const description = style({
   ...typography.bodyM,
-  color: color.neutral[600],
+  color: color.neutral[500],
   margin: `${space[8]} 0 ${space[24]}`,
 });
-
 export const fields = style({
   display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr)',
   gap: space[16],
   marginBottom: space[24],
 });
-
-// 각 입력 아래에 한 줄의 검증 문구가 들어갈 자리를 둔다.
-export const field = style({ minHeight: '108px' });
-export const submit = style({
-  selectors: { 'button&': { borderRadius: '14px' } },
-});
-
+export const loginFields = style([
+  fields,
+  { minHeight: 204, alignContent: 'start' },
+]);
 export const links = style({
-  ...typography.bodySStrong,
   display: 'flex',
   justifyContent: 'center',
   alignItems: 'center',
-  gap: space[16],
-  minHeight: space[32],
-  marginTop: space[24],
-  color: color.neutral[300],
+  gap: space[4],
+  marginTop: '28px',
 });
-
+export const loginLinks = style([links, { marginTop: '96px' }]);
+export const divider = style({
+  width: 1,
+  height: 11,
+  background: color.neutral[300],
+});
 export const link = style({
   ...typography.bodySStrong,
-  color: color.primary[500],
+  color: color.neutral[500],
   textDecoration: 'none',
-  border: 0,
-  background: 'transparent',
-  padding: 0,
-  cursor: 'pointer',
+  padding: '6px 12px',
   ':hover': { textDecoration: 'underline' },
 });
-
-export const agreement = style({
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  gap: space[12],
-  marginBottom: space[24],
-});
-
-export const consent = style({
-  ...typography.bodyM,
-  display: 'flex',
-  alignItems: 'center',
-  gap: space[12],
-  color: color.neutral[700],
-  cursor: 'pointer',
-});
-
-export const details = style([
-  link,
-  { color: color.neutral[500], flexShrink: 0 },
-]);
-export const notice = style({
+export const signupLink = style([link, { color: color.periwinkle[500] }]);
+export const forgotLink = style([link, { color: color.neutral[400] }]);
+export const error = style({
   ...typography.bodyS,
   margin: `${space[12]} 0 0`,
-  color: color.neutral[600],
+  color: color.danger[500],
 });
-export const termsNotice = style([notice, { margin: `0 0 ${space[24]}` }]);
-export const error = style([notice, { color: color.danger[600] }]);
-export const mockMail = style({
-  ...typography.bodyM,
+export const toast = style({
+  position: 'fixed',
+  top: 112,
+  width: 'max-content',
+  pointerEvents: 'none',
+  '@media': { [mobile]: { top: 88 } },
+  left: '50%',
+  transform: 'translateX(-50%)',
+  zIndex: 1,
+  maxWidth: 'calc(100% - 32px)',
+  selectors: { 'p&': { whiteSpace: 'normal', wordBreak: 'keep-all' } },
+});
+export const expired = style({
+  textAlign: 'center',
+  wordBreak: 'keep-all',
+  selectors: { 'dialog&::backdrop': { background: `${color.neutral[900]}73` } },
+});
+globalStyle(`${expired} p`, { lineHeight: '26px', color: color.neutral[500] });
+
+export const signupFields = style([fields, { gap: space[12], paddingTop: 2 }]);
+export const passwords = style({
   display: 'grid',
-  gap: space[8],
-  marginTop: space[24],
-  padding: space[16],
-  borderRadius: radius[12],
-  background: color.neutral[50],
-  overflowWrap: 'anywhere',
+  gridTemplateColumns: 'minmax(0,1fr)',
+  gap: 'inherit',
+  minWidth: 0,
+  border: 0,
+  padding: 0,
+  margin: 0,
 });
-globalStyle(`${mockMail} p`, { margin: 0 });

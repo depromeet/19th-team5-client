@@ -20,7 +20,7 @@ async function loadMember(signal?: AbortSignal) {
   signal?.throwIfAborted();
   if (session !== localStorage.getItem(sessionKey))
     throw new Error('Session changed');
-  useAuthStore.setState({ email: member.email, resetTicket: null });
+  useAuthStore.setState({ email: member.email });
   return member;
 }
 
@@ -37,8 +37,8 @@ async function authenticate(
     );
     startSession(data.accessToken);
   } catch (error) {
-    const { status } = getApiErrorInfo(error);
-    if (mode === 'signup' && status === 409) return 'duplicate-email';
+    const { status, code } = getApiErrorInfo(error);
+    if (code === 'DUPLICATE_EMAIL') return 'duplicate-email';
     if (mode === 'login' && status === 401) return 'invalid-credentials';
     throw error;
   }
@@ -48,7 +48,7 @@ async function authenticate(
 
 export async function restoreAuth() {
   if (offlineAuth) return;
-  useAuthStore.setState({ email: null, resetTicket: null });
+  useAuthStore.setState({ email: null });
   if (!localStorage.getItem(sessionKey)) return;
   try {
     await refreshSession();
@@ -79,10 +79,27 @@ export const authApi: AuthDataSource = offlineAuth
             avatar: undefined,
           });
       },
-      async requestPasswordReset() {
-        throw new Error('Password recovery unavailable');
-      },
-      async resetPassword() {
-        return 'invalid-link';
+      async resetPassword(credentials, signal) {
+        await sessionClient.post('/api/v1/auth/password-reset', credentials, {
+          signal,
+        });
+        clearSession();
+        return 'success';
       },
     };
+
+export async function getPrivacyTerms({ signal }: { signal: AbortSignal }) {
+  if (offlineAuth)
+    return {
+      version: 'mock',
+      content:
+        '개인정보 수집·이용 동의 (로컬 테스트용)\n\n이메일과 비밀번호를 회원 식별 및 로그인에 사용합니다. 모의 계정 정보는 이 브라우저의 사이트 데이터를 삭제할 때까지 보관합니다.\n\n필수 항목에 동의하지 않으면 회원가입이 제한됩니다.',
+    };
+  const { data } = await sessionClient.get<{
+    version: string;
+    content: string;
+  }>('/api/v1/terms/privacy', { signal });
+  if (!data.version?.trim() || !data.content?.trim())
+    throw new Error('Missing privacy terms');
+  return data;
+}

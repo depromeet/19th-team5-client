@@ -4,33 +4,29 @@ export type AuthResult =
   | 'success'
   | 'onboarding'
   | 'duplicate-email'
+  | 'invalid-verification'
+  | 'terms-changed'
+  | 'invalid-password'
   | 'invalid-credentials';
-export type PasswordResetTicket = {
-  email: string;
-  id: string;
-  expiresAt: number;
-};
-export type PasswordResetResult =
-  | 'success'
-  | 'invalid-link'
-  | 'invalid-password';
 
 export type AuthOperation = (
   credentials: AuthCredentials,
   signal?: AbortSignal,
 ) => Promise<AuthResult>;
+
 export type AuthDataSource = {
-  signup: AuthOperation;
+  signup: (
+    credentials: AuthCredentials & {
+      verificationToken: string;
+      privacyConsent: { agreed: true; version: string };
+    },
+    signal?: AbortSignal,
+  ) => Promise<AuthResult>;
   login: AuthOperation;
-  requestPasswordReset: (
-    email: string,
-    signal?: AbortSignal,
-  ) => Promise<boolean>;
   resetPassword: (
-    ticket: PasswordResetTicket,
-    password: string,
+    credentials: { verificationToken: string; newPassword: string },
     signal?: AbortSignal,
-  ) => Promise<PasswordResetResult>;
+  ) => Promise<AuthResult>;
   currentEmail: () => string | null;
   logout: () => void | Promise<void>;
 };

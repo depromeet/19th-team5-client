@@ -1,6 +1,10 @@
 import { expect } from '@playwright/test';
 import { test } from './support/contract.ts';
-import { chooseAvatar, submitSignup } from './support/signup.ts';
+import {
+  chooseAvatar,
+  mockVerification,
+  submitSignup,
+} from './support/signup.ts';
 
 test('retries an interrupted signup without duplicating saved documents', async ({
   page,
@@ -97,6 +101,7 @@ test('retries an interrupted signup without duplicating saved documents', async 
     if (kind === 'cover-letters') return route.abort();
     return route.fulfill({ status: 201, json: saved });
   });
+  await mockVerification(page, email);
   await page.goto('/signup');
   await submitSignup(page, email);
   await chooseAvatar(page);

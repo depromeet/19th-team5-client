@@ -1,9 +1,10 @@
+import type { Purpose } from '@/apis/emailVerificationApi';
 import { saveAuthSession, useAuthStore } from '@/stores/authStore';
 import type { AuthDataSource, AuthResult } from '@/types/auth';
 import { passwordPattern } from '@/utils/authPassword';
 
 const accountPrefix = 'moing:mock:account:v1:';
-const resetLifetime = 15 * 60 * 1000;
+
 const encoder = new TextEncoder();
 
 async function passwordVerifier(password: string, salt: string) {
@@ -44,19 +45,71 @@ function readAccount(key: string) {
   return {
     salt: record.salt,
     verifier: record.verifier,
-    resetId:
-      'resetId' in record && typeof record.resetId === 'string'
-        ? record.resetId
-        : null,
-    resetExpiresAt:
-      'resetExpiresAt' in record && typeof record.resetExpiresAt === 'number'
-        ? record.resetExpiresAt
-        : 0,
   };
 }
 
+const sentCodes = new Map<
+  string,
+  { day: string; count: number; sentAt: number }
+>();
+
+export function sendMockCode(email: string, purpose: Purpose) {
+  const key = `${purpose}:${email.toLowerCase()}`;
+  const sent = sentCodes.get(key);
+  const now = Date.now();
+  if (sent && now - sent.sentAt < 60_000)
+    return {
+      status: 'cooldown',
+      seconds: 60 - Math.floor((now - sent.sentAt) / 1000),
+    } as const;
+  const day = new Date(now).toLocaleDateString('ko-KR', {
+    timeZone: 'Asia/Seoul',
+  });
+  const count = sent?.day === day ? sent.count : 0;
+  if (count >= 5) return { status: 'limited' } as const;
+  sentCodes.set(key, { day, count: count + 1, sentAt: now });
+  return { status: 'sent' } as const;
+}
+
+let verified:
+  | { email: string; purpose: Purpose; token: string; expiresAt: number }
+  | undefined;
+
+export function confirmMockCode(email: string, purpose: Purpose, code: string) {
+  const address = email.toLowerCase();
+  const registered = !!readAccount(accountPrefix + address);
+  if (code !== '123456' || registered !== (purpose === 'PASSWORD_RESET')) {
+    return 'EMAIL_CODE_MISMATCH';
+  }
+  const token = crypto.randomUUID();
+  verified = {
+    email: address,
+    purpose,
+    token,
+    expiresAt: Date.now() + 600_000,
+  };
+  return { verificationToken: token, expiresIn: 600 };
+}
+
+function consumeToken(token: string, purpose: Purpose) {
+  if (
+    !verified ||
+    verified.token !== token ||
+    verified.purpose !== purpose ||
+    verified.expiresAt <= Date.now()
+  )
+    return;
+  const { email } = verified;
+  verified = undefined;
+  return email;
+}
+
 export const authMock: AuthDataSource = {
-  async signup({ email, password }, signal) {
+  async signup({ email, password, verificationToken, privacyConsent }, signal) {
+    if (!privacyConsent.agreed || privacyConsent.version !== 'mock')
+      return 'terms-changed';
+    if (consumeToken(verificationToken, 'SIGNUP') !== email.toLowerCase())
+      return 'invalid-verification';
     const address = email.trim().toLowerCase();
     const accountKey = accountPrefix + address;
     // 같은 이메일로 여러 탭에서 가입해도 먼저 만든 계정의 비밀번호를 보존한다.
@@ -70,7 +123,7 @@ export const authMock: AuthDataSource = {
         signal?.throwIfAborted();
         localStorage.setItem(accountKey, JSON.stringify({ salt, verifier }));
         try {
-          saveAuthSession({ email: address, resetTicket: null });
+          saveAuthSession({ email: address });
         } catch (error) {
           localStorage.removeItem(accountKey);
           throw error;
@@ -90,71 +143,36 @@ export const authMock: AuthDataSource = {
     signal?.throwIfAborted();
     if (readAccount(accountKey)?.salt !== account.salt)
       return 'invalid-credentials';
-    saveAuthSession({ email: address, resetTicket: null });
+    saveAuthSession({ email: address });
     return 'success';
   },
-  async requestPasswordReset(email, signal) {
-    const address = email.trim().toLowerCase();
-    const key = accountPrefix + address;
-    return navigator.locks.request(key, { signal }, () => {
-      const account = readAccount(key);
-      if (!account) {
-        saveAuthSession({ resetTicket: null });
-        return false;
-      }
-      const ticket = {
-        email: address,
-        id: crypto.randomUUID(),
-        expiresAt: Date.now() + resetLifetime,
-      };
-      localStorage.setItem(
-        key,
-        JSON.stringify({
-          ...account,
-          resetId: ticket.id,
-          resetExpiresAt: ticket.expiresAt,
-        }),
-      );
-      try {
-        saveAuthSession({ resetTicket: ticket });
-      } catch (error) {
-        localStorage.setItem(key, JSON.stringify(account));
-        throw error;
-      }
-      return true;
-    });
-  },
-  async resetPassword(ticket, password, signal) {
-    if (!passwordPattern.test(password)) return 'invalid-password';
-    const key = accountPrefix + ticket.email;
-    return navigator.locks.request(key, { signal }, async () => {
-      const account = readAccount(key);
-      if (
-        !account ||
-        account.resetId !== ticket.id ||
-        account.resetExpiresAt <= Date.now()
-      )
-        return 'invalid-link' as const;
-      const salt = crypto.randomUUID();
-      const verifier = await passwordVerifier(password, salt);
-      signal?.throwIfAborted();
-      if (account.resetExpiresAt <= Date.now()) return 'invalid-link' as const;
-      localStorage.setItem(key, JSON.stringify({ salt, verifier }));
-      try {
-        const session = useAuthStore.getState();
-        saveAuthSession({
-          email: session.email === ticket.email ? null : session.email,
-          resetTicket: null,
-        });
-      } catch (error) {
-        localStorage.setItem(key, JSON.stringify(account));
-        throw error;
-      }
-      return 'success' as const;
-    });
+  async resetPassword({ verificationToken, newPassword }, signal) {
+    if (!passwordPattern.test(newPassword)) return 'invalid-password';
+    const email = consumeToken(verificationToken, 'PASSWORD_RESET');
+    if (!email) return 'invalid-verification';
+    const key = accountPrefix + email;
+    return navigator.locks.request(
+      key,
+      { signal },
+      async (): Promise<AuthResult> => {
+        const account = readAccount(key);
+        if (!account) return 'invalid-verification';
+        const salt = crypto.randomUUID();
+        const verifier = await passwordVerifier(newPassword, salt);
+        signal?.throwIfAborted();
+        localStorage.setItem(key, JSON.stringify({ salt, verifier }));
+        try {
+          saveAuthSession({ email: null });
+        } catch (error) {
+          localStorage.setItem(key, JSON.stringify(account));
+          throw error;
+        }
+        return 'success';
+      },
+    );
   },
   currentEmail: () => useAuthStore.getState().email,
   logout() {
-    saveAuthSession({ email: null, resetTicket: null });
+    saveAuthSession({ email: null });
   },
 };

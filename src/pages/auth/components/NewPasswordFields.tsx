@@ -1,7 +1,6 @@
 import { type SyntheticEvent, useRef, useState } from 'react';
 import { TextField } from '@/components/common/TextField';
 import { passwordHint, passwordPattern } from '@/utils/authPassword';
-import * as styles from '../AuthLayout.css';
 
 const mismatchMessage = '비밀번호가 서로 달라요';
 
@@ -29,7 +28,6 @@ export function NewPasswordFields({ label = '비밀번호' }: { label?: string }
     <>
       <TextField
         ref={passwordRef}
-        className={styles.field}
         label={label}
         type='password'
         name='password'
@@ -49,7 +47,6 @@ export function NewPasswordFields({ label = '비밀번호' }: { label?: string }
       />
       <TextField
         ref={confirmationRef}
-        className={styles.field}
         label={`${label} 확인`}
         type='password'
         name='confirmation'
