@@ -12,7 +12,10 @@ import type {
   emptyRoom,
   RoomParticipant,
 } from '@/hooks/waiting-room/roomSnapshot';
-import { useRoomMicrophone } from '@/hooks/waiting-room/useRoomMicrophone';
+import {
+  type RoomMicrophone,
+  useRoomMicrophone,
+} from '@/hooks/waiting-room/useRoomMicrophone';
 import { npc, npcQuestions } from '@/mocks/waiting-room/npc';
 import { useRecordingConsentStore } from '@/stores/waiting-room/recordingConsentStore';
 import type { Participant } from '@/types/waiting-room/participant';
@@ -57,6 +60,13 @@ export function LiveWaitingRoom({
   const starting = seconds !== undefined && seconds > 0 && seconds <= 3;
   const [panel, setPanel] = useState<Panel>('mic');
   if (starting && panel !== null) setPanel(null);
+  // 마이크는 테스트를 시작할 때 켜고, 대기실에 있는 동안 유지한다. 테스트 중에만 소리를 받고
+  // 테스트를 마치면 꺼진(음소거) 채로 들어와 하단 독에서 켜고 끈다.
+  const [isMicStarted, setIsMicStarted] = useState(false);
+  const mic = useRoomMicrophone({
+    enabled: isMicStarted,
+    isTesting: panel === 'mic',
+  });
   const participants = room.participants
     .filter((p) => p.role === self.role)
     .map(
@@ -108,9 +118,9 @@ export function LiveWaitingRoom({
               대기실에서는 서로의 목소리가 들리지 않아요.
             </p>
             <MicDock
-              isMicOn={false}
-              label='마이크 테스트'
-              onToggleMic={() => setPanel('mic')}
+              isMicOn={mic.status === 'live' && !mic.isMuted}
+              voiceStream={mic.stream}
+              onToggleMic={mic.status === 'live' ? mic.toggleMute : mic.retry}
             />
           </div>
           {isDemoRoom(roomId) && isInterviewer && (
@@ -143,7 +153,12 @@ export function LiveWaitingRoom({
             />
           )}
           {panel === 'mic' && (
-            <LocalMicTest roomId={roomId} onClose={() => setPanel(null)} />
+            <LocalMicTest
+              roomId={roomId}
+              mic={mic}
+              onStart={isMicStarted ? undefined : () => setIsMicStarted(true)}
+              onClose={() => setPanel(null)}
+            />
           )}
           {!isInterviewer && panel === 'practice' && (
             <NpcPracticeSheet
@@ -164,16 +179,18 @@ export function LiveWaitingRoom({
   );
 }
 
-/** 테스트 음성은 브라우저에서만 재생한다. 닫거나 서버 단계가 바뀌면 트랙과 녹음을 정리한다. */
+/** 테스트 음성은 브라우저에서만 재생한다. 닫거나 서버 단계가 바뀌면 녹음을 정리한다. */
 function LocalMicTest({
   roomId,
+  mic,
+  onStart,
   onClose,
 }: {
   roomId: string;
+  mic: RoomMicrophone;
+  onStart?: () => void;
   onClose: () => void;
 }) {
-  const [started, setStarted] = useState(false);
-  const mic = useRoomMicrophone({ enabled: started, isTesting: true });
   const recordingSelected = useRecordingConsentStore(
     (state) => state.consents[roomId] ?? false,
   );
@@ -189,7 +206,7 @@ function LocalMicTest({
     <MicTestDialog
       isOpen
       microphone={mic}
-      onStart={started ? undefined : () => setStarted(true)}
+      onStart={onStart}
       onComplete={onClose}
       recordingSelected={recordingSelected}
       onRecordingChange={(selected) => setConsent(roomId, selected)}

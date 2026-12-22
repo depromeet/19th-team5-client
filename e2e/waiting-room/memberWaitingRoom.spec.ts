@@ -78,16 +78,13 @@ test('실시간 대기실도 면접관에게는 면접관 대기실을, 면접�
         participantId === 'interviewer' ? 'Interviewer (나)' : 'Candidate (나)',
       );
       await expect(
-        page.getByRole('button', { name: '마이크 테스트', exact: true }),
+        page.getByRole('button', { name: '마이크', exact: true }),
       ).toBeVisible();
       await expect(page.getByText(scene, { exact: true })).toBeVisible();
       await expect(page.getByText(otherScene, { exact: true })).toHaveCount(0);
       // 작은 화면에서도 하단 마이크 버튼과 우측 서류 버튼이 서로를 가리지 않아야 한다.
       await page.setViewportSize({ width: 360, height: 780 });
-      const mic = page.getByRole('button', {
-        name: '마이크 테스트',
-        exact: true,
-      });
+      const mic = page.getByRole('button', { name: '마이크', exact: true });
       const documents = page.getByRole('button', {
         name:
           participantId === 'interviewer'

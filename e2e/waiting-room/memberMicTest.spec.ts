@@ -5,7 +5,7 @@ import {
   installFakeMicrophone,
   setFakeMicMode,
 } from '../support/fakeMicrophone.ts';
-import { mockRoomAccess } from '../support/memberRoom.ts';
+import { mockRoomAccess, passMicTest } from '../support/memberRoom.ts';
 import { micTestDialog, voiceReviewDialog } from '../support/waitingRoom.ts';
 import { disableWebGL } from '../support/webgl.ts';
 
@@ -102,7 +102,7 @@ test('연결된 마이크가 없으면 완료를 막고, 마이크를 연결하�
 });
 
 for (const role of ['INTERVIEWEE', 'INTERVIEWER'] as const) {
-  test(`${role}: 답변 녹음은 동의 팝업에서 고른 대로 체크되고, 다시 열어도 유지된다`, async ({
+  test(`${role}: 답변 녹음은 동의 팝업에서 고른 대로 체크되고, 목소리 확인 화면에서도 유지된다`, async ({
     page,
   }) => {
     await openWaitingRoom(page, 'granted', role);
@@ -141,11 +141,6 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER'] as const) {
     await expect(reviewCheckbox).toBeChecked();
     await review.getByRole('button', { name: '완료', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-
-    await page
-      .getByRole('button', { name: '마이크 테스트', exact: true })
-      .click();
-    await expect(micTest.getByRole('checkbox')).toBeChecked();
   });
 }
 
@@ -191,4 +186,36 @@ test('마이크 권한을 거부하면 건너뛸 수 없고, 다시 테스트 �
   await page.evaluate(() => Reflect.get(window, '__allowMic')());
   await expect(permission).toBeHidden();
   await expect(micTestDialog(page).getByText('듣고 있어요')).toBeVisible();
+});
+
+test('마이크 체크를 마치면 마이크가 꺼진 채 들어오고, 하단 독에서 켜고 끈다', async ({
+  page,
+}) => {
+  const sent: string[] = [];
+  page.on('websocket', (ws) =>
+    ws.on('framesent', ({ payload }) =>
+      sent.push(JSON.parse(String(payload)).type),
+    ),
+  );
+  await openWaitingRoom(page, 'granted');
+  await passMicTest(page);
+  const trackEnabled = () =>
+    page.evaluate(
+      () => (Reflect.get(window, '__fakeMicTrack') as MediaStreamTrack).enabled,
+    );
+  const dock = page.getByRole('button', { name: '마이크', exact: true });
+  await expect(page.getByText('마이크 꺼짐')).toBeVisible();
+  expect(await trackEnabled()).toBe(false);
+
+  await dock.click();
+  await expect(page.getByText('마이크 켜짐')).toBeVisible();
+  expect(await trackEnabled()).toBe(true);
+  // 독 버튼은 마이크 테스트를 다시 열지 않는다.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await dock.click();
+  await expect(page.getByText('마이크 꺼짐')).toBeVisible();
+  expect(await trackEnabled()).toBe(false);
+  // 대기실에서는 마이크를 켜도 음성에 참여하지 않는다.
+  expect(sent).not.toContain('voice.join');
 });
