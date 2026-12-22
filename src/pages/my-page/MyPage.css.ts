@@ -59,6 +59,37 @@ const surface = {
   backgroundColor: color.neutral[0],
 };
 
+export const sidebar = style({ display: 'grid', gap: 12 });
+
+export const logout = style({
+  ...surface,
+  ...typography.bodyS,
+  color: color.danger[500],
+  textAlign: 'left',
+  paddingInline: 40,
+  minHeight: 84,
+  cursor: 'pointer',
+  ':hover': { backgroundColor: color.neutral[25] },
+  '@media': {
+    '(max-width: 900px)': { minHeight: 56, paddingInline: 28 },
+    '(max-width: 600px)': { textAlign: 'center' },
+  },
+});
+
+export const withdraw = style({
+  ...typography.bodyLStrong,
+  display: 'flex',
+  alignItems: 'center',
+  gap: 4,
+  marginLeft: 'auto',
+  padding: '12px 16px',
+  border: 'none',
+  background: 'transparent',
+  color: color.neutral[400],
+  cursor: 'pointer',
+  ':hover': { color: color.neutral[600] },
+});
+
 export const navigation = style({
   ...surface,
   padding: '32px 24px',
@@ -360,13 +391,30 @@ globalStyle(`${page}:has(${modal}:modal)::after`, {
     },
   },
 });
-export const cancelDialog = style([modal, { textAlign: 'center' }]);
-globalStyle(`${cancelDialog} button`, {
+export const confirmDialog = style([modal, { textAlign: 'center' }]);
+globalStyle(`${confirmDialog} button`, {
   '@media': { '(max-width:420px)': { paddingInline: 8 } },
 });
-globalStyle(`${cancelDialog} > p`, {
+globalStyle(`${confirmDialog} > p`, {
   lineHeight: '26px',
   color: color.neutral[500],
+});
+// 스크롤로 가려진 상단 메뉴는 제외하고 보이는 본문을 기준으로 가운데 정렬한다.
+const visibleHeader = `clamp(0px, ${space[80]} - var(--account-scroll-y, 0px), ${space[80]})`;
+export const accountDialog = style([
+  confirmDialog,
+  {
+    '@media': {
+      [desktop]: {
+        top: visibleHeader,
+        maxHeight: `calc(100dvh - ${visibleHeader} - ${space[32]})`,
+      },
+    },
+  },
+]);
+globalStyle(`html:has(${accountDialog}:modal)`, {
+  overflow: 'hidden',
+  scrollbarGutter: 'stable',
 });
 export const fields = style({
   display: 'grid',

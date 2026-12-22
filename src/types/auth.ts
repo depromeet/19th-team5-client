@@ -33,4 +33,5 @@ export type AuthDataSource = {
   ) => Promise<PasswordResetResult>;
   currentEmail: () => string | null;
   logout: () => void | Promise<void>;
+  withdraw: () => Promise<void>;
 };

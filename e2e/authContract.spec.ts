@@ -206,3 +206,93 @@ for (const onboarded of [true, false]) {
     await expect(page).toHaveURL(onboarded ? target : '/signup/avatar');
   });
 }
+
+for (const [label, method, endpoint] of [
+  ['로그아웃', 'POST', '/api/v1/auth/logout'],
+  ['회원탈퇴', 'DELETE', '/api/v1/members/me'],
+]) {
+  test(`My Page ${label} confirms first and ends the session only after success`, async ({
+    page,
+  }) => {
+    let attempts = 0;
+    let release = () => {};
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/api/v1/**', async (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      if (path === '/api/v1/auth/reissue')
+        return route.fulfill({ json: { accessToken: 'test' } });
+      if (path === endpoint && request.method() === method) {
+        expect(request.postData()).toBeNull();
+        expect(request.headers().authorization).toBe(
+          method === 'DELETE' ? 'Bearer test' : undefined,
+        );
+        attempts++;
+        if (attempts === 1) return route.fulfill({ status: 500 });
+        await pending;
+        return route.fulfill({ status: 204 });
+      }
+      expect(request.method()).toBe('GET');
+      if (path === '/api/v1/members/me')
+        return route.fulfill({
+          json: {
+            email: 'member@example.test',
+            nickname: '수달',
+            avatarId: 1,
+            createdAt: '2026-01-01T00:00:00Z',
+          },
+        });
+      return route.fulfill({ json: { items: [] } });
+    });
+    await page.goto('/login');
+    await page.evaluate(() => localStorage.setItem('moing:session', 'test'));
+    await page.goto('/my-page');
+    const trigger = page.getByRole('button', { name: label, exact: true });
+    const dialog = page.getByRole('dialog');
+    await expect(
+      page.getByRole('button', { name: '내 정보 수정' }),
+    ).toBeVisible();
+    await trigger.evaluate((element) =>
+      element.scrollIntoView({ block: 'center' }),
+    );
+    const scrollY = () => page.evaluate(() => window.scrollY);
+    const before = await scrollY();
+    if (method === 'DELETE') expect(before).toBeGreaterThan(0);
+    await trigger.click();
+    await expect(dialog).toBeVisible();
+    expect(await scrollY()).toBe(before);
+    await dialog.getByRole('button', { name: '취소' }).click();
+    await expect(dialog).toBeHidden();
+    expect(await scrollY()).toBe(before);
+    expect(attempts).toBe(0);
+    await trigger.click();
+    const withdrawing = method === 'DELETE';
+    await expect(dialog).toHaveAccessibleName(
+      withdrawing ? '정말 탈퇴할까요?' : '로그아웃할까요?',
+    );
+    await expect(dialog).toHaveAccessibleDescription(
+      withdrawing
+        ? '탈퇴하면 면접 기록, 받은 피드백, 면접권이 모두 사라져요. 탈퇴한 계정은 되돌릴 수 없어요.'
+        : '로그인 하면 다시 서비스를 이용할 수 있어요.',
+    );
+    const confirm = dialog.getByRole('button', {
+      name: withdrawing ? '탈퇴하기' : '로그아웃',
+    });
+    await confirm.click();
+    await expect(dialog.getByRole('alert')).toContainText('다시 시도');
+    const session = () =>
+      page.evaluate(() => localStorage.getItem('moing:session'));
+    expect(await session()).toBe('test');
+    await confirm.dblclick();
+    await page.keyboard.press('Escape');
+    await expect(dialog.getByRole('button', { name: '취소' })).toBeDisabled();
+    release();
+    await expect(page).toHaveURL('/login');
+    expect(attempts).toBe(2);
+    expect(await session()).toBeNull();
+    await page.goto('/my-page');
+    await expect(page).toHaveURL('/login');
+  });
+}

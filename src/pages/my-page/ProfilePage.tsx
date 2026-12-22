@@ -34,6 +34,7 @@ import {
   newEntry,
   resumeLimits,
 } from '@/utils/signup/resumeDraft';
+import { AccountAction } from './components/AccountAction';
 import { ProfileDialog, ProfileHeader } from './components/ProfileHeader';
 import { MemberProfile } from './MemberProfile';
 import * as profileStyles from './MemberProfile.css';
@@ -53,10 +54,15 @@ type ContentProps = {
 };
 
 export function ProfilePage() {
-  return import.meta.env.DEV && !import.meta.env.VITE_API_BASE_URL ? (
-    <OfflineProfile />
-  ) : (
-    <MemberProfile />
+  return (
+    <div>
+      {import.meta.env.DEV && !import.meta.env.VITE_API_BASE_URL ? (
+        <OfflineProfile />
+      ) : (
+        <MemberProfile />
+      )}
+      <AccountAction action='withdraw' />
+    </div>
   );
 }
 
