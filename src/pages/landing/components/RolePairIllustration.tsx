@@ -7,23 +7,23 @@ const issuedAt = new Date(2026, 10, 20).getTime();
 const visitor: PassCardData = {
   kind: 'visitor',
   size: 'M',
-  name: '차분한 수달',
+  name: '차분한 면접자',
   portraitUrl: '/images/signup/boyPortrait.png',
   issuedAt,
-  interviews: 2,
+  interviews: 0,
   levelLabel: 'Lv.1 지원자',
 };
 const employee: PassCardData = {
   kind: 'employee',
   size: 'M',
-  name: '단단한 곰',
+  name: '냉철한 면접관',
   portraitUrl: '/images/kimDaeriProfile.png',
   issuedAt,
   interviews: 120,
   likes: 99,
 };
 
-export function RolePairIllustration({ label }: { label: string }) {
+export function RolePairIllustration() {
   const frame = useRef<HTMLDivElement>(null);
   // 출입증 이미지는 canvas로 만들어 비싸므로, 화면에 가까워질 때 처음 마운트하고 이후로는 유지한다.
   const [nearView, setNearView] = useState(false);
@@ -44,7 +44,12 @@ export function RolePairIllustration({ label }: { label: string }) {
   }, []);
 
   return (
-    <div ref={frame} className={styles.frame} role='img' aria-label={label}>
+    <div
+      ref={frame}
+      className={styles.frame}
+      role='img'
+      aria-label={`${visitor.name}의 방문증과 ${employee.name}의 사원증`}
+    >
       <div className={styles.scene} aria-hidden='true'>
         <div className={styles.glow} />
         {nearView && (

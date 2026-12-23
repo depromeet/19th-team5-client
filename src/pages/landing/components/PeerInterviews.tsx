@@ -60,7 +60,7 @@ export function PeerInterviews() {
             <br />그 면접권으로 면접자 자리를 예약해요.
           </p>
         </div>
-        <RolePairIllustration label='면접자 차분한 수달의 방문증과 면접관 단단한 곰의 사원증' />
+        <RolePairIllustration />
       </div>
       <div className={styles.roles}>
         <div className={pageStyles.container}>
