@@ -56,6 +56,7 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER'] as const) {
     await expect(page.locator('header').first()).toContainText(`${balance}장`);
     await page.getByRole('button', { name: '역할 선택 완료' }).click();
     if (!candidate) {
+      await expect(page.locator('[data-shortage="true"] svg')).toBeVisible();
       await page.getByRole('button', { name: '면접관으로 참여하기' }).click();
       await expect(
         page.getByText('담당 평가를 모두 제출하면 1장 지급'),
@@ -66,7 +67,7 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER'] as const) {
     await reserve.click();
     const dialog = page.getByRole('dialog').last();
     await expect(dialog).toContainText(`보유 면접권 ${balance}장`);
-    await expect(dialog.locator('svg[viewBox="0 0 120 68"]')).toHaveCount(1);
+    await expect(dialog.locator('[data-shortage="false"] svg')).toHaveCount(1);
     await dialog.getByRole('button', { name: '예약하기' }).click();
     const receipt = page.getByRole('dialog', {
       name: '면접 예약이 완료됐어요',

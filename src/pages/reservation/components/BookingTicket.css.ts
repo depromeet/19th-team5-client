@@ -15,16 +15,13 @@ export const illustration = style({
   display: 'grid',
   placeItems: 'center',
   minHeight: 177,
-  color: color.neutral[800],
   background: `radial-gradient(ellipse 50% 55%, ${color.periwinkle[100]}, transparent 72%)`,
   selectors: {
     '&[data-shortage=true]': {
-      color: color.danger[500],
       background: `radial-gradient(ellipse 50% 55%, ${color.danger[500]}24, transparent 72%)`,
     },
   },
 });
-globalStyle(`${illustration} svg`, { transform: 'rotate(-15deg)' });
 export const facts = style([
   layout.receiptFacts,
   {

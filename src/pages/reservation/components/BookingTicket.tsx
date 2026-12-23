@@ -1,6 +1,11 @@
 import type { MemberReservation } from '@/apis/reservationApi';
 import type { RoomRole } from '@/apis/roomApi';
-import { IconMoingLogo, IconTieWatermark } from '@/assets/icons';
+import {
+  IconMoingLogo,
+  IconTicketBlack,
+  IconTicketRed,
+  IconTieWatermark,
+} from '@/assets/icons';
 import { Dialog } from '@/components/common/Dialog';
 import { isDemoRoom } from '@/constants/demoRoom';
 import { useTicketBalance } from '@/hooks/reservation/useMemberReservations';
@@ -10,27 +15,11 @@ import * as s from './BookingTicket.css';
 export function TicketImage({ shortage = false }: { shortage?: boolean }) {
   return (
     <div className={s.illustration} data-shortage={shortage}>
-      <svg width='120' height='68' viewBox='0 0 120 68' aria-hidden>
-        <path
-          fill='currentColor'
-          d='M10 0h100a10 10 0 0 1 10 10v12a12 12 0 0 0 0 24v12a10 10 0 0 1-10 10H10A10 10 0 0 1 0 58V46a12 12 0 0 0 0-24V10A10 10 0 0 1 10 0Z'
-        />
-        <path
-          fill='none'
-          stroke={shortage ? 'white' : '#8a9bee'}
-          opacity={shortage ? 0.2 : 0.35}
-          strokeWidth='14'
-          d='M15 35Q55 40 60 0M31 0Q18 57 109 60'
-        />
-        <path
-          stroke='white'
-          opacity='.8'
-          strokeWidth='6'
-          strokeLinecap='round'
-          strokeDasharray='4 13'
-          d='M80 13v42'
-        />
-      </svg>
+      {shortage ? (
+        <IconTicketRed aria-hidden />
+      ) : (
+        <IconTicketBlack aria-hidden />
+      )}
     </div>
   );
 }
