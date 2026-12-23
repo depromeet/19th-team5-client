@@ -1,6 +1,7 @@
 import { IconArrowRightLine } from '@karrotmarket/react-monochrome-icon';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import interviewCompleteGif from '@/assets/gifs/interviewComplete.gif';
 import { Button } from '@/components/common/Button';
 import { Toast } from '@/components/common/Toast';
 import { InteractionPrompt } from '@/components/space/InteractionPrompt';
@@ -191,9 +192,6 @@ export function LiveInterviewRoom({
     )
     .toSorted((a, b) => listOrder(a) - listOrder(b));
 
-  const myAvatar =
-    participants.find((participant) => participant.isMe)?.avatar ?? 'boy';
-
   const nicknameOf = (participantId: string | undefined) =>
     members.find((member) => member.participantId === participantId)?.nickname;
 
@@ -352,7 +350,8 @@ export function LiveInterviewRoom({
       {isFinished && !interviewer && (
         <InterviewEndDialog
           myRole='interviewee'
-          avatarImageUrl={`/images/signup/${myAvatar}.png`}
+          avatarImageUrl={interviewCompleteGif}
+          imageFit='illustration'
           onBackToLobby={() =>
             navigate(interviewPaths.lobbyHome, { replace: true })
           }

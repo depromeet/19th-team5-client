@@ -5,8 +5,10 @@ import { EvaluationSummary } from './EvaluationSummary';
 import * as styles from './InterviewEndDialog.css';
 
 type InterviewEndDialogProps = {
-  /** 내 아바타 전신 이미지 */
+  /** 내 아바타 전신 이미지, 또는 illustration일 때 보여줄 그림 */
   avatarImageUrl: string;
+  /** avatar: 전신 이미지를 머리부터 허리까지 자른다. illustration: 그림 전체를 312×205 칸에 맞춘다. */
+  imageFit?: 'avatar' | 'illustration';
 } & (
   | {
       myRole: 'interviewee';
@@ -29,9 +31,21 @@ type InterviewEndDialogProps = {
 export function InterviewEndDialog(props: InterviewEndDialogProps) {
   return (
     <Dialog isOpen>
-      <div className={styles.avatar}>
-        <img className={styles.avatarImage} src={props.avatarImageUrl} alt='' />
-      </div>
+      {props.imageFit === 'illustration' ? (
+        <img
+          className={styles.illustration}
+          src={props.avatarImageUrl}
+          alt=''
+        />
+      ) : (
+        <div className={styles.avatar}>
+          <img
+            className={styles.avatarImage}
+            src={props.avatarImageUrl}
+            alt=''
+          />
+        </div>
+      )}
       <Dialog.Header className={styles.centeredText}>
         수고했어요, 면접 끝!
       </Dialog.Header>
