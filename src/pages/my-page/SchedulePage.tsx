@@ -198,7 +198,10 @@ export function SchedulePage() {
             <div className={styles.empty}>
               <p>예약된 면접이 없습니다</p>
               <span>면접방을 예약하면 날짜와 함께 여기에 보여요.</span>
-              <Link className={button()} to={reservationPaths.rooms}>
+              <Link
+                className={button()}
+                to={offlineAuth ? reservationPaths.rooms : '/lobby/booking'}
+              >
                 면접방 예약
               </Link>
             </div>

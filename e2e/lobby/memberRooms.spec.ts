@@ -82,3 +82,15 @@ test('lists available seats for the chosen role in KST order until the cutoff', 
   ).toBeVisible();
   await expect(times).toHaveCount(0);
 });
+
+test('opens the lobby role picker from both My Page booking actions', async ({
+  page,
+}) => {
+  await mockRoomAccess(page);
+  for (const role of ['button', 'link'] as const) {
+    await page.goto('/my-page/schedule');
+    await page.getByRole(role, { name: '면접방 예약', exact: true }).click();
+    await expect(page).toHaveURL('/lobby/booking');
+    await expect(page.getByRole('group', { name: '역할 선택' })).toBeVisible();
+  }
+});
