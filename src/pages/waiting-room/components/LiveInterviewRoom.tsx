@@ -2,7 +2,6 @@ import { IconArrowRightLine } from '@karrotmarket/react-monochrome-icon';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import interviewCompleteGif from '@/assets/gifs/interviewComplete.gif';
-import { Button } from '@/components/common/Button';
 import { Toast } from '@/components/common/Toast';
 import { InteractionPrompt } from '@/components/space/InteractionPrompt';
 import {
@@ -335,14 +334,6 @@ export function LiveInterviewRoom({
             isMicBusy={isMicBusy}
             onToggleMic={toggleMic}
             stream={voice.microphone}
-            action={
-              // 서버에 답변 완료 기능이 없어(정책 INT-09) 시안의 자리만 지키고 누를 수 없게 둔다.
-              !interviewer && (
-                <Button variant='dark' className={styles.answer} disabled>
-                  답변 완료
-                </Button>
-              )
-            }
           />
         )
       )}

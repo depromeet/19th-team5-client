@@ -55,9 +55,6 @@ export const arrow = style({ color: color.neutral[400] });
 /** 질문 카드 위 한 줄에서 '나'를 강조하는 색 */
 export const me = style({ color: color.primary[500] });
 
-/** Figma: 하단 독의 답변 완료 버튼은 144×48 */
-export const answer = style({ width: '144px', minHeight: '48px' });
-
 /**
  * 앉기 안내의 기본 위치. 3D 씬이 내 자리 위 좌표를 알려주면 그 위로 옮겨 가고,
  * 씬을 불러오는 중이거나 3D를 쓸 수 없을 때만 이 자리에 있다.

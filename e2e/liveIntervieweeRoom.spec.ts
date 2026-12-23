@@ -101,8 +101,8 @@ test('면접자는 자리에 앉아 질문을 받고, 면접이 끝나면 로비
   await expect(page.getByRole('timer', { name: '남은 시간' })).toHaveText(
     /남은 시간\s*(30:00|29:5\d)/,
   );
-  // 서버에 답변 완료 기능이 없어 버튼은 자리만 지킨다.
-  await expect(page.getByRole('button', { name: '답변 완료' })).toBeDisabled();
+  // 답변 완료 기능은 없다(디자인·서버 합의).
+  await expect(page.getByRole('button', { name: '답변 완료' })).toHaveCount(0);
   // 음성에는 바로 참여하므로 참여 안내는 없다.
   await expect(
     page.getByText('마이크 버튼을 누르면 음성에 참여해요.'),
