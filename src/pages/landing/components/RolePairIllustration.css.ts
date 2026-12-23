@@ -1,5 +1,6 @@
 import { style } from '@vanilla-extract/css';
-import { color, radius } from '@/styles/token';
+import { color, radius, space } from '@/styles/token';
+import { mobile } from '../HomePage.css';
 import {
   ease,
   playWhenVisible,
@@ -8,11 +9,18 @@ import {
   track,
 } from '../LandingMotion.css';
 
-const width = 600;
+const width = 560;
 const height = 440;
 const quarters = [0, 0.25, 0.5, 0.75, 1];
 
-export const frame = style(stageFrame(width, height));
+export const frame = style([
+  stageFrame(width, height),
+  {
+    '@media': {
+      [mobile]: { marginInlineEnd: space[32] },
+    },
+  },
+]);
 export const scene = style(stage(width, height));
 
 // Figma Ellipse 2: 출입증 뒤에서 떠다니며 밝아졌다 흐려지는 빛
@@ -20,7 +28,7 @@ export const glow = style([
   {
     position: 'absolute',
     top: '18px',
-    left: '145px',
+    left: '80px',
     width: '400px',
     height: '400px',
     borderRadius: radius.full,
@@ -53,7 +61,7 @@ export const glow = style([
 const card = { position: 'absolute', transformOrigin: '50% 50%' } as const;
 export const visitorCard = style([
   card,
-  { top: '81px', left: '76px', transform: 'rotate(8deg)' },
+  { top: '81px', left: '43px', transform: 'rotate(8deg)' },
   playWhenVisible(
     track(
       quarters,
@@ -72,8 +80,8 @@ export const visitorCard = style([
 export const employeeCard = style([
   card,
   {
-    top: '55px',
-    left: '320px',
+    top: '68px',
+    left: '280px',
     transform: 'rotate(-7deg)',
     translate: '0 -10px',
   },

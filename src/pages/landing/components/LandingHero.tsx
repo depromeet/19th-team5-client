@@ -4,7 +4,6 @@ import {
 } from '@karrotmarket/react-monochrome-icon';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { button } from '@/components/common/Button.css';
 import { GNB } from '@/components/common/GNB';
 import { SceneBoundary } from '@/components/space/SceneBoundary';
 import { gnbLabels } from '@/constants/common/gnbLabels';
@@ -60,25 +59,14 @@ export function LandingHero() {
           <p className={styles.heroDescription}>
             아바타로 보는 모의면접 MOING에서 연습하고 취뽀하자!
           </p>
-          <div className={styles.heroActions}>
-            <Link
-              className={button({ variant: 'secondary', size: 'large' })}
-              to={interviewPaths.lobbyHome}
-            >
-              둘러보기
-            </Link>
-            <Link
-              className={button({ variant: 'dark', size: 'large' })}
-              to='/login'
-            >
-              {gnbLabels.guest.enter}
-            </Link>
-          </div>
+          <Link className={styles.lobbyLink} to={interviewPaths.lobbyHome}>
+            로비 둘러보기
+          </Link>
         </div>
         <a href='#how-it-works' className={styles.scrollHint}>
           {labels.about}
           <span className={styles.mouse} aria-hidden='true' />
-          <IconChevronDownLine size={14} aria-hidden='true' />
+          <IconChevronDownLine size={16} aria-hidden='true' />
         </a>
       </section>
       {pastHero && (

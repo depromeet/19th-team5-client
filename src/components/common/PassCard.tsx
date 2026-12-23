@@ -38,6 +38,8 @@ export function PassCard({ data, className, renderArtwork }: PassCardProps) {
   const { width, height, radius } = passLayouts[data.size];
   const borderRadius = `${(radius / width) * 100}% / ${(radius / height) * 100}%`;
   const labels = getPassLabels(data);
+  const summary =
+    data.size === 'M' ? `${labels.stats} ${data.interviews}회` : labels.badge;
   const artwork = result?.data === data ? result.artwork : null;
   const staticCard = artwork ? (
     <img
@@ -57,7 +59,7 @@ export function PassCard({ data, className, renderArtwork }: PassCardProps) {
       <img src={data.portraitUrl} alt='' />
       <strong>{data.name}</strong>
       <span>
-        {labels.role} · {labels.badge}
+        {labels.role} · {summary}
       </span>
     </div>
   );
@@ -66,7 +68,7 @@ export function PassCard({ data, className, renderArtwork }: PassCardProps) {
     <div
       className={className}
       role='img'
-      aria-label={`${data.name}님의 MOING ${data.kind === 'visitor' ? '방문 출입증' : labels.type} · ${labels.badge}`}
+      aria-label={`${data.name}님의 MOING ${data.kind === 'visitor' ? '방문 출입증' : labels.type} · ${summary}`}
     >
       {renderArtwork ? renderArtwork(artwork, staticCard) : staticCard}
     </div>

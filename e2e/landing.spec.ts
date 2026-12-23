@@ -12,11 +12,28 @@ test('3D를 지원하지 않는 모바일에서도 로비와 로그인에 진입
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );
-  await page.getByRole('link', { name: '둘러보기', exact: true }).click();
+  await page.getByRole('link', { name: '로비 둘러보기', exact: true }).click();
   await expect(page).toHaveURL('/lobby');
   await page.goBack();
-  await page.getByRole('link', { name: '입장하기', exact: true }).click();
+  await page.getByRole('link', { name: '로그인', exact: true }).click();
   await expect(page).toHaveURL('/login');
+});
+
+test('품앗이 면접 소개에 면접자와 면접관 출입증을 표시한다', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const illustration = page.getByRole('img', {
+    name: '차분한 면접자의 방문증과 냉철한 면접관의 사원증',
+  });
+  await illustration.scrollIntoViewIfNeeded();
+  for (const kind of ['visitor', 'employee']) {
+    const card = illustration.locator(`[data-pass-card="${kind}-M"]`);
+    await expect(card).toBeVisible();
+    await expect(card).toHaveAttribute('width', '220');
+    await expect(card).toHaveAttribute('height', '300');
+    await expect(card).toHaveJSProperty('naturalWidth', 660);
+  }
 });
 
 test('역할별 안내를 전환하고 면접 기록 미리보기를 양방향으로 순환한다', async ({

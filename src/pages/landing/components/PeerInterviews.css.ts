@@ -12,11 +12,12 @@ export const intro = style([
   container,
   {
     display: 'grid',
-    gridTemplateColumns: '1fr 1fr',
+    gridTemplateColumns: 'minmax(0, 15fr) minmax(0, 14fr)',
     alignItems: 'center',
-    gap: space[24],
-    paddingBlock: `${space[80]} ${space[8]}`,
+    gap: space[64],
+    paddingBlock: space[8],
     '@media': {
+      [tablet]: { gap: space[24] },
       [mobile]: { gridTemplateColumns: '1fr', paddingBlockStart: sectionTop },
     },
   },

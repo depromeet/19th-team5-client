@@ -45,6 +45,36 @@ const passStyles = {
   },
 } as const;
 
+const passInk = '#2A2068';
+const mediumFrontStyles = {
+  visitor: {
+    base: color.periwinkle[50],
+    topGlow: color.periwinkle[200],
+    bottomGlow: color.sky[200],
+    watermarkOpacity: 0.5,
+    name: color.neutral[900],
+    label: passInk,
+    value: passInk,
+    rule: color.primary[300],
+    stripe: [color.primary[300], color.periwinkle[400]],
+    border: color.periwinkle[200],
+    slotBorder: color.neutral[300],
+  },
+  employee: {
+    base: color.neutral[900],
+    topGlow: color.primary[800],
+    bottomGlow: color.periwinkle[500],
+    watermarkOpacity: 0.07,
+    name: color.neutral[0],
+    label: color.neutral[300],
+    value: color.neutral[0],
+    rule: color.neutral[700],
+    stripe: [passInk, color.periwinkle[700]],
+    border: color.neutral[700],
+    slotBorder: color.neutral[500],
+  },
+} as const;
+
 function resolveAngle(
   direction: LinearGradientSpec['direction'],
   width: number,
@@ -180,19 +210,55 @@ function drawVisitorFront(
   ctx.fillRect(0, 384, width, 8);
 }
 
+function drawMediumFront(
+  ctx: CanvasRenderingContext2D,
+  theme: (typeof mediumFrontStyles)[PassCardData['kind']],
+  logo: HTMLImageElement,
+  watermark: HTMLImageElement,
+) {
+  const { width, height } = passLayouts.M;
+  ctx.fillStyle = theme.base;
+  ctx.fillRect(0, 0, width, height);
+  for (const [x, y, shade] of [
+    [34, 16, theme.topGlow],
+    [172, 291, theme.bottomGlow],
+  ] as const) {
+    const glow = ctx.createRadialGradient(x, y, 20, x, y, 186);
+    glow.addColorStop(0, shade);
+    glow.addColorStop(1, `${shade}00`);
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  ctx.save();
+  ctx.globalAlpha = theme.watermarkOpacity;
+  ctx.globalCompositeOperation = 'lighten';
+  ctx.drawImage(watermark, 52, 135, 184, 184);
+  ctx.restore();
+  ctx.drawImage(logo, (width - 42) / 2, 266, 42, 42 * (30 / 99));
+
+  const accent = ctx.createLinearGradient(0, 0, width, 0);
+  accent.addColorStop(0, theme.stripe[0]);
+  accent.addColorStop(1, theme.stripe[1]);
+  ctx.fillStyle = accent;
+  ctx.fillRect(0, height - 6, width, 6);
+}
+
 export async function makePassArtwork(data: PassCardData) {
-  const layout = passLayouts[data.size];
+  const { kind, size } = data;
+  const layout = passLayouts[size];
   const { width, height, details } = layout;
   const labels = getPassLabels(data);
-  const style = passStyles[data.kind];
-  const largeVisitor = data.kind === 'visitor' && data.size === 'L';
-  const ink = '#2A2068';
+  const style = passStyles[kind];
+  const largeVisitor = kind === 'visitor' && size === 'L';
+  const mediumTheme = size === 'M' ? mediumFrontStyles[kind] : null;
+  const logoColor = largeVisitor ? passInk : mediumTheme?.value;
   const [portrait, watermark, logo] = await Promise.all([
     loadImage(data.portraitUrl),
     loadWatermark(),
-    largeVisitor
+    logoColor
       ? loadImage(
-          `data:image/svg+xml;charset=utf-8,${encodeURIComponent(wordmark.replace(color.primary[700], ink))}`,
+          `data:image/svg+xml;charset=utf-8,${encodeURIComponent(wordmark.replace(color.primary[700], logoColor))}`,
         )
       : null,
     Promise.allSettled([
@@ -231,17 +297,24 @@ export async function makePassArtwork(data: PassCardData) {
 
   drawBase();
   ctx.textAlign = 'center';
-  text('MOING', width / 2, height * 0.47, layout.name[2] + 10, fontWeight.bold);
+  text(
+    'MOING',
+    width / 2,
+    height * 0.47,
+    size === 'M' ? 30 : layout.name[2] + 10,
+    fontWeight.bold,
+  );
   text('INTERVIEW PASS', width / 2, height * 0.54, 12, fontWeight.semibold);
   const back = canvas.toDataURL('image/png');
-  if (logo) drawVisitorFront(ctx, logo, watermark);
+  if (mediumTheme && logo) drawMediumFront(ctx, mediumTheme, logo, watermark);
+  else if (largeVisitor && logo) drawVisitorFront(ctx, logo, watermark);
   else drawBase();
 
   const [photoX, photoY, photoWidth, photoHeight, photoRadius] = largeVisitor
     ? [86.75, 49, 114.5, 111, 18]
     : layout.photo;
   ctx.save();
-  ctx.fillStyle = largeVisitor ? color.neutral[0] : style.photo;
+  ctx.fillStyle = largeVisitor || mediumTheme ? color.neutral[0] : style.photo;
   ctx.beginPath();
   ctx.roundRect(photoX, photoY, photoWidth, photoHeight, photoRadius);
   ctx.fill();
@@ -261,10 +334,20 @@ export async function makePassArtwork(data: PassCardData) {
   );
   ctx.restore();
 
-  if (largeVisitor) {
-    ctx.fillStyle = color.neutral[900];
-    text(data.name, width / 2, 196, 24, fontWeight.bold, 244);
-  } else {
+  if (size === 'M' || largeVisitor) {
+    const [nameX, nameY, nameSize] = largeVisitor
+      ? [width / 2, 196, 24]
+      : layout.name;
+    ctx.fillStyle = mediumTheme?.name ?? color.neutral[900];
+    text(
+      data.name,
+      nameX,
+      nameY,
+      nameSize,
+      fontWeight.bold,
+      largeVisitor ? 244 : passLayouts.M.details.dividerWidth,
+    );
+  } else if ('roleY' in layout) {
     const [nameX, nameY, nameSize] = layout.name;
     ctx.textAlign = details ? 'start' : 'center';
     text(
@@ -275,7 +358,7 @@ export async function makePassArtwork(data: PassCardData) {
       fontWeight.bold,
       details ? width - nameX - details.x : width - 20,
     );
-    text(labels.role, nameX, layout.roleY, data.size === 'S' ? 12 : 14);
+    text(labels.role, nameX, layout.roleY, size === 'S' ? 12 : 14);
     setFont(14, fontWeight.semibold);
     const badgeWidth = Math.min(
       Math.ceil(ctx.measureText(labels.badge).width) + 24,
@@ -302,14 +385,16 @@ export async function makePassArtwork(data: PassCardData) {
     );
   }
   if (details) {
-    ctx.fillStyle = largeVisitor ? color.primary[300] : style.rule;
+    ctx.fillStyle = largeVisitor
+      ? color.primary[300]
+      : (mediumTheme?.rule ?? style.rule);
     ctx.fillRect(
       largeVisitor ? 21.8 : details.x,
       largeVisitor ? 220 : details.dividerY,
       details.dividerWidth,
-      data.size === 'L' ? 1.3 : 1,
+      size === 'L' ? 1.3 : 1,
     );
-    ctx.fillStyle = largeVisitor ? ink : color.neutral[0];
+    ctx.fillStyle = largeVisitor ? passInk : color.neutral[0];
     const date = dateFormatter.format(data.issuedAt).replaceAll('-', '.');
     for (const [index, [label, value]] of [
       ['소속', 'MOING'],
@@ -325,8 +410,18 @@ export async function makePassArtwork(data: PassCardData) {
         continue;
       }
       const y = details.rowY + index * details.gap;
-      text(label, details.x, y, 14);
-      text(value, details.valueX, y, 14, fontWeight.semibold);
+      if (size === 'M') {
+        const theme = mediumFrontStyles[kind];
+        ctx.fillStyle = theme.label;
+        ctx.textAlign = 'left';
+        text(label, details.x, y, 12.2);
+        ctx.fillStyle = theme.value;
+        ctx.textAlign = 'right';
+        text(value, details.valueX, y, 13.75, fontWeight.semibold);
+      } else {
+        text(label, details.x, y, 14);
+        text(value, details.valueX, y, 14, fontWeight.semibold);
+      }
     }
   }
 
@@ -345,11 +440,19 @@ export async function makePassArtwork(data: PassCardData) {
     slotHeight / 2,
   );
   ctx.fill();
-  ctx.lineWidth = largeVisitor ? 1 : data.size === 'L' ? 2.6 : 2;
-  ctx.strokeStyle = largeVisitor ? color.neutral[200] : color.neutral[500];
+  ctx.lineWidth = mediumTheme
+    ? 0.76
+    : largeVisitor
+      ? 1
+      : size === 'L'
+        ? 2.6
+        : 2;
+  ctx.strokeStyle = largeVisitor
+    ? color.neutral[200]
+    : (mediumTheme?.slotBorder ?? color.neutral[500]);
   ctx.stroke();
   // 3D 카드의 테두리는 모델의 옆면으로 표현한다.
-  const borderWidth = data.size === 'L' ? 1.3 : 1;
+  const borderWidth = size === 'L' ? 1.3 : 1;
   ctx.beginPath();
   ctx.roundRect(
     borderWidth / 2,
@@ -359,7 +462,9 @@ export async function makePassArtwork(data: PassCardData) {
     layout.radius - borderWidth / 2,
   );
   ctx.lineWidth = borderWidth;
-  ctx.strokeStyle = largeVisitor ? color.periwinkle[200] : color.neutral[0];
+  ctx.strokeStyle = largeVisitor
+    ? color.periwinkle[200]
+    : (mediumTheme?.border ?? color.neutral[0]);
   ctx.stroke();
   return { front, back, staticFront: canvas.toDataURL('image/png') };
 }
