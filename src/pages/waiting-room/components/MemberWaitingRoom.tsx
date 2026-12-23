@@ -21,6 +21,7 @@ const messages = {
   unavailable: '대기실에 연결할 수 없어요.',
   forbidden: '이 면접방에 입장할 권한이 없어요.',
   replaced: '다른 탭에서 이 면접방에 접속했어요.',
+  noShow: '입장 가능 시간이 지나 이 면접에 참여할 수 없어요.',
   closed: '대기실 입장이 종료되었거나 아직 열리지 않았어요.',
   login: '로그인이 필요해요.',
 };
@@ -62,13 +63,16 @@ function ConnectedRoom({
     self?.role === 'INTERVIEWER' && stage === 'INTERVIEWING' && !!channel;
   const isFinished = stage === 'FINISHED';
   if (state === 'login') return <Navigate to='/login' replace />;
-  if (stage === 'WAITING' && self && channel) {
+  // 다시 연결하는 동안에도 대기실을 그대로 두어 마이크와 열어 둔 화면을 지킨다.
+  const isReconnecting = state === 'reconnecting';
+  if (stage === 'WAITING' && self && (channel || isReconnecting)) {
     return (
       <LiveWaitingRoom
         roomId={roomId}
         room={room}
         self={self}
         channel={channel}
+        isReconnecting={isReconnecting}
       />
     );
   }

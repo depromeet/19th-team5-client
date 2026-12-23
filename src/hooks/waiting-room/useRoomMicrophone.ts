@@ -174,6 +174,34 @@ export function useRoomMicrophone({
     return () => mediaDevices.removeEventListener('devicechange', listener);
   }, [enabled]);
 
+  // 거부한 권한을 브라우저 설정에서 "허용"으로 바꾸면 버튼을 누르지 않아도 다시 연결한다.
+  // 차단한 뒤에는 다시 요청해도 브라우저가 묻지 않고 바로 거부해서, 설정 변경을 기다린다.
+  const retryOnGrant = useEffectEvent(() => retry());
+
+  useEffect(() => {
+    const permissions = navigator.permissions;
+    if (!enabled || !isPermissionDenied || !permissions?.query) return;
+    let status: PermissionStatus | undefined;
+    let isCancelled = false;
+    const onChange = () => {
+      if (status?.state === 'granted') retryOnGrant();
+    };
+    permissions
+      .query({ name: 'microphone' })
+      .then((result) => {
+        if (isCancelled) return;
+        status = result;
+        status.addEventListener('change', onChange);
+        onChange();
+      })
+      // 마이크 권한 조회를 지원하지 않는 브라우저는 다시 테스트 버튼으로만 확인한다.
+      .catch(() => {});
+    return () => {
+      isCancelled = true;
+      status?.removeEventListener('change', onChange);
+    };
+  }, [enabled, isPermissionDenied]);
+
   return {
     status,
     stream,

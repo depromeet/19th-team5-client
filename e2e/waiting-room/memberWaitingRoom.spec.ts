@@ -1,6 +1,8 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from '../support/contract.ts';
-import { mockRoomAccess, skipMicTest } from '../support/memberRoom.ts';
+import { installFakeMicrophone } from '../support/fakeMicrophone.ts';
+import { mockRoomAccess, passMicTest } from '../support/memberRoom.ts';
+import { micTestDialog } from '../support/waitingRoom.ts';
 import { disableWebGL } from '../support/webgl.ts';
 
 /** 대기 중인 면접방에 함께 있는 면접관과 면접자 */
@@ -10,7 +12,6 @@ const participants = [
     nickname: 'Interviewer',
     avatar: '1',
     role: 'INTERVIEWER',
-    ready: false,
     state: 'CONNECTED',
   },
   {
@@ -18,7 +19,6 @@ const participants = [
     nickname: 'Candidate',
     avatar: '2',
     role: 'INTERVIEWEE',
-    ready: false,
     state: 'CONNECTED',
   },
 ];
@@ -40,6 +40,77 @@ async function joinWaitingRoomAs(page: Page, participantId: string) {
     });
   });
 }
+
+test('대기실에서 브라우저 이탈을 확인하고 나가기 링크는 바로 이동한다', async ({
+  page,
+}) => {
+  await disableWebGL(page);
+  await mockRoomAccess(page);
+  await joinWaitingRoomAs(page, 'candidate');
+  await installFakeMicrophone(page);
+  const startsAt = new Date(Date.now() + 600_000).toISOString();
+  await page.route('**/api/v1/reservations', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            id: 31,
+            role: 'INTERVIEWEE',
+            status: 'RESERVED',
+            waitingRoomOpensAt: new Date().toISOString(),
+            room: { id: 31, title: 'Interview', startsAt, endsAt: startsAt },
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto('/my-page/schedule');
+  await page.getByRole('link', { name: '대기실 입장' }).click();
+  await passMicTest(page);
+  await page.getByRole('button', { name: '마이크', exact: true }).click();
+  const micOn = page.getByText('마이크 켜짐', { exact: true });
+  await expect(micOn).toBeVisible();
+
+  const backPrompt = page.waitForEvent('dialog');
+  const back = page.goBack();
+  const backDialog = await backPrompt;
+  expect(backDialog.type()).toBe('confirm');
+  expect(backDialog.message()).toBe('대기실에서 나가시겠어요?');
+  await backDialog.dismiss();
+  await back;
+  await expect(page).toHaveURL('/interviews/31/waiting-room');
+  await expect(micOn).toBeVisible();
+
+  const reloadDialog = page.waitForEvent('dialog');
+  await page.evaluate(() => window.setTimeout(() => location.reload(), 0));
+  const dialog = await reloadDialog;
+  expect(dialog.type()).toBe('beforeunload');
+  await dialog.dismiss();
+  await expect(micOn).toBeVisible();
+
+  await page.getByRole('link', { name: '내 예약으로 나가기' }).click();
+  await expect(page).toHaveURL('/my-page/schedule');
+
+  await page.goBack();
+  const micTest = micTestDialog(page);
+  await expect(micTest).toBeVisible();
+  const forwardPrompt = page.waitForEvent('dialog');
+  const forward = page.goForward();
+  const forwardDialog = await forwardPrompt;
+  expect(forwardDialog.type()).toBe('confirm');
+  await forwardDialog.dismiss();
+  await forward;
+  await expect(page).toHaveURL('/interviews/31/waiting-room');
+  await expect(micTest).toBeVisible();
+
+  const leavePrompt = page.waitForEvent('dialog');
+  const leave = page.goBack();
+  const leaveDialog = await leavePrompt;
+  expect(leaveDialog.type()).toBe('confirm');
+  await leaveDialog.accept();
+  await leave;
+  await expect(page).toHaveURL('/my-page/schedule');
+});
 
 test('실시간 대기실도 면접관에게는 면접관 대기실을, 면접자에게는 면접자 대기실을 보여준다', async ({
   browser,
@@ -64,40 +135,46 @@ test('실시간 대기실도 면접관에게는 면접관 대기실을, 면접�
       await disableWebGL(page);
       await mockRoomAccess(page);
       await joinWaitingRoomAs(page, participantId);
+      await installFakeMicrophone(page);
       expect((await page.goto('/interviews/31/waiting-room'))?.status()).toBe(
         200,
       );
-      await skipMicTest(page);
+      await passMicTest(page);
 
       await expect(
         page.getByRole('heading', { name: '대기 중' }),
       ).toBeVisible();
       const panel = page.getByRole('region', { name: '참가자' });
-      await expect(panel.getByRole('listitem')).toHaveCount(1);
-      await expect(panel).toContainText(
-        participantId === 'interviewer' ? 'Interviewer (나)' : 'Candidate (나)',
+      // 참가자 목록에는 다른 역할도 함께 보이고, 나는 맨 앞에 있다.
+      await expect(panel.getByRole('listitem')).toHaveText(
+        participantId === 'interviewer'
+          ? [/^Interviewer \(나\)/, /^Candidate/]
+          : [/^Candidate \(나\)/, /^Interviewer/],
       );
       await expect(
-        page.getByRole('button', { name: '마이크 테스트', exact: true }),
+        page.getByRole('button', { name: '마이크', exact: true }),
       ).toBeVisible();
+      await expect(
+        page.getByText('대기실에서는 서로의 목소리가 들리지 않아요.'),
+      ).toHaveCount(0);
       await expect(page.getByText(scene, { exact: true })).toBeVisible();
       await expect(page.getByText(otherScene, { exact: true })).toHaveCount(0);
-      // 작은 화면에서도 준비 버튼과 우측 서류 버튼이 서로를 가리지 않아야 한다.
+      // 작은 화면에서도 하단 마이크 버튼과 우측 서류 버튼이 서로를 가리지 않아야 한다.
       await page.setViewportSize({ width: 360, height: 780 });
-      const ready = page.getByRole('button', { name: '준비 완료' });
+      const mic = page.getByRole('button', { name: '마이크', exact: true });
       const documents = page.getByRole('button', {
         name:
           participantId === 'interviewer'
             ? '내 사전 질문 펼치기'
             : '내 자소서 펼치기',
       });
-      const [readyBox, documentsBox] = await Promise.all([
-        ready.boundingBox(),
+      const [micBox, documentsBox] = await Promise.all([
+        mic.boundingBox(),
         documents.boundingBox(),
       ]);
-      if (!readyBox || !documentsBox)
+      if (!micBox || !documentsBox)
         throw new Error('대기실 버튼이 보이지 않아요.');
-      expect(readyBox.x + readyBox.width).toBeLessThanOrEqual(documentsBox.x);
+      expect(micBox.x + micBox.width).toBeLessThanOrEqual(documentsBox.x);
       expect(errors).toEqual([]);
     } finally {
       await context.close();

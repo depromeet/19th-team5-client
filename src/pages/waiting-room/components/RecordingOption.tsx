@@ -9,7 +9,7 @@ type RecordingOptionProps = {
   onChange: (checked: boolean) => void;
 };
 
-/** 녹음 선택 표시만 담당한다. 동의 저장·녹음·업로드는 연결하지 않는다. */
+/** 답변 녹음 동의 체크박스. 실제 녹음·업로드는 면접 중 녹음 기능에서 맡는다. */
 export function RecordingOption({ checked, onChange }: RecordingOptionProps) {
   const checkboxId = useId();
   const descriptionId = useId();
@@ -22,9 +22,9 @@ export function RecordingOption({ checked, onChange }: RecordingOptionProps) {
         onChange={(event) => onChange(event.target.checked)}
       />
       <span className={styles.copy}>
-        <span className={styles.label}>내 답변 녹음으로 기록하기</span>
+        <span className={styles.label}>내 답변 녹음으로 기록하기 (선택)</span>
         <span id={descriptionId} className={styles.description}>
-          면접 후 질문카드에서 내 답변을 다시 들을 수 있어요 (선택)
+          면접 후 질문카드에서 내 답변을 다시 들을 수 있어요
         </span>
       </span>
     </label>
@@ -53,9 +53,7 @@ export function RecordingConsentDialog({
         이번 면접, 내 답변을 녹음할까요?
       </Dialog.Header>
       <Dialog.Description className={styles.centeredText}>
-        면접 중 내 목소리만 녹음돼요. 녹음 파일은 나만 들을 수 있고,
-        <br />
-        마이페이지에서 언제든 지울 수 있어요.
+        면접 중 내 목소리만 녹음돼요. 녹음 파일은 나만 들을 수 있어요.
       </Dialog.Description>
       <Dialog.Footer>
         <Button

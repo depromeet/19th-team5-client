@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import { test } from './support/contract.ts';
-import { mockRoomAccess, skipMicTest } from './support/memberRoom.ts';
+import { installFakeMicrophone } from './support/fakeMicrophone.ts';
+import { mockRoomAccess, passMicTest } from './support/memberRoom.ts';
 
 test.use({
   launchOptions: {
@@ -56,18 +57,22 @@ test('대기 중에는 누구와도 음성을 주고받지 않고, 면접이 시
   page,
 }) => {
   await mockRoomAccess(page);
-  await page.addInitScript(() =>
-    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
-      value: async () => {
-        Reflect.set(
-          window,
-          'micRequests',
-          Number(Reflect.get(window, 'micRequests') ?? 0) + 1,
-        );
-        throw new DOMException('denied', 'NotAllowedError');
-      },
-    }),
-  );
+  await installFakeMicrophone(page);
+  await page.addInitScript(() => {
+    const request = navigator.mediaDevices.getUserMedia.bind(
+      navigator.mediaDevices,
+    );
+    navigator.mediaDevices.getUserMedia = (constraints) => {
+      Reflect.set(
+        window,
+        'micRequests',
+        Number(Reflect.get(window, 'micRequests') ?? 0) + 1,
+      );
+      return request(constraints);
+    };
+  });
+  const micRequests = () =>
+    page.evaluate(() => Number(Reflect.get(window, 'micRequests') ?? 0));
   const sent: string[] = [];
   let startInterview: (() => void) | undefined;
   await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {
@@ -87,7 +92,6 @@ test('대기 중에는 누구와도 음성을 주고받지 않고, 면접이 시
             nickname: 'Member',
             avatar: '1',
             role: 'INTERVIEWER',
-            ready: false,
             state: 'CONNECTED',
           },
         ],
@@ -97,31 +101,22 @@ test('대기 중에는 누구와도 음성을 주고받지 않고, 면접이 시
   });
   await page.goto('/interviews/31/waiting-room');
 
-  await skipMicTest(page);
+  await passMicTest(page);
+  // 대기실에서는 로컬 마이크 체크만 하고 방 음성에는 참여하지 않는다.
+  const micTestRequests = await micRequests();
+  expect(micTestRequests).toBeGreaterThan(0);
   await expect(page.getByRole('heading', { name: '대기 중' })).toBeVisible();
-  await expect(
-    page.getByText('대기실에서는 서로의 목소리가 들리지 않아요.', {
-      exact: false,
-    }),
-  ).toBeVisible();
   await expect(page.getByRole('button', { name: '음성 참여' })).toHaveCount(0);
+  expect(sent).not.toContain('voice.join');
 
   startInterview?.();
   await expect(page.getByRole('heading', { name: '착석' })).toBeVisible();
-  await expect(
-    page.getByText('대기실에서는 서로의 목소리가 들리지 않아요.', {
-      exact: false,
-    }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole('button', { name: '마이크', exact: true }),
-  ).toBeVisible();
-  const micRequests = await page.evaluate(() =>
-    Number(Reflect.get(window, 'micRequests') ?? 0),
-  );
-  // 대기 중에는 마이크를 켜지도, 음성 참여를 보내지도 않았다.
-  expect(micRequests).toBe(0);
+  // 착석 단계로 바뀌어도 사용자가 마이크를 켜기 전에는 자동 참여하지 않는다.
+  expect(await micRequests()).toBe(micTestRequests);
   expect(sent).not.toContain('voice.join');
+
+  await page.getByRole('button', { name: '마이크', exact: true }).click();
+  await expect.poll(() => sent).toContain('voice.join');
 });
 
 test.describe('realtime-dev audio', () => {

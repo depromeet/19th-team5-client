@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from '../support/contract.ts';
-import { mockRoomAccess, skipMicTest } from '../support/memberRoom.ts';
+import { installFakeMicrophone } from '../support/fakeMicrophone.ts';
+import { mockRoomAccess, passMicTest } from '../support/memberRoom.ts';
 import { disableWebGL } from '../support/webgl.ts';
 
 const participants = [
@@ -9,7 +10,6 @@ const participants = [
     nickname: 'Interviewer',
     avatar: '1',
     role: 'INTERVIEWER',
-    ready: false,
     state: 'CONNECTED',
   },
   {
@@ -17,7 +17,6 @@ const participants = [
     nickname: 'Candidate',
     avatar: '2',
     role: 'INTERVIEWEE',
-    ready: false,
     state: 'CONNECTED',
   },
 ];
@@ -123,13 +122,14 @@ test('실시간 대기실의 면접관은 면접 준비에서 작성한 질문�
     for (const page of [interviewer, closed, candidate]) {
       await disableWebGL(page);
       await mockRoomAccess(page);
+      await installFakeMicrophone(page);
     }
 
     // 면접관: 버튼을 누르기 전에는 서류를 부르지 않는다.
     const requested = await mockDocuments(interviewer);
     await joinWaitingRoomAs(interviewer, 'interviewer');
     await interviewer.goto('/interviews/31/waiting-room');
-    await skipMicTest(interviewer);
+    await passMicTest(interviewer);
     const open = interviewer.getByRole('button', {
       name: '내 사전 질문 펼치기',
     });
@@ -217,7 +217,7 @@ test('실시간 대기실의 면접관은 면접 준비에서 작성한 질문�
     await mockDocuments(closed, 409);
     await joinWaitingRoomAs(closed, 'interviewer');
     await closed.goto('/interviews/31/waiting-room');
-    await skipMicTest(closed);
+    await passMicTest(closed);
     await closed.getByRole('button', { name: '내 사전 질문 펼치기' }).click();
     await closed.getByRole('button', { name: '상세보기' }).click();
     await expect(closed.getByRole('alert')).toContainText(
@@ -230,7 +230,7 @@ test('실시간 대기실의 면접관은 면접 준비에서 작성한 질문�
     // 면접자에게는 작성한 질문지가 없다.
     await joinWaitingRoomAs(candidate, 'candidate');
     await candidate.goto('/interviews/31/waiting-room');
-    await skipMicTest(candidate);
+    await passMicTest(candidate);
     await expect(
       candidate.getByRole('heading', { name: '대기 중' }),
     ).toBeVisible();

@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import { test } from './support/contract.ts';
-import { mockRoomAccess, skipMicTest } from './support/memberRoom.ts';
+import { installFakeMicrophone } from './support/fakeMicrophone.ts';
+import { mockRoomAccess, passMicTest } from './support/memberRoom.ts';
 
 test.use({ demoRoomIds: '19, 30, , 31, ' });
 
@@ -65,7 +66,6 @@ for (const role of ['INTERVIEWER', 'INTERVIEWEE']) {
                 nickname: 'Member',
                 avatar: '1',
                 state: 'CONNECTED',
-                ready: false,
               },
             ],
           });
@@ -87,6 +87,7 @@ for (const role of ['INTERVIEWER', 'INTERVIEWEE']) {
         }
       });
     });
+    await installFakeMicrophone(page);
     await page.goto('/reservations/mine');
     const entry = page.getByRole('link', { name: '대기실 입장' });
     await expect(entry).toHaveCount(3);
@@ -96,7 +97,7 @@ for (const role of ['INTERVIEWER', 'INTERVIEWEE']) {
       ).toBeVisible();
     }
     await page.locator('a[href="/interviews/31/waiting-room"]').click();
-    await skipMicTest(page);
+    await passMicTest(page);
     await expect(page.getByRole('heading', { name: '대기 중' })).toBeVisible();
     await expect(page.getByText(/남은 시간/)).toHaveCount(0);
     const start = page.getByRole('button', { name: '면접 시작하기' });

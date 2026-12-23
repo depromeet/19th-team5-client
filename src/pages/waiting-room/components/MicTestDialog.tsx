@@ -27,22 +27,19 @@ type MicTestDialogProps = {
   isOpen: boolean;
   microphone: RoomMicrophone;
   onComplete: () => void;
-  onSkip?: () => void;
-  onStart?: () => void;
-  showRecordingOption?: boolean;
+  /** 답변 녹음 동의. 동의 팝업에서 고른 값으로 바뀐다. */
+  recordingSelected: boolean;
+  onRecordingChange: (selected: boolean) => void;
 };
 
 export function MicTestDialog({ isOpen, ...props }: MicTestDialogProps) {
   const [attempt, setAttempt] = useState(0);
-  const [recordingSelected, setRecordingSelected] = useState(false);
   if (!isOpen) return null;
 
   return (
     <MicTestSession
       key={`${props.microphone.stream?.id}:${attempt}`}
       {...props}
-      recordingSelected={recordingSelected}
-      setRecordingSelected={setRecordingSelected}
       onRetest={() => setAttempt((previous) => previous + 1)}
     />
   );
@@ -51,17 +48,10 @@ export function MicTestDialog({ isOpen, ...props }: MicTestDialogProps) {
 function MicTestSession({
   microphone,
   onComplete,
-  onStart,
-  onSkip,
-  showRecordingOption = true,
   recordingSelected,
-  setRecordingSelected,
+  onRecordingChange,
   onRetest,
-}: Omit<MicTestDialogProps, 'isOpen'> & {
-  recordingSelected: boolean;
-  setRecordingSelected: (selected: boolean) => void;
-  onRetest: () => void;
-}) {
+}: Omit<MicTestDialogProps, 'isOpen'> & { onRetest: () => void }) {
   const [consentOpenedFrom, setConsentOpenedFrom] = useState<
     'capture' | 'playback' | null
   >(null);
@@ -101,7 +91,7 @@ function MicTestSession({
   }
 
   function selectRecording(selected: boolean) {
-    setRecordingSelected(selected);
+    onRecordingChange(selected);
     setConsentOpenedFrom(null);
   }
 
@@ -153,7 +143,7 @@ function MicTestSession({
                     aria-live='polite'
                   >
                     {failed
-                      ? '다시 시도하거나 녹음 없이 대기실로 이동할 수 있어요'
+                      ? '다시 하기로 다시 녹음하거나, 완료를 눌러 넘어갈 수 있어요'
                       : isMissing
                         ? '마이크를 연결하면 자동으로 인식돼요'
                         : isSilent
@@ -172,23 +162,16 @@ function MicTestSession({
             onSelect={microphone.selectDevice}
             onRetry={microphone.retry}
           />
-          {showRecordingOption && (
-            <RecordingOption
-              checked={recordingSelected}
-              onChange={(selected) => {
-                if (selected)
-                  setConsentOpenedFrom(playback ? 'playback' : 'capture');
-                else setRecordingSelected(false);
-              }}
-            />
-          )}
+          <RecordingOption
+            checked={recordingSelected}
+            onChange={(selected) => {
+              if (selected)
+                setConsentOpenedFrom(playback ? 'playback' : 'capture');
+              else onRecordingChange(false);
+            }}
+          />
         </Dialog.Body>
         <Dialog.Footer>
-          {onSkip && !playback && !failed && (
-            <Button variant='secondary' size='large' onClick={onSkip}>
-              나중에 하기
-            </Button>
-          )}
           {(playback || failed) && (
             <Button
               variant='secondary'
@@ -203,16 +186,10 @@ function MicTestSession({
             variant='dark'
             size='large'
             display='block'
-            disabled={!onStart && !canConfirm}
-            onClick={onStart ?? confirm}
+            disabled={!canConfirm}
+            onClick={confirm}
           >
-            {onStart
-              ? '마이크 테스트 시작'
-              : failed
-                ? '대기실로'
-                : isMissing
-                  ? '완료'
-                  : '확인'}
+            완료
           </Button>
         </Dialog.Footer>
       </Dialog>

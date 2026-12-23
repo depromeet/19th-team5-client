@@ -27,9 +27,9 @@ export const voiceReviewDialog = (page: Page) =>
 export async function finishMicTest(page: Page) {
   const micTest = micTestDialog(page);
   await expect(micTest.getByText('듣고 있어요')).toBeVisible();
-  await micTest.getByRole('button', { name: '확인' }).click();
+  await micTest.getByRole('button', { name: '완료', exact: true }).click();
   const review = voiceReviewDialog(page);
-  await review.getByRole('button', { name: '확인', exact: true }).click();
+  await review.getByRole('button', { name: '완료', exact: true }).click();
   await expect(review).toBeHidden();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }

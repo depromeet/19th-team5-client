@@ -1,10 +1,10 @@
 import { IconBracketLeftArrowRightLine } from '@karrotmarket/react-monochrome-icon';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { CountDown } from '@/components/common/CountDown';
 import { iconButton } from '@/components/common/IconButton.css';
-import { reservationPaths } from '@/constants/common/paths';
+import { interviewPaths, reservationPaths } from '@/constants/common/paths';
 import { isDemoRoom } from '@/constants/demoRoom';
 import { useNow } from '@/hooks/common/useNow';
 import { useMemberReservations } from '@/hooks/reservation/useMemberReservations';
@@ -12,11 +12,17 @@ import type {
   emptyRoom,
   RoomParticipant,
 } from '@/hooks/waiting-room/roomSnapshot';
-import { useRoomMicrophone } from '@/hooks/waiting-room/useRoomMicrophone';
+import { rejoinGraceSeconds } from '@/hooks/waiting-room/useRoomConnection';
+import {
+  type RoomMicrophone,
+  useRoomMicrophone,
+} from '@/hooks/waiting-room/useRoomMicrophone';
 import { npc, npcQuestions } from '@/mocks/waiting-room/npc';
+import { useRecordingConsentStore } from '@/stores/waiting-room/recordingConsentStore';
 import type { Participant } from '@/types/waiting-room/participant';
 import { seatsPerRole } from '@/utils/reservation';
 import * as styles from '../WaitingRoomPage.css';
+import { ConnectionLostDialog } from './ConnectionLostDialog';
 import { MemberResume } from './MemberResume';
 import { MemberWrittenQuestions } from './MemberWrittenQuestions';
 import { MicDock } from './MicDock';
@@ -32,11 +38,13 @@ export function LiveWaitingRoom({
   room,
   self,
   channel,
+  isReconnecting,
 }: {
   roomId: string;
   room: typeof emptyRoom;
   self: RoomParticipant;
-  channel: WebSocket;
+  channel: WebSocket | null;
+  isReconnecting: boolean;
 }) {
   const isInterviewer = self.role === 'INTERVIEWER';
   const role = isInterviewer ? 'interviewer' : 'interviewee';
@@ -54,30 +62,46 @@ export function LiveWaitingRoom({
       ? Math.max(0, Math.ceil((startsAt - now) / 1000))
       : undefined;
   const starting = seconds !== undefined && seconds > 0 && seconds <= 3;
+  const navigate = useNavigate();
   const [panel, setPanel] = useState<Panel>('mic');
+  // 확인을 누르면 이번 끊김 동안에는 끊김 안내를 다시 띄우지 않는다.
+  const [isLostNoticeClosed, setIsLostNoticeClosed] = useState(false);
+  if (!isReconnecting && isLostNoticeClosed) setIsLostNoticeClosed(false);
   if (starting && panel !== null) setPanel(null);
-  const participants = room.participants
-    .filter((p) => p.role === self.role)
+  // 마이크는 입장하자마자 켜서 테스트를 바로 시작하고, 대기실에 있는 동안 유지한다. 테스트 중에만 소리를 받고
+  // 테스트를 마치면 꺼진(음소거) 채로 들어와 하단 독에서 켜고 끈다.
+  const mic = useRoomMicrophone({ isTesting: panel === 'mic' });
+  // 마이크 확인을 마쳤는지는 나만 안다. 서버가 다른 참가자의 상태를 보내지 않아 배지는 내 것만 띄운다.
+  const [isMicChecked, setIsMicChecked] = useState(false);
+  // 패널에는 면접자와 면접관을 모두 나를 맨 앞, 면접자, 면접관 순으로 보여 주고, 3D 장면에는 같은 역할만 둔다.
+  const roster = room.participants
     .map(
       (p): Participant => ({
         id: p.participantId,
         nickname: p.nickname,
-        role,
+        role: p.role === 'INTERVIEWER' ? 'interviewer' : 'interviewee',
         avatar: p.avatar === '2' || p.avatar === 'girl' ? 'girl' : 'boy',
         isMe: p.participantId === room.selfId,
-        isReady: p.ready,
+        isReady: p.participantId === room.selfId ? isMicChecked : undefined,
         isReconnecting: p.state === 'RECONNECTING',
       }),
+    )
+    .sort(
+      (a, b) =>
+        Number(b.isMe) - Number(a.isMe) ||
+        Number(a.role === 'interviewer') - Number(b.role === 'interviewer'),
     );
+  const participants = roster.filter((p) => p.role === role);
   function send(type: string, payload: object) {
-    if (channel.readyState === WebSocket.OPEN)
+    if (channel?.readyState === WebSocket.OPEN)
       channel.send(JSON.stringify({ type, payload }));
   }
   return (
     <WaitingRoomSpace
       interviewRole={role}
       participants={participants}
-      capacity={seatsPerRole}
+      roster={roster}
+      capacity={seatsPerRole * 2}
       title={booking?.room.title ?? '면접 대기실'}
       remainingSeconds={seconds}
       positions={room.positions}
@@ -102,20 +126,11 @@ export function LiveWaitingRoom({
       {!starting && (
         <>
           <div className={styles.memberDock}>
-            <p className={styles.voiceHint}>
-              대기실에서는 서로의 목소리가 들리지 않아요.
-            </p>
             <MicDock
-              isMicOn={false}
-              label='마이크 테스트'
-              onToggleMic={() => setPanel('mic')}
+              isMicOn={mic.status === 'live' && !mic.isMuted}
+              voiceStream={mic.stream}
+              onToggleMic={mic.status === 'live' ? mic.toggleMute : mic.retry}
             />
-            <Button
-              variant='dark'
-              onClick={() => send('room.setReady', { ready: !self.ready })}
-            >
-              {self.ready ? '준비 취소' : '준비 완료'}
-            </Button>
           </div>
           {isDemoRoom(roomId) && isInterviewer && (
             <Button
@@ -146,7 +161,16 @@ export function LiveWaitingRoom({
               onClose={() => setPanel(null)}
             />
           )}
-          {panel === 'mic' && <LocalMicTest onClose={() => setPanel(null)} />}
+          {panel === 'mic' && (
+            <LocalMicTest
+              roomId={roomId}
+              mic={mic}
+              onClose={() => {
+                setIsMicChecked(true);
+                setPanel(null);
+              }}
+            />
+          )}
           {!isInterviewer && panel === 'practice' && (
             <NpcPracticeSheet
               isOpen
@@ -162,29 +186,45 @@ export function LiveWaitingRoom({
           {room.notice}
         </p>
       )}
+      {isReconnecting && !isLostNoticeClosed && (
+        <ConnectionLostDialog
+          rejoinSeconds={rejoinGraceSeconds}
+          onLeave={() => navigate(interviewPaths.lobbyHome)}
+          onConfirm={() => setIsLostNoticeClosed(true)}
+        />
+      )}
     </WaitingRoomSpace>
   );
 }
 
-/** 테스트 음성은 브라우저에서만 재생한다. 닫거나 서버 단계가 바뀌면 트랙과 녹음을 정리한다. */
-function LocalMicTest({ onClose }: { onClose: () => void }) {
-  const [started, setStarted] = useState(false);
-  const mic = useRoomMicrophone({ enabled: started, isTesting: true });
+/** 테스트 음성은 브라우저에서만 재생한다. 닫거나 서버 단계가 바뀌면 녹음을 정리한다. */
+function LocalMicTest({
+  roomId,
+  mic,
+  onClose,
+}: {
+  roomId: string;
+  mic: RoomMicrophone;
+  onClose: () => void;
+}) {
+  const recordingSelected = useRecordingConsentStore(
+    (state) => state.consents[roomId] ?? false,
+  );
+  const setConsent = useRecordingConsentStore((state) => state.setConsent);
   return mic.isPermissionDenied ? (
     <MicPermissionDialog
       isOpen
       isChecking={mic.status === 'requesting'}
       onRetry={mic.retry}
-      onSkip={onClose}
+      retryLabel='다시 테스트 하기'
     />
   ) : (
     <MicTestDialog
       isOpen
       microphone={mic}
-      onStart={started ? undefined : () => setStarted(true)}
       onComplete={onClose}
-      onSkip={onClose}
-      showRecordingOption={false}
+      recordingSelected={recordingSelected}
+      onRecordingChange={(selected) => setConsent(roomId, selected)}
     />
   );
 }

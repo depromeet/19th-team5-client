@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import { test } from './support/contract.ts';
+import { mockRoomAccess } from './support/memberRoom.ts';
 
 test('opens the reserved room, reconnects with a fresh ticket and leaves', async ({
   page,
@@ -104,4 +105,27 @@ test('opens the reserved room, reconnects with a fresh ticket and leaves', async
   );
   await expect(page.getByRole('button', { name: '다시 연결' })).toHaveCount(0);
   expect(usedTickets).toHaveLength(3);
+});
+
+test('노쇼로 닫히면 다시 연결하지 않고 안내한다', async ({ page }) => {
+  await mockRoomAccess(page);
+  const tickets: string[] = [];
+  await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {
+    tickets.push(new URL(ws.url()).searchParams.get('ticket') ?? '');
+    ws.onMessage((raw) => {
+      if (JSON.parse(String(raw)).type === 'room.join')
+        ws.close({ code: 4010, reason: 'NO_SHOW' });
+    });
+  });
+  await page.goto('/interviews/31/waiting-room');
+  await expect(page.getByRole('status')).toHaveText(
+    '입장 가능 시간이 지나 이 면접에 참여할 수 없어요.',
+  );
+  await expect(page.getByRole('button', { name: '다시 연결' })).toHaveCount(0);
+  await expect(
+    page.getByRole('link', { name: '내 예약으로 나가기' }),
+  ).toBeVisible();
+  // 재연결 백오프(첫 대기 1초)가 지나도 새 연결을 맺지 않아야 한다.
+  await page.waitForTimeout(1500);
+  expect(tickets).toHaveLength(1);
 });

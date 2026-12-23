@@ -50,16 +50,18 @@ export function ParticipantsPanel({
                     {roleLabels[role]}
                   </span>
                 </span>
-                <Tag
-                  tone={isReady && !isReconnecting ? 'green' : 'gray'}
-                  className={largeTag}
-                >
-                  {isReconnecting
-                    ? '재접속 중'
-                    : isReady
-                      ? '준비 완료'
-                      : '마이크 확인'}
-                </Tag>
+                {(isReconnecting || isReady !== undefined) && (
+                  <Tag
+                    tone={isReady && !isReconnecting ? 'green' : 'gray'}
+                    className={largeTag}
+                  >
+                    {isReconnecting
+                      ? '재접속 중'
+                      : isReady
+                        ? '준비 완료'
+                        : '마이크 확인중'}
+                  </Tag>
+                )}
               </li>
             );
           },

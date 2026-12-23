@@ -1,4 +1,5 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
+import { useBeforeUnload, useBlocker } from 'react-router';
 import { GNB } from '@/components/common/GNB';
 import { InteractionPrompt } from '@/components/space/InteractionPrompt';
 import {
@@ -40,6 +41,7 @@ const npcPromptInset: ScreenInset = {
 export function WaitingRoomSpace({
   interviewRole: role,
   participants,
+  roster = participants,
   capacity,
   title,
   remainingSeconds,
@@ -52,6 +54,8 @@ export function WaitingRoomSpace({
 }: {
   interviewRole: InterviewRole;
   participants: readonly Participant[];
+  /** 참가자 패널 목록. 3D 장면에는 같은 역할만 보이지만 패널에는 다른 역할도 보일 때 넘긴다. */
+  roster?: readonly Participant[];
   capacity: number;
   title: string;
   remainingSeconds?: number;
@@ -62,6 +66,21 @@ export function WaitingRoomSpace({
   countdown?: ReactNode;
   children: ReactNode;
 }) {
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation, historyAction }) =>
+      historyAction === 'POP' &&
+      currentLocation.pathname !== nextLocation.pathname,
+  );
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    if (window.confirm('대기실에서 나가시겠어요?')) blocker.proceed();
+    else blocker.reset();
+  }, [blocker]);
+  useBeforeUnload((event) => {
+    event.preventDefault();
+    event.returnValue = true;
+  });
+
   const isInterviewer = role === 'interviewer';
   const [nearby, setNearby] = useState<WaitingRoomInteractable | null>(null);
   const [npcAnchor] = useState(createScreenAnchor);
@@ -100,7 +119,7 @@ export function WaitingRoomSpace({
       {countdown ?? (
         <ParticipantsPanel
           className={styles.participants}
-          participants={participants}
+          participants={roster}
           capacity={capacity}
         />
       )}
