@@ -1,6 +1,12 @@
 import { expect } from '@playwright/test';
 import { test } from './support/contract.ts';
-import { chooseAvatar, skipTutorial, submitSignup } from './support/signup.ts';
+import {
+  chooseAvatar,
+  mockVerification,
+  skipTutorial,
+  submitSignup,
+  verifyEmail,
+} from './support/signup.ts';
 
 test('Guest kiosk, server onboarding, token refresh and returning member login', async ({
   page,
@@ -34,7 +40,16 @@ test('Guest kiosk, server onboarding, token refresh and returning member login',
     const req = route.request();
     const path = new URL(req.url()).pathname;
     if (path.endsWith('/signup') || path.endsWith('/login')) {
-      expect(req.postDataJSON()).toEqual({ email, password });
+      expect(req.postDataJSON()).toEqual(
+        path.endsWith('/signup')
+          ? {
+              email,
+              password,
+              verificationToken: 'test-verification',
+              privacyConsent: { agreed: true, version: 'v1' },
+            }
+          : { email, password },
+      );
       token = 'initial';
       return route.fulfill({
         json: { accessToken: token, tokenType: 'Bearer', expiresIn: 600 },
@@ -62,6 +77,7 @@ test('Guest kiosk, server onboarding, token refresh and returning member login',
     } else expect(path).toBe('/api/v1/members/me');
     return route.fulfill({ json: member });
   });
+  await mockVerification(page, email);
   await page.goto('/lobby');
   await page
     .getByRole('button', { name: 'Space 예약 키오스크 사용하기' })
@@ -130,6 +146,15 @@ test('Refresh contention preserves the session until the server rejects its cred
     .poll(() => page.evaluate(() => localStorage.getItem('moing:session')))
     .toBeNull();
   expect(attempts).toBe(3);
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveAccessibleName('다시 로그인해 주세요.');
+  await expect(dialog).toHaveAccessibleDescription(
+    '로그인한 지 14일이 지났거나, 다른 기기에서 비밀번호가 바뀌었어요.',
+  );
+  await dialog.getByRole('button', { name: '확인' }).click();
+  await expect(page).toHaveURL('/login');
+  await expect(dialog).toHaveCount(0);
 });
 
 test('A held refresh lock times out and manual recovery works after release', async ({
@@ -207,6 +232,120 @@ for (const onboarded of [true, false]) {
   });
 }
 
+test('비밀번호 재설정은 해당 용도의 인증 토큰과 새 비밀번호만 전송한다', async ({
+  page,
+}) => {
+  const email = 'reset@example.test';
+  await mockVerification(page, email, 'PASSWORD_RESET');
+  let attempts = 0;
+  await page.route('**/api/v1/auth/password-reset', (route) => {
+    expect(route.request().method()).toBe('POST');
+    expect(route.request().postDataJSON()).toEqual({
+      verificationToken: 'test-verification',
+      newPassword: 'Updated123',
+    });
+    return ++attempts === 1
+      ? route.fulfill({
+          status: 400,
+          json: { code: 'VERIFICATION_TOKEN_INVALID' },
+        })
+      : route.fulfill({ status: 204 });
+  });
+  await page.goto('/forgot-password');
+  await verifyEmail(page, email);
+  await page.getByPlaceholder('8~64자, 영문과 숫자 포함').fill('Updated123');
+  await page
+    .getByPlaceholder('비밀번호를 다시 입력해 주세요')
+    .fill('Updated123');
+  const change = page.getByRole('button', { name: '비밀번호 바꾸기' });
+  await change.click();
+  await expect(page.getByRole('alert')).toContainText('다시 인증');
+  await expect(change).toBeDisabled();
+  await verifyEmail(page, email);
+  await change.click();
+  await expect(page).toHaveURL('/login');
+  expect(attempts).toBe(2);
+});
+
+test('발송 제한 응답과 유효기간 만료를 반영한다', async ({ page }) => {
+  await page.clock.install();
+  let requests = 0;
+  await page.route('**/api/v1/auth/email-verifications', (route) => {
+    if (++requests === 1)
+      return route.fulfill({
+        status: 429,
+        headers: { 'Retry-After': '12' },
+        json: { code: 'EMAIL_CODE_COOLDOWN' },
+      });
+    return route.fulfill({
+      status: 429,
+      json: { code: 'EMAIL_CODE_DAILY_LIMIT' },
+    });
+  });
+  await page.route('**/api/v1/auth/email-verifications/confirm', (route) =>
+    route.fulfill({ status: 400, json: { code: 'EMAIL_CODE_EXPIRED' } }),
+  );
+  await page.goto('/forgot-password');
+  await page
+    .getByRole('textbox', { name: '이메일' })
+    .fill('tester@example.test');
+  await page.getByRole('button', { name: '인증하기' }).click();
+  const resend = page.getByRole('button', { name: '재전송' });
+  await expect(resend).toBeDisabled();
+  await expect(page.getByText(/12초 후/)).toBeVisible();
+  await page.clock.fastForward(13000);
+  await page.getByRole('textbox', { name: '인증번호' }).fill('123456');
+  await page.getByRole('button', { name: '확인', exact: true }).click();
+  await expect(page.getByRole('timer')).toHaveText('00:00');
+  await resend.click();
+  await expect(page.getByText(/발송 한도/)).toBeVisible();
+  await expect(resend).toBeDisabled();
+  await expect(page.getByRole('timer')).toHaveCount(0);
+});
+
+test('처리방침 버전이 바뀌면 새 본문을 불러오고 다시 동의를 받는다', async ({
+  page,
+}) => {
+  const email = 'member@example.test';
+  await mockVerification(page, email);
+  let version = 'v1';
+  await page.route('**/api/v1/terms/privacy', (route) =>
+    route.fulfill({
+      json: {
+        version,
+        content: `## 변경된 처리방침 ${version}\n\n| 항목 | 목적 |\n| --- | --- |\n| 이메일 | 로그인 |`,
+      },
+    }),
+  );
+  await page.route('**/api/v1/auth/signup', (route) => {
+    expect(route.request().postDataJSON().privacyConsent).toEqual({
+      agreed: true,
+      version,
+    });
+    version = 'v2';
+    return route.fulfill({
+      status: 409,
+      json: { code: 'TERMS_VERSION_MISMATCH' },
+    });
+  });
+  await page.goto('/signup');
+  await verifyEmail(page, email);
+  await page.getByPlaceholder('8~64자, 영문과 숫자 포함').fill('Example123');
+  await page
+    .getByPlaceholder('비밀번호를 다시 입력해 주세요')
+    .fill('Example123');
+  await page.getByRole('checkbox').check();
+  const next = page.getByRole('button', { name: '다음' });
+  await next.click();
+  await expect(page.getByRole('alert')).toContainText('처리방침이 변경');
+  await expect(next).toBeDisabled();
+  await expect(page.getByRole('checkbox')).not.toBeChecked();
+  await page.getByRole('button', { name: '보기' }).click();
+  await expect(page.getByRole('dialog')).toContainText('변경된 처리방침 v2');
+  await expect(page.getByRole('columnheader', { name: '목적' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: '이메일' })).toBeVisible();
+});
+
 for (const [label, method, endpoint] of [
   ['로그아웃', 'POST', '/api/v1/auth/logout'],
   ['회원탈퇴', 'DELETE', '/api/v1/members/me'],
@@ -254,9 +393,13 @@ for (const [label, method, endpoint] of [
     await expect(
       page.getByRole('button', { name: '내 정보 수정' }),
     ).toBeVisible();
-    await trigger.evaluate((element) =>
-      element.scrollIntoView({ block: 'center' }),
-    );
+    await expect(
+      page.getByText('불러오는 중이에요.', { exact: true }),
+    ).toHaveCount(0);
+    await trigger.evaluate(async (element) => {
+      await document.fonts.ready;
+      element.scrollIntoView({ block: 'center' });
+    });
     const scrollY = () => page.evaluate(() => window.scrollY);
     const before = await scrollY();
     if (method === 'DELETE') expect(before).toBeGreaterThan(0);

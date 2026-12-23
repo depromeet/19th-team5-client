@@ -1,59 +1,43 @@
-import { expect, type Page, test } from '@playwright/test';
-import { submitSignup } from './support/signup.ts';
+import { expect, test } from '@playwright/test';
+import { submitSignup, verifyEmail } from './support/signup.ts';
 
 const address = 'reset-member@example.com';
 const oldPassword = 'Original123';
 const newPassword = 'Updated123';
 
-async function registerAndOpenRecovery(page: Page) {
+test('가입한 주소로 인증한 뒤에만 새 비밀번호를 설정하고 다시 로그인한다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
   const signup = await page.context().newPage();
   await signup.goto('/signup');
   await submitSignup(signup, address, oldPassword);
   await signup.close();
   await page.goto('/login');
   await page.getByRole('link', { name: '비밀번호 찾기' }).click();
-}
-
-async function requestLink(page: Page, email = address) {
-  const form = page.getByRole('region', { name: '비밀번호 찾기' });
-  await form.getByRole('textbox', { name: '이메일' }).fill(email);
-  await form.getByRole('button', { name: '재설정 링크 요청' }).click();
-}
-
-test('재설정을 새로고침 후 이어서 완료하고 새 비밀번호로 로그인한다', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  await registerAndOpenRecovery(page);
-  await requestLink(page, 'unknown@example.com');
-  await expect(page.getByRole('alert')).toHaveText(
-    '가입한 이메일을 확인해 주세요.',
-  );
-  await expect(
-    page.getByRole('link', { name: '비밀번호 재설정하기' }),
-  ).toHaveCount(0);
-  await requestLink(page, address.toUpperCase());
-  await expect(page.getByRole('region', { name: '모의 메일함' })).toContainText(
-    address,
-  );
-  await page.reload();
-  await page.getByRole('link', { name: '비밀번호 재설정하기' }).click();
-  await page.reload();
-  const password = page.getByPlaceholder('영문, 숫자 포함 8자 이상');
+  const change = page.getByRole('button', { name: '비밀번호 바꾸기' });
+  await expect(change).toBeDisabled();
+  await page
+    .getByRole('textbox', { name: '이메일' })
+    .fill('unknown@example.com');
+  await page.getByRole('button', { name: '인증하기' }).click();
+  await expect(page.getByRole('timer')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.getByRole('textbox', { name: '이메일' }).clear();
+  await expect(page.getByRole('textbox', { name: '인증번호' })).toHaveCount(0);
+  await verifyEmail(page, address.toUpperCase());
+  const password = page.getByPlaceholder('8~64자, 영문과 숫자 포함');
   const confirmation = page.getByPlaceholder('비밀번호를 다시 입력해 주세요');
   await password.fill(newPassword);
   await confirmation.fill(oldPassword);
-  await page.getByRole('button', { name: '비밀번호 변경' }).click();
-  await expect(confirmation).toBeFocused();
+  await expect(change).toBeDisabled();
   await expect(confirmation).toHaveAccessibleDescription(
     '비밀번호가 서로 달라요',
   );
   await confirmation.fill(newPassword);
-  await page.getByRole('button', { name: '비밀번호 변경' }).click();
-  await expect(
-    page.getByRole('heading', { name: '비밀번호를 변경했어요' }),
-  ).toBeVisible();
-  await page.getByRole('link', { name: '로그인하기' }).click();
+  await change.click();
+  await expect(page).toHaveURL('/login');
+  await expect(page.getByRole('status')).toContainText('비밀번호를 변경했어요');
   const login = page.getByRole('region', { name: '출입증 확인할게요' });
   await login.getByRole('textbox', { name: '이메일' }).fill(address);
   const loginPassword = login.getByPlaceholder('비밀번호를 입력해 주세요');
@@ -62,43 +46,38 @@ test('재설정을 새로고침 후 이어서 완료하고 새 비밀번호로 �
   await expect(login.getByRole('alert')).toHaveText(
     '이메일 또는 비밀번호를 확인해 주세요.',
   );
+  await expect(loginPassword).toHaveAttribute('aria-invalid', 'true');
   await loginPassword.fill(newPassword);
   await loginPassword.press('Enter');
   await expect(page).toHaveURL('/lobby');
   await page.goto('/reset-password');
-  await expect(
-    page.getByRole('link', { name: '새 링크 요청하기' }),
-  ).toBeVisible();
+  await expect(change).toBeDisabled();
   expect(
     await page.evaluate(
-      (values) => {
-        const stored = JSON.stringify([sessionStorage, localStorage]);
-        return values.every((value) => !stored.includes(value));
-      },
+      (values) =>
+        values.every(
+          (value) =>
+            !JSON.stringify([sessionStorage, localStorage]).includes(value),
+        ),
       [oldPassword, newPassword],
     ),
   ).toBe(true);
 });
 
-test('만료된 링크는 재발급한 뒤에만 다시 사용할 수 있다', async ({ page }) => {
-  await registerAndOpenRecovery(page);
-  const now = new Date();
-  await page.clock.setFixedTime(now);
-  await requestLink(page);
-  await page.getByRole('link', { name: '비밀번호 재설정하기' }).click();
+test('인증 완료 후 10분이 지났거나 새로고침하면 다시 인증해야 한다', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto('/signup');
+  await submitSignup(page, address, oldPassword);
+  await page.goto('/forgot-password');
+  await verifyEmail(page, address);
+  await page.clock.fastForward(601000);
+  await expect(page.getByText(/이메일 인증이 만료/)).toBeVisible();
+  await verifyEmail(page, address);
+  await page.reload();
+  await expect(page.getByRole('button', { name: '인증하기' })).toBeDisabled();
   await expect(
-    page.getByRole('heading', { name: '새 비밀번호 설정' }),
-  ).toBeVisible();
-  await page.clock.setFixedTime(new Date(now.getTime() + 16 * 60 * 1000));
-  await page.getByPlaceholder('영문, 숫자 포함 8자 이상').fill(newPassword);
-  await page
-    .getByPlaceholder('비밀번호를 다시 입력해 주세요')
-    .fill(newPassword);
-  await page.getByRole('button', { name: '비밀번호 변경' }).click();
-  await page.getByRole('link', { name: '새 링크 요청하기' }).click();
-  await requestLink(page);
-  await page.getByRole('link', { name: '비밀번호 재설정하기' }).click();
-  await expect(
-    page.getByRole('heading', { name: '새 비밀번호 설정' }),
-  ).toBeVisible();
+    page.getByRole('button', { name: '비밀번호 바꾸기' }),
+  ).toBeDisabled();
 });

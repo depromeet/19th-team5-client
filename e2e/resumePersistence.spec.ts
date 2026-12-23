@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { chooseAvatar, submitSignup } from './support/signup.ts';
 
 type StoredResume = {
   draft?: {
@@ -17,18 +18,8 @@ const experienceTitle = (page: Page) =>
 
 async function startResume(page: Page) {
   await page.goto('/signup');
-  const form = page.getByRole('region', { name: '방문 출입증부터 만들어요' });
-  await form.getByRole('textbox', { name: '이메일' }).fill(email);
-  await form.getByPlaceholder('영문, 숫자 포함 8자 이상').fill(password);
-  await form.getByPlaceholder('비밀번호를 다시 입력해 주세요').fill(password);
-  await form.getByRole('checkbox').check();
-  await form.getByRole('button', { name: '다음' }).click();
-  await page.getByRole('textbox', { name: '닉네임' }).fill('검증수달');
-  await page.getByRole('radio', { name: '남자 아바타' }).press('Space');
-  await page.getByRole('button', { name: '이 모습으로 할게요' }).click();
-  await expect(page).toHaveURL('/signup/resume-guide');
-  await page.getByRole('button', { name: '이력서 작성하기' }).click();
-  await expect(page).toHaveURL('/signup/resume');
+  await submitSignup(page, email, password);
+  await chooseAvatar(page);
 }
 
 async function readProgress(page: Page) {
