@@ -1,13 +1,14 @@
 import { IconBracketLeftArrowRightLine } from '@karrotmarket/react-monochrome-icon';
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router';
+import { Link, Navigate, useNavigate } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { iconButton } from '@/components/common/IconButton.css';
-import { reservationPaths } from '@/constants/common/paths';
+import { interviewPaths, reservationPaths } from '@/constants/common/paths';
 import { useRoomConnection } from '@/hooks/waiting-room/useRoomConnection';
 import { useRoomVoice } from '@/hooks/waiting-room/useRoomVoice';
 import { useAuthStore } from '@/stores/authStore';
 import { visuallyHidden } from '@/styles/a11y.css';
+import { IntervieweeLeaveDialog } from './IntervieweeLeaveDialog';
 import { LiveInterview } from './LiveInterview';
 import { LiveWaitingRoom } from './LiveWaitingRoom';
 import * as styles from './MemberWaitingRoom.css';
@@ -48,7 +49,9 @@ function ConnectedRoom({
   roomId: string;
   retry: () => void;
 }) {
+  const navigate = useNavigate();
   const { state, room, channel } = useRoomConnection(roomId);
+  const [isLeaveDialogOpen, setIsLeaveDialogOpen] = useState(false);
   const [hasAutoJoinedVoice, setHasAutoJoinedVoice] = useState(false);
   // 대기실에서는 아무도 서로의 목소리를 듣지 않도록, 면접 단계를 알고 대기 중이 아닐 때만 음성을 연다.
   // 서버 음성은 같은 방 전원에게 전달되므로 대기 중에는 음성에 참여하지 않는 것으로 나눈다.
@@ -120,7 +123,30 @@ function ConnectedRoom({
         </Button>
       )}
       {/* 면접이 끝나면 면접자는 종료 카드의 로비로 돌아가기로 나간다. */}
-      {!isFinished && !hasSheet && (
+      {!isFinished && isInterviewee && (
+        <>
+          <button
+            type='button'
+            aria-label='면접 나가기'
+            className={[
+              iconButton({ variant: 'filled', size: 'large' }),
+              styles.exit,
+            ].join(' ')}
+            onClick={() => setIsLeaveDialogOpen(true)}
+          >
+            <IconBracketLeftArrowRightLine aria-hidden='true' />
+          </button>
+          {/* 화면을 떠나면 연결을 닫으며 서버에 room.leave를 보낸다. */}
+          <IntervieweeLeaveDialog
+            isOpen={isLeaveDialogOpen}
+            onContinue={() => setIsLeaveDialogOpen(false)}
+            onLeave={() =>
+              navigate(interviewPaths.lobbyHome, { replace: true })
+            }
+          />
+        </>
+      )}
+      {!isFinished && !isInterviewee && !hasSheet && (
         <Link
           to={reservationPaths.mine}
           aria-label='내 예약으로 나가기'
