@@ -12,9 +12,11 @@ import * as styles from './WaitingRoomEntryState.css';
 /** 역할과 대기 단계를 확인하기 전이거나 연결이 끊겼을 때의 공통 화면. */
 export function WaitingRoomEntryState({
   message,
+  title = '면접 대기실',
   onRetry,
 }: {
   message: string;
+  title?: string;
   onRetry?: () => void;
 }) {
   return (
@@ -28,7 +30,7 @@ export function WaitingRoomEntryState({
       >
         <div className={card.titleGroup}>
           <h1 id='waiting-room-title' className={card.title}>
-            면접 대기실
+            {title}
           </h1>
           <p className={card.description} role='status'>
             {message}

@@ -3,7 +3,11 @@ import { apiClient } from '@/apis/client';
 import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 
 import { isDemoRoom } from '@/constants/demoRoom';
-import { emptyRoom, roomSnapshot } from './roomSnapshot';
+import {
+  emptyRoom,
+  isSeatedParticipantIds,
+  roomSnapshot,
+} from './roomSnapshot';
 
 type ConnectionState =
   | 'connecting'
@@ -33,6 +37,7 @@ export function useRoomConnection(roomId: string) {
     let socket: WebSocket | undefined;
     let timer: number | undefined;
     let joined = false;
+    let canceled = false;
     let retries = 0;
     // 입장한 뒤 연결이 끊긴 시각. 이때부터 유예 시간 동안 다시 연결한다.
     let lostAt: number | null = null;
@@ -105,7 +110,13 @@ export function useRoomConnection(roomId: string) {
             } else if (event.type === 'room.error' && !joined) {
               invalidMessage();
             }
-            if (joined)
+            if (joined) {
+              if (
+                event.type === 'interview.state' &&
+                event.payload?.stage === 'CANCELED' &&
+                isSeatedParticipantIds(event.payload.seatedParticipantIds)
+              )
+                canceled = true;
               setRoom((previous) =>
                 roomSnapshot(
                   previous,
@@ -114,6 +125,7 @@ export function useRoomConnection(roomId: string) {
                   isDemoRoom(roomId),
                 ),
               );
+            }
           } catch {
             invalidMessage();
           }
@@ -124,6 +136,11 @@ export function useRoomConnection(roomId: string) {
           joined = false;
           setChannel(null);
           if (signal.aborted) return;
+          // 취소가 확정된 방에는 다시 연결하지 않고 취소 안내를 유지한다.
+          if (canceled) {
+            setState('closed');
+            return;
+          }
           switch (code) {
             case 1000:
               setState('closed');
