@@ -74,12 +74,14 @@ test('인원 미달 취소 시 김대리 연습을 닫고 로컬 마이크를 �
   await expect(page.getByText('남은 연습 시간')).toBeVisible();
   room.setStage('CANCELED', 'INSUFFICIENT_PARTICIPANTS');
   await expect(
-    page.getByRole('heading', { name: '면접이 취소되었어요' }),
+    page.getByRole('heading', { name: '이번 면접은 쉬어가요' }),
   ).toBeVisible();
   await expect(page.getByRole('status')).toHaveText(
-    '참여 인원이 부족해 면접을 진행할 수 없어요.',
+    '최소인원이 모이지 않아 면접이 취소됐어요.',
   );
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(
+    page.getByRole('dialog', { name: '면접 도우미 김대리' }),
+  ).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: '마이크', exact: true }),
   ).toHaveCount(0);
@@ -89,11 +91,11 @@ test('인원 미달 취소 시 김대리 연습을 닫고 로컬 마이크를 �
   await page.waitForTimeout(1500);
   expect(room.joins()).toBe(1);
   await expect(
-    page.getByRole('heading', { name: '면접이 취소되었어요' }),
+    page.getByRole('heading', { name: '이번 면접은 쉬어가요' }),
   ).toBeVisible();
   await expect(page.getByRole('button', { name: '다시 연결' })).toHaveCount(0);
-  await page.getByRole('link', { name: '내 예약으로 나가기' }).click();
-  await expect(page).toHaveURL('/my-page/schedule');
+  await page.getByRole('link', { name: '로비로 돌아가기' }).click();
+  await expect(page).toHaveURL('/lobby');
 });
 
 test('진행 중 역할 인원이 사라지면 취소 안내를 표시하고 참여한 방 음성을 종료한다', async ({
@@ -111,7 +113,7 @@ test('진행 중 역할 인원이 사라지면 취소 안내를 표시하고 참
   ).toBeVisible();
   room.setStage('CANCELED', 'ROLE_EMPTY');
   await expect(page.getByRole('status')).toHaveText(
-    '참가자 이탈로 면접을 더 진행할 수 없어요.',
+    '참가자 이탈로 면접이 취소됐어요.',
   );
   await expect.poll(() => microphoneState(page)).toBe('ended');
   await expect.poll(() => room.sent).toContain('voice.leave');
@@ -122,11 +124,9 @@ test('취소 사유가 생략되면 예약 상태 확인 안내를 표시한다'
 }) => {
   const room = await setupRoom(page);
   room.setStage('CANCELED');
-  await expect(page.getByRole('status')).toHaveText(
-    '면접을 진행할 수 없어요. 내 예약에서 상태를 확인해 주세요.',
-  );
+  await expect(page.getByRole('status')).toHaveText('면접을 진행할 수 없어요.');
   await expect(
-    page.getByRole('link', { name: '내 예약으로 나가기' }),
+    page.getByRole('link', { name: '로비로 돌아가기' }),
   ).toBeVisible();
 });
 
@@ -141,4 +141,80 @@ test('정상 종료에도 방 음성 연결을 정리한다', async ({ page }) =
   await expect.poll(() => microphoneState(page)).toBe('ended');
   await expect.poll(() => room.sent).toContain('voice.leave');
   await expect(page.getByRole('region', { name: '면접 음성' })).toHaveCount(0);
+});
+
+test('코어가 방 취소를 반영한 뒤에만 실제 반환 면접권과 잔액을 보여준다', async ({
+  page,
+}) => {
+  const room = await setupRoom(page);
+  let requests = 0;
+  await page.route('**/api/v1/reservations', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            id: 31,
+            role: 'INTERVIEWEE',
+            status: ++requests === 1 ? 'ATTENDED' : 'CANCELED',
+            cancelReason: requests === 1 ? null : 'ROOM_CANCELED',
+            room: { id: 31, status: requests === 1 ? 'WAITING' : 'CANCELED' },
+          },
+        ],
+      },
+    }),
+  );
+  await page.route('**/api/v1/members/me', (route) =>
+    route.fulfill({
+      json: {
+        email: 'member@example.test',
+        nickname: 'Member',
+        avatarId: 1,
+        careerLevel: 'UNDER_1Y',
+        createdAt: '2026-12-01T00:00:00Z',
+        ticketBalance: 2,
+      },
+    }),
+  );
+  room.setStage('CANCELED', 'INSUFFICIENT_PARTICIPANTS');
+  const dialog = page.getByRole('dialog', { name: '이번 면접은 쉬어가요' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('+1장', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('2장', { exact: true })).toBeVisible();
+  expect(requests).toBeGreaterThan(1);
+});
+
+test('노쇼인 면접자는 반환 면접권을 표시하지 않는다', async ({ page }) => {
+  const room = await setupRoom(page);
+  await page.route('**/api/v1/reservations', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            id: 31,
+            role: 'INTERVIEWEE',
+            status: 'NO_SHOW',
+            cancelReason: null,
+            room: { id: 31, status: 'CANCELED' },
+          },
+        ],
+      },
+    }),
+  );
+  await page.route('**/api/v1/members/me', (route) =>
+    route.fulfill({
+      json: {
+        email: 'member@example.test',
+        nickname: 'Member',
+        avatarId: 1,
+        careerLevel: 'UNDER_1Y',
+        createdAt: '2026-12-01T00:00:00Z',
+        ticketBalance: 1,
+      },
+    }),
+  );
+  room.setStage('CANCELED', 'INSUFFICIENT_PARTICIPANTS');
+  const dialog = page.getByRole('dialog', { name: '이번 면접은 쉬어가요' });
+  await expect(dialog.getByText('0장', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('1장', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('+1장', { exact: true })).toHaveCount(0);
 });

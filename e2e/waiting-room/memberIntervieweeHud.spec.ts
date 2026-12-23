@@ -105,9 +105,9 @@ test('실제 면접자 대기실에서 마이크를 재생하고 내 서류·연
   await expect(panel).toContainText('회원 면접자 (나)');
   await expect(page.getByRole('timer')).toContainText('면접 시작까지');
   await page.getByRole('button', { name: '내 자소서 펼치기' }).click();
-  await expect(page.getByRole('region', { name: '내 자소서' })).toContainText(
-    '회원이 등록한 자기소개서입니다.',
-  );
+  await expect(
+    page.getByRole('complementary', { name: '내가 제출한 서류 2개' }),
+  ).toBeVisible();
   await page.getByRole('button', { name: '자세히 보기' }).click();
   const sheet = page.getByRole('dialog', { name: '내 자소서' });
   await expect(sheet).toContainText('회원이 등록한 자기소개서입니다.');
@@ -257,7 +257,7 @@ test('내 자소서 hover 요약은 포커스를 뺏지 않고 실제 제출 서
 });
 
 test.describe('터치 환경의 내 자소서', () => {
-  test.use({ hasTouch: true });
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
   test('터치로 펼치고 빈 서류도 읽기 전용으로 확인한다', async ({ page }) => {
     await connectRoom(page);
     await installFakeMicrophone(page);

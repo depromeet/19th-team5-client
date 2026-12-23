@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, type Ref, useEffect, useState } from 'react';
 import { useBeforeUnload, useBlocker } from 'react-router';
 import { GNB } from '@/components/common/GNB';
 import { InteractionPrompt } from '@/components/space/InteractionPrompt';
@@ -50,6 +50,7 @@ export function WaitingRoomSpace({
   positions,
   onMove,
   countdown,
+  headerRef,
   children,
 }: {
   interviewRole: InterviewRole;
@@ -64,6 +65,7 @@ export function WaitingRoomSpace({
   positions?: Record<string, AvatarPosition>;
   onMove?: (move: Movement) => void;
   countdown?: ReactNode;
+  headerRef?: Ref<HTMLElement>;
   children: ReactNode;
 }) {
   const blocker = useBlocker(
@@ -92,7 +94,9 @@ export function WaitingRoomSpace({
   );
   return (
     <SpaceShell
-      header={<GNB variant='waiting' labels={gnbLabels.waiting} />}
+      header={
+        <GNB ref={headerRef} variant='waiting' labels={gnbLabels.waiting} />
+      }
       scene={
         isInterviewer ? (
           <InterviewerWaitingRoomScene

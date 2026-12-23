@@ -4,11 +4,11 @@ import { Link, Navigate } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { iconButton } from '@/components/common/IconButton.css';
 import { reservationPaths } from '@/constants/common/paths';
-import type { InterviewCancelReason } from '@/hooks/waiting-room/roomSnapshot';
 import { useRoomConnection } from '@/hooks/waiting-room/useRoomConnection';
 import { useRoomVoice } from '@/hooks/waiting-room/useRoomVoice';
 import { useAuthStore } from '@/stores/authStore';
 import { visuallyHidden } from '@/styles/a11y.css';
+import { InterviewCanceled } from './InterviewCanceled';
 import { LiveInterview } from './LiveInterview';
 import { LiveWaitingRoom } from './LiveWaitingRoom';
 import * as styles from './MemberWaitingRoom.css';
@@ -25,11 +25,6 @@ const messages = {
   noShow: '입장 가능 시간이 지나 이 면접에 참여할 수 없어요.',
   closed: '대기실 입장이 종료되었거나 아직 열리지 않았어요.',
   login: '로그인이 필요해요.',
-};
-
-const cancelMessages: Record<InterviewCancelReason, string> = {
-  INSUFFICIENT_PARTICIPANTS: '참여 인원이 부족해 면접을 진행할 수 없어요.',
-  ROLE_EMPTY: '참가자 이탈로 면접을 더 진행할 수 없어요.',
 };
 
 export function MemberWaitingRoom({ roomId }: { roomId: string }) {
@@ -71,15 +66,11 @@ function ConnectedRoom({
   const isFinished = stage === 'FINISHED';
   if (state === 'login') return <Navigate to='/login' replace />;
   if (stage === 'CANCELED') {
-    const reason = room.interview?.cancelReason;
     return (
-      <WaitingRoomEntryState
-        title='면접이 취소되었어요'
-        message={
-          reason
-            ? cancelMessages[reason]
-            : '면접을 진행할 수 없어요. 내 예약에서 상태를 확인해 주세요.'
-        }
+      <InterviewCanceled
+        roomId={roomId}
+        reason={room.interview?.cancelReason}
+        role={self?.role}
       />
     );
   }

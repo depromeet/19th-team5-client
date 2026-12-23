@@ -74,7 +74,7 @@ export function ResumePeek({
               </div>
             </dl>
           )}
-          {first && (
+          {!isMember && first && (
             <ResumePreview
               question={
                 first.question ? `Q1. ${first.question}` : '자기소개서 1'

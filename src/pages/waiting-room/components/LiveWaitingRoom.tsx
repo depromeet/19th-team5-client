@@ -1,5 +1,5 @@
 import { IconBracketLeftArrowRightLine } from '@karrotmarket/react-monochrome-icon';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { CountDown } from '@/components/common/CountDown';
@@ -69,6 +69,18 @@ export function LiveWaitingRoom({
   const starting = seconds !== undefined && seconds <= 3;
   const navigate = useNavigate();
   const [panel, setPanel] = useState<Panel>('mic');
+  const headerRef = useRef<HTMLElement>(null);
+  const [headerHeight, setHeaderHeight] = useState(80);
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const measure = () =>
+      setHeaderHeight(Math.ceil(header.getBoundingClientRect().height));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
   // 확인을 누르면 이번 끊김 동안에는 끊김 안내를 다시 띄우지 않는다.
   const [isLostNoticeClosed, setIsLostNoticeClosed] = useState(false);
   if (!isReconnecting && isLostNoticeClosed) setIsLostNoticeClosed(false);
@@ -105,6 +117,7 @@ export function LiveWaitingRoom({
   return (
     <WaitingRoomSpace
       interviewRole={role}
+      headerRef={headerRef}
       participants={participants}
       roster={roster}
       capacity={seatsPerRole * 2}
@@ -161,6 +174,7 @@ export function LiveWaitingRoom({
           ) : (
             <MemberResume
               nickname={self.nickname}
+              headerHeight={headerHeight}
               isOpen={panel === 'document'}
               remainingSeconds={seconds}
               onOpen={() => setPanel('document')}
