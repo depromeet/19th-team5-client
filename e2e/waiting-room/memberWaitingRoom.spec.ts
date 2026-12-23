@@ -40,6 +40,77 @@ async function joinWaitingRoomAs(page: Page, participantId: string) {
   });
 }
 
+test('대기실에서 브라우저 이탈을 확인하고 나가기 링크는 바로 이동한다', async ({
+  page,
+}) => {
+  await disableWebGL(page);
+  await mockRoomAccess(page);
+  await joinWaitingRoomAs(page, 'candidate');
+  await installFakeMicrophone(page);
+  const startsAt = new Date(Date.now() + 600_000).toISOString();
+  await page.route('**/api/v1/reservations', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            id: 31,
+            role: 'INTERVIEWEE',
+            status: 'RESERVED',
+            waitingRoomOpensAt: new Date().toISOString(),
+            room: { id: 31, title: 'Interview', startsAt, endsAt: startsAt },
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto('/my-page/schedule');
+  await page.getByRole('link', { name: '대기실 입장' }).click();
+  await passMicTest(page);
+  await page.getByRole('button', { name: '마이크', exact: true }).click();
+  const micOn = page.getByText('마이크 켜짐', { exact: true });
+  await expect(micOn).toBeVisible();
+
+  const backPrompt = page.waitForEvent('dialog');
+  const back = page.goBack();
+  const backDialog = await backPrompt;
+  expect(backDialog.type()).toBe('confirm');
+  expect(backDialog.message()).toBe('대기실에서 나가시겠어요?');
+  await backDialog.dismiss();
+  await back;
+  await expect(page).toHaveURL('/interviews/31/waiting-room');
+  await expect(micOn).toBeVisible();
+
+  const reloadDialog = page.waitForEvent('dialog');
+  await page.evaluate(() => window.setTimeout(() => location.reload(), 0));
+  const dialog = await reloadDialog;
+  expect(dialog.type()).toBe('beforeunload');
+  await dialog.dismiss();
+  await expect(micOn).toBeVisible();
+
+  await page.getByRole('link', { name: '내 예약으로 나가기' }).click();
+  await expect(page).toHaveURL('/my-page/schedule');
+
+  await page.goBack();
+  const startMicTest = page.getByRole('button', { name: '마이크 테스트 시작' });
+  await expect(startMicTest).toBeVisible();
+  const forwardPrompt = page.waitForEvent('dialog');
+  const forward = page.goForward();
+  const forwardDialog = await forwardPrompt;
+  expect(forwardDialog.type()).toBe('confirm');
+  await forwardDialog.dismiss();
+  await forward;
+  await expect(page).toHaveURL('/interviews/31/waiting-room');
+  await expect(startMicTest).toBeVisible();
+
+  const leavePrompt = page.waitForEvent('dialog');
+  const leave = page.goBack();
+  const leaveDialog = await leavePrompt;
+  expect(leaveDialog.type()).toBe('confirm');
+  await leaveDialog.accept();
+  await leave;
+  await expect(page).toHaveURL('/my-page/schedule');
+});
+
 test('실시간 대기실도 면접관에게는 면접관 대기실을, 면접자에게는 면접자 대기실을 보여준다', async ({
   browser,
   baseURL,
