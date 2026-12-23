@@ -175,3 +175,122 @@ test('마이크 권한을 다시 허용해 입장하고 실패한 내 서류 조
   await sheet.getByRole('button', { name: '다시 조회' }).click();
   await expect(sheet).toContainText('다시 읽은 서류');
 });
+
+test('내 자소서 hover 요약은 포커스를 뺏지 않고 실제 제출 서류 개수를 표시한다', async ({
+  page,
+}) => {
+  await connectRoom(page);
+  await installFakeMicrophone(page);
+  await page.route('**/members/me/cover-letters', (route) =>
+    route.fulfill({ json: { items: [{ id: 1, content: '자기소개서' }] } }),
+  );
+  await page.route('**/members/me/experiences', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            id: 1,
+            title: '프로젝트 경험',
+            role: '개발',
+            description: '프로젝트 설명',
+            startMonth: '2026-01',
+            endMonth: null,
+          },
+        ],
+      },
+    }),
+  );
+  await page.route('**/members/me/portfolios', (route) =>
+    route.fulfill({
+      json: { items: [{ id: 9, fileName: '지원서.pdf', sizeBytes: 40 }] },
+    }),
+  );
+  await page.goto('/interviews/31/waiting-room');
+  await expect(micTestDialog(page).getByText('00:01')).toBeVisible();
+  await micTestDialog(page)
+    .getByRole('button', { name: '완료', exact: true })
+    .click();
+  await voiceReviewDialog(page)
+    .getByRole('button', { name: '완료', exact: true })
+    .click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const toggle = page.getByRole('button', { name: '내 자소서 펼치기' });
+  const mic = page.getByRole('button', { name: '마이크', exact: true });
+  await mic.focus();
+  await expect(toggle).toHaveAccessibleName('내 자소서 펼치기 · 확인 전');
+  await toggle.hover();
+  const card = page.getByRole('complementary', {
+    name: '내가 제출한 서류 3개',
+  });
+  await expect(card).toBeVisible();
+  await expect(mic).toBeFocused();
+  await expect(card).toContainText('자기소개서1문항');
+  await expect(card).toContainText('경험 · 경력1개');
+  await expect(card).toContainText('이력 · 포트폴리오PDF 1개');
+  await card.getByRole('heading').hover();
+  await expect(card).toBeVisible();
+  await page.mouse.move(0, 0);
+  await expect(card).toBeHidden();
+  await expect(toggle).toHaveAccessibleName('내 자소서 펼치기');
+  await toggle.hover();
+  await expect(card).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(card).toBeHidden();
+  await expect(mic).toBeFocused();
+
+  await page.mouse.move(0, 0);
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  const detail = card.getByRole('button', { name: '자세히 보기' });
+  await expect(detail).toBeFocused();
+  await page.keyboard.press('Enter');
+  const sheet = page.getByRole('dialog', { name: '내 자소서' });
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toContainText('면접관에게 공유됨 · 읽기 전용');
+  await sheet.getByRole('tab', { name: '이력 · 포트폴리오' }).click();
+  await expect(sheet).toContainText('프로젝트 경험');
+  await expect(sheet).toContainText('지원서.pdf');
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(toggle).toBeFocused();
+});
+
+test.describe('터치 환경의 내 자소서', () => {
+  test.use({ hasTouch: true });
+  test('터치로 펼치고 빈 서류도 읽기 전용으로 확인한다', async ({ page }) => {
+    await connectRoom(page);
+    await installFakeMicrophone(page);
+    for (const endpoint of ['cover-letters', 'experiences', 'portfolios'])
+      await page.route(`**/members/me/${endpoint}`, (route) =>
+        route.fulfill({ json: { items: [] } }),
+      );
+    await page.goto('/interviews/31/waiting-room');
+    await expect(micTestDialog(page).getByText('00:01')).toBeVisible();
+    await micTestDialog(page)
+      .getByRole('button', { name: '완료', exact: true })
+      .tap();
+    await voiceReviewDialog(page)
+      .getByRole('button', { name: '완료', exact: true })
+      .tap();
+    const toggle = page.getByRole('button', { name: '내 자소서 펼치기' });
+    await toggle.tap();
+    const card = page.getByRole('complementary', {
+      name: '내가 제출한 서류 0개',
+    });
+    await expect(card).toBeVisible();
+    await card.getByRole('button', { name: '자세히 보기' }).tap();
+    const sheet = page.getByRole('dialog', { name: '내 자소서' });
+    await expect(sheet).toContainText('등록한 자기소개서가 없어요');
+    await expect(
+      sheet.getByText('공통 질문을 바탕으로 질문을 작성해주세요.'),
+    ).toHaveCount(0);
+    await sheet.getByRole('tab', { name: '이력 · 포트폴리오' }).tap();
+    await expect(sheet).toContainText('등록한 이력 · 포트폴리오가 없어요');
+    await expect(
+      sheet.getByText('자소서를 바탕으로 질문을 작성해주세요.'),
+    ).toHaveCount(0);
+    await sheet.getByRole('button', { name: '대기실로 돌아가기' }).tap();
+    await expect(toggle).toBeVisible();
+  });
+});
