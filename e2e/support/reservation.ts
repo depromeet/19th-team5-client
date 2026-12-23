@@ -1,5 +1,10 @@
 import { expect, type Page } from '@playwright/test';
-import { chooseAvatar, skipResume, submitSignup } from './signup.ts';
+import {
+  chooseAvatar,
+  skipLobbyTour,
+  skipResume,
+  submitSignup,
+} from './signup.ts';
 
 export type InterviewRole = 'interviewee' | 'interviewer';
 
@@ -46,6 +51,7 @@ export async function bookReservedRoom(
   const receipt = page.getByRole('dialog', { name: '면접 예약이 완료됐어요' });
   await receipt.getByRole('button', { name: '로비로 가기' }).click();
   await expect(receipt).toBeHidden();
+  await skipLobbyTour(page);
 }
 
 /**

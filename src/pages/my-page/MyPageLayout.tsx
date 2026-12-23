@@ -6,6 +6,7 @@ import { myPagePaths, reservationPaths } from '@/constants/common/paths';
 import { useTicketBalance } from '@/hooks/reservation/useMemberReservations';
 import { useReservationSchedule } from '@/hooks/reservation/useReservationSchedule';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
+import { AccountAction } from './components/AccountAction';
 import * as styles from './MyPage.css';
 
 const tabs = [
@@ -39,13 +40,16 @@ export function MyPageLayout() {
       />
       <main className={styles.layout} data-detail={Boolean(detail)}>
         {!detail && (
-          <nav className={styles.navigation} aria-label='마이페이지 메뉴'>
-            {tabs.map(([label, path]) => (
-              <NavLink className={styles.navLink} end to={path} key={path}>
-                {label}
-              </NavLink>
-            ))}
-          </nav>
+          <div className={styles.sidebar}>
+            <nav className={styles.navigation} aria-label='마이페이지 메뉴'>
+              {tabs.map(([label, path]) => (
+                <NavLink className={styles.navLink} end to={path} key={path}>
+                  {label}
+                </NavLink>
+              ))}
+            </nav>
+            <AccountAction action='logout' />
+          </div>
         )}
         <Outlet />
       </main>

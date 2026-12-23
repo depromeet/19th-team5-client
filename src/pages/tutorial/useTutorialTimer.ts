@@ -1,11 +1,25 @@
-import { useEffect, useEffectEvent } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 
-/** 단계가 끝나거나 연습을 건너뛰면 대기 중인 자동 이동도 취소한다. */
-export function useTutorialTimer(delay: number | null, onElapsed: () => void) {
+/** 확인창에 머문 시간은 제외한다. 단계가 바뀌면 이전에 남은 시간도 버린다. */
+export function useTutorialTimer(
+  delay: number | null,
+  onElapsed: () => void,
+  paused = false,
+) {
   const elapsed = useEffectEvent(onElapsed);
+  const remaining = useRef(delay);
   useEffect(() => {
-    if (delay === null) return;
-    const timer = window.setTimeout(() => elapsed(), delay);
-    return () => window.clearTimeout(timer);
+    remaining.current = delay;
   }, [delay]);
+
+  useEffect(() => {
+    if (paused || delay === null) return;
+    const duration = remaining.current ?? delay;
+    const end = Date.now() + duration;
+    const timer = window.setTimeout(() => elapsed(), duration);
+    return () => {
+      window.clearTimeout(timer);
+      remaining.current = Math.max(0, end - Date.now());
+    };
+  }, [delay, paused]);
 }

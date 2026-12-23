@@ -7,9 +7,10 @@ export function useTutorialMic() {
     enabled,
   });
 
+  const busy = enabled && status === 'requesting';
   return {
     on: enabled && status === 'live' && !isMuted,
-    busy: enabled && status === 'requesting',
+    busy,
     failure:
       enabled && status !== 'requesting' && status !== 'live'
         ? status

@@ -175,6 +175,7 @@ type InterviewRoomCanvasProps = {
   participants: readonly InterviewRoomParticipant[];
   /** 내가 자리에 앉았는지. 앉으면 1인칭으로 바뀌고 더는 걷지 않는다. */
   isSeated: boolean;
+  canMove?: boolean;
   /** 서 있는 내가 내 자리에 앉을 수 있는 거리에 들어오거나 벗어날 때 알린다. */
   onNearSeatChange: (isNear: boolean) => void;
   /** 내 자리 위 화면 좌표를 HUD에 알릴 곳 */
@@ -204,6 +205,7 @@ function InterviewRoomWorld({
   participants,
   myRole,
   isSeated,
+  canMove = true,
   onNearSeatChange,
   seatAnchor,
 }: InterviewRoomCanvasProps & { myRole: InterviewRole }) {
@@ -258,7 +260,7 @@ function InterviewRoomWorld({
             start={myStart}
             walkGrid={walkGrid}
             forward={viewForward}
-            enabled
+            enabled={canMove}
             bodyRef={myBody}
           />
         ))}

@@ -2,7 +2,11 @@ import { expect, type Page } from '@playwright/test';
 import { micTestDialog, voiceReviewDialog } from './waitingRoom.ts';
 
 export async function mockRoomAccess(page: Page, memberId = 'room-ticket') {
-  await page.addInitScript(() => localStorage.setItem('moing:session', 'test'));
+  await page.addInitScript(() => {
+    localStorage.setItem('moing:session', 'test');
+    // 기존 회원의 면접방·예약 테스트는 이미 로비 안내를 마친 상태에서 시작한다.
+    localStorage.setItem('moing:lobby-tour:member@example.test', '1');
+  });
   await page.route('**/api/v1/**', (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('/reissue'))

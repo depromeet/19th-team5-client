@@ -2,6 +2,7 @@ import {
   IconChevronLeftLine,
   IconChevronRightLine,
 } from '@karrotmarket/react-monochrome-icon';
+import type { ReactNode } from 'react';
 import { IconButton } from '@/components/common/IconButton';
 import { Tag } from '@/components/common/Tag';
 import type { QuestionCard } from '@/types/interview-room/question';
@@ -9,9 +10,12 @@ import * as styles from './QuestionPanel.css';
 
 type QuestionPanelProps = {
   question: QuestionCard;
+  /** 바로 편집할 수 있는 경우 질문 본문 대신 표시한다. */
+  editor?: ReactNode;
   /** 지금 질문의 순서. 1부터 센다. */
   number: number;
   total: number;
+  listLabel?: string;
   /** 의도 앞에 "의도 ·"를 붙인다. 면접관이 직접 쓴 2부 질문에 쓴다. */
   labelIntent?: boolean;
   onPrevious?: () => void;
@@ -21,8 +25,10 @@ type QuestionPanelProps = {
 /** 질문 카드 왼쪽. 질문과 의도를 보여주고, 같은 부의 다른 질문으로 넘긴다. */
 export function QuestionPanel({
   question,
+  editor,
   number,
   total,
+  listLabel,
   labelIntent = false,
   onPrevious,
   onNext,
@@ -33,6 +39,7 @@ export function QuestionPanel({
         <div className={styles.meta}>
           <Tag tone='gray'>{question.category}</Tag>
           <span>
+            {listLabel && `${listLabel} `}
             {number} / {total}
           </span>
         </div>
@@ -56,7 +63,7 @@ export function QuestionPanel({
           </IconButton>
         </div>
       </div>
-      <h2 className={styles.question}>{question.text}</h2>
+      {editor ?? <h2 className={styles.question}>{question.text}</h2>}
       <p className={styles.intent}>
         {labelIntent && '의도 · '}
         {question.intent}

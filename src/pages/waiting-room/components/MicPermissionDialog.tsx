@@ -27,6 +27,7 @@ type MicPermissionDialogProps = {
   isOpen: boolean;
   reason?: keyof typeof guidance;
   isChecking: boolean;
+  retryClassName?: string;
   onRetry: () => void;
   retryLabel?: string;
   skipLabel?: string;
@@ -39,6 +40,7 @@ export function MicPermissionDialog({
   reason = 'denied',
   isChecking,
   onRetry,
+  retryClassName,
   retryLabel = '다시 확인하기',
   skipLabel = '나중에 하기',
   onSkip,
@@ -74,6 +76,7 @@ export function MicPermissionDialog({
           variant='dark'
           size='large'
           display='block'
+          className={retryClassName}
           disabled={isChecking}
           onClick={onRetry}
         >

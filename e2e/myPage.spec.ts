@@ -5,7 +5,12 @@ import {
   moveToReservedRoomTime,
   reservedRoom,
 } from './support/reservation.ts';
-import { chooseAvatar, skipResume, submitSignup } from './support/signup.ts';
+import {
+  chooseAvatar,
+  skipLobbyTour,
+  skipResume,
+  submitSignup,
+} from './support/signup.ts';
 
 test('opens My Page from the lobby and persists avatar changes', async ({
   page,
@@ -15,6 +20,7 @@ test('opens My Page from the lobby and persists avatar changes', async ({
   await chooseAvatar(page);
   await skipResume(page);
   await page.goto('/lobby');
+  await skipLobbyTour(page);
   await page.getByRole('link', { name: '마이페이지' }).click();
   await expect(
     page.getByRole('heading', { name: '내 정보', exact: true }),
@@ -336,4 +342,54 @@ test('allows cancellation but hides role changes when the opposite role is full'
     dialog.getByRole('button', { name: '예약 취소하기', exact: true }),
   ).toBeVisible();
   await expect(dialog.getByRole('link', { name: '역할 변경' })).toHaveCount(0);
+});
+
+test('local logout keeps the account and withdrawal allows a fresh signup', async ({
+  page,
+}) => {
+  const email = 'member@example.test';
+  await issueVisitorPass(page, email);
+  await page.goto('/my-page/schedule');
+  await expect(page.getByRole('button', { name: '회원탈퇴' })).toHaveCount(0);
+  async function confirm(label: string, action = label) {
+    await page.getByRole('button', { name: label }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: action })
+      .click();
+    await expect(page).toHaveURL('/login');
+  }
+  await confirm('로그아웃');
+  await page.getByRole('textbox', { name: '이메일' }).fill(email);
+  await page.getByPlaceholder('비밀번호를 입력해 주세요').fill('Example123');
+  await page.getByPlaceholder('비밀번호를 입력해 주세요').press('Enter');
+  await expect(page).toHaveURL('/my-page/schedule');
+  await page.getByRole('link', { name: '내 정보' }).click();
+  const otherTab = await page.context().newPage();
+  await otherTab.goto('/my-page');
+  await otherTab.getByRole('textbox', { name: '이메일' }).fill(email);
+  await otherTab
+    .getByPlaceholder('비밀번호를 입력해 주세요')
+    .fill('Example123');
+  await otherTab.getByPlaceholder('비밀번호를 입력해 주세요').press('Enter');
+  await expect(
+    otherTab.getByRole('button', { name: '내 정보 수정' }),
+  ).toBeVisible();
+  await page.evaluate((address) => {
+    localStorage.setItem(`moing:question-sheets:${address}`, '{}');
+    localStorage.setItem('moing:question-sheets:other@example.test', '{}');
+  }, email);
+  await confirm('회원탈퇴', '탈퇴하기');
+  await expect(otherTab).toHaveURL('/login');
+  expect(
+    await page.evaluate(() =>
+      Object.keys(localStorage).filter((key) =>
+        key.startsWith('moing:question-sheets:'),
+      ),
+    ),
+  ).toEqual(['moing:question-sheets:other@example.test']);
+  await page.goto('/signup');
+  await submitSignup(page, email);
+  await page.goto('/my-page');
+  await expect(page).toHaveURL('/signup/avatar');
 });

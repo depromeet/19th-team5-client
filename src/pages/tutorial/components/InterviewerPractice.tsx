@@ -1,11 +1,13 @@
-import { IconBracketLeftArrowRightLine } from '@karrotmarket/react-monochrome-icon';
-import { useState } from 'react';
+import {
+  IconBracketLeftArrowRightLine,
+  IconChevronLeftLine,
+  IconChevronRightLine,
+} from '@karrotmarket/react-monochrome-icon';
+import { useEffect, useRef, useState } from 'react';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import { Button } from '@/components/common/Button';
-import { Dialog } from '@/components/common/Dialog';
 import { IconButton } from '@/components/common/IconButton';
 import { Tabs } from '@/components/common/Tabs';
-import { TextArea } from '@/components/common/TextArea';
 import { Toast } from '@/components/common/Toast';
 import {
   commonQuestions,
@@ -13,22 +15,46 @@ import {
 } from '@/mocks/interview-room/questions';
 import { MemoEditor } from '@/pages/interview-room/components/MemoEditor';
 import { MemoHistory } from '@/pages/interview-room/components/MemoHistory';
-import { QuestionPanel } from '@/pages/interview-room/components/QuestionPanel';
 import * as controls from '@/pages/waiting-room/components/InterviewerControls.css';
 import {
   type CandidateMemos,
   getMemoKey,
 } from '@/stores/interview-room/interviewMemoStore';
-import { interviewees } from '../tutorialData';
+import { interviewees, questionDisplayMs } from '../tutorialData';
 import type { TutorialMic } from '../useTutorialMic';
 import { useTutorialTimer } from '../useTutorialTimer';
 import { CoachMark } from './CoachMark';
 import * as styles from './InterviewerPractice.css';
 import { PracticeDock } from './PracticeDock';
+import { notice } from './TutorialInterview.css';
 
-type Step = 'browse' | 'send' | 'reply' | 'finishMemo' | 'end';
+export type InterviewerStep =
+  | 'choose'
+  | 'send'
+  | 'reply'
+  | 'finishMemo'
+  | 'end';
 type Source = 'common' | 'custom';
-const common = commonQuestions.slice(0, 5);
+type Draft = {
+  target: string;
+  source: Source;
+  index: number;
+  memoTab: boolean;
+  memoKey: string;
+  text: string;
+};
+// 두 번째 질문은 대상 지정 전에도 사전 질문 전체를 탐색한다.
+// 메모에는 전체 목록의 위치가 아닌 각 면접자의 질문 번호를 쓴다.
+const written = interviewees.flatMap((owner) =>
+  customQuestions[owner.id].map((card, index) => ({
+    ...card,
+    owner,
+    number: index + 1,
+  })),
+);
+// 첫 공통 질문의 미리보기에는 첫 면접자의 두 번째 사전 질문을 사용한다.
+const example = written[1];
+const common = [example, ...commonQuestions.slice(1, 5)];
 const memoLabels = {
   common: '공통 질문',
   custom: '개별 질문',
@@ -37,66 +63,125 @@ const memoLabels = {
 
 export function InterviewerPractice({
   mic,
+  paused,
   question,
+  step,
+  setStep,
   onSecond,
   onRespond,
   onSkip,
   onFinish,
 }: {
   mic: TutorialMic;
+  paused: boolean;
   question: 1 | 2;
+  step: InterviewerStep;
+  setStep: (step: InterviewerStep) => void;
   onSecond: () => void;
   onSkip: () => void;
   onRespond: (id: string | null) => void;
   onFinish: () => void;
 }) {
-  const [step, setStep] = useState<Step>('browse');
   const [target, setTarget] = useState<string | null>(null);
   const [source, setSource] = useState<Source>('common');
   const [index, setIndex] = useState(0);
   const [edits, setEdits] = useState<Record<string, string>>({});
-  const [confirmLeave, setConfirmLeave] = useState(false);
   const [memoTab, setMemoTab] = useState(false);
   const [memos, setMemos] = useState<Record<string, CandidateMemos>>({});
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const candidate =
-    interviewees.find(({ id }) => id === target) ?? interviewees[0];
-  const custom = target ? customQuestions[target] : [];
-  const cards = source === 'common' ? common : custom;
-  const card = cards[index];
-  const questionKey = `${target}:${card.id}`;
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
+  const memoRef = useRef<HTMLDivElement>(null);
+  const guided = question === 1;
+  const choosing = step === 'choose';
+  const busy = step === 'reply' || step === 'finishMemo' || step === 'end';
+  const custom = guided
+    ? written.filter(({ owner }) => owner.id === (target ?? interviewees[0].id))
+    : written;
+  const individual = source === 'custom' ? custom[index] : undefined;
+  const customCount = target ? customQuestions[target].length : custom.length;
+  const card = source === 'common' ? common[index] : custom[index];
+  const total = source === 'common' ? common.length : custom.length;
+  const questionKey = `${target}:${source}:${card.id}`;
   const text = edits[questionKey] ?? card.text;
   const history = Object.values(target ? (memos[target] ?? {}) : {});
   const part = memoTab ? 'free' : source;
-  const questionNumber = memoTab
-    ? 1 + history.filter((memo) => memo.part === 'free').length
-    : index + 1;
+  const questionNumber =
+    part === 'free'
+      ? 1 + history.filter((memo) => memo.part === 'free').length
+      : (individual?.number ?? index + 1);
   const memoKey = getMemoKey({ part, questionNumber });
   const draftKey = `${target}:${memoKey}`;
   const saved = target ? (memos[target]?.[memoKey]?.text ?? '') : '';
-  const draft = drafts[draftKey] ?? saved;
+  const draft = drafts[draftKey]?.text ?? saved;
   const canSave = !!draft.trim() && draft.trim() !== saved;
-  const guided = question === 1;
-  const busy = step === 'reply' || step === 'finishMemo' || step === 'end';
-  const canSend =
-    step === 'send' &&
-    !!target &&
-    !!text.trim() &&
-    !memoTab &&
-    (!guided || mic.on);
+  const canChoose = !guided || !!target;
+  const canTarget = guided || !choosing;
+  const ready = step === 'send' && !!target && !!text.trim() && !memoTab;
+  const needsMic = ready && guided && !mic.on;
+  const canSend = ready && !needsMic && !mic.busy;
+
+  // 낮은 화면에서는 시트 안에서 다음 조작 대상이 보이는 만큼만 스크롤한다.
+  useEffect(() => {
+    if (step === 'choose')
+      tabsRef.current?.scrollIntoView({ block: 'nearest' });
+    if (ready) dockRef.current?.scrollIntoView({ block: 'nearest' });
+    if (step === 'finishMemo')
+      memoRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [step, ready]);
 
   function selectCandidate(id: string) {
     setTarget(id);
-    if (source === 'custom') setIndex(0);
-    setStep('browse');
     setMemoTab(false);
+    if (guided) {
+      setIndex(0);
+      setSource('common');
+      setStep('choose');
+    }
   }
 
-  function browse(next: Source, position = next === source ? index : 0) {
+  function selectCard(next: Source, position = next === source ? index : 0) {
     setMemoTab(false);
+    if (!guided && (next !== source || position !== index)) setTarget(null);
     setSource(next);
     setIndex(position);
-    if (next !== source || position !== index) setStep('browse');
+    setStep('send');
+  }
+
+  function updateDraft(value: string) {
+    if (!target) return;
+    if (step === 'finishMemo' && (!value.trim() || value.trim() === saved)) {
+      dismissDraft();
+      return;
+    }
+    setDrafts({
+      ...drafts,
+      [draftKey]: { target, source, index, memoTab, memoKey, text: value },
+    });
+  }
+
+  // 현재 입력 중인 초안을 먼저 정리한 뒤 다른 탭이나 면접자의 초안을 확인한다.
+  function reviewDrafts(remaining: typeof drafts) {
+    const pending = [remaining[draftKey], ...Object.values(remaining)].find(
+      (item) =>
+        item?.text.trim() &&
+        item.text.trim() !== memos[item.target]?.[item.memoKey]?.text,
+    );
+    if (!pending) {
+      advance();
+      return;
+    }
+    setTarget(pending.target);
+    setSource(pending.source);
+    setIndex(pending.index);
+    setMemoTab(pending.memoTab);
+    setStep('finishMemo');
+  }
+
+  function dismissDraft() {
+    const { [draftKey]: _removed, ...rest } = drafts;
+    setDrafts(rest);
+    if (step === 'finishMemo') reviewDrafts(rest);
   }
 
   function saveMemo() {
@@ -108,16 +193,17 @@ export function InterviewerPractice({
         [memoKey]: { part, questionNumber, text: draft.trim() },
       },
     });
-    if (step === 'finishMemo') advance();
+    dismissDraft();
   }
 
   function send() {
     if (!canSend) return;
     setStep('reply');
-    onRespond(target);
+    if (guided) onRespond(target);
   }
 
   function advance() {
+    setMemoTab(false);
     if (!guided) {
       setStep('end');
       return;
@@ -125,201 +211,181 @@ export function InterviewerPractice({
     setTarget(null);
     setSource('common');
     setIndex(0);
-    setStep('browse');
+    setStep('choose');
     onSecond();
   }
 
-  useTutorialTimer(step === 'reply' ? 3000 : null, () => {
-    onRespond(null);
-    if (!guided) mic.stop();
-    // 답변이 끝나도 작성 중인 메모를 저장할 시간을 준다.
-    if (canSave) setStep('finishMemo');
-    else advance();
-  });
+  // 직접 질문을 읽는 동안에는 면접자 답변과 메모 정리 타이머를 시작하지 않는다.
+  const readingQuestion = step === 'reply' && !guided && mic.on;
+  useEffect(() => {
+    if (!guided && step === 'reply') onRespond(readingQuestion ? null : target);
+  }, [guided, step, readingQuestion, target, onRespond]);
 
-  function statusMessage() {
-    if (step === 'finishMemo')
-      return '작성한 메모를 저장하거나 저장 없이 계속해주세요';
-    if (step === 'reply') {
-      return text.trim() === card.text
-        ? null
-        : `${candidate.name}에게 수정한 질문을 보냈어요`;
-    }
-    if (guided || step === 'end') return null;
-    if (!target) return '이번엔 직접 질문해보세요. 면접자를 먼저 골라주세요.';
-    if (memoTab) return '질문 탭으로 돌아가면 연습을 이어갈 수 있어요';
-    if (step === 'browse') return '보낼 질문을 선택해주세요';
-    if (!text.trim()) return '질문을 입력해주세요';
-    return '실전처럼 마이크가 꺼져 있어도 보낼 수 있어요';
+  useTutorialTimer(
+    step === 'reply' && !readingQuestion ? questionDisplayMs : null,
+    () => {
+      onRespond(null);
+      if (!guided) mic.stop();
+      reviewDrafts(drafts);
+    },
+    paused,
+  );
+
+  const memoEnabled = !!target && (!guided || busy) && step !== 'end';
+  const previewNumber =
+    card === example && !memoEnabled ? example.number : questionNumber;
+  const showAction = !paused && !mic.busy;
+  const choosingCard = guided && !!target && choosing && showAction;
+  const sending = guided && ready && showAction;
+
+  function practiceNotice() {
+    if (readingQuestion) return '질문을 읽고 마이크를 끄세요';
+    if (step === 'reply') return '면접자가 답변 중이에요';
+    if (step === 'finishMemo') return '메모를 저장하거나 지워주세요';
+    if (choosing) return '질문 카드 문장이나 탭을 눌러주세요';
+    if (memoTab) return '공통·개별 질문 탭을 눌러주세요';
+    if (!target)
+      return individual
+        ? `상단 ‘${individual.owner.name}’를 눌러주세요`
+        : '상단 면접자 이름을 눌러주세요';
+    if (!text.trim()) return '질문 문장에 내용을 입력하세요';
+    return text === card.text
+      ? '질문 문장 클릭 → 수정 → 질문 보내기'
+      : '아래 ‘질문 보내기’를 누르세요';
   }
 
-  const message = statusMessage();
-  return (
-    <>
-      {message && (
-        <Toast showsCheck className={styles.reply} role='status'>
-          {message}
-        </Toast>
-      )}
-      <Dialog
-        closedby='closerequest'
-        isOpen={confirmLeave}
-        onCancel={() => setConfirmLeave(false)}
-      >
-        <Dialog.Header>연습을 중단할까요?</Dialog.Header>
-        <Dialog.Description>
-          실제 면접에서 나가기를 누르면 나만 내 예약으로 돌아가요. 지금 나가면
-          면접관 연습을 처음부터 다시 해야 해요.
-        </Dialog.Description>
-        <Dialog.Footer>
-          <Button variant='secondary' onClick={onSkip}>
-            연습 중단
-          </Button>
-          <Button variant='dark' onClick={() => setConfirmLeave(false)}>
-            계속하기
-          </Button>
-        </Dialog.Footer>
-      </Dialog>
-      <BottomSheet
-        isOpen
-        aria-label='면접관 질문 카드'
-        className={styles.sheet}
-        onRequestClose={() => setConfirmLeave(true)}
-      >
-        <BottomSheet.Header className={styles.header}>
-          <CoachMark
-            open={guided && !target}
-            interviewRole='interviewer'
-            step={1}
-            title='질문할 면접자를 골라주세요'
-            description='면접자가 두 명이면 질문할 면접자를 먼저 선택해주세요.'
-          >
-            <div inert={busy || (guided && !!target)}>
-              <BottomSheet.CandidateTabs
-                candidates={interviewees}
-                selectedId={target}
-                onSelect={selectCandidate}
-              />
-            </div>
-          </CoachMark>
-          <div className={controls.actions}>
-            <CoachMark
-              open={step === 'end'}
-              interviewRole='interviewer'
-              step={1}
-              total={1}
-              title='면접 종료하기를 눌러주세요'
-              description='‘면접 종료하기’를 누르면 모두의 면접이 끝나요. 옆의 나가기 아이콘을 누르면 나만 퇴장해요.'
-            >
-              <Button
-                variant='secondary'
-                disabled={step !== 'end'}
-                onClick={onFinish}
-              >
-                면접 종료하기
-              </Button>
-            </CoachMark>
-            <IconButton
-              aria-label='내 예약으로 나가기'
-              title='내 예약으로 나가기'
-              variant='filled'
-              size='large'
-              onClick={() => setConfirmLeave(true)}
-            >
-              <IconBracketLeftArrowRightLine aria-hidden='true' />
-            </IconButton>
-          </div>
-        </BottomSheet.Header>
-        <BottomSheet.Body
-          sidebar={
-            <div
-              inert={!target || (guided && !busy) || step === 'end'}
-              className={styles.memo}
-            >
-              <MemoEditor
-                label={
-                  memoTab
-                    ? '새 자유 메모'
-                    : `${memoLabels[part]} ${questionNumber}`
-                }
-                value={draft}
-                canSave={canSave}
-                onChange={(value) =>
-                  setDrafts({ ...drafts, [draftKey]: value })
-                }
-                onSave={saveMemo}
-              />
-            </div>
-          }
+  const sheet = (
+    <BottomSheet
+      isOpen
+      aria-label='면접관 질문 카드'
+      className={styles.sheet}
+      data-guided={guided || step === 'end'}
+      onRequestClose={onSkip}
+    >
+      <BottomSheet.Header className={styles.header}>
+        <CoachMark
+          open={guided && !target && showAction}
+          interviewRole='interviewer'
+          placement='candidates'
+          step={1}
+          title='질문할 면접자를 골라주세요'
+          description='면접자가 두 명이면 질문할 면접자를 먼저 선택해주세요.'
         >
-          <CoachMark
-            open={guided && !!target && !busy}
-            interviewRole='interviewer'
-            step={step === 'send' ? 3 : 2}
-            title={
-              step === 'send'
-                ? '마이크를 켜고 질문을 읽어주세요'
-                : '질문 카드를 골라주세요'
-            }
-            description={
-              step === 'send'
-                ? '질문은 수정할 수 있어요. 첫 질문은 마이크를 켠 뒤 ‘질문 보내기’를 눌러주세요.'
-                : '탭과 화살표로 질문을 살펴보고 ‘이 질문 선택’을 눌러주세요.'
-            }
+          <BottomSheet.CandidateTabs
+            candidates={interviewees.map((person) => ({
+              ...person,
+              disabled:
+                busy ||
+                !canTarget ||
+                (!guided && !!individual && individual.owner.id !== person.id),
+            }))}
+            selectedId={target}
+            onSelect={selectCandidate}
+          />
+        </CoachMark>
+        <CoachMark
+          open={step === 'end' && showAction}
+          interviewRole='interviewer'
+          placement='end'
+          step={1}
+          total={1}
+          title='면접 종료 버튼을 눌러주세요'
+          description='종료하면 모든 참가자의 면접이 함께 끝나요. 연습을 마치려면 강조된 종료 버튼을 눌러주세요.'
+        >
+          <IconButton
+            aria-label='면접 종료하기'
+            variant='filled'
+            size='large'
+            disabled={step !== 'end'}
+            onClick={onFinish}
           >
-            <div className={styles.questions}>
-              <div inert={busy}>
-                <Tabs aria-label='질문과 메모' size='medium'>
+            <IconBracketLeftArrowRightLine aria-hidden='true' />
+          </IconButton>
+        </CoachMark>
+      </BottomSheet.Header>
+      <BottomSheet.Body
+        sidebar={
+          <div ref={memoRef} inert={!memoEnabled} className={styles.memo}>
+            <MemoEditor
+              label={part === 'free' ? '자유 메모' : `Q${previewNumber}`}
+              hint={
+                !guided
+                  ? target
+                    ? '질문하거나 답변을 들으며 메모를 남겨보세요'
+                    : '면접자를 선택하면 메모를 작성할 수 있어요'
+                  : undefined
+              }
+              value={draft}
+              canSave={memoEnabled && canSave}
+              onChange={updateDraft}
+              onSave={saveMemo}
+            />
+          </div>
+        }
+      >
+        <CoachMark
+          open={choosingCard}
+          interviewRole='interviewer'
+          placement='questions'
+          step={2}
+          title='질문 카드를 골라주세요'
+          description='공통·개별 질문 카드나 탭을 고르세요. 자유 질문은 질문 문장을 눌러 직접 수정해요.'
+        >
+          <div className={styles.questions}>
+            <div ref={tabsRef} inert={busy}>
+              <Tabs
+                aria-label='질문과 메모'
+                size='medium'
+                className={styles.tabs}
+              >
+                {(['common', 'custom'] as const).map((tab) => (
                   <Tabs.Item
-                    selected={!memoTab && source === 'common'}
-                    disabled={!target}
-                    onClick={() => browse('common')}
+                    key={tab}
+                    selected={!memoTab && source === tab}
+                    disabled={!canChoose}
+                    onClick={() => selectCard(tab)}
                   >
-                    공통 질문 {common.length}
+                    {tab === 'common'
+                      ? `공통 질문 ${common.length}`
+                      : `개별 질문 ${customCount}`}
                   </Tabs.Item>
-                  <Tabs.Item
-                    selected={!memoTab && source === 'custom'}
-                    disabled={!custom.length}
-                    onClick={() => browse('custom')}
-                  >
-                    개별 질문{target && ` ${custom.length}`}
-                  </Tabs.Item>
-                  <Tabs.Item
-                    selected={memoTab}
-                    disabled={guided || !target}
-                    onClick={() => setMemoTab(true)}
-                  >
-                    메모
-                  </Tabs.Item>
-                </Tabs>
-              </div>
-              <BottomSheet.Panel className={controls.panel}>
-                <div inert={busy || !target} className={styles.content}>
-                  {memoTab ? (
-                    <MemoHistory memos={history} labels={memoLabels} />
-                  ) : step === 'browse' ? (
-                    <QuestionPanel
-                      question={{ ...card, text: text.trim() || card.text }}
-                      number={index + 1}
-                      total={cards.length}
-                      labelIntent
-                      onPrevious={
-                        index > 0 ? () => browse(source, index - 1) : undefined
-                      }
-                      onNext={
-                        index + 1 < cards.length
-                          ? () => browse(source, index + 1)
-                          : undefined
-                      }
-                    />
-                  ) : (
-                    <>
-                      <TextArea
+                ))}
+                <Tabs.Item
+                  selected={memoTab}
+                  disabled={guided || !target}
+                  onClick={() => setMemoTab(true)}
+                >
+                  메모
+                </Tabs.Item>
+              </Tabs>
+            </div>
+            <BottomSheet.Panel className={controls.panel}>
+              <div inert={busy} className={styles.content}>
+                {memoTab ? (
+                  <MemoHistory memos={history} labels={memoLabels} />
+                ) : (
+                  <>
+                    <div className={controls.row}>
+                      <textarea
+                        rows={1}
+                        className={controls.question}
                         aria-label='질문'
-                        placeholder='질문을 입력해주세요'
-                        value={text}
                         maxLength={2000}
-                        showCount={false}
+                        disabled={!canChoose}
+                        readOnly={!target}
+                        title={
+                          target
+                            ? '질문 문장을 눌러 직접 수정할 수 있어요'
+                            : '질문 문장을 눌러 카드를 선택하세요'
+                        }
+                        placeholder='보낼 질문을 입력하세요'
+                        value={text}
+                        onFocus={() => {
+                          if (choosing) selectCard(source);
+                        }}
+                        onClick={() => {
+                          if (choosing) selectCard(source);
+                        }}
                         onChange={(event) =>
                           setEdits({
                             ...edits,
@@ -327,75 +393,80 @@ export function InterviewerPractice({
                           })
                         }
                       />
-                      {step === 'send' && (
-                        <div className={controls.row}>
-                          <Button
-                            size='small'
-                            variant='secondary'
-                            onClick={() => setStep('browse')}
-                          >
-                            다시 고르기
-                          </Button>
-                          {text !== card.text && (
-                            <Button
-                              size='small'
-                              variant='secondary'
-                              onClick={() =>
-                                setEdits({ ...edits, [questionKey]: card.text })
-                              }
-                            >
-                              원문 복원
-                            </Button>
-                          )}
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-                <div className={controls.dock}>
+                      <span>
+                        {individual && target
+                          ? `${individual.number} / ${customCount}`
+                          : `${index + 1} / ${total}`}
+                      </span>
+                      <IconButton
+                        variant='filled'
+                        aria-label='이전 질문'
+                        disabled={!canChoose || index === 0}
+                        onClick={() => selectCard(source, index - 1)}
+                      >
+                        <IconChevronLeftLine aria-hidden='true' />
+                      </IconButton>
+                      <IconButton
+                        variant='filled'
+                        aria-label='다음 질문'
+                        disabled={!canChoose || index + 1 >= total}
+                        onClick={() => selectCard(source, index + 1)}
+                      >
+                        <IconChevronRightLine aria-hidden='true' />
+                      </IconButton>
+                    </div>
+                    <p className={styles.intent}>의도 · {card.intent}</p>
+                  </>
+                )}
+              </div>
+              <div ref={dockRef} className={controls.dock}>
+                <CoachMark
+                  open={sending}
+                  interviewRole='interviewer'
+                  placement={mic.on ? 'read' : 'send'}
+                  step={3}
+                  title='마이크를 켜고 질문을 보내주세요'
+                  description='질문 보내기를 누르면 면접자 화면에 카드가 3초 동안 떠요. 마이크를 켜고 질문을 읽어주세요.'
+                >
                   <PracticeDock
                     mic={mic}
                     question={question}
-                    recipient={
-                      target && step === 'send' && !memoTab
-                        ? candidate.name
-                        : undefined
-                    }
                     disabled={
                       step === 'end' ||
-                      (!guided && step === 'finishMemo') ||
-                      (guided && step === 'browse')
+                      (!mic.on &&
+                        (step === 'finishMemo' ||
+                          !target ||
+                          memoTab ||
+                          choosing))
                     }
                     action={
-                      step === 'finishMemo' ? (
-                        <Button variant='secondary' onClick={advance}>
-                          저장 없이 계속
-                        </Button>
-                      ) : step === 'browse' ? (
-                        <Button
-                          variant='dark'
-                          disabled={!target || memoTab}
-                          onClick={() => setStep('send')}
-                        >
-                          이 질문 선택
-                        </Button>
-                      ) : (
-                        <Button
-                          variant='dark'
-                          disabled={!canSend}
-                          onClick={send}
-                        >
-                          질문 보내기
-                        </Button>
-                      )
+                      <Button
+                        variant='dark'
+                        className={styles.send}
+                        disabled={!canSend}
+                        onClick={send}
+                      >
+                        질문 보내기
+                      </Button>
                     }
                   />
-                </div>
-              </BottomSheet.Panel>
-            </div>
-          </CoachMark>
-        </BottomSheet.Body>
-      </BottomSheet>
+                </CoachMark>
+              </div>
+            </BottomSheet.Panel>
+          </div>
+        </CoachMark>
+      </BottomSheet.Body>
+    </BottomSheet>
+  );
+
+  return (
+    <>
+      {((!guided && step !== 'end') || step === 'finishMemo') && (
+        <Toast className={notice} role='status' showsCheck>
+          {practiceNotice()}
+        </Toast>
+      )}
+      {sheet}
     </>
   );
 }

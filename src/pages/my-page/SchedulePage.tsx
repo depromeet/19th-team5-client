@@ -409,7 +409,7 @@ export function SchedulePage() {
         )}
       </aside>
       <Dialog
-        className={styles.cancelDialog}
+        className={styles.confirmDialog}
         isOpen={!!selected}
         closedby='closerequest'
         onCancel={() => !cancellation.isPending && select(null)}

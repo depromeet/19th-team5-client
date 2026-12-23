@@ -137,14 +137,20 @@ export function getQuestionSheetState() {
   return getStore(useAuthStore.getState().email).getState();
 }
 
+export function clearQuestionSheets(email: string) {
+  getStore(email).persist.clearStorage();
+  stores.delete(email);
+}
+
 export function refreshQuestionSheets(email: string) {
   return getStore(email).persist.rehydrate();
 }
 
 function syncQuestionSheets(event: StorageEvent) {
   const email = useAuthStore.getState().email;
-  if (email && event.key === `moing:question-sheets:${email}`)
-    void refreshQuestionSheets(email);
+  if (!email || event.key !== `moing:question-sheets:${email}`) return;
+  if (event.newValue === null) stores.delete(email);
+  else void refreshQuestionSheets(email);
 }
 
 window.addEventListener('storage', syncQuestionSheets);

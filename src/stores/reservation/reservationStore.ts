@@ -244,6 +244,21 @@ const stores = new Map<
   ReturnType<typeof createReservationStore>
 >();
 
+const deletedRecordingPrefix = 'moing:mock:deleted-recording:';
+
+export function recordingKey(email: string, roomId: string) {
+  return deletedRecordingPrefix + JSON.stringify([email, roomId]);
+}
+
+export function clearReservations(email: string) {
+  const prefix = `${deletedRecordingPrefix}[${JSON.stringify(email)},`;
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith(prefix)) localStorage.removeItem(key);
+  }
+  localStorage.removeItem(storagePrefix + email);
+  stores.delete(email);
+}
+
 function getReservationStore(email: string | null) {
   const existing = stores.get(email);
   if (existing) return existing;

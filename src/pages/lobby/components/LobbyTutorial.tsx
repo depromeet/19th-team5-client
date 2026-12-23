@@ -1,137 +1,157 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { offlineAuth } from '@/apis/client';
+import { useLayoutEffect, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
+import { FloatingCard } from '@/components/common/FloatingCard';
+import { filledButton } from '@/components/common/GNB.css';
 import { ProgressStepper } from '@/components/common/ProgressStepper';
-import * as s from '../LobbyPage.css';
+import { Tag } from '@/components/common/Tag';
+import * as lobby from '../LobbyPage.css';
+import * as styles from './LobbyTutorial.css';
 
 const steps = [
   {
     title: '방향키로 이동해 보세요',
     description:
-      '위쪽 방향키로 안내 데스크까지 걸어가 키오스크 앞에서 Space를 눌러 보세요.',
-    selector: '',
+      '캐릭터를 움직이다가 사람이나 오브젝트 가까이에서 스페이스바를 누르면 상호작용할 수 있어요.',
+    target: null,
   },
   {
     title: '면접방 예약',
-    description: '참여할 역할과 시간대를 골라 면접을 예약하세요.',
-    selector: 'header button:last-of-type',
+    description: '원하는 시간의 면접방을 찾아\n바로 예약할 수 있어요.',
+    target: filledButton,
   },
   {
     title: '예약한 면접 확인',
-    description: offlineAuth
-      ? '여기에서 다음 면접과 대기실 입장 시간을 확인하세요.'
-      : '안내를 마치면 시계 버튼에서 다음 면접과 대기실 입장 시간을 볼 수 있어요.',
-    selector: offlineAuth ? `.${s.upcoming}` : '[data-tour="interview"] button',
+    description:
+      '예약한 면접은 여기서 바로 확인하고, 시간이 되면 대기실로 입장할 수 있어요.',
+    target: lobby.clock,
   },
   {
     title: '월드챗',
-    description: '왼쪽 아래에서 월드 채팅과 공지 패널을 열 수 있어요.',
-    selector: '[data-tour="chat"] button',
+    description: '로비에 있는 사람들과 대화하고\n전체 공지를 확인할 수 있어요.',
+    target: lobby.worldChat,
   },
 ];
 
-type LobbyTutorialProps = {
-  index: number;
-  isNearKiosk: boolean;
-  next: () => void;
-  close: () => void;
-};
+function MovementKeys() {
+  return (
+    <div className={styles.keys} aria-hidden='true'>
+      <div>
+        <div className={styles.arrows}>
+          <kbd>↑</kbd>
+          <kbd>←</kbd>
+          <kbd>↓</kbd>
+          <kbd>→</kbd>
+        </div>
+        이동
+      </div>
+      <div>
+        <kbd>Space</kbd>
+        상호작용
+      </div>
+    </div>
+  );
+}
 
-export function LobbyTutorial({
-  index,
-  isNearKiosk,
-  next,
-  close,
-}: LobbyTutorialProps) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const { title, description, selector } = steps[index];
-  const touch = navigator.maxTouchPoints > 0;
-  const movement = index === 0;
-  const isLast = index === steps.length - 1;
-  const [position, setPosition] = useState<React.CSSProperties>({});
-
-  // showModal이 첫 버튼(건너뛰기)에 준 포커스를 옮겨 Space를 이동 연습에 사용한다.
-  useEffect(() => {
-    dialog.current?.focus();
-  }, []);
-
+// 실제 버튼을 비춰 주되, 안내 중 포커스와 조작은 모달 안에 둔다.
+function useTargetBounds(target: string | null) {
+  const [bounds, setBounds] = useState<DOMRect | null>(null);
   useLayoutEffect(() => {
-    const target = selector && document.querySelector(selector);
-    const card = dialog.current;
-    if (!target || !card) return;
-    const place = () => {
-      const r = target.getBoundingClientRect();
-      const { offsetWidth: width, offsetHeight: height } = card;
-      // 가로 화면에서 예약 카드 위아래가 좁으면 왼쪽에 안내를 띄운다.
-      const beside =
-        Math.max(r.top, innerHeight - r.bottom) < height + 20 &&
-        r.left >= width + 20;
-      const top = beside
-        ? r.top
-        : r.top > innerHeight / 2
-          ? r.top - height - 16
-          : r.bottom + 8;
-      const left = beside ? r.left - width - 8 : r.left;
-      setPosition({
-        margin: 0,
-        top: Math.max(12, Math.min(innerHeight - height - 12, top)),
-        left: Math.max(12, Math.min(innerWidth - width - 12, left)),
-      });
-    };
-    target.classList.add(s.tourTarget);
-    target.scrollIntoView({ block: 'nearest' });
-    place();
-    const observer = new ResizeObserver(place);
-    observer.observe(card);
-    observer.observe(target);
-    window.addEventListener('resize', place);
+    const element = target && document.querySelector(`.${target}`);
+    if (!element) return;
+    const measure = () => setBounds(element.getBoundingClientRect());
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    measure();
+    window.addEventListener('resize', measure);
     return () => {
       observer.disconnect();
-      target.classList.remove(s.tourTarget);
-      window.removeEventListener('resize', place);
+      window.removeEventListener('resize', measure);
     };
-  }, [selector]);
+  }, [target]);
+  return bounds;
+}
+
+export function LobbyTutorial({ close }: { close: () => void }) {
+  const [index, setIndex] = useState(0);
+  const { title, description, target } = steps[index];
+  const last = index === steps.length - 1;
+  const bounds = useTargetBounds(target);
+  const below = target === filledButton;
+  const anchor =
+    bounds && (last ? bounds.left + 34 : bounds.left + bounds.width / 2);
+  const position =
+    bounds && anchor !== null
+      ? {
+          left: `clamp(12px, ${anchor - (last ? 34 : 326)}px, 100% - 372px)`,
+          ...(below
+            ? {
+                top: bounds.bottom + 30,
+                maxHeight: `calc(100% - ${bounds.bottom + 38}px)`,
+              }
+            : {
+                bottom: `calc(100% - ${bounds.top - 30}px)`,
+                maxHeight: bounds.top - 38,
+              }),
+        }
+      : undefined;
+
   return (
     <Dialog
-      ref={dialog}
       isOpen
-      className={s.tour}
-      data-movement={movement && !touch}
-      style={position}
-      onCancel={close}
-      onKeyDown={(event) => {
-        if (movement && event.key.startsWith('Arrow'))
-          event.currentTarget.focus();
-      }}
+      className={styles.overlay}
       closedby='closerequest'
+      onCancel={close}
     >
-      <Dialog.Header>
-        {movement && touch ? '로비를 둘러보세요' : title}
-      </Dialog.Header>
-      <Dialog.Description aria-live='polite'>
-        {index + 1} / {steps.length} ·{' '}
-        {movement && touch
-          ? '상단의 면접방 예약으로 바로 예약할 수 있어요. 다음을 눌러 위치를 확인해 보세요.'
-          : movement && isNearKiosk
-            ? 'Space를 누르면 면접방 예약 안내로 넘어가요.'
-            : description}
-      </Dialog.Description>
-      <Dialog.Footer className={s.tourFooter}>
-        <ProgressStepper
-          className={s.tourStepper}
-          total={steps.length}
-          current={index}
-        />
-        {!isLast && (
-          <Button variant='ghost' onClick={close}>
-            건너뛰기
+      {bounds && anchor !== null && (
+        <>
+          <div
+            aria-hidden='true'
+            className={styles.spot}
+            style={{
+              left: bounds.left - 8,
+              top: bounds.top - 8,
+              width: bounds.width + 16,
+              height: bounds.height + 16,
+            }}
+          />
+          <div
+            aria-hidden='true'
+            className={styles.pointer}
+            data-below={below}
+            style={{
+              left: anchor,
+              top: below ? bounds.bottom + 22 : bounds.top - 30,
+            }}
+          />
+        </>
+      )}
+      <FloatingCard className={styles.card} style={position}>
+        <div className={styles.row}>
+          <Tag tone='violet'>로비 둘러보기</Tag>
+          <span aria-hidden='true'>
+            {index + 1} / {steps.length}
+          </span>
+        </div>
+        <Dialog.Header aria-live='polite'>{title}</Dialog.Header>
+        <Dialog.Description>{description}</Dialog.Description>
+        {!target && <MovementKeys />}
+        <Dialog.Footer className={styles.row}>
+          <ProgressStepper total={steps.length} current={index} />
+          {!last && (
+            <Button size='small' variant='ghost' onClick={close}>
+              건너뛰기
+            </Button>
+          )}
+          <Button
+            size='small'
+            className={styles.next}
+            onClick={last ? close : () => setIndex(index + 1)}
+          >
+            {last ? '시작하기' : '다음'}
           </Button>
-        )}
-        <Button onClick={isLast ? close : next}>
-          {isLast ? '시작하기' : '다음'}
-        </Button>
-      </Dialog.Footer>
+        </Dialog.Footer>
+      </FloatingCard>
     </Dialog>
   );
 }
