@@ -108,7 +108,7 @@ function ConnectedRoom({
         voice={voice}
         channel={voiceChannel}
         participants={room.participants}
-        variant={!hasHud ? 'controls' : isFinished ? 'audio' : 'hud'}
+        variant={hasHud ? 'hud' : 'controls'}
       />
       {channel && (
         <LiveInterview

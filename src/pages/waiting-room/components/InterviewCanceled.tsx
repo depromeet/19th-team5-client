@@ -4,15 +4,15 @@ import { getMember } from '@/apis/memberApi';
 import { listReservations } from '@/apis/reservationApi';
 import { button } from '@/components/common/Button.css';
 import { Dialog } from '@/components/common/Dialog';
+import { centeredText } from '@/components/common/Dialog.css';
 import { GNB } from '@/components/common/GNB';
+import { InterviewSummary } from '@/components/interview/InterviewSummary';
 import { gnbLabels } from '@/constants/common/gnbLabels';
 import { interviewPaths } from '@/constants/common/paths';
 import type {
   InterviewCancelReason,
   RoomParticipant,
 } from '@/hooks/waiting-room/roomSnapshot';
-import * as summary from '@/pages/interview-room/components/EvaluationSummary.css';
-import * as endStyles from '@/pages/interview-room/components/InterviewEndDialog.css';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import * as canceledStyles from './InterviewCanceled.css';
@@ -34,7 +34,8 @@ export function InterviewCanceled({
       queryKey: ['waiting-room', email, roomId, 'cancellation'],
       enabled: !!email && role !== 'INTERVIEWER',
       queryFn: async ({ signal }) => {
-        const reservation = (await listReservations(signal)).find(
+        // 같은 방을 취소 후 다시 예약했을 수 있으므로 최신 예약 id(서버 정렬의 마지막)를 사용한다.
+        const reservation = (await listReservations(signal)).findLast(
           (item) => item.room.id === Number(roomId),
         );
         if (reservation?.role !== 'INTERVIEWEE')
@@ -78,10 +79,8 @@ export function InterviewCanceled({
         <GNB variant='waiting' labels={gnbLabels.waiting} />
       )}
       <Dialog isOpen className={canceledStyles.dialog}>
-        <Dialog.Header className={endStyles.centeredText}>
-          {title}
-        </Dialog.Header>
-        <Dialog.Description className={endStyles.centeredText} role='status'>
+        <Dialog.Header className={centeredText}>{title}</Dialog.Header>
+        <Dialog.Description className={centeredText} role='status'>
           {description}
           {refunded && (
             <>
@@ -91,35 +90,28 @@ export function InterviewCanceled({
         </Dialog.Description>
         {role !== 'INTERVIEWER' && (
           <Dialog.Body>
-            <dl className={summary.summary}>
-              <div className={summary.row}>
-                <dt>돌려받은 면접권</dt>
-                <dd
-                  className={[
-                    summary.reward,
-                    refunded ? canceledStyles.returned : undefined,
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                >
-                  {refunded
+            <InterviewSummary
+              rows={[
+                {
+                  label: '돌려받은 면접권',
+                  tone: refunded ? 'returned' : 'reward',
+                  value: refunded
                     ? '+1장'
                     : result.data?.confirmed
                       ? '0장'
                       : result.isFetching
                         ? '확인 중'
-                        : '로비에서 확인'}
-                </dd>
-              </div>
-              <div className={summary.row}>
-                <dt>잔여 면접권</dt>
-                <dd className={summary.reward}>
-                  {result.data?.balance !== undefined
-                    ? `${result.data.balance}장`
-                    : '로비에서 확인'}
-                </dd>
-              </div>
-            </dl>
+                        : '로비에서 확인',
+                },
+                {
+                  label: '잔여 면접권',
+                  value:
+                    result.data?.balance !== undefined
+                      ? `${result.data.balance}장`
+                      : '로비에서 확인',
+                },
+              ]}
+            />
           </Dialog.Body>
         )}
         <Dialog.Footer>

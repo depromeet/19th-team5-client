@@ -243,3 +243,27 @@ export function ResumePreview({
     </div>
   );
 }
+
+/** 서류·질문 요약 카드에서 공통으로 사용하는 항목별 수량 목록. */
+export function DocumentCounts({
+  items,
+  tone = 'neutral',
+}: {
+  items: readonly { id: string; label: string; value: string }[];
+  tone?: 'neutral' | 'sky';
+}) {
+  return (
+    <dl
+      className={
+        tone === 'neutral' ? styles.resumeCounts : styles.questionCounts
+      }
+    >
+      {items.map(({ id, label, value }) => (
+        <div key={id}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

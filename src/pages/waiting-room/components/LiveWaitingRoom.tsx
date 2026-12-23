@@ -20,7 +20,7 @@ import {
 import { npc, npcQuestions } from '@/mocks/waiting-room/npc';
 import { useRecordingConsentStore } from '@/stores/waiting-room/recordingConsentStore';
 import type { Participant } from '@/types/waiting-room/participant';
-import { minute, seatsPerRole } from '@/utils/reservation';
+import { memberWaitingRoomDuration, seatsPerRole } from '@/utils/reservation';
 import * as styles from '../WaitingRoomPage.css';
 import { ConnectionLostDialog } from './ConnectionLostDialog';
 import { MemberResume } from './MemberResume';
@@ -57,7 +57,7 @@ export function LiveWaitingRoom({
   // 시연방 WAITING에는 종료 시각이 없으므로 예약 시각으로 대체하지 않는다.
   const scheduledStart =
     booking && !isDemoRoom(roomId)
-      ? Date.parse(booking.room.startsAt) + 20 * minute
+      ? Date.parse(booking.room.startsAt) + memberWaitingRoomDuration
       : undefined;
   const startsAt = room.interview?.endsAt ?? scheduledStart;
   const now = useNow(startsAt !== undefined);

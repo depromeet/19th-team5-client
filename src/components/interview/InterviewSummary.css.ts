@@ -31,3 +31,5 @@ export const deadline = style([
 ]);
 
 export const reward = style([value, { color: color.neutral[900] }]);
+
+export const returned = style([value, { color: color.primary[500] }]);

@@ -1,13 +1,11 @@
 import { IconIdCard } from '@/assets/icons';
 import type { Candidate } from '@/types/question-sheet/candidate';
 import * as styles from '../WaitingRoomPage.css';
-import { DocumentPeek, ResumePreview } from './DocumentPeek';
-import * as previewStyles from './DocumentPeek.css';
+import { DocumentCounts, DocumentPeek, ResumePreview } from './DocumentPeek';
 
 export function ResumePeek({
   resume,
-  isExample = false,
-  isMember = false,
+  variant = 'offline',
   isDetailOpen = false,
   defaultExpanded,
   failed,
@@ -15,8 +13,7 @@ export function ResumePeek({
   onOpenDetail,
 }: {
   resume?: Candidate;
-  isExample?: boolean;
-  isMember?: boolean;
+  variant?: 'offline' | 'member' | 'tutorial';
   isDetailOpen?: boolean;
   defaultExpanded?: boolean;
   failed?: boolean;
@@ -27,20 +24,43 @@ export function ResumePeek({
   const letters = resume?.resume.length ?? 0;
   const experiences = resume?.experiences?.length ?? 0;
   const portfolios = resume?.portfolios?.length ?? 0;
-  const total = letters + experiences + portfolios;
+  const member = variant === 'member';
+  const tutorial = variant === 'tutorial';
+  const showsCounts = member || tutorial;
+  // 튜토리얼은 제출 서류의 두 분류를 예시로 보여 주고, 회원은 실제 등록 건수를 보여 준다.
+  const total = tutorial
+    ? Number(letters > 0) + Number(experiences > 0 || portfolios > 0)
+    : letters + experiences + portfolios;
+  const rows = [
+    { id: 'letters', label: '자기소개서', value: `${letters}문항` },
+    ...(member
+      ? [{ id: 'experiences', label: '경험 · 경력', value: `${experiences}개` }]
+      : []),
+    {
+      id: 'portfolios',
+      label: '이력 · 포트폴리오',
+      value: `PDF ${portfolios}개`,
+    },
+  ];
   return (
     <DocumentPeek
       defaultExpanded={defaultExpanded}
-      expandOnHover={isMember}
+      expandOnHover={member}
       isDetailOpen={isDetailOpen}
-      className={styles.documentPeek}
+      className={tutorial ? undefined : styles.documentPeek}
       tone='interviewee'
       icon={<IconIdCard width={48} height={48} aria-hidden='true' />}
-      headerIcon={<IconIdCard width={20} height={20} aria-hidden='true' />}
-      label={isExample ? '예시 자기소개서' : '내 자소서'}
+      headerIcon={
+        <IconIdCard
+          width={tutorial ? 24 : 20}
+          height={tutorial ? 24 : 20}
+          aria-hidden='true'
+        />
+      }
+      label='내 자소서'
       title={
         resume
-          ? isMember
+          ? showsCounts
             ? `내가 제출한 서류 ${total}개`
             : `자기소개서 ${letters}문항`
           : failed
@@ -49,40 +69,25 @@ export function ResumePeek({
       }
       description={
         resume
-          ? isExample
-            ? `경험 · 경력 ${resume.experiences?.length ?? 0}개 · 연습용`
-            : isMember
-              ? '면접관도 같은 서류를 보고 질문해요'
-              : `이력·포트폴리오 ${portfolios}개 · 면접관에게 공유됨`
+          ? showsCounts
+            ? '면접관도 같은 서류를 보고 질문해요'
+            : `이력·포트폴리오 ${portfolios}개 · 면접관에게 공유됨`
           : '면접관에게 공유되는 내 서류예요'
       }
+      detailLabel={tutorial ? '상세보기' : undefined}
       preview={
-        <>
-          {isMember && resume && (
-            <dl className={previewStyles.resumeCounts}>
-              <div>
-                <dt>자기소개서</dt>
-                <dd>{letters}문항</dd>
-              </div>
-              <div>
-                <dt>경험 · 경력</dt>
-                <dd>{experiences}개</dd>
-              </div>
-              <div>
-                <dt>이력 · 포트폴리오</dt>
-                <dd>PDF {portfolios}개</dd>
-              </div>
-            </dl>
-          )}
-          {!isMember && first && (
+        showsCounts && resume ? (
+          <DocumentCounts items={rows} tone={tutorial ? 'sky' : 'neutral'} />
+        ) : (
+          first && (
             <ResumePreview
               question={
                 first.question ? `Q1. ${first.question}` : '자기소개서 1'
               }
               answer={first.answer}
             />
-          )}
-        </>
+          )
+        )
       }
       onExpandedChange={onExpandedChange}
       onOpenDetail={onOpenDetail}

@@ -153,6 +153,13 @@ test('코어가 방 취소를 반영한 뒤에만 실제 반환 면접권과 잔
       json: {
         items: [
           {
+            id: 30,
+            role: 'INTERVIEWEE',
+            status: 'CANCELED',
+            cancelReason: 'MEMBER',
+            room: { id: 31, status: 'CANCELED' },
+          },
+          {
             id: 31,
             role: 'INTERVIEWEE',
             status: ++requests === 1 ? 'ATTENDED' : 'CANCELED',

@@ -70,3 +70,25 @@ globalStyle(`${resumeCounts} dd`, {
   ...typography.bodySStrong,
   margin: 0,
 });
+
+export const questionCounts = style({
+  ...typography.bodyS,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: space[8],
+  margin: 0,
+  borderRadius: radius[12],
+  padding: space[16],
+  background: color.sky[50],
+  color: color.neutral[600],
+});
+globalStyle(`${questionCounts} > div`, {
+  display: 'flex',
+  justifyContent: 'space-between',
+  gap: space[12],
+});
+globalStyle(`${questionCounts} dd`, {
+  margin: 0,
+  fontWeight: 'bold',
+  color: color.sky[600],
+});
