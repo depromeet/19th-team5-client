@@ -1,12 +1,13 @@
 import { globalStyle, style } from '@vanilla-extract/css';
-import { color, radius, space, typography } from '@/styles/token';
+import { color, gradient, radius, space, typography } from '@/styles/token';
 
 const shell = style({
   background: color.neutral[800],
   color: color.neutral[0],
   border: '1px solid white',
-  borderRadius: 20,
-  boxShadow: '0 12px 28px rgb(5 13 26 / 24%)',
+  backdropFilter: 'blur(12px)',
+  borderRadius: 18,
+  boxShadow: '0 12px 32px rgb(5 13 26 / 24%)',
 });
 export const bar = style([
   shell,
@@ -55,7 +56,10 @@ export const panel = style([
     position: 'relative',
     zIndex: 3,
     width: 'min(512px, calc(100vw - 32px))',
-    height: 'min(350px, calc(100dvh - 150px))',
+    height: 'min(358px, calc(100dvh - 150px))',
+    bottom: 4,
+    borderRadius: 20,
+    boxShadow: '0 12px 32px rgb(0 0 0 / 18%)',
     display: 'flex',
     flexDirection: 'column',
     padding: 16,
@@ -65,7 +69,7 @@ export const panel = style([
 export const header = style({
   display: 'flex',
   alignItems: 'center',
-  gap: 4,
+  gap: 8,
   flexShrink: 0,
   color: color.neutral[300],
 });
@@ -74,7 +78,7 @@ export const tabButton = style({
   border: 0,
   background: 'transparent',
   color: 'inherit',
-  padding: '9px 12px',
+  padding: '8px 12px',
   borderRadius: radius.full,
   cursor: 'pointer',
   whiteSpace: 'nowrap',
@@ -103,39 +107,48 @@ export const pinned = style({
   display: 'flex',
   alignItems: 'center',
   gap: 8,
-  padding: '10px 12px',
+  padding: space[12],
+  borderRadius: radius[12],
+  background: color.neutral[800],
 });
+globalStyle(`${pinned} ${noticeTag}`, { paddingBlock: '2px' });
 export const messages = style({
   display: 'grid',
-  gap: 16,
+  gap: 12,
   padding: 0,
   margin: '12px 0 0',
   listStyle: 'none',
 });
 export const message = style({
-  position: 'relative',
   display: 'flex',
   gap: 8,
+  alignItems: 'center',
   color: color.neutral[100],
-  fontSize: 16,
+  ...typography.bodyM,
+  overflowWrap: 'anywhere',
 });
-globalStyle(`${message} small`, { fontSize: 12, color: color.neutral[300] });
-globalStyle(`${message} p`, { margin: '4px 0 0', lineHeight: 1.4 });
+globalStyle(`${message} small`, {
+  ...typography.tag,
+  display: 'block',
+  color: color.neutral[300],
+});
+globalStyle(`${message} p`, { margin: '2px 0 0', lineHeight: '26px' });
 export const avatar = style({
   width: 28,
   height: 28,
   borderRadius: radius.full,
-  background: 'white',
+  flexShrink: 0,
+  background: color.neutral[100],
   objectFit: 'cover',
 });
 export const messageTools = style({
-  display: 'none',
+  display: 'flex',
+  visibility: 'hidden',
+  flexShrink: 0,
+  marginLeft: 'auto',
   gap: 16,
-  position: 'absolute',
-  right: 8,
-  top: 0,
   color: color.neutral[300],
-  selectors: { [`${message}:hover &`]: { display: 'flex' } },
+  selectors: { [`${message}:hover &`]: { visibility: 'visible' } },
 });
 export const empty = style({ textAlign: 'center', color: color.neutral[300] });
 export const composer = style({
@@ -152,7 +165,7 @@ globalStyle(`${composer} input`, {
   minWidth: 0,
   border: 0,
   background: 'transparent',
-  font: 'inherit',
+  ...typography.bodyM,
 });
 globalStyle(`${composer} input::placeholder`, { color: color.neutral[500] });
 globalStyle(`${composer} button`, {
@@ -163,25 +176,28 @@ globalStyle(`${composer} button`, {
   border: 0,
   borderRadius: 8,
   color: 'white',
-  background: 'linear-gradient(120deg,#6a56e6,#6f8aea)',
+  background: gradient.button.primary,
 });
 export const full = style({
   selectors: {
     'dialog&': {
       position: 'fixed',
       inset: `${space[80]} 0 0`,
-      width: '100%',
+      width: 'min(100%, 1224px)',
       maxWidth: 'none',
       height: 'auto',
       maxHeight: 'none',
-      margin: 0,
-      padding: `${space[32]} ${space[24]}`,
+      margin: '0 auto',
+      padding: 'clamp(12px, 3vw, 32px)',
       borderRadius: 0,
-      boxShadow: 'none',
+      boxShadow: '0 12px 32px rgb(0 0 0 / 18%)',
+      backdropFilter: 'blur(12px)',
       background: color.neutral[900],
       color: color.neutral[0],
     },
-    'dialog&::backdrop': { background: 'transparent' },
+    'dialog&::backdrop': {
+      background: `linear-gradient(transparent 80px, ${color.neutral[900]}99 80px)`,
+    },
   },
 });
 
@@ -196,26 +212,28 @@ export const fullInner = style({
   minHeight: 0,
   marginInline: 'auto',
 });
-globalStyle(`${fullInner} ${tabButton}`, { padding: '8px 12px' });
-globalStyle(`${fullInner} ${pinned}`, {
-  padding: space[12],
-  borderRadius: radius[12],
-  background: color.neutral[800],
+globalStyle(`${fullInner} ${messages}`, {
+  gap: space[20],
+  marginTop: space[16],
 });
-globalStyle(`${fullInner} ${messages}`, { gap: space[8] });
 globalStyle(`${fullInner} ${message}`, {
-  alignItems: 'center',
-  padding: space[8],
-  borderRadius: radius[12],
+  padding: '0 8px',
+  gap: space[12],
+  borderRadius: radius[8],
+});
+globalStyle(`${fullInner} ${message} p`, {
+  marginTop: space[4],
+  lineHeight: '24px',
+});
+globalStyle(`${fullInner} ${composer} button`, {
+  background: color.primary[500],
 });
 globalStyle(`${fullInner} ${message}:hover`, {
   background: color.neutral[800],
 });
 globalStyle(`${fullInner} ${messageTools}`, {
   ...typography.captionStrong,
-  top: '50%',
-  right: space[16],
-  transform: 'translateY(-50%)',
+  paddingInline: 8,
   gap: space[24],
 });
 globalStyle(`${fullInner} ${messageTools} > span`, {
@@ -225,7 +243,7 @@ globalStyle(`${fullInner} ${messageTools} > span`, {
 });
 globalStyle(`${fullInner} ${composer}`, {
   minHeight: '56px',
-  padding: `0 ${space[12]} 0 ${space[16]}`,
+  padding: '12px 8px 12px 16px',
 });
 globalStyle(`${fullInner} ${composer}[data-locked="true"]`, {
   background: color.neutral[100],
