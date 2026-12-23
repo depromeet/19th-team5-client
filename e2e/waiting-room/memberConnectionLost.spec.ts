@@ -4,7 +4,7 @@ import { installFakeMicrophone } from '../support/fakeMicrophone.ts';
 import { mockRoomAccess, passMicTest } from '../support/memberRoom.ts';
 import { disableWebGL } from '../support/webgl.ts';
 
-/** 첫 연결은 바로 입장시키고, 끊긴 뒤의 연결은 join()을 부를 때까지 응답을 미룬다. */
+/** 첫 연결은 바로 입장시키고, 끊긴 뒤의 연결은 rejoin()을 부를 때까지 응답을 미룬다. */
 async function openWaitingRoom(page: Page) {
   const sockets: WebSocketRoute[] = [];
   let pendingJoin: (() => void) | undefined;
@@ -18,17 +18,25 @@ async function openWaitingRoom(page: Page) {
       ws.send(JSON.stringify({ type, payload }));
     const join = () => {
       send('room.joined', { participantId: 'self' });
-      send('room.participants', {
-        participants: [
-          {
-            participantId: 'self',
-            nickname: '회원',
-            role: 'INTERVIEWEE',
-            avatar: '1',
-            state: 'CONNECTED',
-          },
-        ],
-      });
+      const participants = [
+        {
+          participantId: 'self',
+          nickname: '회원',
+          role: 'INTERVIEWEE',
+          avatar: '1',
+          state: 'CONNECTED',
+        },
+      ];
+      if (!isFirst) {
+        participants.push({
+          participantId: 'new-participant',
+          nickname: '새 참가자',
+          role: 'INTERVIEWEE',
+          avatar: '2',
+          state: 'CONNECTED',
+        });
+      }
+      send('room.participants', { participants });
       send('interview.state', { stage: 'WAITING', seatedParticipantIds: [] });
     };
     ws.onMessage((raw) => {
@@ -70,16 +78,20 @@ test('연결이 끊기면 대기실 위에 5분 안내를 띄우고, 확인으�
     '확인',
   ]);
   // 끊긴 동안에도 대기실 화면이 남아 있다.
-  await expect(page.getByRole('region', { name: '참가자' })).toBeVisible();
+  const participants = page.getByRole('region', { name: '참가자' });
+  const self = participants.getByText('회원 (나)', { exact: true });
+  const newParticipant = participants.getByText('새 참가자', { exact: true });
+  await expect(self).toBeVisible();
+  await expect(newParticipant).toHaveCount(0);
 
   await dialog.getByRole('button', { name: '확인' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText('마이크 켜짐')).toBeVisible();
 
   await room.rejoin();
-  await expect(page.getByRole('region', { name: '참가자' })).toContainText(
-    '회원 (나)',
-  );
+  // 재입장 완료 응답을 받은 뒤의 참가자 목록이 반영될 때까지 기다린다.
+  await expect(newParticipant).toBeVisible();
+  await expect(self).toBeVisible();
   // 마이크 체크를 다시 하지 않고, 켜 둔 마이크도 그대로다.
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('마이크 켜짐')).toBeVisible();
