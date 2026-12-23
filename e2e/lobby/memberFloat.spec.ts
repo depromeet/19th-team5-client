@@ -43,9 +43,10 @@ test('shows the next start time, acknowledges the changed action, and opens the 
   await expect(
     page.getByRole('button', { name: '예약 상세보기' }),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: '대기실 입장' })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByRole('button', { name: '대기실 입장' }),
+  ).toBeDisabled();
+  await expect(page.getByText('대기실 이동까지')).toBeVisible();
   await expect(page.locator('time[datetime^="PT"]')).not.toHaveText('00:00');
   const close = page.getByRole('button', { name: '예약된 면접 카드 닫기' });
   await close.click();
@@ -55,11 +56,49 @@ test('shows the next start time, acknowledges the changed action, and opens the 
   });
   await expect(updated).toHaveText('');
   await updated.click();
-  await expect(page.getByRole('button', { name: '대기실 입장' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '대기실 입장' })).toBeEnabled();
+  await expect(page.getByText('면접 시작까지')).toBeVisible();
   await close.click();
   await expect(clock).toHaveText('14:00');
   await clock.click();
   await page.getByRole('button', { name: '대기실 입장' }).click();
   await expect(page).toHaveURL(/interviews\/45\/waiting-room$/);
   expect(errors).toEqual([]);
+});
+
+test('면접관도 대기실이 열리기 전에는 일정만 확인할 수 있다', async ({
+  page,
+}) => {
+  await mockRoomAccess(page);
+  await page.clock.setFixedTime(new Date('2026-12-12T04:25:00Z'));
+  await page.route('**/api/v1/reservations', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            id: 72,
+            role: 'INTERVIEWER',
+            status: 'RESERVED',
+            waitingRoomOpensAt: '2026-12-12T05:00:00Z',
+            room: {
+              id: 45,
+              title: '인성면접',
+              startsAt: '2026-12-12T05:00:00Z',
+              endsAt: '2026-12-12T05:50:00Z',
+            },
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto('/lobby');
+  await page.getByRole('button', { name: '예약된 면접 펼치기' }).click();
+  await expect(page.getByText('면접관으로 참여합니다')).toBeVisible();
+  await expect(page.locator('time[datetime^="PT"]')).toHaveText('35:00');
+  await expect(page.getByRole('button', { name: /질문/ })).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: '대기실 입장' }),
+  ).toBeDisabled();
+  await page.getByRole('button', { name: '예약 상세보기' }).click();
+  await expect(page).toHaveURL('/my-page/schedule');
 });

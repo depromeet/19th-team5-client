@@ -1,5 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
-import { color, space } from '@/styles/token';
+import * as gnb from '@/components/common/GNB.css';
+import { color, gradient, space } from '@/styles/token';
 
 /** HUD 위치는 Figma(1920×1080, GNB 80px 아래 기준) 값을 따른다. */
 const sideInset = '68px';
@@ -95,10 +96,9 @@ export const float = style({
   bottom: 32,
   maxWidth: 'calc(100% - 32px)',
   maxHeight: 'calc(100% - 48px)',
-  padding: 5,
   '@media': {
     '(max-width:700px)': { bottom: 76, maxHeight: 'calc(100% - 94px)' },
-    '(max-height:550px)': { overflowY: 'auto' },
+    '(max-height:550px)': { overflowY: 'auto', padding: 5 },
   },
 });
 /** 높이가 좁아 float이 스크롤되면 넘친 배지가 잘리므로, 배지가 걸치는 만큼 띄운다. */
@@ -121,4 +121,20 @@ export const sceneError = style({
   borderRadius: 12,
   padding: 12,
   color: color.neutral[700],
+});
+
+export const memberHeader = style({ color: color.neutral[900] });
+globalStyle(`${memberHeader} ${gnb.ticket}`, {
+  justifyContent: 'center',
+  background: color.neutral[25],
+  color: '#2A2068',
+});
+globalStyle(`${memberHeader} ${gnb.ticketIcon}`, { display: 'none' });
+globalStyle(`${memberHeader} ${gnb.ticketCount}`, {
+  background: gradient.text.inkViolet,
+  backgroundClip: 'text',
+  color: 'transparent',
+});
+globalStyle(`${memberHeader} button${gnb.filledButton}:enabled`, {
+  background: gradient.button.primary,
 });

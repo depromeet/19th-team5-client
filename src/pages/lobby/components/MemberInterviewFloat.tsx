@@ -11,9 +11,9 @@ import {
 } from '@/constants/common/paths';
 import { isDemoRoom } from '@/constants/demoRoom';
 import {
-  canPrepareQuestions,
   formatRoomDate,
   formatRoomTime,
+  minute,
   preparationLeadTime,
 } from '@/utils/reservation';
 import { secondsBetween } from '@/utils/time';
@@ -42,13 +42,12 @@ export function MemberInterviewFloat({
   const [open, setOpen] = useState(false);
   const start = booking ? Date.parse(booking.room.startsAt) : 0;
   const demo = !!booking && isDemoRoom(booking.room.id);
-  const entry =
-    !!booking && (demo || now >= Date.parse(booking.waitingRoomOpensAt));
-  const interviewer = booking?.role === 'INTERVIEWER';
-  const prepare = interviewer && canPrepareQuestions('interviewer', start, now);
-  const action = booking
-    ? [booking.id, entry, prepare && !entry].join('/')
-    : 'empty';
+  const opens = booking ? Date.parse(booking.waitingRoomOpensAt) : 0;
+  const entry = demo || now >= opens;
+  // RSV-05 기준으로 예약 시각부터 준비 20분 후 면접이 시작된다.
+  const target = entry ? start + 20 * minute : opens;
+  const duration = entry ? target - opens : preparationLeadTime;
+  const action = booking ? [booking.id, entry].join('/') : 'empty';
   const [lastAction, setLastAction] = useState<string | null>(null);
   const [unread, setUnread] = useState(false);
   if (!loading && !failed && lastAction !== action) {
@@ -61,7 +60,7 @@ export function MemberInterviewFloat({
         <FloatingButton
           className={styles.clock}
           tone='primary'
-          icon={<IconClockFill size={48} aria-hidden='true' />}
+          icon={<IconClockFill size={44} aria-hidden='true' />}
           badge={unread || (start > now ? formatRoomTime(start) : false)}
           aria-label={
             unread ? '예약된 면접 펼치기 · 새 동작' : '예약된 면접 펼치기'
@@ -96,7 +95,9 @@ export function MemberInterviewFloat({
           title={
             demo
               ? booking.room.title
-              : formatRoomDate(start) +
+              : (formatRoomDate(start) === formatRoomDate(now)
+                  ? '오늘'
+                  : formatRoomDate(start)) +
                 ' ' +
                 formatRoomTime(start) +
                 ' · ' +
@@ -105,49 +106,33 @@ export function MemberInterviewFloat({
           summary={
             entry
               ? '지금 대기실로 입장 가능합니다'
-              : interviewer
+              : booking.role === 'INTERVIEWER'
                 ? '면접관으로 참여합니다'
                 : '면접자로 참여합니다'
           }
-          countdownLabel='면접 시작까지'
-          hideCountdown={demo}
-          remainingSeconds={Math.max(0, secondsBetween(now, start))}
-          progress={1 - (start - now) / preparationLeadTime}
+          countdownLabel={entry ? '면접 시작까지' : '대기실 이동까지'}
+          hideCountdown={demo || target <= now}
+          remainingSeconds={secondsBetween(now, target)}
+          progress={1 - (target - now) / Math.max(1, duration)}
           onClose={() => setOpen(false)}
           actions={
             <>
-              {(!entry || interviewer) && (
-                <Button
-                  variant='secondary'
-                  onClick={() => navigate(myPagePaths.schedule)}
-                >
-                  예약 상세보기
-                </Button>
-              )}
-              {entry ? (
-                <Button
-                  onClick={() =>
-                    navigate(
-                      interviewPaths.waitingRoom(String(booking.room.id)),
-                    )
-                  }
-                >
-                  대기실 입장
-                </Button>
-              ) : (
-                prepare && (
-                  <Button
-                    onClick={() =>
-                      navigate(
-                        reservationPaths.room(String(booking.room.id)) +
-                          '/preparation',
-                      )
-                    }
-                  >
-                    사전질문 작성
-                  </Button>
-                )
-              )}
+              <Button
+                variant='secondary'
+                onClick={() => navigate(myPagePaths.schedule)}
+              >
+                예약 상세보기
+              </Button>
+
+              <Button
+                variant='dark'
+                disabled={!entry}
+                onClick={() =>
+                  navigate(interviewPaths.waitingRoom(String(booking.room.id)))
+                }
+              >
+                대기실 입장
+              </Button>
             </>
           }
         />
