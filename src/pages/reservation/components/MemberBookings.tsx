@@ -135,9 +135,7 @@ export function RoomBooking({
             }}
           >
             {selectedRole
-              ? room.seats[r].remaining
-                ? '예약하기'
-                : '자리 마감'
+              ? '예약하기'
               : r === 'INTERVIEWER'
                 ? '면접관으로 예약'
                 : '면접자로 예약'}

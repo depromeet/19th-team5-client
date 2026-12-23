@@ -36,7 +36,9 @@ export function MyPageLayout() {
         notificationsTo={reservationPaths.notifications}
         ticketCount={offlineAuth ? tickets : balance}
         hasUnreadNotifications={notices.some(({ id }) => !readIds.includes(id))}
-        onBookInterview={() => navigate(reservationPaths.rooms)}
+        onBookInterview={() =>
+          navigate(offlineAuth ? reservationPaths.rooms : '/lobby/booking')
+        }
       />
       <main className={styles.layout} data-detail={Boolean(detail)}>
         {!detail && (
