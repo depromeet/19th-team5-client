@@ -53,6 +53,7 @@ export function TutorialPage() {
         onExit={() =>
           navigate(interviewPaths.lobbyHome, {
             replace: true,
+            state: { lobbyTutorial: true },
           })
         }
       />

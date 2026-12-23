@@ -99,14 +99,15 @@ export function LobbyPage() {
   const [completedTourEmail, setCompletedTourEmail] = useState<string | null>(
     null,
   );
-  // 출입증·튜토리얼 경유 여부와 관계없이 회원이 처음 로비에 입장할 때만 안내한다.
+  // 튜토리얼 완료·건너뛰기에서는 안내를 열고, 일반 로비 입장은 계정별 최초 한 번만 안내한다.
   const showTour =
     !!email &&
     location.pathname === interviewPaths.lobbyHome &&
     !booking &&
     !sheet &&
     completedTourEmail !== email &&
-    !hasCompletedLobbyTutorial(email);
+    (location.state?.lobbyTutorial === true ||
+      !hasCompletedLobbyTutorial(email));
   const returnToLobby = () =>
     navigate('/lobby', { replace: true, state: null });
   const finishLobbyTutorial = () => {

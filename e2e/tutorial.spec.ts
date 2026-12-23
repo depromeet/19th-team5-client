@@ -170,11 +170,14 @@ test('회원의 첫 직접 로비 입장에는 로비 안내가 열리고 완료
   await expectLobby(page);
 });
 
-test('출입증 상태 없이 튜토리얼에 들어온 회원도 건너뛰면 첫 로비 안내가 열린다', async ({
+test('회원의 튜토리얼 전체 건너뛰기는 이전 로비 안내 완료 여부와 관계없이 안내를 연다', async ({
   page,
 }) => {
   await disableWebGL(page);
   await issueVisitorPass(page);
+  await page.goto('/lobby');
+  await skipLobbyTour(page);
+  await expectLobby(page);
   await page.goto('/tutorial');
   await skipTutorial(page);
   await expectLobby(page);
@@ -586,6 +589,10 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   );
   await expect(page.getByRole('dialog')).not.toContainText('다시 할 수 있어요');
   await page.reload();
+  // 이전에 로비 안내를 마친 회원도 면접 튜토리얼 완료 시 다시 안내를 받는다.
+  await page.evaluate(() =>
+    localStorage.setItem('moing:lobby-tour:tester@example.com', '1'),
+  );
   await expectAction(button(page, '로비 둘러보기'));
   await button(page, '로비 둘러보기').click();
   await finishLobbyTour(page);
