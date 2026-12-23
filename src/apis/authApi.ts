@@ -1,8 +1,12 @@
 import { authMock } from '@/mocks/authMock';
 import { useAuthStore } from '@/stores/authStore';
-import { updateSignupProgress } from '@/stores/signup/signupStorage';
+import {
+  deleteSignupProgress,
+  updateSignupProgress,
+} from '@/stores/signup/signupStorage';
 import type { AuthCredentials, AuthDataSource } from '@/types/auth';
 import {
+  apiClient,
   clearSession,
   offlineAuth,
   refreshSession,
@@ -78,6 +82,13 @@ export const authApi: AuthDataSource = offlineAuth
             pass: undefined,
             avatar: undefined,
           });
+      },
+      async withdraw() {
+        const { email } = useAuthStore.getState();
+        if (!email) throw new Error('Missing member email');
+        await apiClient.delete('/api/v1/members/me');
+        clearSession();
+        await deleteSignupProgress(email);
       },
       async requestPasswordReset() {
         throw new Error('Password recovery unavailable');

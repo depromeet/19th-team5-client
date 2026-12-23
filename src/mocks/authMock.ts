@@ -1,4 +1,10 @@
+import { offlineAuth } from '@/apis/client';
+import { startWriteReviewSession } from '@/mocks/review/writeReviewSession';
+import { queryClient } from '@/queries/queryClient';
 import { saveAuthSession, useAuthStore } from '@/stores/authStore';
+import { clearQuestionSheets } from '@/stores/question-sheet/questionSheetStore';
+import { clearReservations } from '@/stores/reservation/reservationStore';
+import { deleteSignupProgress } from '@/stores/signup/signupStorage';
 import type { AuthDataSource, AuthResult } from '@/types/auth';
 import { passwordPattern } from '@/utils/authPassword';
 
@@ -156,5 +162,32 @@ export const authMock: AuthDataSource = {
   currentEmail: () => useAuthStore.getState().email,
   logout() {
     saveAuthSession({ email: null, resetTicket: null });
+    startWriteReviewSession();
+    queryClient.clear();
+  },
+  async withdraw() {
+    const { email } = useAuthStore.getState();
+    if (!email) throw new Error('Missing member email');
+    const key = accountPrefix + email;
+    await navigator.locks.request(key, async () => {
+      await deleteSignupProgress(email);
+      clearQuestionSheets(email);
+      clearReservations(email);
+      localStorage.removeItem(key);
+      authMock.logout();
+    });
   },
 };
+
+function syncWithdrawal(event: StorageEvent) {
+  const { email } = useAuthStore.getState();
+  if (email && event.key === accountPrefix + email && event.newValue === null)
+    authMock.logout();
+}
+
+if (offlineAuth) {
+  window.addEventListener('storage', syncWithdrawal);
+  import.meta.hot?.dispose(() =>
+    window.removeEventListener('storage', syncWithdrawal),
+  );
+}

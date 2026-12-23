@@ -64,6 +64,16 @@ export async function readSignupProgress(email: string) {
   });
 }
 
+export async function deleteSignupProgress(email: string) {
+  const database = await openDatabase();
+  return new Promise<void>((resolve, reject) => {
+    const transaction = database.transaction(storeName, 'readwrite');
+    transaction.objectStore(storeName).delete(email);
+    transaction.oncomplete = () => resolve();
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
+
 export async function updateSignupProgress(
   email: string,
   update: SignupUpdate,
