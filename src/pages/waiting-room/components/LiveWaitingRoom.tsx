@@ -20,7 +20,7 @@ import {
 import { npc, npcQuestions } from '@/mocks/waiting-room/npc';
 import { useRecordingConsentStore } from '@/stores/waiting-room/recordingConsentStore';
 import type { Participant } from '@/types/waiting-room/participant';
-import { seatsPerRole } from '@/utils/reservation';
+import { minute, seatsPerRole } from '@/utils/reservation';
 import * as styles from '../WaitingRoomPage.css';
 import { ConnectionLostDialog } from './ConnectionLostDialog';
 import { MemberResume } from './MemberResume';
@@ -49,11 +49,15 @@ export function LiveWaitingRoom({
   const isInterviewer = self.role === 'INTERVIEWER';
   const role = isInterviewer ? 'interviewer' : 'interviewee';
   const booking = useMemberReservations().data?.find(
-    (item) => item.room.id === Number(roomId) && item.status === 'RESERVED',
+    (item) =>
+      item.room.id === Number(roomId) &&
+      (item.status === 'RESERVED' || item.status === 'ATTENDED'),
   );
+  // RSV-05: startsAt은 대기실 오픈 시각이며, 면접 시작은 20분 뒤다.
+  // 시연방 WAITING에는 종료 시각이 없으므로 예약 시각으로 대체하지 않는다.
   const scheduledStart =
     booking && !isDemoRoom(roomId)
-      ? Date.parse(booking.room.startsAt)
+      ? Date.parse(booking.room.startsAt) + 20 * minute
       : undefined;
   const startsAt = room.interview?.endsAt ?? scheduledStart;
   const now = useNow(startsAt !== undefined);
@@ -61,7 +65,8 @@ export function LiveWaitingRoom({
     startsAt !== undefined && Number.isFinite(startsAt)
       ? Math.max(0, Math.ceil((startsAt - now) / 1000))
       : undefined;
-  const starting = seconds !== undefined && seconds > 0 && seconds <= 3;
+  // 0초가 되어도 서버의 SEATING 신호 전까지 대기실을 다시 열지 않는다.
+  const starting = seconds !== undefined && seconds <= 3;
   const navigate = useNavigate();
   const [panel, setPanel] = useState<Panel>('mic');
   // 확인을 누르면 이번 끊김 동안에는 끊김 안내를 다시 띄우지 않는다.
@@ -111,7 +116,7 @@ export function LiveWaitingRoom({
       countdown={
         starting ? (
           <div className={styles.startCountdown}>
-            <CountDown seconds={seconds} />
+            <CountDown seconds={Math.max(1, seconds)} />
           </div>
         ) : undefined
       }
