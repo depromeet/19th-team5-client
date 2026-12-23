@@ -1,5 +1,5 @@
 import { globalStyle, style } from '@vanilla-extract/css';
-import { color, radius, space, typography } from '@/styles/token';
+import { color, radius, space } from '@/styles/token';
 import { micStatus } from './components/MicDock.css';
 
 /** HUD 위치는 Figma(1920×1080, GNB 80px 아래 기준) 값을 따른다. */
@@ -104,22 +104,6 @@ export const memberNotice = style({
   background: color.neutral[0],
   borderRadius: radius[12],
   padding: space[12],
-});
-
-export const voiceHint = style({
-  ...typography.caption,
-  position: 'absolute',
-  bottom: '100%',
-  left: '50%',
-  transform: 'translateX(-50%)',
-  margin: 0,
-  marginBottom: space[4],
-  borderRadius: radius.full,
-  padding: `${space[4]} ${space[12]}`,
-  background: color.neutral[0],
-  color: color.neutral[700],
-  whiteSpace: 'nowrap',
-  '@media': { '(max-width: 420px)': { left: 0, transform: 'none' } },
 });
 
 export const demoStart = style({

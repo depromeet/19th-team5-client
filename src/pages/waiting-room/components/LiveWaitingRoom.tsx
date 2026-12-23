@@ -130,9 +130,6 @@ export function LiveWaitingRoom({
       {!starting && (
         <>
           <div className={styles.memberDock}>
-            <p className={styles.voiceHint}>
-              대기실에서는 서로의 목소리가 들리지 않아요.
-            </p>
             <MicDock
               isMicOn={mic.status === 'live' && !mic.isMuted}
               voiceStream={mic.stream}

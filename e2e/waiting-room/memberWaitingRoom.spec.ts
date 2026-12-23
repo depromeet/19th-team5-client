@@ -153,6 +153,9 @@ test('실시간 대기실도 면접관에게는 면접관 대기실을, 면접�
       await expect(
         page.getByRole('button', { name: '마이크', exact: true }),
       ).toBeVisible();
+      await expect(
+        page.getByText('대기실에서는 서로의 목소리가 들리지 않아요.'),
+      ).toHaveCount(0);
       await expect(page.getByText(scene, { exact: true })).toBeVisible();
       await expect(page.getByText(otherScene, { exact: true })).toHaveCount(0);
       // 작은 화면에서도 하단 마이크 버튼과 우측 서류 버튼이 서로를 가리지 않아야 한다.
