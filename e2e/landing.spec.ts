@@ -12,10 +12,10 @@ test('3D를 지원하지 않는 모바일에서도 로비와 로그인에 진입
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );
-  await page.getByRole('link', { name: '둘러보기', exact: true }).click();
+  await page.getByRole('link', { name: '로비 둘러보기', exact: true }).click();
   await expect(page).toHaveURL('/lobby');
   await page.goBack();
-  await page.getByRole('link', { name: '입장하기', exact: true }).click();
+  await page.getByRole('link', { name: '로그인', exact: true }).click();
   await expect(page).toHaveURL('/login');
 });
 

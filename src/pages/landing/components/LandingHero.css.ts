@@ -41,7 +41,7 @@ export const hero = style({
   display: 'grid',
   placeItems: 'center',
   textAlign: 'center',
-  padding: `${sectionTop} ${gutter} 176px`,
+  padding: `${sectionTop} ${gutter} clamp(176px, 25.3dvh, 238px)`,
   '@media': {
     [shortScreen]: { paddingBlock: '112px 64px' },
   },
@@ -84,27 +84,25 @@ export const headline = style({
   textWrap: 'balance',
 });
 export const heroDescription = style({
-  ...typography.bodyLStrong,
+  ...typography.title,
   color: color.neutral[500],
   textWrap: 'balance',
   '@media': { [mobile]: { ...typography.bodyMStrong, maxWidth: '20em' } },
 });
-export const heroActions = style({
-  display: 'grid',
-  gridTemplateColumns: 'repeat(2, 1fr)',
-  width: 'min(100%, 444px)',
-  gap: space[12],
-});
+export const lobbyLink = style([
+  button({ variant: 'dark', size: 'large' }),
+  { width: 'min(100%, 248px)' },
+]);
 export const scrollHint = style({
   ...typography.caption,
   position: 'absolute',
-  bottom: space[40],
+  bottom: '36px',
   left: '50%',
   transform: 'translateX(-50%)',
   display: 'grid',
   justifyItems: 'center',
   gap: space[8],
-  color: color.neutral[600],
+  color: color.neutral[500],
   '@media': {
     [mobile]: { bottom: space[24] },
     [shortScreen]: { bottom: space[20], display: 'flex', alignItems: 'center' },
@@ -125,6 +123,7 @@ export const mouse = style({
   display: 'flex',
   justifyContent: 'center',
   paddingTop: '6px',
+  marginBottom: space[8],
   '@media': {
     [shortScreen]: { display: 'none' },
     '(prefers-reduced-motion: no-preference)': {
