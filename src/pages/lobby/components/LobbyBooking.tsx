@@ -4,6 +4,8 @@ import type { RoomRole } from '@/apis/roomApi';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
 import { useCurrentMember } from '@/hooks/reservation/useMemberReservations';
+import { TicketImage } from '@/pages/reservation/components/BookingTicket';
+import * as ticket from '@/pages/reservation/components/BookingTicket.css';
 import { MemberRoomList } from '@/pages/reservation/components/MemberRooms';
 import * as roles from '@/pages/reservation/RoleSelectionPage.css';
 import * as s from './LobbyBooking.css';
@@ -103,21 +105,22 @@ export function LobbyBooking({ close }: { close: () => void }) {
       {prompt && (
         <Dialog
           isOpen
-          className={s.rolePrompt}
+          className={ticket.dialog}
           onCancel={() => setPrompt(null)}
           closedby='closerequest'
         >
+          {prompt === 'tickets' && <TicketImage shortage />}
           <Dialog.Header>
             {prompt === 'tickets'
-              ? '면접권이 똑 떨어졌어요'
+              ? '면접권이 다 떨어졌어요'
               : '이번엔 내가 면접관이에요'}
           </Dialog.Header>
           {prompt === 'tickets' ? (
             <Dialog.Description>
-              면접관으로 참여하고 면접권을 받아 보세요.
+              면접관으로 참여해 담당 평가를 모두 제출하면 면접권 1장을 받아요.
             </Dialog.Description>
           ) : (
-            <Dialog.Body>
+            <Dialog.Body className={s.promptContent}>
               <div className={s.preview}>
                 <span>
                   <img
@@ -133,17 +136,27 @@ export function LobbyBooking({ close }: { close: () => void }) {
                 <b aria-hidden>→</b>
                 <span>
                   <img alt='' src={choices.INTERVIEWER.portrait} />
-                  면접관에게 보이는 모습
+                  면접자에게 보여질 모습
                 </span>
               </div>
-              <p>면접 참여 완료 후 면접권 1장 지급 예정</p>
+              <dl className={ticket.facts}>
+                <dt>면접권</dt>
+                <dd data-balance>담당 평가를 모두 제출하면 1장 지급</dd>
+                <dt>취소</dt>
+                <dd>면접 1시간 전까지</dd>
+              </dl>
             </Dialog.Body>
           )}
-          <Dialog.Footer className={s.promptActions}>
-            <Button variant='secondary' onClick={() => setPrompt(null)}>
+          <Dialog.Footer className={ticket.actions}>
+            <Button
+              size='large'
+              variant='secondary'
+              onClick={() => setPrompt(null)}
+            >
               {prompt === 'tickets' ? '닫기' : '뒤로'}
             </Button>
             <Button
+              size='large'
               variant='dark'
               onClick={() => {
                 if (prompt === 'tickets') {

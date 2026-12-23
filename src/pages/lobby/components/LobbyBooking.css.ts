@@ -127,18 +127,16 @@ globalStyle(`${summary} p`, {
   margin: '-8px 0 20px',
 });
 
-export const rolePrompt = style({
-  textAlign: 'center',
-  maxWidth: 'calc(100% - 32px)',
-});
+export const promptContent = style({ display: 'grid', gap: 24 });
 export const preview = style({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  gap: 16,
+  gap: 'clamp(8px,4vw,32px)',
   background: color.neutral[25],
-  padding: 16,
-  borderRadius: 12,
+  padding: '24px 8px',
+  borderRadius: 16,
+  color: color.neutral[500],
 });
 globalStyle(`${preview} span`, {
   display: 'grid',
@@ -146,8 +144,10 @@ globalStyle(`${preview} span`, {
   gap: 8,
   fontSize: 14,
 });
-globalStyle(`${preview} img`, { width: 72, height: 72, objectFit: 'contain' });
-export const promptActions = style({
-  display: 'grid',
-  gridTemplateColumns: '1fr 1fr',
+globalStyle(`${preview} img`, {
+  width: 'min(96px,23vw)',
+  aspectRatio: '1',
+  borderRadius: '50%',
+  background: 'white',
+  objectFit: 'cover',
 });
