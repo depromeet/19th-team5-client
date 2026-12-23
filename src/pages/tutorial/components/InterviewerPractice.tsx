@@ -199,7 +199,7 @@ export function InterviewerPractice({
   function send() {
     if (!canSend) return;
     setStep('reply');
-    onRespond(target);
+    if (guided) onRespond(target);
   }
 
   function advance() {
@@ -215,8 +215,14 @@ export function InterviewerPractice({
     onSecond();
   }
 
+  // 직접 질문을 읽는 동안에는 면접자 답변과 메모 정리 타이머를 시작하지 않는다.
+  const readingQuestion = step === 'reply' && !guided && mic.on;
+  useEffect(() => {
+    if (!guided && step === 'reply') onRespond(readingQuestion ? null : target);
+  }, [guided, step, readingQuestion, target, onRespond]);
+
   useTutorialTimer(
-    step === 'reply' ? questionDisplayMs : null,
+    step === 'reply' && !readingQuestion ? questionDisplayMs : null,
     () => {
       onRespond(null);
       if (!guided) mic.stop();
@@ -233,14 +239,19 @@ export function InterviewerPractice({
   const sending = guided && ready && showAction;
 
   function practiceNotice() {
+    if (readingQuestion) return '질문을 읽고 마이크를 끄세요';
     if (step === 'reply') return '면접자가 답변 중이에요';
     if (step === 'finishMemo') return '메모를 저장하거나 지워주세요';
-    if (choosing || memoTab) return '이번엔 직접 질문해보세요';
+    if (choosing) return '질문 카드 문장이나 탭을 눌러주세요';
+    if (memoTab) return '공통·개별 질문 탭을 눌러주세요';
     if (!target)
       return individual
-        ? `${individual.owner.name}님을 선택하세요`
-        : '질문할 면접자를 골라주세요';
-    return text.trim() ? '질문을 보내주세요' : '질문을 입력해주세요';
+        ? `상단 ‘${individual.owner.name}’를 눌러주세요`
+        : '상단 면접자 이름을 눌러주세요';
+    if (!text.trim()) return '질문 문장에 내용을 입력하세요';
+    return text === card.text
+      ? '질문 문장 클릭 → 수정 → 질문 보내기'
+      : '아래 ‘질문 보내기’를 누르세요';
   }
 
   const sheet = (
@@ -297,6 +308,13 @@ export function InterviewerPractice({
           <div ref={memoRef} inert={!memoEnabled} className={styles.memo}>
             <MemoEditor
               label={part === 'free' ? '자유 메모' : `Q${previewNumber}`}
+              hint={
+                !guided
+                  ? target
+                    ? '질문하거나 답변을 들으며 메모를 남겨보세요'
+                    : '면접자를 선택하면 메모를 작성할 수 있어요'
+                  : undefined
+              }
               value={draft}
               canSave={memoEnabled && canSave}
               onChange={updateDraft}
@@ -311,7 +329,7 @@ export function InterviewerPractice({
           placement='questions'
           step={2}
           title='질문 카드를 골라주세요'
-          description='공통 질문 또는 개별 질문을 골라주세요. 질문 내용은 직접 수정할 수 있어요.'
+          description='공통·개별 질문 카드나 탭을 고르세요. 자유 질문은 질문 문장을 눌러 직접 수정해요.'
         >
           <div className={styles.questions}>
             <div ref={tabsRef} inert={busy}>
@@ -355,8 +373,17 @@ export function InterviewerPractice({
                         maxLength={2000}
                         disabled={!canChoose}
                         readOnly={!target}
+                        title={
+                          target
+                            ? '질문 문장을 눌러 직접 수정할 수 있어요'
+                            : '질문 문장을 눌러 카드를 선택하세요'
+                        }
+                        placeholder='보낼 질문을 입력하세요'
                         value={text}
                         onFocus={() => {
+                          if (choosing) selectCard(source);
+                        }}
+                        onClick={() => {
                           if (choosing) selectCard(source);
                         }}
                         onChange={(event) =>

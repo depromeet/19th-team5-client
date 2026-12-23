@@ -399,7 +399,7 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await expectCoach(page, '질문 카드를 골라주세요', '2 / 3');
   await expect(
     page.getByText(
-      '공통 질문 또는 개별 질문을 골라주세요. 질문 내용은 직접 수정할 수 있어요.',
+      '공통·개별 질문 카드나 탭을 고르세요. 자유 질문은 질문 문장을 눌러 직접 수정해요.',
     ),
   ).toBeVisible();
   for (const tab of [common, custom]) await expectAction(tab);
@@ -459,7 +459,9 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await expect(
     page.getByRole('complementary', { name: /연습 안내/ }),
   ).toHaveCount(0);
-  await expect(page.getByText(/이번엔 직접 질문해보세요/)).toBeVisible();
+  await expect(
+    page.getByText(/질문 카드 문장이나 탭을 눌러주세요/),
+  ).toBeVisible();
   for (const tab of [common, custom]) await expectAction(tab);
   for (const radio of await sheet.getByRole('radio').all())
     await expect(radio).toBeDisabled();
@@ -548,6 +550,14 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await expect(mic).toHaveAttribute('aria-pressed', 'true');
   await memo.fill('고래 답변 중 입력한 메모');
   await expect(memo).toBeFocused();
+  await expect(page.getByText('질문을 읽고 마이크를 끄세요')).toBeVisible();
+  await page.clock.fastForward(5000);
+  await expect(memo).toBeFocused();
+  await expect(memo).toHaveValue('고래 답변 중 입력한 메모');
+  await expect(finish).toBeDisabled();
+  await mic.click();
+  await expect(mic).toHaveAttribute('aria-pressed', 'false');
+  await memo.focus();
   await page.clock.fastForward(3000);
   await expect(memo).toBeFocused();
   await expect(sheet.getByRole('radio', { name: '조용한 고래' })).toBeChecked();
@@ -808,11 +818,13 @@ test.describe('터치 기기', () => {
     await button(page, '마이크').tap();
     await button(page, '질문 보내기').tap();
     await page.setViewportSize({ width: 844, height: 390 });
-    await expectGuide('이번엔 직접 질문해보세요');
+    await expectGuide('질문 카드 문장이나 탭을 눌러주세요');
     await sheet.getByRole('tab', { name: '공통 질문 5' }).tap();
     await sheet.getByText('조용한 고래').tap();
     await expectAction(button(page, '질문 보내기'));
     await button(page, '질문 보내기').tap();
+    await expectGuide('질문을 읽고 마이크를 끄세요');
+    await button(page, '마이크').tap();
     await page.setViewportSize({ width: 320, height: 568 });
     await expectGuide('면접 종료 버튼을 눌러주세요');
     await button(page, '면접 종료하기').tap();
