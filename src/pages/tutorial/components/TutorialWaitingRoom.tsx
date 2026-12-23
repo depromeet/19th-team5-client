@@ -12,7 +12,6 @@ import { roleLabels } from '@/constants/interview/roleLabels';
 import { shortcuts } from '@/constants/space/shortcuts';
 import { useNow } from '@/hooks/common/useNow';
 import { customQuestions } from '@/mocks/interview-room/questions';
-import { myAttachmentCount } from '@/mocks/waiting-room/myResume';
 import { npcQuestions } from '@/mocks/waiting-room/npc';
 import { DocumentPeek } from '@/pages/waiting-room/components/DocumentPeek';
 import { InterviewerQuestionPeek } from '@/pages/waiting-room/components/InterviewerQuestionPeek';
@@ -243,7 +242,9 @@ export function TutorialWaitingRoom({
                           </div>
                           <div className={preview.row}>
                             이력 · 포트폴리오
-                            <strong>PDF {myAttachmentCount}개</strong>
+                            <strong>
+                              PDF {practiceResume.portfolios.length}개
+                            </strong>
                           </div>
                         </div>
                       }

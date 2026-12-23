@@ -160,11 +160,11 @@ export function InterviewerPractice({
     });
   }
 
-  // 다른 탭이나 면접자에 남긴 초안까지 한 건씩 확인한다.
+  // 현재 입력 중인 초안을 먼저 정리한 뒤 다른 탭이나 면접자의 초안을 확인한다.
   function reviewDrafts(remaining: typeof drafts) {
-    const pending = Object.values(remaining).find(
+    const pending = [remaining[draftKey], ...Object.values(remaining)].find(
       (item) =>
-        item.text.trim() &&
+        item?.text.trim() &&
         item.text.trim() !== memos[item.target]?.[item.memoKey]?.text,
     );
     if (!pending) {
@@ -232,7 +232,7 @@ export function InterviewerPractice({
   const choosingCard = guided && !!target && choosing && showAction;
   const sending = guided && ready && showAction;
 
-  function secondQuestionNotice() {
+  function practiceNotice() {
     if (step === 'reply') return '면접자가 답변 중이에요';
     if (step === 'finishMemo') return '메모를 저장하거나 지워주세요';
     if (choosing || memoTab) return '이번엔 직접 질문해보세요';
@@ -311,7 +311,7 @@ export function InterviewerPractice({
           placement='questions'
           step={2}
           title='질문 카드를 골라주세요'
-          description='공통 질문, 내가 쓴 사전 질문, 자유 질문 중 하나를 골라주세요.'
+          description='공통 질문 또는 개별 질문을 골라주세요. 질문 내용은 직접 수정할 수 있어요.'
         >
           <div className={styles.questions}>
             <div ref={tabsRef} inert={busy}>
@@ -434,9 +434,9 @@ export function InterviewerPractice({
 
   return (
     <>
-      {!guided && step !== 'end' && (
+      {((!guided && step !== 'end') || step === 'finishMemo') && (
         <Toast className={notice} role='status' showsCheck>
-          {secondQuestionNotice()}
+          {practiceNotice()}
         </Toast>
       )}
       {sheet}

@@ -239,7 +239,7 @@ test('창 크기를 바꿔도 자기소개서 두 탭이 화면 전체를 덮고
     await expect(page.getByText('잠시 면접 대기 중입니다')).toBeInViewport({
       ratio: 1,
     });
-    await expect(page.getByText('PDF 1개')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText('PDF 0개')).toBeInViewport({ ratio: 1 });
   }
   await detail.click();
   const dialog = page.getByRole('dialog', { name: '예시 자기소개서' });
@@ -257,6 +257,10 @@ test('창 크기를 바꿔도 자기소개서 두 탭이 화면 전체를 덮고
     }
   }
   await expect(dialog.getByText('좌석 예약 서비스 리디자인')).toBeVisible();
+  await expect(
+    dialog.getByRole('heading', { name: '포트폴리오 · 첨부파일 0' }),
+  ).toBeVisible();
+  await expect(dialog.getByText('등록한 포트폴리오가 없어요')).toBeVisible();
   await expect(dialog.getByText(/\.pdf/i)).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(back).toHaveCSS('animation-name', 'none');
@@ -365,6 +369,11 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await otter.click();
   await expect(custom).toHaveText('개별 질문 3');
   await expectCoach(page, '질문 카드를 골라주세요', '2 / 3');
+  await expect(
+    page.getByText(
+      '공통 질문 또는 개별 질문을 골라주세요. 질문 내용은 직접 수정할 수 있어요.',
+    ),
+  ).toBeVisible();
   for (const tab of [common, custom]) await expectAction(tab);
   await common.click();
   await edit.fill('  ');
@@ -409,6 +418,13 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await mic.click();
   await expect(mic).toHaveAttribute('aria-pressed', 'false');
   await memo.fill('첫 답변의 지표 확인');
+  await expect(
+    page
+      .getByRole('status')
+      .filter({ hasText: '메모를 저장하거나 지워주세요' }),
+  ).toBeVisible();
+  await expect(progress).toHaveText('질문 1');
+  await expect(memo).toHaveValue('첫 답변의 지표 확인');
   await expectAction(button(page, '저장'));
   await button(page, '저장').click();
   await expect(progress).toHaveText('질문 2');
@@ -502,11 +518,19 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   ).toBeVisible();
   await mic.click();
   await expect(mic).toHaveAttribute('aria-pressed', 'true');
+  await memo.fill('고래 답변 중 입력한 메모');
+  await expect(memo).toBeFocused();
   await page.clock.fastForward(3000);
-  await expect(memo).toHaveValue('수달에게 남긴 자유 메모');
+  await expect(memo).toBeFocused();
+  await expect(sheet.getByRole('radio', { name: '조용한 고래' })).toBeChecked();
+  await expect(memo).toHaveValue('고래 답변 중 입력한 메모');
+  await memo.press('End');
+  await page.keyboard.insertText(' 이어쓰기');
+  await expect(memo).toHaveValue('고래 답변 중 입력한 메모 이어쓰기');
   await expectAction(button(page, '저장'));
   await button(page, '저장').click();
-  await expect(memo).toHaveValue('고래에게 남긴 질문 메모');
+  await expect(sheet.getByRole('radio', { name: '차분한 수달' })).toBeChecked();
+  await expect(memo).toHaveValue('수달에게 남긴 자유 메모');
   await memo.fill('');
   await expectAction(finish);
   await expect(progress).toHaveText('조기 종료');
