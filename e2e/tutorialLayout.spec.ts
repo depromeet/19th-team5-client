@@ -69,3 +69,24 @@ test('가로 화면에서 로비 안내가 예약을 막고 닫은 뒤에는 다
   await page.getByRole('button', { name: '면접방 예약' }).click();
   await expect(page).toHaveURL('/reservations');
 });
+
+test('튜토리얼 허브 첫 자동 포커스와 키보드 이동에 포커스 표시가 유지된다', async ({
+  page,
+}) => {
+  await disableWebGL(page);
+  await page.goto('/tutorial');
+  const dialog = page.getByRole('dialog');
+  const start = dialog.getByRole('button', { name: '시작하기' });
+  const skip = dialog.getByRole('button', { name: '건너뛰기' });
+  await expect(start).toBeFocused();
+  await expect(start).toHaveCSS('outline-style', 'solid');
+  await expect(start).toHaveCSS('outline-width', '2px');
+  await page.keyboard.press('Shift+Tab');
+  await expect(skip).toBeFocused();
+  await expect(skip).toHaveCSS('outline-style', 'solid');
+  await expect(skip).toHaveCSS('outline-width', '2px');
+  await page.keyboard.press('Tab');
+  await expect(start).toBeFocused();
+  await expect(start).toHaveCSS('outline-style', 'solid');
+  await expect(start).toHaveCSS('outline-width', '2px');
+});

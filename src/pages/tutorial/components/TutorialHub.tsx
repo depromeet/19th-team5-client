@@ -150,7 +150,6 @@ export function TutorialHub({
             ref={(button) => {
               if (!confirmSkip) button?.setAttribute('autofocus', '');
             }}
-            onBlur={(event) => event.currentTarget.removeAttribute('autofocus')}
             onClick={role && !confirmSkip ? onStart : onExit}
           >
             {!role ? '로비 둘러보기' : confirmSkip ? '건너뛰기' : '시작하기'}

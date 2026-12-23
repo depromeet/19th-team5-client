@@ -65,8 +65,10 @@ export const dialog = style({
     [compact]: { selectors: { 'dialog&': { padding: space[16] } } },
   },
 });
-// 첫 자동 포커스에만 기본 테두리를 빼고, Tab으로 돌아오면 다시 표시한다.
-globalStyle(`${dialog} button[autofocus]:focus-visible`, { outline: 'none' });
+globalStyle(`${dialog} button:focus-visible`, {
+  outline: `2px solid ${color.primary[500]}`,
+  outlineOffset: '2px',
+});
 globalStyle(`${dialog} > div`, {
   '@media': { [short]: { marginTop: space[12] } },
 });
