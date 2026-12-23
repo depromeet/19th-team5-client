@@ -162,14 +162,6 @@ globalStyle(`${receiptFacts} dd`, {
   textAlign: 'right',
   fontWeight: 700,
 });
-export const confirmIcon = style({
-  alignSelf: 'center',
-  width: 64,
-  height: 72,
-  transform: 'rotate(-12deg)',
-  marginBottom: 12,
-});
-
 export const bookingFooter = style({
   display: 'grid',
   gridAutoFlow: 'column',
