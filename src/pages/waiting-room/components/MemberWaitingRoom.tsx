@@ -49,6 +49,7 @@ function ConnectedRoom({
   retry: () => void;
 }) {
   const { state, room, channel } = useRoomConnection(roomId);
+  const [hasAutoJoinedVoice, setHasAutoJoinedVoice] = useState(false);
   // 대기실에서는 아무도 서로의 목소리를 듣지 않도록, 면접 단계를 알고 대기 중이 아닐 때만 음성을 연다.
   // 서버 음성은 같은 방 전원에게 전달되므로 대기 중에는 음성에 참여하지 않는 것으로 나눈다.
   const stage = room.interview?.stage;
@@ -59,6 +60,12 @@ function ConnectedRoom({
     stage === 'SEATING' || stage === 'INTERVIEWING' || stage === 'FINISHED';
   const self = room.participants.find((p) => p.participantId === room.selfId);
   const hasHud = inInterview && !!self;
+  const isInterviewee = self?.role === 'INTERVIEWEE';
+  // 면접자는 대기실에서 마이크를 확인했으므로, 착석 단계가 되면 마이크를 끈 채로 음성에 바로 참여한다.
+  if (isInterviewee && voiceChannel && !voice.enabled && !hasAutoJoinedVoice) {
+    setHasAutoJoinedVoice(true);
+    voice.join({ muted: true });
+  }
   const hasSheet =
     self?.role === 'INTERVIEWER' && stage === 'INTERVIEWING' && !!channel;
   const isFinished = stage === 'FINISHED';

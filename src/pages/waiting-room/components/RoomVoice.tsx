@@ -80,7 +80,7 @@ export function RoomVoice({
           <>
             <p>{notices[voice.state]}</p>
             {(voice.state === 'failed' || voice.state === 'denied') && (
-              <Button onClick={voice.join}>음성 다시 연결</Button>
+              <Button onClick={() => voice.join()}>음성 다시 연결</Button>
             )}
             {voice.state === 'connected' && (
               <Button aria-pressed={voice.muted} onClick={voice.toggleMute}>
@@ -90,7 +90,7 @@ export function RoomVoice({
             <Button onClick={voice.leave}>음성 나가기</Button>
           </>
         ) : (
-          <Button onClick={voice.join}>음성 참여</Button>
+          <Button onClick={() => voice.join()}>음성 참여</Button>
         ))}
       {variant === 'controls' &&
         voice.enabled &&
