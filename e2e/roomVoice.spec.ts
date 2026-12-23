@@ -102,30 +102,21 @@ test('대기 중에는 누구와도 음성을 주고받지 않고, 면접이 시
   await page.goto('/interviews/31/waiting-room');
 
   await passMicTest(page);
-  // 입장 시 마이크 체크는 필수라서 체크하는 동안에만 마이크를 쓴다.
+  // 대기실에서는 로컬 마이크 체크만 하고 방 음성에는 참여하지 않는다.
   const micTestRequests = await micRequests();
   expect(micTestRequests).toBeGreaterThan(0);
   await expect(page.getByRole('heading', { name: '대기 중' })).toBeVisible();
-  await expect(
-    page.getByText('대기실에서는 서로의 목소리가 들리지 않아요.', {
-      exact: false,
-    }),
-  ).toBeVisible();
   await expect(page.getByRole('button', { name: '음성 참여' })).toHaveCount(0);
+  expect(sent).not.toContain('voice.join');
 
   startInterview?.();
   await expect(page.getByRole('heading', { name: '착석' })).toBeVisible();
-  await expect(
-    page.getByText('대기실에서는 서로의 목소리가 들리지 않아요.', {
-      exact: false,
-    }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole('button', { name: '마이크', exact: true }),
-  ).toBeVisible();
-  // 마이크 체크 뒤 대기 중에는 마이크를 다시 켜지도, 음성 참여를 보내지도 않았다.
+  // 착석 단계로 바뀌어도 사용자가 마이크를 켜기 전에는 자동 참여하지 않는다.
   expect(await micRequests()).toBe(micTestRequests);
   expect(sent).not.toContain('voice.join');
+
+  await page.getByRole('button', { name: '마이크', exact: true }).click();
+  await expect.poll(() => sent).toContain('voice.join');
 });
 
 test.describe('realtime-dev audio', () => {
