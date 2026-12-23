@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { test } from '../support/contract.ts';
 import { installFakeMicrophone } from '../support/fakeMicrophone.ts';
 import { mockRoomAccess, passMicTest } from '../support/memberRoom.ts';
+import { micTestDialog } from '../support/waitingRoom.ts';
 import { disableWebGL } from '../support/webgl.ts';
 
 /** 대기 중인 면접방에 함께 있는 면접관과 면접자 */
@@ -91,8 +92,8 @@ test('대기실에서 브라우저 이탈을 확인하고 나가기 링크는 �
   await expect(page).toHaveURL('/my-page/schedule');
 
   await page.goBack();
-  const startMicTest = page.getByRole('button', { name: '마이크 테스트 시작' });
-  await expect(startMicTest).toBeVisible();
+  const micTest = micTestDialog(page);
+  await expect(micTest).toBeVisible();
   const forwardPrompt = page.waitForEvent('dialog');
   const forward = page.goForward();
   const forwardDialog = await forwardPrompt;
@@ -100,7 +101,7 @@ test('대기실에서 브라우저 이탈을 확인하고 나가기 링크는 �
   await forwardDialog.dismiss();
   await forward;
   await expect(page).toHaveURL('/interviews/31/waiting-room');
-  await expect(startMicTest).toBeVisible();
+  await expect(micTest).toBeVisible();
 
   const leavePrompt = page.waitForEvent('dialog');
   const leave = page.goBack();

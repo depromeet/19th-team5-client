@@ -68,13 +68,9 @@ export function LiveWaitingRoom({
   const [isLostNoticeClosed, setIsLostNoticeClosed] = useState(false);
   if (!isReconnecting && isLostNoticeClosed) setIsLostNoticeClosed(false);
   if (starting && panel !== null) setPanel(null);
-  // 마이크는 테스트를 시작할 때 켜고, 대기실에 있는 동안 유지한다. 테스트 중에만 소리를 받고
+  // 마이크는 입장하자마자 켜서 테스트를 바로 시작하고, 대기실에 있는 동안 유지한다. 테스트 중에만 소리를 받고
   // 테스트를 마치면 꺼진(음소거) 채로 들어와 하단 독에서 켜고 끈다.
-  const [isMicStarted, setIsMicStarted] = useState(false);
-  const mic = useRoomMicrophone({
-    enabled: isMicStarted,
-    isTesting: panel === 'mic',
-  });
+  const mic = useRoomMicrophone({ isTesting: panel === 'mic' });
   // 마이크 확인을 마쳤는지는 나만 안다. 서버가 다른 참가자의 상태를 보내지 않아 배지는 내 것만 띄운다.
   const [isMicChecked, setIsMicChecked] = useState(false);
   // 패널에는 면접자와 면접관을 모두 나를 맨 앞, 면접자, 면접관 순으로 보여 주고, 3D 장면에는 같은 역할만 둔다.
@@ -169,7 +165,6 @@ export function LiveWaitingRoom({
             <LocalMicTest
               roomId={roomId}
               mic={mic}
-              onStart={isMicStarted ? undefined : () => setIsMicStarted(true)}
               onClose={() => {
                 setIsMicChecked(true);
                 setPanel(null);
@@ -206,12 +201,10 @@ export function LiveWaitingRoom({
 function LocalMicTest({
   roomId,
   mic,
-  onStart,
   onClose,
 }: {
   roomId: string;
   mic: RoomMicrophone;
-  onStart?: () => void;
   onClose: () => void;
 }) {
   const recordingSelected = useRecordingConsentStore(
@@ -229,7 +222,6 @@ function LocalMicTest({
     <MicTestDialog
       isOpen
       microphone={mic}
-      onStart={onStart}
       onComplete={onClose}
       recordingSelected={recordingSelected}
       onRecordingChange={(selected) => setConsent(roomId, selected)}

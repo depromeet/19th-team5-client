@@ -27,7 +27,6 @@ type MicTestDialogProps = {
   isOpen: boolean;
   microphone: RoomMicrophone;
   onComplete: () => void;
-  onStart?: () => void;
   /** 답변 녹음 동의. 동의 팝업에서 고른 값으로 바뀐다. */
   recordingSelected: boolean;
   onRecordingChange: (selected: boolean) => void;
@@ -49,7 +48,6 @@ export function MicTestDialog({ isOpen, ...props }: MicTestDialogProps) {
 function MicTestSession({
   microphone,
   onComplete,
-  onStart,
   recordingSelected,
   onRecordingChange,
   onRetest,
@@ -145,7 +143,7 @@ function MicTestSession({
                     aria-live='polite'
                   >
                     {failed
-                      ? '다시 시도하거나 녹음 없이 대기실로 이동할 수 있어요'
+                      ? '다시 하기로 다시 녹음하거나, 완료를 눌러 넘어갈 수 있어요'
                       : isMissing
                         ? '마이크를 연결하면 자동으로 인식돼요'
                         : isSilent
@@ -188,10 +186,10 @@ function MicTestSession({
             variant='dark'
             size='large'
             display='block'
-            disabled={!onStart && !canConfirm}
-            onClick={onStart ?? confirm}
+            disabled={!canConfirm}
+            onClick={confirm}
           >
-            {onStart ? '마이크 테스트 시작' : failed ? '대기실로' : '완료'}
+            완료
           </Button>
         </Dialog.Footer>
       </Dialog>

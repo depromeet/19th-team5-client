@@ -40,7 +40,7 @@ async function openWaitingRoom(
   await page.goto('/interviews/31/waiting-room');
 }
 
-test('마이크 체크는 건너뛸 수 없고, 완료로 녹음을 끝낸 뒤 다시 하거나 완료한다', async ({
+test('입장하면 마이크 체크가 바로 시작되고, 건너뛸 수 없으며 완료로 녹음을 끝낸 뒤 다시 하거나 완료한다', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -50,18 +50,17 @@ test('마이크 체크는 건너뛸 수 없고, 완료로 녹음을 끝낸 뒤 �
   });
   await openWaitingRoom(page, 'granted');
   const micTest = micTestDialog(page);
+  // 시작 버튼 없이 입장하자마자 녹음을 시작한다.
+  await expect(micTest.getByText('듣고 있어요')).toBeVisible();
   await expect(
-    micTest.getByRole('button', { name: '마이크 테스트 시작' }),
-  ).toBeVisible();
+    page.getByRole('button', { name: '마이크 테스트 시작' }),
+  ).toHaveCount(0);
   await expect(page.getByRole('button', { name: '나중에 하기' })).toHaveCount(
     0,
   );
   // Esc로도 닫히지 않는다.
   await page.keyboard.press('Escape');
   await expect(micTest).toBeVisible();
-
-  await micTest.getByRole('button', { name: '마이크 테스트 시작' }).click();
-  await expect(micTest.getByText('듣고 있어요')).toBeVisible();
   await expect(page.getByRole('button', { name: '나중에 하기' })).toHaveCount(
     0,
   );
@@ -84,7 +83,6 @@ test('연결된 마이크가 없으면 완료를 막고, 마이크를 연결하�
 }) => {
   await openWaitingRoom(page, 'missing');
   const micTest = micTestDialog(page);
-  await micTest.getByRole('button', { name: '마이크 테스트 시작' }).click();
   await expect(micTest.getByText('연결된 마이크가 없어요')).toBeVisible();
   await expect(
     micTest.getByText('마이크를 연결하면 자동으로 인식돼요'),
@@ -107,7 +105,6 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER'] as const) {
   }) => {
     await openWaitingRoom(page, 'granted', role);
     const micTest = micTestDialog(page);
-    await micTest.getByRole('button', { name: '마이크 테스트 시작' }).click();
     const checkbox = micTest.getByRole('checkbox', {
       name: /내 답변 녹음으로 기록하기 \(선택\)/,
     });
@@ -159,9 +156,6 @@ test('마이크 권한을 거부하면 건너뛸 수 없고, 다시 테스트 �
     });
   });
   await openWaitingRoom(page, 'denied');
-  await micTestDialog(page)
-    .getByRole('button', { name: '마이크 테스트 시작' })
-    .click();
   const permission = page.getByRole('dialog', {
     name: '마이크 권한이 꺼져 있어요',
   });
@@ -206,9 +200,6 @@ test('마이크 권한 조회 결과가 이미 허용이면 변경 이벤트 없
     navigator.permissions.query = () => promise;
   });
   await openWaitingRoom(page, 'denied');
-  await micTestDialog(page)
-    .getByRole('button', { name: '마이크 테스트 시작' })
-    .click();
   const permission = page.getByRole('dialog', {
     name: '마이크 권한이 꺼져 있어요',
   });

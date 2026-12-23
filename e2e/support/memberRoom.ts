@@ -35,7 +35,6 @@ export async function mockRoomAccess(page: Page, memberId = 'room-ticket') {
 /** 마이크 체크는 건너뛸 수 없어서 끝까지 마친다. 페이지를 열기 전에 가짜 마이크를 설치해야 한다. */
 export async function passMicTest(page: Page) {
   const micTest = micTestDialog(page);
-  await micTest.getByRole('button', { name: '마이크 테스트 시작' }).click();
   await expect(micTest.getByText('듣고 있어요')).toBeVisible();
   await micTest.getByRole('button', { name: '완료', exact: true }).click();
   await voiceReviewDialog(page)

@@ -106,7 +106,7 @@ test('확인 후 방금 녹음한 소리를 재생하고, 다시 하기로 새�
   expect(issues).toEqual([]);
 });
 
-test('녹음이 지원되지 않으면 다시 시도하거나 대기실로 돌아갈 수 있다', async ({
+test('녹음이 지원되지 않으면 다시 하기로 다시 시도하거나 완료로 넘어갈 수 있다', async ({
   page,
 }) => {
   await installFakeMicrophone(page);
@@ -117,6 +117,10 @@ test('녹음이 지원되지 않으면 다시 시도하거나 대기실로 돌�
   const capture = micTestDialog(page);
   await expect(capture.getByText('녹음하지 못했어요')).toBeVisible();
   await capture.getByRole('button', { name: '다시 하기' }).click();
-  await capture.getByRole('button', { name: '대기실로' }).click();
+  // 시안에 없는 '대기실로' 버튼 대신 시안의 '완료'로 넘어간다.
+  await expect(capture.getByRole('button', { name: '대기실로' })).toHaveCount(
+    0,
+  );
+  await capture.getByRole('button', { name: '완료', exact: true }).click();
   await expect(capture).toBeHidden();
 });

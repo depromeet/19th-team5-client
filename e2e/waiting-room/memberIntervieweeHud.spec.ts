@@ -87,9 +87,6 @@ test('실제 면접자 대기실에서 마이크를 재생하고 내 서류·연
     route.fulfill({ contentType: 'text/html', body: '<p>서류</p>' }),
   );
   expect((await page.goto('/interviews/31/waiting-room'))?.status()).toBe(200);
-  await micTestDialog(page)
-    .getByRole('button', { name: '마이크 테스트 시작' })
-    .click();
   await expect(micTestDialog(page).getByText('00:01')).toBeVisible();
   await micTestDialog(page)
     .getByRole('button', { name: '완료', exact: true })
@@ -153,7 +150,6 @@ test('마이크 권한을 다시 허용해 입장하고 실패한 내 서류 조
       route.fulfill({ json: { items: [] } }),
     );
   await page.goto('/interviews/31/waiting-room');
-  await page.getByRole('button', { name: '마이크 테스트 시작' }).click();
   const permission = page.getByRole('dialog', {
     name: '마이크 권한이 꺼져 있어요',
   });
