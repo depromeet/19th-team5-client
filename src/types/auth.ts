@@ -29,4 +29,5 @@ export type AuthDataSource = {
   ) => Promise<AuthResult>;
   currentEmail: () => string | null;
   logout: () => void | Promise<void>;
+  withdraw: () => Promise<void>;
 };
