@@ -4,7 +4,7 @@ import {
   installFakeMicrophone,
   setFakeMicMode,
 } from '../support/fakeMicrophone.ts';
-import { mockRoomAccess } from '../support/memberRoom.ts';
+import { mockRoomAccess, passMicTest } from '../support/memberRoom.ts';
 import { micTestDialog, voiceReviewDialog } from '../support/waitingRoom.ts';
 import { disableWebGL } from '../support/webgl.ts';
 
@@ -293,4 +293,75 @@ test.describe('터치 환경의 내 자소서', () => {
     await sheet.getByRole('button', { name: '대기실로 돌아가기' }).tap();
     await expect(toggle).toBeVisible();
   });
+});
+
+test('실시간 김대리 연습은 카드 뒤집기, 질문 이동, 30초 자동 종료와 중간 종료를 지원한다', async ({
+  page,
+}) => {
+  // 좌표 클릭은 바텀시트 애니메이션이 완료된 상태에서 검증한다.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const room = await connectRoom(page);
+  await installFakeMicrophone(page);
+  for (const endpoint of ['cover-letters', 'experiences', 'portfolios']) {
+    await page.route(`**/members/me/${endpoint}`, (route) =>
+      route.fulfill({ json: { items: [] } }),
+    );
+  }
+  await page.goto('/interviews/31/waiting-room');
+  await passMicTest(page);
+  await page.getByRole('button', { name: /김대리에게 말 걸기/ }).click();
+  const sheet = page.getByRole('dialog', { name: '면접 도우미 김대리' });
+  const question = sheet.getByRole('heading', {
+    name: '1분 자기소개, 시작해볼까요?',
+  });
+  const bounds = await question.boundingBox();
+  if (!bounds) throw new Error('질문 카드가 보이지 않아요.');
+  await page.mouse.click(
+    bounds.x + bounds.width / 2,
+    bounds.y + bounds.height / 2,
+  );
+  await expect(sheet.getByText('모범답안 · 1분 자기소개')).toBeVisible();
+  await sheet.getByRole('button', { name: '질문으로 돌아가기' }).press('Enter');
+  await expect(question).toBeVisible();
+  const next = sheet.getByRole('button', { name: '다음 질문' });
+  await next.click();
+  await expect(
+    sheet.getByRole('heading', { name: '이 직무에 지원한 이유는 무엇인가요?' }),
+  ).toBeVisible();
+  await sheet.getByRole('button', { name: '모범답안 보기' }).click();
+  const start = sheet.getByRole('button', { name: '연습하기' });
+  const stop = sheet.getByRole('button', { name: '연습 끝내기' });
+  const timer = sheet.getByRole('timer');
+  const now = Date.now();
+  await page.clock.setFixedTime(now);
+  await start.click();
+  await expect(timer).toContainText('남은 연습 시간 00:30');
+  await expect(next).toBeDisabled();
+  await expect(sheet.getByRole('img', { name: '연습 중' })).toBeVisible();
+  await expect(
+    sheet.getByRole('heading', { name: '이 직무에 지원한 이유는 무엇인가요?' }),
+  ).toBeVisible();
+  await page.clock.setFixedTime(now + 16_000);
+  await expect(timer).toContainText('00:14');
+  await stop.click();
+  await expect(sheet).toBeVisible();
+  await expect(timer).toHaveCount(0);
+  await expect(next).toBeEnabled();
+  await start.click();
+  await expect(timer).toContainText('00:30');
+  await page.clock.setFixedTime(now + 46_000);
+  await expect(timer).toHaveCount(0);
+  await expect(start).toBeVisible();
+  await expect(
+    sheet.getByRole('heading', { name: '이 직무에 지원한 이유는 무엇인가요?' }),
+  ).toBeVisible();
+  await start.click();
+  await sheet.getByRole('button', { name: '김대리와 대화 닫기' }).click();
+  const confirm = page.getByRole('dialog', { name: '연습을 종료할까요?' });
+  await confirm.getByRole('button', { name: '계속 연습하기' }).click();
+  await expect(timer).toBeVisible();
+  await sheet.getByRole('button', { name: '김대리와 대화 닫기' }).click();
+  await confirm.getByRole('button', { name: '종료하기' }).click();
+  await expect(sheet).toHaveCount(0);
+  expect(room.sent).not.toContain('voice.join');
 });

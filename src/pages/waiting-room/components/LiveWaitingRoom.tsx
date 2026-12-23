@@ -73,6 +73,7 @@ export function LiveWaitingRoom({
   const [isLostNoticeClosed, setIsLostNoticeClosed] = useState(false);
   if (!isReconnecting && isLostNoticeClosed) setIsLostNoticeClosed(false);
   if (starting && panel !== null) setPanel(null);
+  if (isReconnecting && panel === 'practice') setPanel(null);
   // 마이크는 입장하자마자 켜서 테스트를 바로 시작하고, 대기실에 있는 동안 유지한다. 테스트 중에만 소리를 받고
   // 테스트를 마치면 꺼진(음소거) 채로 들어와 하단 독에서 켜고 끈다.
   const mic = useRoomMicrophone({ isTesting: panel === 'mic' });
@@ -111,7 +112,7 @@ export function LiveWaitingRoom({
       remainingSeconds={seconds}
       positions={room.positions}
       onMove={(move) => send('space.move', move)}
-      isRoomFocused={!starting && panel === null}
+      isRoomFocused={!starting && !isReconnecting && panel === null}
       openNpc={() => setPanel('practice')}
       countdown={
         starting ? (
@@ -181,6 +182,7 @@ export function LiveWaitingRoom({
               isOpen
               npc={npc}
               questions={npcQuestions}
+              localTimedPractice
               onClose={() => setPanel(null)}
             />
           )}
