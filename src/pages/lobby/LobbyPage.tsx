@@ -46,6 +46,10 @@ import { MemberInterviewFloat } from './components/MemberInterviewFloat';
 import { NoticeCard } from './components/NoticeCard';
 import { WorldChatBar } from './components/WorldChatBar';
 import * as styles from './LobbyPage.css';
+import {
+  hasCompletedLobbyTutorial,
+  markLobbyTutorialCompleted,
+} from './lobbyTutorialEntry';
 
 export function LobbyPage() {
   const navigate = useNavigate();
@@ -92,18 +96,32 @@ export function LobbyPage() {
   const notice =
     offlineAuth && notices.find((item) => !readNoticeIds.includes(item.id));
   const bookingOpen = location.pathname === '/lobby/booking';
+  const [completedTourEmail, setCompletedTourEmail] = useState<string | null>(
+    null,
+  );
+  // 튜토리얼 완료·건너뛰기에서는 안내를 열고, 일반 로비 입장은 계정별 최초 한 번만 안내한다.
   const showTour =
     !!email &&
     location.pathname === interviewPaths.lobbyHome &&
-    location.state?.lobbyTutorial === true;
-  const [tourStep, setTourStep] = useState(0);
-  const practicingMovement = showTour && tourStep === 0;
-  const closeBooking = () => navigate('/lobby', { replace: true, state: null });
+    !booking &&
+    !sheet &&
+    completedTourEmail !== email &&
+    (location.state?.lobbyTutorial === true ||
+      !hasCompletedLobbyTutorial(email));
+  const returnToLobby = () =>
+    navigate('/lobby', { replace: true, state: null });
+  const finishLobbyTutorial = () => {
+    if (email) {
+      setCompletedTourEmail(email);
+      markLobbyTutorialCompleted(email);
+    }
+    returnToLobby();
+  };
   const openRooms = () =>
     !offlineAuth
       ? navigate('/lobby/booking')
       : navigate(reservationPaths.rooms);
-  // 이동 연습에서는 키오스크로 실제 예약을 열지 않고 다음 안내로 이어진다.
+  // 출입증·질문지·튜토리얼이 떠 있는 동안에는 로비 이동과 상호작용을 막는다.
   const isLobbyFocused =
     !showTour &&
     !booking &&
@@ -111,11 +129,10 @@ export function LobbyPage() {
     !bookingOpen &&
     location.pathname !== interviewPaths.tutorial;
   const isNearKiosk = nearby === 'kiosk';
-  const closePass = () => navigate('/lobby', { replace: true, state: null });
   useKeyboardShortcut(
     shortcuts.interact,
-    practicingMovement ? () => setTourStep(1) : openRooms,
-    (isLobbyFocused || practicingMovement) && isNearKiosk,
+    openRooms,
+    isLobbyFocused && isNearKiosk,
   );
   return (
     <>
@@ -155,14 +172,14 @@ export function LobbyPage() {
             avatar={
               offlineAuth ? myAvatar : member?.avatarId === 2 ? 'girl' : 'boy'
             }
-            canMove={isLobbyFocused || practicingMovement}
+            canMove={isLobbyFocused}
             onNearbyChange={setNearby}
             kioskAnchor={kioskAnchor}
           />
         }
       >
         <h1 className={visuallyHidden}>로비</h1>
-        {isLobbyFocused && (
+        {(isLobbyFocused || showTour) && (
           <KioskPrompt
             anchor={kioskAnchor}
             isNear={isNearKiosk}
@@ -191,7 +208,7 @@ export function LobbyPage() {
               }}
             />
           )}
-          {!offlineAuth ? null : next ? (
+          {!offlineAuth || showTour ? null : next ? (
             <BookedInterviewCard
               key={next.room.id}
               room={next.room}
@@ -206,7 +223,7 @@ export function LobbyPage() {
             />
           )}
         </div>
-        {!offlineAuth && (
+        {(!offlineAuth || showTour) && (
           <MemberInterviewFloat
             key={email ?? 'guest'}
             booking={nextBooking}
@@ -219,18 +236,8 @@ export function LobbyPage() {
         )}
         <WorldChatBar className={styles.worldChat} />
       </SpaceShell>
-      {showTour && (
-        <LobbyTutorial
-          index={tourStep}
-          isNearKiosk={isNearKiosk}
-          next={() => setTourStep(tourStep + 1)}
-          close={() => {
-            setTourStep(0);
-            navigate(interviewPaths.lobbyHome, { replace: true });
-          }}
-        />
-      )}
-      {bookingOpen && email && <LobbyBooking close={closeBooking} />}
+      {showTour && <LobbyTutorial close={finishLobbyTutorial} />}
+      {bookingOpen && email && <LobbyBooking close={returnToLobby} />}
       {sheet && (
         <QuestionSheetOverlay
           isOpen
@@ -249,7 +256,11 @@ export function LobbyPage() {
         />
       )}
       {room && booking && (
-        <Dialog isOpen className={bookingStyles.dialog} onCancel={closePass}>
+        <Dialog
+          isOpen
+          className={bookingStyles.dialog}
+          onCancel={returnToLobby}
+        >
           <Dialog.Header>면접 예약이 완료됐어요</Dialog.Header>
           <Dialog.Description>
             예약하고 오지 않으면 노쇼 경고가 쌓여요. 2회면 이용이 제한돼요.
@@ -272,7 +283,7 @@ export function LobbyPage() {
             >
               내 예약 보기
             </Button>
-            <Button display='block' onClick={closePass}>
+            <Button display='block' onClick={returnToLobby}>
               로비로 가기
             </Button>
           </Dialog.Footer>

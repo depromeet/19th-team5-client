@@ -20,6 +20,8 @@ export type HighlightProps = {
   open: boolean;
   /** 강조 영역 바깥으로 더할 여백(px) */
   padding?: number;
+  /** 강조 영역의 모서리 반경(px). 기본값은 16px이다. */
+  cornerRadius?: number;
   /** 강조를 시작하기 전 대기 시간(초) */
   delay?: number;
   highlighterClassname?: string;
@@ -40,9 +42,12 @@ type Bounds = {
 };
 
 // 화면에서 둥근 사각형을 빼서 강조 영역의 클릭은 원래 요소에 전달한다.
-function getClipPath({ rect, viewportWidth, viewportHeight }: Bounds) {
+function getClipPath(
+  { rect, viewportWidth, viewportHeight }: Bounds,
+  cornerRadius = Number.parseFloat(radius[16]),
+) {
   const { left, top, right, bottom, width, height } = rect;
-  const r = Math.min(Number.parseFloat(radius[16]), width / 2, height / 2);
+  const r = Math.max(0, Math.min(cornerRadius, width / 2, height / 2));
   const hole = [
     `M ${left + r} ${top}`,
     `H ${right - r} Q ${right} ${top} ${right} ${top + r}`,
@@ -128,6 +133,7 @@ export function Highlight({
   children,
   open,
   padding = 0,
+  cornerRadius,
   delay = 0,
   highlighterClassname,
   message,
@@ -192,7 +198,9 @@ export function Highlight({
             className={[styles.dim, highlighterClassname]
               .filter(Boolean)
               .join(' ')}
-            style={{ clipPath: getClipPath({ ...bounds, rect: area }) }}
+            style={{
+              clipPath: getClipPath({ ...bounds, rect: area }, cornerRadius),
+            }}
             onClick={(event) => {
               event.stopPropagation();
               if (open) onClick?.();

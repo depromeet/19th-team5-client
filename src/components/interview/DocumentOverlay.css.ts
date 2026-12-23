@@ -63,6 +63,13 @@ export const titleGroup = style({
   gap: space[12],
 });
 
+export const actions = style({
+  display: 'flex',
+  alignItems: 'center',
+  flexWrap: 'wrap',
+  gap: space[16],
+});
+
 export const backButton = style({
   selectors: {
     'button&': {

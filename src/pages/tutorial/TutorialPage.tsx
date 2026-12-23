@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { interviewPaths } from '@/constants/common/paths';
-import { LobbyPage } from '@/pages/lobby/LobbyPage';
 import type { InterviewRole } from '@/types/interview/interview';
 import { TutorialHub } from './components/TutorialHub';
 import { TutorialInterview } from './components/TutorialInterview';
@@ -34,7 +33,9 @@ export function TutorialPage() {
     if (typeof passIssuedAt === 'number') markTutorialEntered(passIssuedAt);
   }, [passIssuedAt]);
 
-  const backToHub = () => setStage('hub');
+  const backToHub = () => {
+    setStage('hub');
+  };
   if (typeof stage === 'object') {
     return (
       <TutorialTransition
@@ -46,19 +47,16 @@ export function TutorialPage() {
   }
   if (stage === 'hub' || !role) {
     return (
-      <>
-        <LobbyPage />
-        <TutorialHub
-          role={role}
-          onStart={() => setStage('toWaiting')}
-          onExit={() =>
-            navigate(interviewPaths.lobbyHome, {
-              replace: true,
-              state: { lobbyTutorial: true },
-            })
-          }
-        />
-      </>
+      <TutorialHub
+        role={role}
+        onStart={() => setStage('toWaiting')}
+        onExit={() =>
+          navigate(interviewPaths.lobbyHome, {
+            replace: true,
+            state: { lobbyTutorial: true },
+          })
+        }
+      />
     );
   }
   if (stage === 'waiting') {
@@ -85,7 +83,6 @@ export function TutorialPage() {
       />
     );
   }
-
   return (
     <TutorialTransition
       role={role}

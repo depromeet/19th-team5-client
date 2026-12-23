@@ -8,27 +8,14 @@ import type { ScreenAnchor } from '@/utils/space/screenAnchor';
 import { CoachMark } from './CoachMark';
 import * as styles from './PracticePrompt.css';
 
-const prompts = {
-  npc: {
-    label: '김대리에게 말 걸기',
-    title: '김대리와 예상 질문을 연습해주세요',
-    description:
-      '김대리에게 다가가 Space를 눌러주세요. 마이크 없이 30초 동안 소리 내어 연습해요.',
-    touchDescription:
-      '‘김대리에게 말 걸기’를 눌러주세요. 마이크 없이 30초 동안 소리 내어 연습해요.',
-    step: 3,
+const inset = { top: 112, right: 24, bottom: 264, left: 24 };
+// 카메라가 움직여도 대화 버튼이 타이머를 가리지 않도록 위쪽 공간을 남긴다.
+const npcInset = {
+  ...inset,
+  get top() {
+    return window.innerHeight <= 420 ? inset.top : 192;
   },
-  seat: {
-    label: '앉기',
-    title: '먼저 자리에 앉아주세요',
-    description:
-      '방향키로 의자에 다가가 Space를 눌러주세요. 1분이 지나면 자동으로 앉아요.',
-    touchDescription: '‘바로 앉기’를 눌러주세요. 1분이 지나면 자동으로 앉아요.',
-    step: 1,
-  },
-} as const;
-
-const inset = { top: 196, right: 24, bottom: 120, left: 24 };
+};
 
 export function PracticePrompt({
   kind,
@@ -36,49 +23,71 @@ export function PracticePrompt({
   nearby,
   onInteract,
 }: {
-  kind: keyof typeof prompts;
+  kind: 'npc' | 'seat';
   anchor: ScreenAnchor;
   nearby: boolean;
   onInteract: () => void;
 }) {
   const touch = navigator.maxTouchPoints > 0;
-  useKeyboardShortcut(shortcuts.interact, onInteract, nearby || touch);
+  const npc = kind === 'npc';
+  const ready = nearby || touch;
+  const label = npc ? '김대리에게 말 걸기' : '앉기';
+  const hint = npc
+    ? '김대리와 예상 질문을 연습해주세요'
+    : '먼저 자리에 앉아주세요';
+  const instruction = npc
+    ? `김대리에게 다가가 ${touch ? '버튼을' : 'Space를'} 눌러주세요. 예상 질문을 받으면 30초 동안 답해주세요.`
+    : `1분이 지나면 자동으로 앉아요.\n의자 가까이에서 ${touch ? '버튼을' : 'Space를'} 눌러주세요.`;
+  useKeyboardShortcut(shortcuts.interact, onInteract, ready);
   const prompt = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (nearby) prompt.current?.focus({ preventScroll: true });
   }, [nearby]);
-  const { label, description, touchDescription, ...guide } = prompts[kind];
-  const action = (
+
+  const actionButton = (
     <CoachMark
       open
       interviewRole='interviewee'
-      description={touch ? touchDescription : description}
-      {...guide}
+      placement={npc ? 'npc' : 'seat'}
+      step={npc ? 3 : 1}
+      title={hint}
+      description={instruction}
     >
       {touch ? (
         <Button variant='dark' size='large' onClick={onInteract}>
-          {kind === 'seat' ? '바로 앉기' : label}
+          {npc ? label : '바로 앉기'}
         </Button>
       ) : (
-        <InteractionPrompt
-          ref={prompt}
-          label={label}
-          shortcut={shortcuts.interact}
-          disabled={!nearby}
-          onClick={onInteract}
-        />
+        <div className={styles.actions}>
+          {!npc && (
+            <InteractionPrompt
+              className={styles.otherSeat}
+              aria-label='위쪽 의자에 앉기'
+              label={label}
+              shortcut={shortcuts.interact}
+              disabled={!nearby}
+              onClick={onInteract}
+            />
+          )}
+          <InteractionPrompt
+            ref={prompt}
+            label={label}
+            shortcut={shortcuts.interact}
+            disabled={!nearby}
+            onClick={onInteract}
+          />
+        </div>
       )}
     </CoachMark>
   );
-  // 터치 기기에는 캐릭터 이동 키가 없으므로 화면 안에 바로 누를 수 있는 버튼을 둔다.
-  if (touch) return <div className={styles.prompt}>{action}</div>;
+  if (touch) return <div className={styles.prompt}>{actionButton}</div>;
   return (
     <ScreenAnchored
       anchor={anchor}
-      fallbackClassName={styles.prompt}
-      inset={inset}
+      fallbackClassName={npc ? styles.prompt : styles.seat}
+      inset={npc ? npcInset : inset}
     >
-      {action}
+      {actionButton}
     </ScreenAnchored>
   );
 }

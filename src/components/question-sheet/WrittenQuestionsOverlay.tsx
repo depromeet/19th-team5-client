@@ -16,6 +16,7 @@ type WrittenQuestionsOverlayProps = {
   >;
   candidates: readonly Candidate[];
   remainingSeconds?: number;
+  closeAction?: ComponentProps<typeof DocumentOverlay>['closeAction'];
   onClose: () => void;
 };
 
@@ -24,6 +25,7 @@ export function WrittenQuestionsOverlay({
   questionsByCandidate,
   candidates,
   remainingSeconds,
+  closeAction,
   onClose,
 }: WrittenQuestionsOverlayProps) {
   return (
@@ -31,6 +33,7 @@ export function WrittenQuestionsOverlay({
       isOpen={isOpen}
       title='작성한 질문지'
       remainingSeconds={remainingSeconds}
+      closeAction={closeAction}
       onClose={onClose}
     >
       <WrittenQuestions

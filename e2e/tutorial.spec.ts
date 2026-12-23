@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import {
   disconnectFakeMicrophone,
   installFakeMicrophone,
@@ -6,11 +6,69 @@ import {
   setFakeMicMode,
 } from './support/fakeMicrophone.ts';
 import { issueVisitorPass } from './support/reservation.ts';
-import { skipTutorial } from './support/signup.ts';
+import {
+  finishLobbyTour,
+  skipLobbyTour,
+  skipTutorial,
+} from './support/signup.ts';
 import { disableWebGL } from './support/webgl.ts';
 
 function button(page: Page, name: string) {
   return page.getByRole('button', { name, exact: true });
+}
+
+async function expectAction(target: Locator) {
+  await expect(target).toBeEnabled();
+  await expect(target).toBeInViewport({ ratio: 1 });
+  await expect(target).toHaveCSS('animation-name', 'none');
+  await expect
+    .poll(() =>
+      target.evaluate((el) => getComputedStyle(el, '::after').animationName),
+    )
+    .toBe('none');
+}
+
+async function expectCoach(
+  page: Page,
+  title: string,
+  position: string,
+  action: '직접 조작' | '다음' = '직접 조작',
+) {
+  const card = page
+    .getByRole('complementary', { name: /연습 안내/ })
+    .filter({ has: page.getByRole('heading', { name: title }) });
+  await expect(card).toBeInViewport({ ratio: 1 });
+  await expect(card).toContainText(position);
+  await expect(card.getByText(/단계 중 .*단계/)).toBeVisible();
+  await expect(card.getByRole('button')).toHaveCount(action === '다음' ? 1 : 0);
+  if (action === '다음') {
+    await expectAction(card.getByRole('button', { name: '다음', exact: true }));
+  }
+  await expect(
+    page.getByRole('complementary', { name: /연습 안내/ }),
+  ).toHaveCount(1);
+}
+
+async function returnToHub(page: Page) {
+  await page
+    .locator('header')
+    .getByRole('button', { name: '건너뛰기' })
+    .click();
+  await expect(
+    page.getByRole('dialog', { name: '연습을 중단할까요?' }),
+  ).toHaveCount(0);
+  await expect(button(page, '시작하기')).toBeFocused();
+}
+
+async function openQuestions(page: Page) {
+  await expectCoach(page, '사전 질문을 확인해주세요', '1 / 1', '다음');
+  await expect(page.getByText('작성한 질문 5개')).toBeVisible();
+  await expect(page.getByText('면접자 A', { exact: true })).toBeVisible();
+  await expect(page.getByText('면접자 B', { exact: true })).toBeVisible();
+  await expectAction(button(page, '상세보기'));
+  await button(page, '상세보기').click();
+  await expect(button(page, '대기실로 돌아가기')).toHaveCount(0);
+  await expectAction(button(page, '확인하고 면접장으로 이동'));
 }
 
 async function enterMemberTutorial(page: Page) {
@@ -26,25 +84,46 @@ async function startPractice(
   await disableWebGL(page);
   if (member) await enterMemberTutorial(page);
   else await page.goto('/tutorial');
-  await button(page, '시작하기').click();
-  await expect(page.getByText('남은 시간을 확인해주세요')).toBeVisible();
-  await button(page, '다음').click();
-  await expect(page.getByText('내 서류를 확인해주세요')).toBeVisible();
-  await expect(page.getByText('예시 자기소개서')).toBeVisible();
-  await button(page, '자세히 보기').click();
+  const start = button(page, '시작하기');
+  await expect(start).toBeFocused();
+  await expectAction(start);
+  await start.click();
+  await expect(page.getByText(/화면 위 타이머에서/)).toContainText(
+    '면접 시작까지 남은 시간을 확인해주세요',
+  );
+  await expect(page.getByRole('timer')).toContainText('면접 시작까지');
+  if (!touch)
+    await expectCoach(page, '남은 시간을 확인해주세요', '1 / 3', '다음');
+  const resume = page.getByRole('button', { name: /내 자소서 펼치기/ });
+  await expectAction(resume);
+  await resume.click();
+  if (!touch)
+    await expectCoach(page, '내 서류를 확인해주세요', '2 / 3', '다음');
+  await expectAction(button(page, '상세보기'));
+  await expect(
+    page.getByText(/면접관이 보는 자기소개서와 경험을 여기서 다시 확인/),
+  ).toBeVisible();
+  await expect(page.getByText('내가 제출한 서류 2개')).toBeVisible();
+  await button(page, '상세보기').click();
   await expect(page.getByText('연습용 · 읽기 전용')).toBeVisible();
   await expect(page.getByText(/면접관에게 공유됨/)).toHaveCount(0);
+  await expectAction(button(page, '대기실로 돌아가기'));
+  await expect(button(page, '건너뛰기')).toHaveCount(0);
   await button(page, '대기실로 돌아가기').click();
-  await button(page, '다음').click();
   await expect(
     page.getByText('김대리와 예상 질문을 연습해주세요'),
   ).toBeVisible();
-  await expect(
-    page.getByLabel(/예시 자기소개서 펼치기 · 확인 전/),
-  ).toBeHidden();
+  await expect(page.getByLabel(/내 자소서 펼치기 · 확인 전/)).toBeHidden();
+  await expectAction(page.getByRole('button', { name: /김대리에게 말 걸기/ }));
+  if (!touch)
+    await expectCoach(page, '김대리와 예상 질문을 연습해주세요', '3 / 3');
   if (touch) await button(page, '김대리에게 말 걸기').tap();
   else await page.keyboard.press('Space');
+  await expectAction(button(page, '연습하기'));
+  await expect(button(page, '다음 질문')).toHaveCount(0);
+  await button(page, '모범답안 보기').click();
   await button(page, '연습하기').click();
+  await expect(button(page, '모범답안 보기')).toBeVisible();
   await expect(page.getByText(/남은 연습 시간/)).toBeVisible();
   await expect(page.getByLabel('연습 중', { exact: true })).toHaveCount(0);
 }
@@ -64,10 +143,10 @@ test('출입증 첫 입장에만 튜토리얼이 열리고 건너뛰면 로비�
 }) => {
   await enterMemberTutorial(page);
   const entry = page.getByRole('link', { name: '로비로 입장하기' });
-  await button(page, '전체 건너뛰기').click();
-  await button(page, '계속하기').click();
+  await button(page, '건너뛰기').click();
+  await button(page, '튜토리얼 진행하기').click();
   await button(page, '시작하기').click();
-  await button(page, '연습 중단').click();
+  await returnToHub(page);
   await expect(page.getByText('미완료', { exact: true })).toHaveCount(2);
   await skipTutorial(page);
   await expectLobby(page);
@@ -77,18 +156,48 @@ test('출입증 첫 입장에만 튜토리얼이 열리고 건너뛰면 로비�
   await expectLobby(page);
 });
 
+test('회원의 첫 직접 로비 입장에는 로비 안내가 열리고 완료 후 재입장에는 열리지 않는다', async ({
+  page,
+}) => {
+  await disableWebGL(page);
+  await issueVisitorPass(page);
+  await page.goto('/lobby');
+  await finishLobbyTour(page);
+  await expectLobby(page);
+  await page.reload();
+  await expectLobby(page);
+  await page.goto('/lobby');
+  await expectLobby(page);
+});
+
+test('회원의 튜토리얼 전체 건너뛰기는 이전 로비 안내 완료 여부와 관계없이 안내를 연다', async ({
+  page,
+}) => {
+  await disableWebGL(page);
+  await issueVisitorPass(page);
+  await page.goto('/lobby');
+  await skipLobbyTour(page);
+  await expectLobby(page);
+  await page.goto('/tutorial');
+  await skipTutorial(page);
+  await expectLobby(page);
+  await page.reload();
+  await expectLobby(page);
+});
+
 test('비회원이 연습을 건너뛰면 로비 투어 없이 비회원 메뉴가 유지된다', async ({
   page,
 }) => {
   await disableWebGL(page);
   await page.goto('/tutorial');
-  await button(page, '전체 건너뛰기').click();
+  await button(page, '건너뛰기').click();
   const dialog = page.getByRole('dialog', {
     name: '튜토리얼을 모두 건너뛸까요?',
   });
   await expect(dialog).toBeVisible();
-  await expect(dialog).not.toContainText('로비에서');
-  await button(page, '전체 건너뛰기').click();
+  await expect(dialog).toContainText('건너뛰면 연습을 마치고 로비로 이동해요.');
+  await expect(dialog).not.toContainText('다시 할 수 있어요');
+  await button(page, '건너뛰기').click();
   await expectLobby(page);
   await expect(button(page, '로그인')).toBeVisible();
   await expect(button(page, '면접방 예약')).toHaveCount(0);
@@ -98,28 +207,100 @@ test('비회원이 연습을 건너뛰면 로비 투어 없이 비회원 메뉴�
   await expect(button(page, '면접방 예약')).toHaveCount(0);
 });
 
-test('회원은 키오스크 앞 Space로 예약 안내를 보고 종료 후에도 예약할 수 있다', async ({
+test('회원은 로비 안내를 건너뛴 직후 키오스크와 예약 버튼을 사용할 수 있다', async ({
   page,
 }) => {
   // 3D 대체 화면에서는 처음부터 키오스크 앞에 있다.
   await disableWebGL(page);
   await enterMemberTutorial(page);
-  await button(page, '전체 건너뛰기').click();
-  await button(page, '전체 건너뛰기').click();
-  const tour = page.getByRole('dialog');
-  await expect(tour).toContainText('Space를 누르면');
-  await expect(page.getByText('튜토리얼 다시 하기')).toHaveCount(0);
-  await page.keyboard.press('ArrowUp');
-  await page.keyboard.press('Space');
-  await expect(tour).toHaveAccessibleName('면접방 예약');
-  await expect(page).toHaveURL('/lobby');
-  await page.keyboard.press('Escape');
+  await button(page, '건너뛰기').click();
+  await button(page, '건너뛰기').click();
+  await skipLobbyTour(page);
   await expectLobby(page);
   await expect(button(page, '면접방 예약')).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(page).toHaveURL('/reservations');
+  await page.goBack();
   await page.reload();
   await expectLobby(page);
   await button(page, '면접방 예약').click();
   await expect(page).toHaveURL('/reservations');
+});
+
+test('창 크기를 바꿔도 자기소개서 두 탭이 화면 전체를 덮고 돌아가기 버튼이 보인다', async ({
+  page,
+}) => {
+  await disableWebGL(page);
+  await page.goto('/tutorial');
+  await button(page, '시작하기').click();
+  const open = page.getByRole('button', { name: /내 자소서 펼치기/ });
+  await open.click();
+  await button(page, '내 자소서 접기').click();
+  await expectAction(open);
+  await open.click();
+  const sizes = [
+    { width: 1024, height: 600 },
+    { width: 1280, height: 560 },
+    { width: 1600, height: 930 },
+    { width: 1601, height: 930 },
+    { width: 1799, height: 930 },
+    { width: 1920, height: 1080 },
+  ];
+  const detail = button(page, '상세보기');
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    await expectAction(detail);
+    await expectCoach(page, '내 서류를 확인해주세요', '2 / 3', '다음');
+    await expect
+      .poll(async () => {
+        const guide = await page
+          .getByRole('complementary', { name: '면접자 연습 안내' })
+          .boundingBox();
+        const clock = await page.getByRole('timer').boundingBox();
+        return (
+          guide &&
+          clock &&
+          (guide.x >= clock.x + clock.width ||
+            guide.y >= clock.y + clock.height)
+        );
+      })
+      .toBe(true);
+    await expect(page.getByText('잠시 면접 대기 중입니다')).toBeInViewport({
+      ratio: 1,
+    });
+    await expect(page.getByText('PDF 1개')).toBeInViewport({ ratio: 1 });
+  }
+  await detail.click();
+  const dialog = page.getByRole('dialog', { name: '예시 자기소개서' });
+  const back = button(page, '대기실로 돌아가기');
+  await expect(
+    page.locator('header').filter({ hasText: '건너뛰기' }),
+  ).toHaveCount(0);
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    for (const name of ['자기소개서', '이력 · 포트폴리오']) {
+      await dialog.getByRole('tab', { name, exact: true }).click();
+      await expect(dialog).toBeInViewport({ ratio: 1 });
+      expect(await dialog.boundingBox()).toEqual({ x: 0, y: 0, ...size });
+      await expectAction(back);
+    }
+  }
+  await expect(dialog.getByText('좌석 예약 서비스 리디자인')).toBeVisible();
+  await expect(
+    dialog.getByRole('heading', { name: '포트폴리오 · 첨부파일 1' }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByText('포트폴리오_2026.pdf', { exact: true }),
+  ).toBeVisible();
+  await expect(dialog.getByText(/\.pdf/i)).toHaveCount(1);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(back).toHaveCSS('animation-name', 'none');
+  await expect(back).toBeEnabled();
+  await page.keyboard.press('Escape');
+  await expect(
+    page.getByText('김대리와 예상 질문을 연습해주세요'),
+  ).toBeVisible();
+  await expect(button(page, '건너뛰기')).toBeVisible();
 });
 
 test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한다', async ({
@@ -135,6 +316,7 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   page.on('response', (response) => {
     if (response.status() >= 400) errors.push(String(response.status()));
   });
+  await page.setViewportSize({ width: 1920, height: 1080 });
   await installFakeMicrophone(page);
   await startPractice(page, { member: true });
   await button(page, '연습 끝내기').click();
@@ -143,10 +325,22 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   ).toBeVisible();
   await button(page, '종료하기').click();
   await expect(page.getByText('먼저 자리에 앉아주세요')).toBeVisible();
+  await expectCoach(page, '먼저 자리에 앉아주세요', '1 / 3');
+  await expectAction(button(page, '위쪽 의자에 앉기'));
+  await expectAction(button(page, 'Space 앉기'));
   await page.keyboard.press('Space');
   await expect(page.getByText('간단하게 자기소개 부탁드려요.')).toBeVisible();
-  await button(page, '다음').click();
   const mic = button(page, '마이크');
+  await expect(mic).toBeDisabled();
+  await expect(button(page, '질문 닫기')).toHaveCount(0);
+  await expect(button(page, '질문 다시 보기')).toHaveCount(0);
+  await expectCoach(page, '질문 카드를 잘 봐주세요', '2 / 3', '다음');
+  await expect(
+    page.getByRole('complementary', { name: '면접자 연습 안내' }),
+  ).toHaveCSS('height', '228px');
+  await button(page, '다음').click();
+  await expectAction(mic);
+  await expectCoach(page, '마이크를 켜고 답해주세요', '3 / 3');
   await mic.click();
   await expect(
     page.getByText('최근에 크게 의견이 달랐던 적이 있나요?'),
@@ -157,47 +351,90 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await mic.click();
   await expect(page.getByText('다음은 면접관이에요')).toBeVisible();
   await button(page, '시작하기').click();
-  await button(page, '연습 중단').click();
+  await returnToHub(page);
   await expect(page.getByText('완료', { exact: true })).toHaveCount(1);
   await button(page, '시작하기').click();
-  await expect(page.getByText('사전 질문을 확인해주세요')).toBeVisible();
+  await expect(page.getByText(/사전 질문을 확인해주세요/)).toBeVisible();
   await page.reload();
   await expect(page.getByText('다음은 면접관이에요')).toBeVisible();
   await expect(page.getByText('완료', { exact: true })).toHaveCount(1);
   await button(page, '시작하기').click();
-  await button(page, '상세보기').click();
+  await openQuestions(page);
   await expect(page.getByText('작성한 질문지')).toBeVisible();
   await button(page, '조용한 고래로 변경').click();
   await expect(button(page, '차분한 수달로 변경')).toBeVisible();
-  await button(page, '대기실로 돌아가기').click();
-  await button(page, '다음').click();
+  await button(page, '확인하고 면접장으로 이동').click();
 
   const sheet = page.getByRole('dialog', { name: '면접관 질문 카드' });
   const send = button(page, '질문 보내기');
   const finish = button(page, '면접 종료하기');
   await expect(finish).toBeDisabled();
-  await sheet.getByText('차분한 수달').click();
-  const choose = button(page, '이 질문 선택');
+  await expectCoach(page, '질문할 면접자를 골라주세요', '1 / 3');
+  await expect(sheet).toHaveCSS('height', '463px');
+  for (const name of ['차분한 수달', '조용한 고래']) {
+    await expectAction(sheet.getByText(name, { exact: true }));
+  }
+  await expect(mic).toBeDisabled();
+  await expect(button(page, '다음 질문')).toBeDisabled();
+  await expect(
+    sheet.getByRole('textbox', { name: '질문', exact: true }),
+  ).toHaveValue(/A\/B 테스트/);
+  const otter = sheet.getByText('차분한 수달', { exact: true });
+  const whale = sheet.getByText('조용한 고래', { exact: true });
+  const common = sheet.getByRole('tab', { name: '공통 질문 5' });
   const custom = sheet.getByRole('tab', { name: /개별 질문/ });
+  await expect(sheet.getByRole('tab')).toHaveCount(3);
+  await expect(sheet.getByRole('tab', { name: '자유 질문' })).toHaveCount(0);
+  await expect(button(page, '내 예약으로 나가기')).toHaveCount(0);
   const memo = sheet.getByRole('textbox', { name: '면접 메모' });
   const memoTab = sheet.getByRole('tab', { name: '메모' });
   const edit = sheet.getByRole('textbox', { name: '질문', exact: true });
+  const progress = page
+    .getByLabel('연습 진행 단계')
+    .locator('[aria-current=step]');
+  await expect(progress).toHaveText('질문 1');
+  await expect(button(page, '이 질문 선택')).toHaveCount(0);
+  for (const tab of [common, custom]) await expect(tab).toBeDisabled();
+  await whale.click();
+  await expect(custom).toHaveText('개별 질문 2');
+  await otter.click();
   await expect(custom).toHaveText('개별 질문 3');
-  await custom.click();
-  await button(page, '다음 질문').click();
-  await expect(sheet.getByText(/A\/B 테스트 결과/)).toBeVisible();
-  await button(page, '이전 질문').click();
-  await expect(send).toHaveCount(0);
-  await choose.click();
-  await expect(edit).toHaveValue('예약 완료율 18%는 어떤 지표로 확인했나요?');
-  await edit.fill('예약 완료율을 어떤 기준으로 측정했나요?');
-  await button(page, '다시 고르기').click();
-  await choose.click();
-  await expect(edit).toHaveValue('예약 완료율을 어떤 기준으로 측정했나요?');
-  await button(page, '원문 복원').click();
-  await expect(edit).toHaveValue('예약 완료율 18%는 어떤 지표로 확인했나요?');
+  await expectCoach(page, '질문 카드를 골라주세요', '2 / 3');
+  await expect(
+    page.getByText(
+      '공통·개별 질문 카드나 탭을 고르세요. 자유 질문은 질문 문장을 눌러 직접 수정해요.',
+    ),
+  ).toBeVisible();
+  for (const tab of [common, custom]) await expectAction(tab);
+  await common.click();
+  await edit.fill('  ');
   await expect(send).toBeDisabled();
+  await edit.fill('하루 중 가장 집중이 잘 되는 시간은 언제인가요?');
+  await expectAction(mic);
+  await custom.click();
+  await expect(edit).toHaveValue('예약 완료율 18%는 어떤 지표로 확인했나요?');
+  await button(page, '다음 질문').click();
+  await expect(edit).toHaveValue(/A\/B 테스트 결과/);
+  await button(page, '이전 질문').click();
+  await edit.fill('예약 완료율을 어떤 기준으로 측정했나요?');
+  await page.setViewportSize({ width: 1280, height: 560 });
+  await expectAction(mic);
+  await expectCoach(page, '마이크를 켜고 질문을 보내주세요', '3 / 3');
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await common.click();
+  await expect(edit).toHaveValue(
+    '하루 중 가장 집중이 잘 되는 시간은 언제인가요?',
+  );
+  await custom.click();
+  await expect(edit).toHaveValue('예약 완료율을 어떤 기준으로 측정했나요?');
+  await expect(button(page, '원문 복원')).toHaveCount(0);
+  await expect(send).toBeDisabled();
+  await expectAction(mic);
+  await expectCoach(page, '마이크를 켜고 질문을 보내주세요', '3 / 3');
   await mic.click();
+  await expectAction(send);
+  await expect(page.getByText(/면접자 화면에 카드가 3초/)).toBeVisible();
+  await expect(mic).toHaveCSS('animation-name', 'none');
   await send.click();
   await expect(send).toBeDisabled();
   await expect(
@@ -212,26 +449,46 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await mic.click();
   await expect(mic).toHaveAttribute('aria-pressed', 'false');
   await memo.fill('첫 답변의 지표 확인');
-  await expect(button(page, '저장 없이 계속')).toBeVisible();
+  await expect(
+    page
+      .getByRole('status')
+      .filter({ hasText: '메모를 저장하거나 지워주세요' }),
+  ).toBeVisible();
+  await expect(progress).toHaveText('질문 1');
+  await expect(memo).toHaveValue('첫 답변의 지표 확인');
+  await expectAction(button(page, '저장'));
   await button(page, '저장').click();
-  await expect(page.getByText(/면접자를 먼저 골라주세요/)).toBeVisible();
-  await expect(custom).toBeDisabled();
-  await expect(choose).toBeDisabled();
-  await button(page, '내 예약으로 나가기').click();
-  await expect(page.getByText(/나만 내 예약으로 돌아가요/)).toBeVisible();
-  await button(page, '계속하기').click();
-  await sheet.getByText('차분한 수달').click();
+  await expect(progress).toHaveText('질문 2');
+  await expect(
+    page.getByRole('complementary', { name: /연습 안내/ }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByText(/질문 카드 문장이나 탭을 눌러주세요/),
+  ).toBeVisible();
+  for (const tab of [common, custom]) await expectAction(tab);
+  for (const radio of await sheet.getByRole('radio').all())
+    await expect(radio).toBeDisabled();
+  await expect(send).toBeDisabled();
+  await custom.click();
+  await expectAction(otter);
+  await expect(
+    sheet.getByRole('radio', { name: '조용한 고래' }),
+  ).toBeDisabled();
+  await otter.click();
   await memoTab.click();
   await expect(sheet.getByRole('listitem')).toContainText(
     '첫 답변의 지표 확인',
   );
   await custom.click();
-  await choose.click();
-  await sheet.getByText('조용한 고래').click();
-  await expect(custom).toHaveText('개별 질문 2');
-  await expect(page.getByText('보낼 질문을 선택해주세요')).toBeVisible();
-  await expect(edit).toHaveCount(0);
-  await button(page, '다음 질문').click();
+  for (let i = 0; i < 4; i++) await button(page, '다음 질문').click();
+  await expect(edit).toHaveAttribute('readonly', '');
+  await expect(send).toBeDisabled();
+  await expect(
+    sheet.getByRole('radio', { name: '차분한 수달' }),
+  ).toBeDisabled();
+  await expectAction(whale);
+  await whale.click();
+  await expect(edit).toHaveValue(/구매 전환율 9%/);
   await memo.fill('실험 방식 확인');
   await button(page, '저장').click();
   await memoTab.click();
@@ -246,61 +503,101 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await expect(
     sheet.getByRole('listitem').filter({ hasText: '실험 방식 확인' }),
   ).toBeVisible();
-  await expect(choose).toBeDisabled();
-  await sheet.getByRole('tab', { name: '공통 질문 5' }).click();
-  await choose.click();
-  await button(page, '다시 고르기').click();
+  await expect(
+    sheet.getByRole('listitem').filter({ hasText: '개별 질문 2' }),
+  ).toContainText('실험 방식 확인');
+  await expect(send).toBeDisabled();
+  await common.click();
   await button(page, '다음 질문').click();
-  await choose.click();
+  await expectAction(otter);
+  await expectAction(whale);
+  await whale.click();
   await edit.fill('  ');
+  await expect(send).toBeDisabled();
+  await button(page, '이전 질문').click();
+  await button(page, '다음 질문').click();
+  await whale.click();
+  await expect(edit).toHaveValue('  ');
   await expect(send).toBeDisabled();
   const personalized = '이번 프로젝트에서 맡은 역할이 무엇인가요?';
   await edit.fill(personalized);
-  await sheet.getByText('차분한 수달').click();
-  await expect(send).toHaveCount(0);
-  await choose.click();
+  await otter.click();
   await expect(edit).toHaveValue(
     '팀 프로젝트에서 맡은 역할과 기여한 성과는 무엇인가요?',
   );
-  await sheet.getByText('조용한 고래').click();
-  await choose.click();
+  await memoTab.click();
+  await memo.fill('수달에게 남긴 자유 메모');
+  await expectAction(button(page, '저장'));
+  await whale.click();
   await expect(edit).toHaveValue(personalized);
-  await expect(
-    sheet.getByText('조용한 고래에게', { exact: true }),
-  ).toBeVisible();
+  await memo.fill('고래에게 남긴 질문 메모');
+  await expectAction(button(page, '저장'));
+  await expect(send).toHaveCSS('animation-name', 'none');
+  await expect(sheet.getByRole('radio', { name: '조용한 고래' })).toBeChecked();
+  await expect(sheet.getByText('남은 시간')).toBeVisible();
   await expect(mic).toHaveAttribute('aria-pressed', 'false');
   await disconnectFakeMicrophone(page);
   await button(page, '음소거로 계속하기').click();
   await expect(edit).toHaveValue(personalized);
   await expect(mic).toHaveAttribute('aria-pressed', 'false');
+  await page.clock.install();
   await send.click();
+  await expect(send).toBeDisabled();
   await expect(
-    page.getByText('조용한 고래에게 수정한 질문을 보냈어요'),
+    page
+      .getByRole('listitem')
+      .filter({ hasText: '조용한 고래' })
+      .getByRole('img', { name: '마이크 켜짐' }),
   ).toBeVisible();
   await mic.click();
   await expect(mic).toHaveAttribute('aria-pressed', 'true');
-  await expect(finish).toBeEnabled();
+  await memo.fill('고래 답변 중 입력한 메모');
+  await expect(memo).toBeFocused();
+  await expect(page.getByText('질문을 읽고 마이크를 끄세요')).toBeVisible();
+  await page.clock.fastForward(5000);
+  await expect(memo).toBeFocused();
+  await expect(memo).toHaveValue('고래 답변 중 입력한 메모');
+  await expect(finish).toBeDisabled();
+  await mic.click();
+  await expect(mic).toHaveAttribute('aria-pressed', 'false');
+  await memo.focus();
+  await page.clock.fastForward(3000);
+  await expect(memo).toBeFocused();
+  await expect(sheet.getByRole('radio', { name: '조용한 고래' })).toBeChecked();
+  await expect(memo).toHaveValue('고래 답변 중 입력한 메모');
+  await memo.press('End');
+  await page.keyboard.insertText(' 이어쓰기');
+  await expect(memo).toHaveValue('고래 답변 중 입력한 메모 이어쓰기');
+  await expectAction(button(page, '저장'));
+  await button(page, '저장').click();
+  await expect(sheet.getByRole('radio', { name: '차분한 수달' })).toBeChecked();
+  await expect(memo).toHaveValue('수달에게 남긴 자유 메모');
+  await memo.fill('');
+  await expectAction(finish);
+  await expect(progress).toHaveText('조기 종료');
+  await expectCoach(page, '면접 종료 버튼을 눌러주세요', '1 / 1');
+  await expect(
+    page.getByText(/모든 참가자의 면접이 함께 끝나요/),
+  ).toBeVisible();
+  await expect(finish).toHaveText('');
   await expect(mic).toHaveAttribute('aria-pressed', 'false');
   await expect(mic).toBeDisabled();
   await finish.click();
   await expect(page.getByText('튜토리얼을 모두 마쳤어요!')).toBeVisible();
-  await expect(page.getByRole('dialog')).not.toContainText('로비에서');
+  await expect(page.getByRole('dialog')).toContainText(
+    '이제 진짜 면접을 예약해 볼까요?',
+  );
+  await expect(page.getByRole('dialog')).not.toContainText('다시 할 수 있어요');
   await page.reload();
+  // 이전에 로비 안내를 마친 회원도 면접 튜토리얼 완료 시 다시 안내를 받는다.
+  await page.evaluate(() =>
+    localStorage.setItem('moing:lobby-tour:tester@example.com', '1'),
+  );
+  await expectAction(button(page, '로비 둘러보기'));
   await button(page, '로비 둘러보기').click();
-  const tour = page.getByRole('dialog');
-  for (const title of [
-    '방향키로 이동해 보세요',
-    '면접방 예약',
-    '예약한 면접 확인',
-  ]) {
-    await expect(tour).toHaveAccessibleName(title);
-    await expect(button(page, '건너뛰기')).toBeVisible();
-    await button(page, '다음').click();
-  }
-  await expect(tour).toHaveAccessibleName('월드챗');
-  await expect(button(page, '건너뛰기')).toHaveCount(0);
-  await button(page, '시작하기').click();
+  await finishLobbyTour(page);
   await expectLobby(page);
+  await expect(button(page, '면접방 예약')).toBeEnabled();
   await page.reload();
   await expectLobby(page);
   expect(errors).toEqual([]);
@@ -316,34 +613,42 @@ test('30초 연습과 1분 자동 착석 후 마이크 거부를 복구하고 �
   await page.clock.fastForward(30_000);
   await expect(page.getByText('먼저 자리에 앉아주세요')).toBeVisible();
   await page.clock.fastForward(60_000);
-  await expect(page.getByText('질문 카드를 잘 봐주세요')).toBeVisible();
-  await page.clock.fastForward(4000);
-  await expect(page.getByText('질문 카드를 잘 봐주세요')).toBeVisible();
-  await button(page, '다음').click();
-  await expect(page.getByText('마이크를 켜보세요')).toBeVisible();
+  const intro = page.getByText('간단하게 자기소개 부탁드려요.');
+  await expect(intro).toBeVisible();
+  await expect(button(page, '마이크')).toBeDisabled();
+  await expect(button(page, '마이크')).toHaveCSS('animation-name', 'none');
+  await page.clock.fastForward(1500);
+  await expect(intro).toBeVisible();
+  await expect(button(page, '마이크')).toBeDisabled();
+  await page.clock.fastForward(1500);
+  await expect(intro).toBeHidden();
+  await expectAction(button(page, '마이크'));
+  await expect(button(page, '질문 다시 보기')).toHaveCount(0);
+  await expectCoach(page, '마이크를 켜고 답해주세요', '3 / 3');
   const mic = button(page, '마이크');
   await mic.click();
   await expect(page.getByText('마이크 권한이 꺼져 있어요')).toBeVisible();
+  await expectAction(button(page, '다시 확인하기'));
   await setFakeMicMode(page, 'missing');
   await button(page, '다시 확인하기').click();
   await expect(page.getByText('연결된 마이크가 없어요')).toBeVisible();
   await setFakeMicMode(page, 'granted');
   await button(page, '다시 확인하기').click();
-  await expect(page.getByText('마이크를 켜고 답해주세요')).toBeVisible();
+  await expect(page.getByText('이번엔 직접 답해보세요')).toBeVisible();
   await mic.click();
-  await expect(page.getByText('목소리를 기다리고 있어요')).toBeVisible();
-  await expect(page.getByText('마이크를 끄면 답변이 끝나요')).toBeVisible();
+  await expect(
+    page.getByText('다 말하면 김대리가 연습을 마무리해요'),
+  ).toBeVisible();
   await page.clock.fastForward(3500);
-  await button(page, '질문 다시 보기').click();
   await expect(
     page.getByText('최근에 크게 의견이 달랐던 적이 있나요?'),
-  ).toBeVisible();
-  await button(page, '질문 닫기').click();
+  ).toBeHidden();
+  await expect(button(page, '질문 다시 보기')).toHaveCount(0);
   await expect(mic).toHaveAttribute('aria-pressed', 'true');
   await setFakeMicLevel(page, 0.8);
-  await expect(page.getByText('목소리가 들려요')).toBeVisible();
+  await expect(page.locator('span[data-speaking=true]')).toBeVisible();
   await setFakeMicLevel(page, 0);
-  await expect(page.getByText('2초 동안 조용하면 종료돼요')).toBeVisible();
+  await expect(page.locator('span[data-speaking=true]')).toHaveCount(0);
   await page.clock.fastForward(1000);
   await expect(mic).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('면접자 플로우 완료!')).toBeVisible();
@@ -373,27 +678,69 @@ test('발화 중이나 무음 중에 마이크가 바뀌면 새 입력을 기다
   await page.clock.fastForward(30_000);
   await expect(page.getByText('먼저 자리에 앉아주세요')).toBeVisible();
   await page.keyboard.press('Space');
-  await button(page, '다음').click();
   const mic = button(page, '마이크');
   await mic.click();
-  await expect(page.getByText('마이크를 켜고 답해주세요')).toBeVisible();
+  await expect(page.getByText('이번엔 직접 답해보세요')).toBeVisible();
   await mic.click();
   for (const duringSilence of [false, true]) {
     await setFakeMicLevel(page, 0.8);
-    await expect(page.getByText('목소리가 들려요')).toBeVisible();
+    await expect(page.locator('span[data-speaking=true]')).toBeVisible();
     if (duringSilence) {
       await setFakeMicLevel(page, 0);
-      await expect(page.getByText('2초 동안 조용하면 종료돼요')).toBeVisible();
+      await expect(page.locator('span[data-speaking=true]')).toHaveCount(0);
     }
     await disconnectFakeMicrophone(page);
     await expect(page.getByText('연결된 마이크가 없어요')).toBeVisible();
     await button(page, '다시 확인하기').click();
-    await expect(page.getByText('목소리를 기다리고 있어요')).toBeVisible();
+    await expect(
+      page.getByText('다 말하면 김대리가 연습을 마무리해요'),
+    ).toBeVisible();
     await page.clock.fastForward(3000);
-    await expect(page.getByText('목소리를 기다리고 있어요')).toBeVisible();
+    await expect(
+      page.getByText('다 말하면 김대리가 연습을 마무리해요'),
+    ).toBeVisible();
   }
   await mic.click();
   await expect(page.getByText('면접자 플로우 완료!')).toBeVisible();
+});
+
+test('설명 네 곳에서만 다음을 눌러 상세보기 없이 두 역할을 진행한다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await disableWebGL(page);
+  await installFakeMicrophone(page);
+  await page.goto('/tutorial');
+  await button(page, '시작하기').click();
+  const next = button(page, '다음');
+  await expectCoach(page, '남은 시간을 확인해주세요', '1 / 3', '다음');
+  await next.click();
+  await expectCoach(page, '내 서류를 확인해주세요', '2 / 3', '다음');
+  await expectAction(button(page, '상세보기'));
+  await next.click();
+  await expect(page.getByText('내가 제출한 서류 2개')).toBeHidden();
+  await expect(next).toHaveCount(0);
+  await expectCoach(page, '김대리와 예상 질문을 연습해주세요', '3 / 3');
+  await page.keyboard.press('Space');
+  await button(page, '연습하기').click();
+  await button(page, '연습 끝내기').click();
+  await button(page, '종료하기').click();
+  await expectCoach(page, '먼저 자리에 앉아주세요', '1 / 3');
+  await page.keyboard.press('Space');
+  await expectCoach(page, '질문 카드를 잘 봐주세요', '2 / 3', '다음');
+  await next.click();
+  await expectCoach(page, '마이크를 켜고 답해주세요', '3 / 3');
+  const mic = button(page, '마이크');
+  await mic.click();
+  await expect(page.getByText('이번엔 직접 답해보세요')).toBeVisible();
+  await mic.click();
+  await expect(mic).toHaveAttribute('aria-pressed', 'true');
+  await mic.click();
+  await button(page, '시작하기').click();
+  await expectCoach(page, '사전 질문을 확인해주세요', '1 / 1', '다음');
+  await next.click();
+  await expect(page.getByText('면접장으로 이동할게요')).toBeVisible();
+  await expectCoach(page, '질문할 면접자를 골라주세요', '1 / 3');
 });
 
 test.describe('터치 기기', () => {
@@ -403,7 +750,23 @@ test.describe('터치 기기', () => {
     isMobile: true,
   });
 
-  test('작은 화면에서 면접 안내와 로비 예약 카드가 가려지지 않는다', async ({
+  test('가로 화면에서 남은 시간과 서류 안내 및 조작 버튼이 모두 보인다', async ({
+    page,
+  }) => {
+    await disableWebGL(page);
+    await page.setViewportSize({ width: 568, height: 320 });
+    await page.goto('/tutorial');
+    await button(page, '시작하기').tap();
+    await expectCoach(page, '남은 시간을 확인해주세요', '1 / 3', '다음');
+    await button(page, '다음').tap();
+    await expectCoach(page, '내 서류를 확인해주세요', '2 / 3', '다음');
+    await expectAction(button(page, '상세보기'));
+    await button(page, '다음').tap();
+    await expectCoach(page, '김대리와 예상 질문을 연습해주세요', '3 / 3');
+    await expectAction(button(page, '김대리에게 말 걸기'));
+  });
+
+  test('작은 화면에서도 면접 동작과 안내가 가려지지 않고 로비 투어를 마친다', async ({
     page,
   }) => {
     test.setTimeout(60_000);
@@ -415,11 +778,11 @@ test.describe('터치 기기', () => {
     await button(page, '바로 앉기').tap();
 
     async function expectGuide(title: string) {
-      const guide = page.getByRole('complementary').filter({ hasText: title });
+      const guide = page.getByRole('status').filter({ hasText: title });
       await expect(guide).toBeInViewport({ ratio: 1 });
       const bar = page
         .locator('header')
-        .filter({ has: button(page, '연습 중단') });
+        .filter({ has: button(page, '건너뛰기') });
       const headerBottom = await bar.evaluate(
         (el) => el.getBoundingClientRect().bottom,
       );
@@ -428,15 +791,18 @@ test.describe('터치 기기', () => {
       ).toBeGreaterThanOrEqual(headerBottom);
     }
 
-    await expectGuide('질문 카드를 잘 봐주세요');
+    await expectGuide('마이크를 켜고 답해주세요');
     await page.setViewportSize({ width: 568, height: 320 });
-    await expectGuide('질문 카드를 잘 봐주세요');
-    await button(page, '다음').tap();
+    await expectGuide('마이크를 켜고 답해주세요');
     await button(page, '마이크').tap();
-    await expect(page.getByText('마이크를 켜고 답해주세요')).toBeVisible();
+    await expectGuide('이번엔 직접 답해보세요');
+    await expect(
+      page.getByText('최근에 크게 의견이 달랐던 적이 있나요?'),
+    ).toBeVisible();
     await button(page, '마이크').tap();
-    const hint = page.getByText('마이크를 끄면 답변이 끝나요');
-    await expect(hint).toBeVisible();
+    const hint = button(page, '마이크');
+    await expect(hint).toHaveAttribute('aria-pressed', 'true');
+    await expectGuide('다 말하면 김대리가 연습을 마무리해요');
     const question = page.getByText('최근에 크게 의견이 달랐던 적이 있나요?');
     expect(
       await question.evaluate((el) => el.getBoundingClientRect().bottom),
@@ -446,40 +812,36 @@ test.describe('터치 기기', () => {
     await button(page, '마이크').tap();
     await page.setViewportSize({ width: 320, height: 568 });
     await button(page, '시작하기').tap();
-    await button(page, '다음').tap();
+    await openQuestions(page);
+    await button(page, '확인하고 면접장으로 이동').tap();
     const sheet = page.getByRole('dialog', { name: '면접관 질문 카드' });
     await sheet.getByText('차분한 수달').tap();
-    await button(page, '이 질문 선택').tap();
-    await expectGuide('마이크를 켜고 질문을 읽어주세요');
+    await sheet.getByRole('tab', { name: '공통 질문 5' }).tap();
+    await sheet
+      .getByRole('textbox', { name: '질문', exact: true })
+      .fill('가장 기억에 남는 경험은 무엇인가요?');
+    await expectGuide('마이크를 켜고 질문을 보내주세요');
+    await expectAction(button(page, '마이크'));
     await button(page, '마이크').tap();
     await button(page, '질문 보내기').tap();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expectGuide('질문 카드 문장이나 탭을 눌러주세요');
+    await sheet.getByRole('tab', { name: '공통 질문 5' }).tap();
     await sheet.getByText('조용한 고래').tap();
-    await button(page, '이 질문 선택').tap();
+    await expectAction(button(page, '질문 보내기'));
     await button(page, '질문 보내기').tap();
-    await expectGuide('면접 종료하기를 눌러주세요');
+    await expectGuide('질문을 읽고 마이크를 끄세요');
+    await button(page, '마이크').tap();
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expectGuide('면접 종료 버튼을 눌러주세요');
     await button(page, '면접 종료하기').tap();
     await button(page, '로비 둘러보기').tap();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toHaveAccessibleName('로비를 둘러보세요');
-    await expect(dialog).not.toContainText(/방향키|Space/);
-    await button(page, '다음').tap();
-    await button(page, '다음').tap();
-    await page.setViewportSize({ width: 667, height: 375 });
-    await expect(dialog).toHaveAccessibleName('예약한 면접 확인');
-    const card = page.getByRole('complementary', {
-      name: '예약된 면접이 없습니다',
-    });
-    await expect(card).toBeInViewport({ ratio: 1 });
-    await expect
-      .poll(async () => {
-        const guide = await dialog.boundingBox();
-        const target = await card.boundingBox();
-        return guide && target && guide.x + guide.width <= target.x;
-      })
-      .toBe(true);
-    await button(page, '다음').tap();
-    await button(page, '시작하기').tap();
+    await finishLobbyTour(page);
     await expectLobby(page);
+    await page.setViewportSize({ width: 667, height: 375 });
+    await expect(
+      page.getByRole('complementary', { name: '예약된 면접이 없습니다' }),
+    ).toBeVisible();
     await expect(button(page, '면접방 예약')).toBeVisible();
   });
 
@@ -491,12 +853,14 @@ test.describe('터치 기기', () => {
     await button(page, '연습 끝내기').tap();
     await button(page, '종료하기').tap();
     await button(page, '바로 앉기').tap();
-    await button(page, '다음').tap();
     await button(page, '마이크').tap();
     const dialog = page.getByRole('dialog', {
       name: '마이크 권한이 꺼져 있어요',
     });
-    await dialog.getByRole('button', { name: '연습 중단' }).tap();
+    await dialog.getByRole('button', { name: '건너뛰기' }).tap();
+    await expect(
+      page.getByRole('dialog', { name: '연습을 중단할까요?' }),
+    ).toHaveCount(0);
     await expect(page.getByText('미완료', { exact: true })).toHaveCount(2);
   });
 });

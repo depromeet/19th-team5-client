@@ -36,7 +36,9 @@ export function ResumePeek({
       }
       description={
         resume
-          ? `이력·포트폴리오 ${resume.portfolios?.length ?? 0}개 · ${isExample ? '연습용' : '면접관에게 공유됨'}`
+          ? isExample
+            ? `경험 · 경력 ${resume.experiences?.length ?? 0}개 · 연습용`
+            : `이력·포트폴리오 ${resume.portfolios?.length ?? 0}개 · 면접관에게 공유됨`
           : '면접관에게 공유되는 내 서류예요'
       }
       preview={

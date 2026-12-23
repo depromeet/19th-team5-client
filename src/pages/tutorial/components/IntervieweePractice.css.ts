@@ -1,67 +1,69 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import * as room from '@/pages/waiting-room/components/LiveInterviewRoom.css';
-import { color, radius, space, typography } from '@/styles/token';
-
-const short = '(max-height: 420px)';
+import { color, space, typography } from '@/styles/token';
 
 export const dock = style([
   room.dock,
-  { '@media': { [short]: { bottom: space[8] } } },
+  { '@media': { '(max-height: 540px)': { bottom: space[8] } } },
 ]);
-
-export const endHint = style({
-  ...typography.bodySStrong,
-  position: 'absolute',
-  bottom: `calc(100% + ${space[12]})`,
-  left: '50%',
-  transform: 'translateX(-50%)',
-  padding: `${space[8]} ${space[16]}`,
-  background: color.neutral[800],
-  color: color.neutral[0],
-  borderRadius: radius.full,
-  whiteSpace: 'nowrap',
-});
 
 export const card = style({
   position: 'absolute',
-  top: '120px',
+  top: '122px',
   left: '50%',
   transform: 'translateX(-50%)',
-  '@media': {
-    '(max-width: 1680px)': {
-      selectors: { 'div&': { width: 'calc(100% - 704px)' } },
-    },
-    '(max-width: 1430px)': { top: '164px' },
-    '(max-width: 1100px)': { selectors: { 'div&': { width: '100%' } } },
-    '(max-height: 700px), (max-width: 640px)': {
-      selectors: { 'div&': { padding: space[16] } },
-    },
-    [short]: {
-      top: '136px',
-      selectors: { 'div&': { padding: space[8], gap: space[4] } },
+  selectors: {
+    'div&': {
+      width: 'min(1016px, calc(100% - 760px))',
+      paddingInline: space[40],
+      gap: space[16],
     },
   },
+  '@media': {
+    '(max-width: 1600px)': { top: '100px' },
+    '(max-width: 1360px)': {
+      selectors: { 'div&': { width: 'min(920px, 100%)', padding: space[16] } },
+    },
+    '(max-height: 540px)': {
+      top: '64px',
+      selectors: { 'div&': { padding: space[8], gap: space[4] } },
+    },
+    '(max-width: 767px)': {
+      top: '142px',
+      selectors: { 'div&': { gap: space[8] } },
+    },
+    '(max-height: 540px) and (max-width: 767px)': { top: '62px' },
+  },
 });
-
-// 두 번째 질문은 위쪽 발화 상태와 아래쪽 마이크 종료 안내 사이에 둔다.
-export const followUp = style([
-  card,
-  { '@media': { [short]: { top: '112px' } } },
+export const caption = style([
+  room.recipient,
+  {
+    ...typography.title,
+    color: color.neutral[700],
+    '@media': {
+      '(max-width: 720px), (max-height: 540px)': { ...typography.bodySStrong },
+    },
+  },
 ]);
-
+export const tag = style({
+  position: 'absolute',
+  right: '42px',
+  top: space[24],
+  '@media': {
+    '(max-width: 1600px)': { top: space[16], right: space[16] },
+    '(max-width: 560px), (max-height: 540px)': { position: 'static' },
+  },
+});
 export const question = style({
   display: 'block',
   color: color.primary[500],
+});
+globalStyle(`${card} h2`, {
   '@media': {
-    '(max-width: 1500px)': { ...typography.h2 },
-    '(max-height: 700px), (max-width: 640px)': { ...typography.h3 },
-    [short]: { ...typography.title },
+    '(max-height: 700px), (max-width: 1440px)': { ...typography.h3 },
+    '(max-height: 420px), (max-width: 640px)': { ...typography.title },
   },
 });
-
-export const tag = style({
-  position: 'absolute',
-  top: space[24],
-  right: space[24],
-  '@media': { '(max-width: 1200px)': { position: 'static' } },
+globalStyle(`${card}:has(.${tag})`, {
+  '@media': { '(max-height: 540px)': { top: '96px' } },
 });
