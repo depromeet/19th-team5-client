@@ -141,6 +141,7 @@ export function LobbyPage() {
           email ? (
             <GNB
               variant='member'
+              className={offlineAuth ? undefined : styles.memberHeader}
               labels={gnbLabels.member}
               lobbyTo='/lobby'
               myPageTo={myPagePaths.profile}

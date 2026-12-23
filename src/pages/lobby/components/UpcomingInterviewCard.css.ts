@@ -66,7 +66,7 @@ export const countdown = style({
   paddingBottom: space[16],
   paddingInline: space[16],
   borderRadius: radius[12],
-  background: color.neutral[50],
+  background: 'rgb(178 211 254 / 13%)',
 });
 
 export const countdownRow = style({
