@@ -7,10 +7,14 @@ import {
 } from '@/constants/common/paths';
 import type { AuthOperation } from '@/types/auth';
 
-type AuthMode = 'login' | 'signup';
+type AuthMode = 'login' | 'signup' | 'reset';
 
 const messages = {
-  'duplicate-email': '이미 가입한 이메일이에요. 로그인해 주세요.',
+  'duplicate-email': '가입을 완료하지 못했어요. 이메일을 확인해 주세요.',
+  'invalid-verification': '이메일 인증이 만료됐어요. 다시 인증해 주세요.',
+  'invalid-password': '비밀번호는 8~64자로 영문과 숫자를 포함해야 해요.',
+  'terms-changed':
+    '개인정보 처리방침이 변경됐어요. 새 내용을 확인하고 다시 동의해 주세요.',
   'invalid-credentials': '이메일 또는 비밀번호를 확인해 주세요.',
   unavailable: '계정 정보를 처리하지 못했어요. 다시 시도해 주세요.',
 };
@@ -25,7 +29,7 @@ export function useAuthForm(submit: AuthOperation, mode: AuthMode) {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (active.current) return;
+    if (active.current || !event.currentTarget.matches(':valid')) return;
     const data = new FormData(event.currentTarget);
     const email = data.get('email');
     const password = data.get('password');
@@ -38,7 +42,12 @@ export function useAuthForm(submit: AuthOperation, mode: AuthMode) {
       const result = await submit({ email, password }, request.signal);
       if (request.signal.aborted) return;
       if (result === 'success' || result === 'onboarding') {
-        if (mode === 'login' && result === 'success') {
+        if (mode === 'reset') {
+          navigate('/login', {
+            replace: true,
+            state: { ...state, passwordReset: true },
+          });
+        } else if (mode === 'login' && result === 'success') {
           const returnTo: unknown = state?.myPageReturnTo;
           const destination =
             typeof returnTo === 'string' &&
@@ -61,5 +70,11 @@ export function useAuthForm(submit: AuthOperation, mode: AuthMode) {
       if (!request.signal.aborted) setPending(false);
     }
   }
-  return { onSubmit, pending, failure, error: failure && messages[failure] };
+  return {
+    onSubmit,
+    pending,
+    failure,
+    clearFailure: () => setFailure(null),
+    error: failure && messages[failure],
+  };
 }

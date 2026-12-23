@@ -25,11 +25,11 @@ export function startSession(token: string) {
   queryClient.clear();
 }
 
-export function clearSession() {
+export function clearSession(expired = false) {
   generation++;
   accessToken = null;
   localStorage.removeItem(sessionKey);
-  useAuthStore.setState({ email: null, resetTicket: null });
+  useAuthStore.setState({ email: null, expired });
   queryClient.clear();
 }
 
@@ -66,7 +66,7 @@ export function refreshSession() {
         code === 'REFRESH_TOKEN_INVALID' &&
         session === localStorage.getItem(sessionKey)
       )
-        clearSession();
+        clearSession(true);
       throw error;
     })
     .finally(() => {

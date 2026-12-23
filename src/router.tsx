@@ -7,15 +7,8 @@ import {
   myPagePaths,
   reservationPaths,
 } from '@/constants/common/paths';
-import {
-  ForgotPasswordPage,
-  requestResetAction,
-} from '@/pages/auth/ForgotPasswordPage';
+import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
-import {
-  ResetPasswordPage,
-  resetPasswordAction,
-} from '@/pages/auth/ResetPasswordPage';
 import { SignupPage } from '@/pages/auth/SignupPage';
 import { InterviewRoomPage } from '@/pages/interview-room/InterviewRoomPage';
 import { HomePage } from '@/pages/landing/HomePage';
@@ -45,16 +38,8 @@ import { queryClient } from '@/queries/queryClient';
 export const router = createBrowserRouter([
   { path: '/', Component: HomePage },
   { path: '/login', Component: LoginPage },
-  {
-    path: '/forgot-password',
-    Component: ForgotPasswordPage,
-    action: requestResetAction,
-  },
-  {
-    path: '/reset-password',
-    Component: ResetPasswordPage,
-    action: resetPasswordAction,
-  },
+  { path: '/forgot-password', Component: ForgotPasswordPage },
+  { path: '/reset-password', Component: ForgotPasswordPage },
   {
     path: '/signup',
     children: [

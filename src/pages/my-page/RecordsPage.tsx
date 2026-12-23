@@ -7,15 +7,12 @@ import { useMemberReview } from '@/components/review/MemberReview';
 import { myPagePaths } from '@/constants/common/paths';
 import { receivedReviewData } from '@/mocks/review/receivedReviewData';
 import { useAuthStore } from '@/stores/authStore';
+import { recordingKey } from '@/stores/reservation/reservationStore';
 import type { InterviewRoom } from '@/types/reservation';
 import { RecordDetail } from './components/RecordDetail';
 import { MemberRecords, RecordList } from './MemberRecords';
 import * as styles from './MyPage.css';
 import { sampleReview, useMyInterviewRecords } from './useMyInterviewRecords';
-
-function recordingKey(email: string, roomId: string) {
-  return `moing:mock:deleted-recording:${JSON.stringify([email, roomId])}`;
-}
 
 function hasRecording(email: string, room: InterviewRoom) {
   try {
