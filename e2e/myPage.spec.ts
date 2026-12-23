@@ -5,7 +5,12 @@ import {
   moveToReservedRoomTime,
   reservedRoom,
 } from './support/reservation.ts';
-import { chooseAvatar, skipResume, submitSignup } from './support/signup.ts';
+import {
+  chooseAvatar,
+  skipLobbyTour,
+  skipResume,
+  submitSignup,
+} from './support/signup.ts';
 
 test('opens My Page from the lobby and persists avatar changes', async ({
   page,
@@ -15,6 +20,7 @@ test('opens My Page from the lobby and persists avatar changes', async ({
   await chooseAvatar(page);
   await skipResume(page);
   await page.goto('/lobby');
+  await skipLobbyTour(page);
   await page.getByRole('link', { name: '마이페이지' }).click();
   await expect(
     page.getByRole('heading', { name: '내 정보', exact: true }),

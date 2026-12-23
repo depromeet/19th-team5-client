@@ -11,10 +11,7 @@ export const portraits = {
   interviewer: npc.profileImageUrl,
 };
 
-export const practiceResume = {
-  ...myResume,
-  portfolios: [],
-};
+export const practiceResume = myResume;
 export const practiceNpc = {
   ...npc,
   greeting:

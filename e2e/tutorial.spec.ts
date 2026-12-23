@@ -156,6 +156,32 @@ test('출입증 첫 입장에만 튜토리얼이 열리고 건너뛰면 로비�
   await expectLobby(page);
 });
 
+test('회원의 첫 직접 로비 입장에는 로비 안내가 열리고 완료 후 재입장에는 열리지 않는다', async ({
+  page,
+}) => {
+  await disableWebGL(page);
+  await issueVisitorPass(page);
+  await page.goto('/lobby');
+  await finishLobbyTour(page);
+  await expectLobby(page);
+  await page.reload();
+  await expectLobby(page);
+  await page.goto('/lobby');
+  await expectLobby(page);
+});
+
+test('출입증 상태 없이 튜토리얼에 들어온 회원도 건너뛰면 첫 로비 안내가 열린다', async ({
+  page,
+}) => {
+  await disableWebGL(page);
+  await issueVisitorPass(page);
+  await page.goto('/tutorial');
+  await skipTutorial(page);
+  await expectLobby(page);
+  await page.reload();
+  await expectLobby(page);
+});
+
 test('비회원이 연습을 건너뛰면 로비 투어 없이 비회원 메뉴가 유지된다', async ({
   page,
 }) => {
@@ -239,7 +265,7 @@ test('창 크기를 바꿔도 자기소개서 두 탭이 화면 전체를 덮고
     await expect(page.getByText('잠시 면접 대기 중입니다')).toBeInViewport({
       ratio: 1,
     });
-    await expect(page.getByText('PDF 0개')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText('PDF 1개')).toBeInViewport({ ratio: 1 });
   }
   await detail.click();
   const dialog = page.getByRole('dialog', { name: '예시 자기소개서' });
@@ -258,10 +284,12 @@ test('창 크기를 바꿔도 자기소개서 두 탭이 화면 전체를 덮고
   }
   await expect(dialog.getByText('좌석 예약 서비스 리디자인')).toBeVisible();
   await expect(
-    dialog.getByRole('heading', { name: '포트폴리오 · 첨부파일 0' }),
+    dialog.getByRole('heading', { name: '포트폴리오 · 첨부파일 1' }),
   ).toBeVisible();
-  await expect(dialog.getByText('등록한 포트폴리오가 없어요')).toBeVisible();
-  await expect(dialog.getByText(/\.pdf/i)).toHaveCount(0);
+  await expect(
+    dialog.getByText('포트폴리오_2026.pdf', { exact: true }),
+  ).toBeVisible();
+  await expect(dialog.getByText(/\.pdf/i)).toHaveCount(1);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(back).toHaveCSS('animation-name', 'none');
   await expect(back).toBeEnabled();

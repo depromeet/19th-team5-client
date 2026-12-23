@@ -6,7 +6,7 @@ import { filledButton } from '@/components/common/GNB.css';
 import { ProgressStepper } from '@/components/common/ProgressStepper';
 import { Tag } from '@/components/common/Tag';
 import * as lobby from '../LobbyPage.css';
-import * as styles from './LobbyTour.css';
+import * as styles from './LobbyTutorial.css';
 
 const steps = [
   {
@@ -72,7 +72,7 @@ function useTargetBounds(target: string | null) {
   return bounds;
 }
 
-export function LobbyTour({ close }: { close: () => void }) {
+export function LobbyTutorial({ close }: { close: () => void }) {
   const [index, setIndex] = useState(0);
   const { title, description, target } = steps[index];
   const last = index === steps.length - 1;

@@ -243,7 +243,7 @@ export function TutorialWaitingRoom({
                           <div className={preview.row}>
                             이력 · 포트폴리오
                             <strong>
-                              PDF {practiceResume.portfolios.length}개
+                              PDF {practiceResume.portfolios?.length ?? 0}개
                             </strong>
                           </div>
                         </div>

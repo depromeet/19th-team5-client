@@ -41,11 +41,15 @@ import { EmptyInterviewCard } from './components/EmptyInterviewCard';
 import { KioskPrompt } from './components/KioskPrompt';
 import { LobbyBooking } from './components/LobbyBooking';
 import { type LobbyInteractable, LobbyScene } from './components/LobbyScene';
-import { LobbyTour } from './components/LobbyTour';
+import { LobbyTutorial } from './components/LobbyTutorial';
 import { MemberInterviewFloat } from './components/MemberInterviewFloat';
 import { NoticeCard } from './components/NoticeCard';
 import { WorldChatBar } from './components/WorldChatBar';
 import * as styles from './LobbyPage.css';
+import {
+  hasCompletedLobbyTutorial,
+  markLobbyTutorialCompleted,
+} from './lobbyTutorialEntry';
 
 export function LobbyPage() {
   const navigate = useNavigate();
@@ -92,9 +96,26 @@ export function LobbyPage() {
   const notice =
     offlineAuth && notices.find((item) => !readNoticeIds.includes(item.id));
   const bookingOpen = location.pathname === '/lobby/booking';
-  const showTour = !!email && location.state?.lobbyTour === true;
+  const [completedTourEmail, setCompletedTourEmail] = useState<string | null>(
+    null,
+  );
+  // 출입증·튜토리얼 경유 여부와 관계없이 회원이 처음 로비에 입장할 때만 안내한다.
+  const showTour =
+    !!email &&
+    location.pathname === interviewPaths.lobbyHome &&
+    !booking &&
+    !sheet &&
+    completedTourEmail !== email &&
+    !hasCompletedLobbyTutorial(email);
   const returnToLobby = () =>
     navigate('/lobby', { replace: true, state: null });
+  const finishLobbyTutorial = () => {
+    if (email) {
+      setCompletedTourEmail(email);
+      markLobbyTutorialCompleted(email);
+    }
+    returnToLobby();
+  };
   const openRooms = () =>
     !offlineAuth
       ? navigate('/lobby/booking')
@@ -214,7 +235,7 @@ export function LobbyPage() {
         )}
         <WorldChatBar className={styles.worldChat} />
       </SpaceShell>
-      {showTour && <LobbyTour close={returnToLobby} />}
+      {showTour && <LobbyTutorial close={finishLobbyTutorial} />}
       {bookingOpen && email && <LobbyBooking close={returnToLobby} />}
       {sheet && (
         <QuestionSheetOverlay

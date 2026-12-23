@@ -117,7 +117,10 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
     return route.abort();
   });
   await page.goto('/');
-  await page.evaluate(() => localStorage.setItem('moing:session', 'test'));
+  await page.evaluate(() => {
+    localStorage.setItem('moing:session', 'test');
+    localStorage.setItem('moing:lobby-tour:member@example.test', '1');
+  });
   await page.goto('/reservations/rooms/31');
   const confirm = page
     .getByRole('dialog')

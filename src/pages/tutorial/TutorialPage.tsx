@@ -53,7 +53,6 @@ export function TutorialPage() {
         onExit={() =>
           navigate(interviewPaths.lobbyHome, {
             replace: true,
-            state: { lobbyTour: typeof passIssuedAt === 'number' },
           })
         }
       />

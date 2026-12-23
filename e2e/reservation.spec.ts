@@ -7,6 +7,7 @@ import {
 } from './support/reservation.ts';
 import {
   chooseAvatar,
+  skipLobbyTour,
   skipResume,
   skipTutorial,
   submitSignup,
@@ -77,6 +78,7 @@ test('예약이 없는 로비에서 키오스크의 남은 역할을 보고 면�
   await page.clock.setFixedTime(reservationStart);
   await issueVisitorPass(page);
   await page.goto('/lobby');
+  await skipLobbyTour(page);
   await expect(
     page.getByRole('complementary', { name: '예약된 면접이 없습니다' }),
   ).toBeVisible();
@@ -142,6 +144,7 @@ test('잔액 0장에서도 빈 면접관 자리를 예약하고 예약 시점에
   await expect(receipt).toContainText('면접관');
   await expect(receipt).toContainText('남은 면접권 0장');
   await receipt.getByRole('button', { name: '로비로 가기' }).click();
+  await skipLobbyTour(page);
   await selectOpenRoom(page);
   await expect(
     page.getByRole('button', { name: '면접관', exact: true }),
@@ -175,6 +178,7 @@ test('면접관은 60분 전부터 질문을 작성하고 15분 전부터는 대
     .getByRole('dialog', { name: '면접 예약이 완료됐어요' })
     .getByRole('button', { name: '로비로 가기' })
     .click();
+  await skipLobbyTour(page);
   const card = page.getByRole('complementary', {
     name: /18:00 · 인성면접 A룸/,
   });
