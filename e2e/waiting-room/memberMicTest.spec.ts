@@ -14,6 +14,7 @@ async function openWaitingRoom(
   mic: FakeMicMode,
   role: 'INTERVIEWEE' | 'INTERVIEWER' = 'INTERVIEWEE',
 ) {
+  const sent: string[] = [];
   await disableWebGL(page);
   await mockRoomAccess(page);
   await installFakeMicrophone(page, mic);
@@ -21,7 +22,9 @@ async function openWaitingRoom(
     const send = (type: string, payload: object) =>
       ws.send(JSON.stringify({ type, payload }));
     ws.onMessage((raw) => {
-      if (JSON.parse(String(raw)).type !== 'room.join') return;
+      const { type } = JSON.parse(String(raw));
+      sent.push(type);
+      if (type !== 'room.join') return;
       send('room.joined', { participantId: 'self' });
       send('room.participants', {
         participants: [
@@ -38,6 +41,7 @@ async function openWaitingRoom(
     });
   });
   await page.goto('/interviews/31/waiting-room');
+  return sent;
 }
 
 test('입장하면 마이크 체크가 바로 시작되고, 건너뛸 수 없으며 완료로 녹음을 끝낸 뒤 다시 하거나 완료한다', async ({
@@ -48,10 +52,11 @@ test('입장하면 마이크 체크가 바로 시작되고, 건너뛸 수 없으
   page.on('console', (msg) => {
     if (['warning', 'error'].includes(msg.type())) errors.push(msg.text());
   });
-  await openWaitingRoom(page, 'granted');
+  const sent = await openWaitingRoom(page, 'granted');
   const micTest = micTestDialog(page);
   // 시작 버튼 없이 입장하자마자 녹음을 시작한다.
   await expect(micTest.getByText('듣고 있어요')).toBeVisible();
+  expect(sent).not.toContain('room.completeMicCheck');
   await expect(
     page.getByRole('button', { name: '마이크 테스트 시작' }),
   ).toHaveCount(0);
@@ -70,11 +75,15 @@ test('입장하면 마이크 체크가 바로 시작되고, 건너뛸 수 없으
   await expect(
     review.getByRole('button', { name: '목소리 재생' }),
   ).toBeVisible();
+  expect(sent).not.toContain('room.completeMicCheck');
   await review.getByRole('button', { name: '다시 하기' }).click();
   await expect(micTest.getByText('듣고 있어요')).toBeVisible();
   await micTest.getByRole('button', { name: '완료', exact: true }).click();
   await review.getByRole('button', { name: '완료', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect
+    .poll(() => sent.filter((type) => type === 'room.completeMicCheck').length)
+    .toBe(1);
   expect(errors).toEqual([]);
 });
 

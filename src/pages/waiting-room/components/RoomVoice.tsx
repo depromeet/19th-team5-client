@@ -50,7 +50,7 @@ const notices = {
 /**
  * 면접 음성. controls는 참여·음소거·나가기·다시 연결 버튼을 모두 보여준다.
  * hud는 면접자 면접방에서 쓰며, 조작은 하단 독의 마이크 버튼이 맡고 여기서는 상태 문구만 보여준다.
- * audio는 다른 사람 목소리만 재생한다. 어느 쪽이든 다른 사람 목소리는 같은 자리에서 계속 재생한다.
+ * 두 방식 모두 다른 사람 목소리는 같은 자리에서 재생한다.
  */
 export function RoomVoice({
   voice,
@@ -63,7 +63,7 @@ export function RoomVoice({
   channel: WebSocket | null;
   participants: RoomParticipant[];
   aboveSheet?: boolean;
-  variant?: 'controls' | 'hud' | 'audio';
+  variant?: 'controls' | 'hud';
 }) {
   if (!channel) return null;
   const notice = voice.enabled

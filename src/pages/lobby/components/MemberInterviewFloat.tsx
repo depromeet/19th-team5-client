@@ -13,7 +13,7 @@ import { isDemoRoom } from '@/constants/demoRoom';
 import {
   formatRoomDate,
   formatRoomTime,
-  minute,
+  memberWaitingRoomDuration,
   preparationLeadTime,
 } from '@/utils/reservation';
 import { secondsBetween } from '@/utils/time';
@@ -45,7 +45,7 @@ export function MemberInterviewFloat({
   const opens = booking ? Date.parse(booking.waitingRoomOpensAt) : 0;
   const entry = demo || now >= opens;
   // RSV-05 기준으로 예약 시각부터 준비 20분 후 면접이 시작된다.
-  const target = entry ? start + 20 * minute : opens;
+  const target = entry ? start + memberWaitingRoomDuration : opens;
   const duration = entry ? target - opens : preparationLeadTime;
   const action = booking ? [booking.id, entry].join('/') : 'empty';
   const [lastAction, setLastAction] = useState<string | null>(null);

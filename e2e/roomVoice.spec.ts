@@ -2,6 +2,7 @@ import { expect } from '@playwright/test';
 import { test } from './support/contract.ts';
 import { installFakeMicrophone } from './support/fakeMicrophone.ts';
 import { mockRoomAccess, passMicTest } from './support/memberRoom.ts';
+import { disableWebGL } from './support/webgl.ts';
 
 test.use({
   launchOptions: {
@@ -239,4 +240,90 @@ test.describe('realtime-dev audio', () => {
       await Promise.all(contexts.map((c) => c.close()));
     }
   });
+});
+
+test('면접자의 대기실 마이크와 김대리 연습은 방 음성에 참여하지 않는다', async ({
+  page,
+}) => {
+  await mockRoomAccess(page);
+  await disableWebGL(page);
+  await installFakeMicrophone(page);
+  for (const endpoint of ['cover-letters', 'experiences', 'portfolios']) {
+    await page.route(`**/members/me/${endpoint}`, (route) =>
+      route.fulfill({ json: { items: [] } }),
+    );
+  }
+  const sent: string[] = [];
+  let advance = () => {};
+  let unsolicitedVoice = () => {};
+  await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {
+    const send = (type: string, payload: object) =>
+      ws.send(JSON.stringify({ type, payload }));
+    advance = () =>
+      send('interview.state', { stage: 'SEATING', seatedParticipantIds: [] });
+    unsolicitedVoice = () =>
+      send('voice.offer', { offerId: 1, sdp: 'not-a-real-offer' });
+    ws.onMessage((raw) => {
+      const { type } = JSON.parse(String(raw));
+      sent.push(type);
+      if (type !== 'room.join') return;
+      send('room.joined', { participantId: 'self' });
+      send('room.participants', {
+        participants: [
+          {
+            participantId: 'self',
+            nickname: '면접자',
+            role: 'INTERVIEWEE',
+            avatar: '2',
+            state: 'CONNECTED',
+          },
+          {
+            participantId: 'other',
+            nickname: '다른 면접자',
+            role: 'INTERVIEWEE',
+            avatar: '1',
+            state: 'CONNECTED',
+          },
+          {
+            participantId: 'interviewer',
+            nickname: '면접관',
+            role: 'INTERVIEWER',
+            avatar: '1',
+            state: 'CONNECTED',
+          },
+        ],
+      });
+      send('interview.state', { stage: 'WAITING', seatedParticipantIds: null });
+    });
+  });
+  await page.goto('/interviews/31/waiting-room');
+  await passMicTest(page);
+  const mic = page.getByRole('button', { name: '마이크', exact: true });
+  await mic.click();
+  await expect(page.getByText('마이크 켜짐', { exact: true })).toBeVisible();
+  await page.evaluate(() => {
+    Reflect.set(
+      window,
+      '__waitingTrack',
+      Reflect.get(window, '__fakeMicTrack'),
+    );
+  });
+  unsolicitedVoice();
+  await page.getByRole('button', { name: /김대리에게 말 걸기/ }).click();
+  await page.getByRole('button', { name: '연습하기', exact: true }).click();
+  await expect(page.getByText('남은 연습 시간')).toBeVisible();
+  await expect(page.getByRole('region', { name: '면접 음성' })).toHaveCount(0);
+  expect(sent.filter((type) => type.startsWith('voice.'))).toEqual([]);
+  advance();
+  await expect(page.getByRole('heading', { name: '착석' })).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => Reflect.get(window, '__waitingTrack').readyState),
+    )
+    .toBe('ended');
+  expect(sent.filter((type) => type.startsWith('voice.'))).toEqual([]);
+  await mic.click();
+  await expect
+    .poll(() => sent.filter((type) => type === 'voice.join'))
+    .toHaveLength(1);
 });
