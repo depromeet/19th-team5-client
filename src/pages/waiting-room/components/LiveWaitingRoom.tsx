@@ -1,5 +1,5 @@
 import { IconBracketLeftArrowRightLine } from '@karrotmarket/react-monochrome-icon';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { CountDown } from '@/components/common/CountDown';
@@ -91,6 +91,12 @@ export function LiveWaitingRoom({
   const mic = useRoomMicrophone({ isTesting: panel === 'mic' });
   // 마이크 확인을 마쳤는지는 나만 안다. 서버가 다른 참가자의 상태를 보내지 않아 배지는 내 것만 띄운다.
   const [isMicChecked, setIsMicChecked] = useState(false);
+  // 최신 서버는 입장이 아니라 마이크 체크 완료를 출석으로 인정한다.
+  // 재접속 시 같은 이벤트를 다시 보내도 서버에서 멱등 처리한다.
+  useEffect(() => {
+    if (isMicChecked && channel?.readyState === WebSocket.OPEN)
+      channel.send(JSON.stringify({ type: 'room.completeMicCheck' }));
+  }, [channel, isMicChecked]);
   // 패널에는 면접자와 면접관을 모두 나를 맨 앞, 면접자, 면접관 순으로 보여 주고, 3D 장면에는 같은 역할만 둔다.
   const roster = room.participants
     .map(
