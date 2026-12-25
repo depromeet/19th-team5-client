@@ -21,7 +21,7 @@ export type LiveParticipant = Pick<
 type LiveParticipantsPanelProps = {
   participants: readonly LiveParticipant[];
   /** 면접실 정원(면접자와 면접관 자리 수) */
-  capacity: number;
+  capacity: number | undefined;
   className?: string;
 };
 
@@ -95,7 +95,7 @@ export function LiveParticipantsPanel({
           참가자
         </h2>
         <span className={styles.count}>
-          {participants.length} / {capacity}
+          {participants.length} / {capacity ?? '–'}
         </span>
       </div>
       <ul className={styles.list}>

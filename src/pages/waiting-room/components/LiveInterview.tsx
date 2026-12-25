@@ -1,3 +1,4 @@
+import { useMemberRoomBooking } from '@/hooks/reservation/useMemberReservations';
 import type { emptyRoom } from '@/hooks/waiting-room/roomSnapshot';
 import type { Participant } from '@/types/waiting-room/participant';
 import { LiveInterviewRoom } from './LiveInterviewRoom';
@@ -19,6 +20,7 @@ export function LiveInterview({
   roomId: string;
   voice: RoomVoiceState;
 }) {
+  const { capacity } = useMemberRoomBooking(roomId);
   const self = room.participants.find((p) => p.participantId === room.selfId);
   const interview = room.interview;
   if (!self || !interview) return null;
@@ -46,6 +48,7 @@ export function LiveInterview({
   return (
     <LiveInterviewRoom
       roomId={roomId}
+      capacity={capacity}
       onQuestion={(targetParticipantId, text) =>
         send('interview.askQuestion', { targetParticipantId, text })
       }

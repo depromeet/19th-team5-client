@@ -14,7 +14,7 @@ import { MicButton } from '@/components/common/MicButton';
 import { interviewPaths, reservationPaths } from '@/constants/common/paths';
 import { isDemoRoom } from '@/constants/demoRoom';
 import { useNow } from '@/hooks/common/useNow';
-import { useMemberReservations } from '@/hooks/reservation/useMemberReservations';
+import { useMemberRoomBooking } from '@/hooks/reservation/useMemberReservations';
 import type {
   emptyRoom,
   RoomParticipant,
@@ -27,7 +27,7 @@ import {
 import { npc, npcQuestions } from '@/mocks/waiting-room/npc';
 import { useRecordingConsentStore } from '@/stores/waiting-room/recordingConsentStore';
 import type { Participant } from '@/types/waiting-room/participant';
-import { memberWaitingRoomDuration, seatsPerRole } from '@/utils/reservation';
+import { memberWaitingRoomDuration } from '@/utils/reservation';
 import * as styles from '../WaitingRoomPage.css';
 import { ConnectionLostDialog } from './ConnectionLostDialog';
 import { MemberResume } from './MemberResume';
@@ -58,11 +58,7 @@ export function LiveWaitingRoom({
 }) {
   const isInterviewer = self.role === 'INTERVIEWER';
   const role = isInterviewer ? 'interviewer' : 'interviewee';
-  const booking = useMemberReservations().data?.find(
-    (item) =>
-      item.room.id === Number(roomId) &&
-      (item.status === 'RESERVED' || item.status === 'ATTENDED'),
-  );
+  const { booking, capacity } = useMemberRoomBooking(roomId);
   // RSV-05: startsAt은 대기실 오픈 시각이며, 면접 시작은 20분 뒤다.
   // 시연방 WAITING에는 종료 시각이 없으므로 예약 시각으로 대체하지 않는다.
   const scheduledStart =
@@ -155,7 +151,7 @@ export function LiveWaitingRoom({
       headerRef={headerRef}
       participants={participants}
       roster={roster}
-      capacity={seatsPerRole * 2}
+      capacity={capacity}
       title={booking?.room.title ?? '면접 대기실'}
       remainingSeconds={seconds}
       positions={room.positions}

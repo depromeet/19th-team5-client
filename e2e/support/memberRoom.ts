@@ -36,6 +36,38 @@ export async function mockRoomAccess(page: Page, memberId = 'room-ticket') {
   });
 }
 
+/** 실제 예약 목록의 역할별 정원 계약을 재현한다. */
+export async function mockReservationSeats(
+  page: Page,
+  interviewees: number,
+  interviewers: number,
+  role = 'INTERVIEWEE',
+) {
+  await page.route('**/api/v1/reservations', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            id: 501,
+            role,
+            status: 'ATTENDED',
+            room: {
+              id: 31,
+              title: '면접',
+              status: 'WAITING',
+              startsAt: new Date(Date.now() - 60_000).toISOString(),
+              endsAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+              intervieweeSeats: { total: interviewees, remaining: 0 },
+              interviewerSeats: { total: interviewers, remaining: 0 },
+            },
+            waitingRoomOpensAt: new Date(Date.now() - 60_000).toISOString(),
+          },
+        ],
+      },
+    }),
+  );
+}
+
 /** 마이크 체크는 건너뛸 수 없어서 끝까지 마친다. 페이지를 열기 전에 가짜 마이크를 설치해야 한다. */
 export async function passMicTest(page: Page) {
   const micTest = micTestDialog(page);

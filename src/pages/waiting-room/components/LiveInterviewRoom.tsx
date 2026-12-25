@@ -9,7 +9,6 @@ import {
 } from '@/components/space/ScreenAnchored';
 import { interviewPaths } from '@/constants/common/paths';
 import { shortcuts } from '@/constants/space/shortcuts';
-import { interview01AStage } from '@/constants/space/stages';
 import { useNow } from '@/hooks/common/useNow';
 import { useKeyboardShortcut } from '@/hooks/space/useKeyboardShortcut';
 import type {
@@ -42,6 +41,7 @@ type InterviewState = NonNullable<(typeof emptyRoom)['interview']>;
 
 type LiveInterviewRoomProps = {
   roomId: string;
+  capacity: number | undefined;
   onQuestion: (id: string, text: string) => void;
   onFinish: () => void;
   heading: string;
@@ -59,9 +59,6 @@ type LiveInterviewRoomProps = {
   /** 내 자리에 앉는다. 서버에 착석을 보낸다. */
   onSit: () => void;
 };
-
-/** 면접실 정원. 3D 면접실의 면접자·면접관 자리 수와 같다. */
-const capacity = Object.keys(interview01AStage.seats).length;
 
 /** 앉기를 누르지 않았는데 자리에 앉게 됐을 때, 그 안내를 띄워 둘 시간(ms) */
 const autoSeatToastDuration = 4000;
@@ -94,6 +91,7 @@ function listOrder({ isMe, role }: LiveParticipant) {
 /** 회원 면접실의 3D 장면과 역할별 진행 화면. */
 export function LiveInterviewRoom({
   roomId,
+  capacity,
   onQuestion,
   onFinish,
   heading,

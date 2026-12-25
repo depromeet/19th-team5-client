@@ -17,6 +17,21 @@ export function useMemberReservations() {
     queryClient,
   );
 }
+/** 예약 응답의 역할별 정원을 사용한다. 조회 전에는 실제 정원을 단정하지 않는다. */
+export function useMemberRoomBooking(roomId: string) {
+  const booking = useMemberReservations().data?.find(
+    (item) =>
+      item.room.id === Number(roomId) &&
+      (item.status === 'RESERVED' || item.status === 'ATTENDED'),
+  );
+  const intervieweeSeats = booking?.room.intervieweeSeats?.total;
+  const interviewerSeats = booking?.room.interviewerSeats?.total;
+  const capacity =
+    intervieweeSeats !== undefined && interviewerSeats !== undefined
+      ? intervieweeSeats + interviewerSeats
+      : undefined;
+  return { booking, capacity };
+}
 export function useCurrentMember() {
   const email = useAuthStore((s) => s.email);
   return useQuery(
