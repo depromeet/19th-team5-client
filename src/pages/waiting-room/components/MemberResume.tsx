@@ -75,6 +75,7 @@ export function MemberResume({
         <DocumentOverlay
           isOpen={isOpen}
           title='내 자소서'
+          background='aurora'
           topOffset={headerHeight}
           remainingSeconds={remainingSeconds}
           onClose={onClose}

@@ -247,6 +247,7 @@ test('내 자소서 hover 요약은 포커스를 뺏지 않고 실제 제출 서
   await page.keyboard.press('Enter');
   const sheet = page.getByRole('dialog', { name: '내 자소서' });
   await expect(sheet).toBeVisible();
+  await expect(sheet).toHaveCSS('background-image', /radial-gradient/);
   await expect(sheet).toContainText('면접관에게 공유됨 · 읽기 전용');
   await sheet.getByRole('tab', { name: '이력 · 포트폴리오' }).click();
   await expect(sheet).toContainText('프로젝트 경험');
@@ -273,6 +274,16 @@ test.describe('터치 환경의 내 자소서', () => {
     await voiceReviewDialog(page)
       .getByRole('button', { name: '완료', exact: true })
       .tap();
+    const participants = page.getByRole('region', { name: '참가자' });
+    const npcPrompt = page.getByRole('button', { name: /김대리에게 말 걸기/ });
+    await expect(npcPrompt).toBeVisible();
+    const participantBox = await participants.boundingBox();
+    const promptBox = await npcPrompt.boundingBox();
+    if (!participantBox || !promptBox)
+      throw new Error('대기실 HUD가 보이지 않아요');
+    expect(promptBox.y).toBeGreaterThanOrEqual(
+      participantBox.y + participantBox.height,
+    );
     const toggle = page.getByRole('button', { name: '내 자소서 펼치기' });
     await toggle.tap();
     const card = page.getByRole('complementary', {
@@ -321,6 +332,11 @@ test('실시간 김대리 연습은 카드 뒤집기, 질문 이동, 30초 자�
     bounds.y + bounds.height / 2,
   );
   await expect(sheet.getByText('모범답안 · 1분 자기소개')).toBeVisible();
+  await expect(sheet.getByRole('timer')).toHaveCount(0);
+  await sheet.getByRole('button', { name: '연습 끝내기' }).click();
+  await expect(sheet).toHaveCount(0);
+  await page.getByRole('button', { name: /김대리에게 말 걸기/ }).click();
+  await sheet.getByRole('button', { name: '모범답안 보기' }).click();
   await sheet.getByRole('button', { name: '질문으로 돌아가기' }).press('Enter');
   await expect(question).toBeVisible();
   const next = sheet.getByRole('button', { name: '다음 질문' });
@@ -329,6 +345,7 @@ test('실시간 김대리 연습은 카드 뒤집기, 질문 이동, 30초 자�
     sheet.getByRole('heading', { name: '이 직무에 지원한 이유는 무엇인가요?' }),
   ).toBeVisible();
   await sheet.getByRole('button', { name: '모범답안 보기' }).click();
+  await sheet.getByRole('button', { name: '질문으로 돌아가기' }).click();
   const start = sheet.getByRole('button', { name: '연습하기' });
   const stop = sheet.getByRole('button', { name: '연습 끝내기' });
   const timer = sheet.getByRole('timer');

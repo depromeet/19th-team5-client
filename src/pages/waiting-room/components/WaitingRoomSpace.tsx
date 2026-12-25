@@ -1,4 +1,10 @@
-import { type ReactNode, type Ref, useEffect, useState } from 'react';
+import {
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useBeforeUnload, useBlocker } from 'react-router';
 import { GNB } from '@/components/common/GNB';
 import { InteractionPrompt } from '@/components/space/InteractionPrompt';
@@ -37,6 +43,19 @@ const npcPromptInset: ScreenInset = {
   bottom: 120,
   left: 24,
 };
+
+// 좁은 화면에서는 참가자 카드 아래의 고정 위치를 사용해 3D 앵커가 HUD를 덮지 않게 한다.
+const compactRoomQuery = '(max-width: 600px)';
+
+function subscribeCompactRoom(onChange: () => void) {
+  const query = window.matchMedia(compactRoomQuery);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+
+function isCompactRoom() {
+  return window.matchMedia(compactRoomQuery).matches;
+}
 
 export function WaitingRoomSpace({
   interviewRole: role,
@@ -87,6 +106,15 @@ export function WaitingRoomSpace({
   const [nearby, setNearby] = useState<WaitingRoomInteractable | null>(null);
   const [npcAnchor] = useState(createScreenAnchor);
   const canTalkToNpc = nearby === 'npc';
+  const compactRoom = useSyncExternalStore(subscribeCompactRoom, isCompactRoom);
+  const npcPrompt = (
+    <InteractionPrompt
+      shortcut={shortcuts.interact}
+      label='김대리에게 말 걸기'
+      disabled={!canTalkToNpc}
+      onClick={openNpc}
+    />
+  );
   useKeyboardShortcut(
     shortcuts.interact,
     openNpc,
@@ -132,22 +160,21 @@ export function WaitingRoomSpace({
         title={title}
         remainingSeconds={remainingSeconds}
       />
-      {/* 김대리를 지나치지 않도록 안내는 늘 김대리 머리 위에 두고, 가까이 가야 누를 수 있다.
-            면접관 대기실에는 김대리가 없다. */}
-      {isRoomFocused && !isInterviewer && (
-        <ScreenAnchored
-          anchor={npcAnchor}
-          fallbackClassName={styles.npcPrompt}
-          inset={npcPromptInset}
-        >
-          <InteractionPrompt
-            shortcut={shortcuts.interact}
-            label='김대리에게 말 걸기'
-            disabled={!canTalkToNpc}
-            onClick={openNpc}
-          />
-        </ScreenAnchored>
-      )}
+      {/* 넓은 화면은 김대리 머리 위, 좁은 화면은 참가자 목록 아래에 안내한다.
+            가까이 가야 누를 수 있고 면접관 대기실에는 김대리가 없다. */}
+      {isRoomFocused &&
+        !isInterviewer &&
+        (compactRoom ? (
+          <div className={styles.npcPrompt}>{npcPrompt}</div>
+        ) : (
+          <ScreenAnchored
+            anchor={npcAnchor}
+            fallbackClassName={styles.npcPrompt}
+            inset={npcPromptInset}
+          >
+            {npcPrompt}
+          </ScreenAnchored>
+        ))}
       {children}
     </SpaceShell>
   );

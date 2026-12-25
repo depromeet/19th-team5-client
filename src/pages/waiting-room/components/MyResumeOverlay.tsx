@@ -26,6 +26,7 @@ export function MyResumeOverlay({
     <DocumentOverlay
       isOpen={isOpen}
       topOffset={headerHeight}
+      background={isExample ? undefined : 'aurora'}
       title={isExample ? '예시 자기소개서' : '내 자소서'}
       remainingSeconds={remainingSeconds}
       onClose={onClose}

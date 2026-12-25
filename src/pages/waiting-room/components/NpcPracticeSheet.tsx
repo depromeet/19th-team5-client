@@ -45,6 +45,8 @@ export function NpcPracticeSheet({
   const [isPracticing, setIsPracticing] = useState(false);
   const [isEndConfirmOpen, setIsEndConfirmOpen] = useState(false);
   const question = questions[index];
+  // C-12 모범답안 엣지: 실제 대기실에선 답안을 읽다가 종료하면 대기실로 돌아간다.
+  const isAnswerExit = localTimedPractice && showAnswer;
 
   function changeQuestion(nextIndex: number) {
     setIndex(nextIndex);
@@ -191,7 +193,9 @@ export function NpcPracticeSheet({
                   />
                   {showAnswer
                     ? '카드를 누르면 질문으로 돌아가요'
-                    : '카드를 누르면 모범답안을 볼 수 있어요'}
+                    : localTimedPractice && isPracticing
+                      ? '연습이 끝나면 모범답안을 볼 수 있어요'
+                      : '카드를 누르면 모범답안을 볼 수 있어요'}
                 </button>
               </div>
               {isPracticing && (timedPractice || localTimedPractice) && (
@@ -203,11 +207,13 @@ export function NpcPracticeSheet({
               )}
               <div className={styles.actions}>
                 <Button
-                  variant={isPracticing ? 'dark' : 'primary'}
+                  variant={isPracticing || isAnswerExit ? 'dark' : 'primary'}
                   size='large'
                   display='block'
                   onClick={() => {
-                    if (isPracticing) {
+                    if (isAnswerExit) {
+                      endPractice();
+                    } else if (isPracticing) {
                       if (localTimedPractice) returnToQuestion();
                       else setIsEndConfirmOpen(true);
                     } else {
@@ -217,7 +223,7 @@ export function NpcPracticeSheet({
                     }
                   }}
                 >
-                  {isPracticing ? '연습 끝내기' : '연습하기'}
+                  {isPracticing || isAnswerExit ? '연습 끝내기' : '연습하기'}
                 </Button>
                 {isPracticing && !timedPractice && (
                   <span

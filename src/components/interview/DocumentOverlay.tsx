@@ -8,6 +8,7 @@ import { SheetCountdown } from './SheetCountdown';
 type DocumentOverlayProps = {
   isOpen: boolean;
   title: string;
+  background?: 'aurora';
   /** 화면 폭에 따라 GNB 높이가 달라지는 실제 대기실에서만 넘긴다. */
   topOffset?: number;
   /** 면접 시작까지 남은 초. 시작 시각을 모르면 비워 두고 남은 시간을 숨긴다. */
@@ -26,6 +27,7 @@ type DocumentOverlayProps = {
 export function DocumentOverlay({
   isOpen,
   title,
+  background,
   topOffset,
   remainingSeconds,
   closeAction,
@@ -37,7 +39,9 @@ export function DocumentOverlay({
   return (
     <Dialog
       isOpen={isOpen}
-      className={styles.overlay}
+      className={
+        background === 'aurora' ? styles.auroraOverlay : styles.overlay
+      }
       style={
         topOffset === undefined
           ? undefined
