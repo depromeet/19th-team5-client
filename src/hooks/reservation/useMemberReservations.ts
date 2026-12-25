@@ -4,8 +4,9 @@ import { getMember } from '@/apis/memberApi';
 import { listReservations } from '@/apis/reservationApi';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
+import { memberBookingState } from '@/utils/memberBooking';
 
-export function useMemberReservations() {
+export function useMemberReservations(watchLive = false) {
   const email = useAuthStore((s) => s.email);
   return useQuery(
     {
@@ -13,6 +14,15 @@ export function useMemberReservations() {
       enabled: !!email && !offlineAuth,
       queryFn: ({ signal }) => listReservations(signal),
       retry: false,
+      refetchInterval: watchLive
+        ? (query) =>
+            query.state.data?.some((item) => {
+              const state = memberBookingState(item, Date.now());
+              return state.active && (state.free || state.canEnter);
+            })
+              ? 10_000
+              : false
+        : false,
     },
     queryClient,
   );

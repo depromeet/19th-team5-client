@@ -14,7 +14,6 @@ import {
   reservationPaths,
   signupPaths,
 } from '@/constants/common/paths';
-import { isDemoRoom } from '@/constants/demoRoom';
 import { shortcuts } from '@/constants/space/shortcuts';
 import {
   useCurrentMember,
@@ -28,6 +27,7 @@ import * as bookingStyles from '@/pages/reservation/ReservationLayout.css';
 import { useAuthStore } from '@/stores/authStore';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
 import { visuallyHidden } from '@/styles/a11y.css';
+import { activeMemberBookings } from '@/utils/memberBooking';
 import {
   canPrepareQuestions,
   formatRoomTime,
@@ -58,19 +58,8 @@ export function LobbyPage() {
   const { now, upcoming, notices } = useReservationSchedule();
   const member = useCurrentMember();
   const balance = member?.ticketBalance;
-  const apiBookings = useMemberReservations();
-  const reserved = apiBookings.data?.filter(
-    (item) => item.status === 'RESERVED',
-  );
-  const nextBooking =
-    reserved
-      ?.sort(
-        (a, b) => Date.parse(a.room.startsAt) - Date.parse(b.room.startsAt),
-      )
-      .find(
-        (item) =>
-          !isDemoRoom(item.room.id) && Date.parse(item.room.endsAt) > now,
-      ) ?? reserved?.find((item) => isDemoRoom(item.room.id));
+  const apiBookings = useMemberReservations(true);
+  const nextBooking = activeMemberBookings(apiBookings.data ?? [], now)[0];
   const tickets = useReservationStore((state) => state.tickets);
   const rooms = useReservationStore((state) => state.rooms);
   const reservations = useReservationStore((state) => state.reservations);

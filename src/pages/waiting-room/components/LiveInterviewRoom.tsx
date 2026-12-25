@@ -42,6 +42,7 @@ type InterviewState = NonNullable<(typeof emptyRoom)['interview']>;
 type LiveInterviewRoomProps = {
   roomId: string;
   capacity: number | undefined;
+  free: boolean;
   onQuestion: (id: string, text: string) => void;
   onFinish: () => void;
   heading: string;
@@ -92,6 +93,7 @@ function listOrder({ isMe, role }: LiveParticipant) {
 export function LiveInterviewRoom({
   roomId,
   capacity,
+  free,
   onQuestion,
   onFinish,
   heading,
@@ -310,7 +312,9 @@ export function LiveInterviewRoom({
           />
         )
       )}
-      {isFinished && interviewer && <InterviewerEnd roomId={roomId} />}
+      {isFinished && interviewer && (
+        <InterviewerEnd roomId={roomId} free={free} />
+      )}
       {isFinished && !interviewer && (
         <InterviewEndDialog
           myRole='interviewee'

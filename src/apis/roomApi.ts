@@ -4,8 +4,9 @@ export type RoomRole = 'INTERVIEWEE' | 'INTERVIEWER';
 export type Room = {
   id: number;
   title: string;
-  startsAt: string;
-  endsAt: string;
+  scheduleType?: 'REGULAR' | 'ON_DEMAND';
+  startsAt: string | null;
+  endsAt: string | null;
   status:
     | 'OPEN'
     | 'LOCKED'

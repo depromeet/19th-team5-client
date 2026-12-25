@@ -4,10 +4,12 @@ import { Link, Navigate } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { iconButton } from '@/components/common/IconButton.css';
 import { reservationPaths } from '@/constants/common/paths';
+import { useMemberRoomBooking } from '@/hooks/reservation/useMemberReservations';
 import { useRoomConnection } from '@/hooks/waiting-room/useRoomConnection';
 import { useRoomVoice } from '@/hooks/waiting-room/useRoomVoice';
 import { useAuthStore } from '@/stores/authStore';
 import { visuallyHidden } from '@/styles/a11y.css';
+import { isOnDemand } from '@/utils/memberBooking';
 import { InterviewCanceled } from './InterviewCanceled';
 import { LiveInterview } from './LiveInterview';
 import { LiveWaitingRoom } from './LiveWaitingRoom';
@@ -49,7 +51,9 @@ function ConnectedRoom({
   roomId: string;
   retry: () => void;
 }) {
-  const { state, room, channel } = useRoomConnection(roomId);
+  const { booking, capacity } = useMemberRoomBooking(roomId);
+  const free = !!booking && isOnDemand(booking.room);
+  const { state, room, channel } = useRoomConnection(roomId, free);
   const stage = room.interview?.stage;
   const self = room.participants.find((p) => p.participantId === room.selfId);
   // 서버 계약상 FINISHED/CANCELED에 도달하면 음성 연결을 즉시 정리한다.
@@ -84,6 +88,8 @@ function ConnectedRoom({
     return (
       <LiveWaitingRoom
         roomId={roomId}
+        booking={booking}
+        capacity={capacity}
         room={room}
         self={self}
         channel={channel}
@@ -120,6 +126,8 @@ function ConnectedRoom({
           room={room}
           channel={channel}
           roomId={roomId}
+          capacity={capacity}
+          free={free}
           voice={voice}
         />
       )}

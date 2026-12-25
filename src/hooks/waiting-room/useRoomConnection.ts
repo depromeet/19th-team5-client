@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { apiClient } from '@/apis/client';
 import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 
@@ -26,7 +26,8 @@ export const rejoinGraceSeconds = 5 * 60;
 const entryRetryLimit = 3;
 const maxRetryDelay = 10_000;
 
-export function useRoomConnection(roomId: string) {
+export function useRoomConnection(roomId: string, free = false) {
+  const isFreeRoom = useEffectEvent(() => free);
   const [state, setState] = useState<ConnectionState>('connecting');
 
   const [room, setRoom] = useState(emptyRoom);
@@ -46,7 +47,7 @@ export function useRoomConnection(roomId: string) {
       const canRetry =
         lostAt === null
           ? retries < entryRetryLimit
-          : Date.now() - lostAt < rejoinGraceSeconds * 1000;
+          : isFreeRoom() || Date.now() - lostAt < rejoinGraceSeconds * 1000;
       if (!canRetry) {
         setState('unavailable');
         return;
@@ -117,13 +118,9 @@ export function useRoomConnection(roomId: string) {
                 isSeatedParticipantIds(event.payload.seatedParticipantIds)
               )
                 canceled = true;
+              const demo = !isFreeRoom() && isDemoRoom(roomId);
               setRoom((previous) =>
-                roomSnapshot(
-                  previous,
-                  event.type,
-                  event.payload,
-                  isDemoRoom(roomId),
-                ),
+                roomSnapshot(previous, event.type, event.payload, demo),
               );
             }
           } catch {

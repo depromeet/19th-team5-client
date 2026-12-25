@@ -17,11 +17,14 @@ import { useAuthStore } from '@/stores/authStore';
 import { useQuestionSheetStore } from '@/stores/question-sheet/questionSheetStore';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
 import {
+  activeMemberBookings,
+  memberBookingState,
+} from '@/utils/memberBooking';
+import {
   canPrepareQuestions,
   formatRoomDate,
   formatRoomTime,
   interviewDuration,
-  memberWaitingRoomDuration,
   recordDate,
 } from '@/utils/reservation';
 import { QuestionAnswer } from './components/QuestionAnswer';
@@ -133,36 +136,32 @@ function MemberQuestions() {
     },
     queryClient,
   );
-  const reservations = useMemberReservations();
+  const reservations = useMemberReservations(true);
   const now = useNow();
   const next = reservations.isSuccess
-    ? reservations.data
-        .filter(
-          (item) =>
-            (item.status === 'RESERVED' || item.status === 'ATTENDED') &&
-            item.role === 'INTERVIEWER' &&
-            item.room.status !== 'CANCELED' &&
-            Date.parse(item.room.startsAt) + memberWaitingRoomDuration > now,
-        )
-        .sort(
-          (a, b) => Date.parse(a.room.startsAt) - Date.parse(b.room.startsAt),
-        )[0]
+    ? activeMemberBookings(reservations.data, now).find(
+        (item) => memberBookingState(item, now).canPrepare,
+      )
     : undefined;
+  const state = next ? memberBookingState(next, now) : undefined;
   return (
     <>
       {next && (
         <div className={styles.banner}>
           <h2>
-            {formatRoomDate(Date.parse(next.room.startsAt))}{' '}
-            {formatRoomTime(Date.parse(next.room.startsAt))} · {next.room.title}{' '}
-            · 면접관
+            {state?.free
+              ? '자유방'
+              : state?.start !== undefined
+                ? `${formatRoomDate(state.start)} ${formatRoomTime(state.start)}`
+                : ''}{' '}
+            · {next.room.title} · 면접관
           </h2>
-          {now >= Date.parse(next.waitingRoomOpensAt) ? (
+          {state?.canEnter ? (
             <Link
               className={button()}
               to={interviewPaths.waitingRoom(String(next.room.id))}
             >
-              대기실 입장
+              {state.entryLabel}
             </Link>
           ) : (
             <p className={styles.muted}>

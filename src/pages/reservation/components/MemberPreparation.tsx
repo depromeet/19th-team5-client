@@ -1,10 +1,9 @@
 import { Link, useParams } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { interviewPaths, reservationPaths } from '@/constants/common/paths';
-import { isDemoRoom } from '@/constants/demoRoom';
 import { useNow } from '@/hooks/common/useNow';
 import { useMemberReservations } from '@/hooks/reservation/useMemberReservations';
-import { memberWaitingRoomDuration } from '@/utils/reservation';
+import { memberBookingState } from '@/utils/memberBooking';
 import * as styles from '../ReservationLayout.css';
 
 /** 예전 사전 질문 URL로 접근해도 대기실에서만 작성할 수 있다. */
@@ -19,11 +18,8 @@ export function MemberPreparation() {
       (item.status === 'RESERVED' || item.status === 'ATTENDED') &&
       item.role === 'INTERVIEWER',
   );
-  const entry =
-    booking &&
-    (isDemoRoom(roomId) ||
-      (now >= Date.parse(booking.waitingRoomOpensAt) &&
-        now < Date.parse(booking.room.startsAt) + memberWaitingRoomDuration));
+  const state = booking ? memberBookingState(booking, now) : undefined;
+  const entry = state?.canPrepare && state.canEnter;
   return (
     <section className={styles.form}>
       <h1>면접 준비</h1>
@@ -45,7 +41,9 @@ export function MemberPreparation() {
         </p>
       )}
       {entry && (
-        <Link to={interviewPaths.waitingRoom(String(roomId))}>대기실 입장</Link>
+        <Link to={interviewPaths.waitingRoom(String(roomId))}>
+          {state.entryLabel}
+        </Link>
       )}
     </section>
   );

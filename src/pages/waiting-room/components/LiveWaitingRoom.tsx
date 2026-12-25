@@ -7,14 +7,13 @@ import {
   useState,
 } from 'react';
 import { Link, useNavigate } from 'react-router';
+import type { MemberReservation } from '@/apis/reservationApi';
 import { Button } from '@/components/common/Button';
 import { CountDown } from '@/components/common/CountDown';
 import { iconButton } from '@/components/common/IconButton.css';
 import { MicButton } from '@/components/common/MicButton';
 import { interviewPaths, reservationPaths } from '@/constants/common/paths';
-import { isDemoRoom } from '@/constants/demoRoom';
 import { useNow } from '@/hooks/common/useNow';
-import { useMemberRoomBooking } from '@/hooks/reservation/useMemberReservations';
 import type {
   emptyRoom,
   RoomParticipant,
@@ -27,6 +26,7 @@ import {
 import { npc, npcQuestions } from '@/mocks/waiting-room/npc';
 import { useRecordingConsentStore } from '@/stores/waiting-room/recordingConsentStore';
 import type { Participant } from '@/types/waiting-room/participant';
+import { isLegacyDemo, isOnDemand, roomTimestamp } from '@/utils/memberBooking';
 import { memberWaitingRoomDuration } from '@/utils/reservation';
 import * as styles from '../WaitingRoomPage.css';
 import { ConnectionLostDialog } from './ConnectionLostDialog';
@@ -43,6 +43,8 @@ type Panel = 'mic' | 'document' | 'practice' | 'editor' | null;
 
 export function LiveWaitingRoom({
   roomId,
+  booking,
+  capacity,
   room,
   self,
   channel,
@@ -50,6 +52,8 @@ export function LiveWaitingRoom({
   voice,
 }: {
   roomId: string;
+  booking?: MemberReservation;
+  capacity: number | undefined;
   room: typeof emptyRoom;
   self: RoomParticipant;
   channel: WebSocket | null;
@@ -58,12 +62,18 @@ export function LiveWaitingRoom({
 }) {
   const isInterviewer = self.role === 'INTERVIEWER';
   const role = isInterviewer ? 'interviewer' : 'interviewee';
-  const { booking, capacity } = useMemberRoomBooking(roomId);
   // RSV-05: startsAt은 대기실 오픈 시각이며, 면접 시작은 20분 뒤다.
   // 시연방 WAITING에는 종료 시각이 없으므로 예약 시각으로 대체하지 않는다.
+  const schedule = booking?.room;
+  const free = !!schedule && isOnDemand(schedule);
+  const startTime = roomTimestamp(schedule?.startsAt);
+  const demo = isLegacyDemo({
+    id: Number(roomId),
+    scheduleType: schedule?.scheduleType,
+  });
   const scheduledStart =
-    booking && !isDemoRoom(roomId)
-      ? Date.parse(booking.room.startsAt) + memberWaitingRoomDuration
+    schedule && !free && !demo && startTime !== undefined
+      ? startTime + memberWaitingRoomDuration
       : undefined;
   const startsAt = room.interview?.endsAt ?? scheduledStart;
   const now = useNow(startsAt !== undefined);
@@ -191,7 +201,7 @@ export function LiveWaitingRoom({
               variant='hud'
             />
           )}
-          {isDemoRoom(roomId) && isInterviewer && (
+          {demo && isInterviewer && (
             <Button
               className={styles.demoStart}
               variant='dark'
@@ -273,7 +283,7 @@ export function LiveWaitingRoom({
       )}
       {isReconnecting && !isLostNoticeClosed && (
         <ConnectionLostDialog
-          rejoinSeconds={rejoinGraceSeconds}
+          rejoinSeconds={free ? undefined : rejoinGraceSeconds}
           onLeave={() => navigate(interviewPaths.lobbyHome)}
           onConfirm={() => setIsLostNoticeClosed(true)}
         />

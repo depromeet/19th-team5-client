@@ -11,7 +11,12 @@ import { useNow } from '@/hooks/common/useNow';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import type { ReceivedReview } from '@/types/review';
-import { formatRoomTime, recordDate } from '@/utils/reservation';
+import { isOnDemand, roomTimestamp } from '@/utils/memberBooking';
+import {
+  formatRoomTime,
+  interviewDuration,
+  recordDate,
+} from '@/utils/reservation';
 import { RecordPeriodSelect } from './components/RecordPeriodSelect';
 import * as styles from './MyPage.css';
 import { periodStart } from './PeriodSelect';
@@ -20,7 +25,13 @@ type Attendance = {
   id: number;
   role: 'INTERVIEWEE' | 'INTERVIEWER';
   status: string;
-  room: { title: string; startsAt: string; status: string };
+  room: {
+    title: string;
+    startsAt: string | null;
+    endsAt?: string | null;
+    scheduleType?: 'REGULAR' | 'ON_DEMAND';
+    status: string;
+  };
 };
 export function MemberRecords() {
   const email = useAuthStore((state) => state.email);
@@ -47,13 +58,19 @@ export function MemberRecords() {
       (r) =>
         r.status === 'ATTENDED' &&
         r.role === 'INTERVIEWEE' &&
-        r.room.status !== 'CANCELED',
+        r.room.status === 'FINISHED',
     )
-    .map(({ id, room }) => ({
-      id: String(id),
-      title: room.title,
-      startsAt: Date.parse(room.startsAt),
-    }))
+    .flatMap(({ id, room }) => {
+      const end = roomTimestamp(room.endsAt);
+      const startsAt =
+        roomTimestamp(room.startsAt) ??
+        (isOnDemand(room) && end !== undefined
+          ? end - interviewDuration
+          : undefined);
+      return startsAt === undefined
+        ? []
+        : [{ id: String(id), title: room.title, startsAt }];
+    })
     .sort((a, b) => b.startsAt - a.startsAt);
   if (!records.isSuccess)
     return (
