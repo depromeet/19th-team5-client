@@ -18,7 +18,7 @@ type WrittenQuestionsOverlayProps = {
   remainingSeconds?: number;
   closeAction?: ComponentProps<typeof DocumentOverlay>['closeAction'];
   onClose: () => void;
-  onEdit?: () => void;
+  onEdit?: (candidateId: string) => void;
   topOffset?: number;
   background?: 'aurora';
 };
@@ -79,7 +79,11 @@ function WrittenQuestions({
         footer={
           <div className={panelStyles.footer}>
             {onEdit && (
-              <Button variant='secondary' size='large' onClick={onEdit}>
+              <Button
+                variant='secondary'
+                size='large'
+                onClick={() => onEdit(candidate.id)}
+              >
                 사전질문 작성
               </Button>
             )}

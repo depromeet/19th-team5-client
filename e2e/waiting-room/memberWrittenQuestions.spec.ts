@@ -41,12 +41,14 @@ const interviewees = [
     portfolios: [
       {
         fileName: 'portfolio.pdf',
-        downloadUrl: 'https://files.example.test/portfolio.pdf',
+        sizeBytes: 100,
+        url: 'https://files.example.test/portfolio.pdf',
         expiresAt: '2099-01-01T00:00:00Z',
       },
       {
         fileName: 'old.pdf',
-        downloadUrl: 'https://files.example.test/old.pdf',
+        sizeBytes: 100,
+        url: 'https://files.example.test/old.pdf',
         expiresAt: '2000-01-01T00:00:00Z',
       },
     ],
@@ -76,24 +78,29 @@ async function joinWaitingRoomAs(
   page: Page,
   participantId: string,
   remaining = 600_000,
+  onClock?: (setRemaining: (ms: number) => void) => void,
 ) {
   const messages: { type: string; payload?: object }[] = [];
   await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {
     const send = (type: string, payload: object) =>
       ws.send(JSON.stringify({ type, payload }));
-    ws.onMessage((raw) => {
-      const message = JSON.parse(String(raw));
-      messages.push(message);
-      if (message.type !== 'room.join') return;
+    function syncTime(ms: number) {
       const now = Date.now();
-      send('room.joined', { participantId });
-      send('room.participants', { participants });
       send('interview.state', {
         stage: 'WAITING',
         seatedParticipantIds: [],
         serverTime: new Date(now).toISOString(),
-        stageEndTime: new Date(now + remaining).toISOString(),
+        stageEndTime: new Date(now + ms).toISOString(),
       });
+    }
+    onClock?.(syncTime);
+    ws.onMessage((raw) => {
+      const message = JSON.parse(String(raw));
+      messages.push(message);
+      if (message.type !== 'room.join') return;
+      send('room.joined', { participantId });
+      send('room.participants', { participants });
+      syncTime(remaining);
     });
   });
   return messages;
@@ -218,6 +225,26 @@ test('실시간 면접관 대기실에서 작성한 질문지와 면접자 서�
       sheet.getByRole('button', { name: /질문 추가|수정|저장|삭제/ }),
     ).toHaveCount(0);
     await expect(sheet.getByRole('textbox')).toHaveCount(0);
+    await sheet.getByRole('button', { name: '사전질문 작성' }).click();
+    const editor = interviewer.getByRole('dialog', {
+      name: '면접 준비해볼까요?',
+    });
+    await expect(
+      editor.getByRole('heading', {
+        name: '단단한 곰에게 물어볼 질문을 작성해주세요',
+      }),
+    ).toBeVisible();
+    await expect(
+      editor.getByText('디자인 시스템을 처음부터 만들었어요.'),
+    ).toBeVisible();
+    await interviewer.keyboard.press('Escape');
+    await interviewer
+      .getByRole('dialog', { name: '작성한 질문은 저장돼요' })
+      .getByRole('button', { name: '대기실로 돌아가기' })
+      .click();
+    await expect(editor).toHaveCount(0);
+    await open.click();
+    await interviewer.getByRole('button', { name: '상세보기' }).click();
     await interviewer.keyboard.press('Escape');
     await expect(sheet).toHaveCount(0);
 
@@ -449,4 +476,109 @@ test('질문 3개 제한과 추천 질문 새로고침, 200자 검증을 적용�
   await expect(
     editor.getByRole('button', { name: '질문 채택' }).first(),
   ).toBeDisabled();
+});
+
+test('저장이 계속 실패해도 돌아가기와 Esc에서 미저장 확인 후 나갈 수 있다', async ({
+  page,
+}) => {
+  await disableWebGL(page);
+  await mockRoomAccess(page);
+  await installFakeMicrophone(page);
+  let puts = 0;
+  await page.route('**/api/v1/interview-rooms/**', (route) => {
+    const id = new URL(route.request().url()).pathname.match(
+      /interviewees\/(\d+)\/questions$/,
+    )?.[1];
+    if (!id) return route.fulfill({ json: { items: interviewees } });
+    if (route.request().method() === 'PUT') {
+      puts++;
+      return route.fulfill({ status: 503, json: {} });
+    }
+    return route.fulfill({ json: { items: questions[id] } });
+  });
+  await joinWaitingRoomAs(page, 'interviewer');
+  await page.goto('/interviews/31/waiting-room');
+  await passMicTest(page);
+  await page.getByRole('button', { name: '사전질문을 작성해 주세요' }).click();
+  const editor = page.getByRole('dialog', { name: '면접 준비해볼까요?' });
+  await editor.getByRole('button', { name: '+ 질문 추가하기' }).click();
+  await editor
+    .getByRole('textbox', { name: '질문', exact: true })
+    .fill('미저장 질문');
+  await editor.getByRole('textbox', { name: '질문 의도' }).fill('협업 확인');
+  await expect(editor.getByRole('alert')).toContainText(
+    '질문을 저장하지 못했어요',
+  );
+  await editor
+    .getByRole('button', { name: '대기실로 돌아가기', exact: true })
+    .last()
+    .click();
+  const confirm = page.getByRole('dialog', { name: '작성 중인 질문이 있어요' });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole('button', { name: '계속 작성하기' }).click();
+  await expect(
+    editor.getByRole('textbox', { name: '질문', exact: true }),
+  ).toHaveValue('미저장 질문');
+  await page.keyboard.press('Escape');
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole('button', { name: '대기실로 돌아가기' }).click();
+  await expect(editor).toHaveCount(0);
+  expect(puts).toBeGreaterThan(0);
+});
+
+test('3초 카운트다운으로 편집기가 닫혀도 유효한 마지막 입력을 즉시 저장한다', async ({
+  page,
+}) => {
+  await disableWebGL(page);
+  await mockRoomAccess(page);
+  await installFakeMicrophone(page);
+  const persisted = structuredClone(questions);
+  persisted['9'] = [
+    { question: '프로젝트 소개', intent: '경험 확인', answerGuide: '' },
+  ];
+  const writes: { id: string; items: object[] }[] = [];
+  await page.route('**/api/v1/interview-rooms/**', (route) => {
+    const id = new URL(route.request().url()).pathname.match(
+      /interviewees\/(\d+)\/questions$/,
+    )?.[1];
+    if (!id) return route.fulfill({ json: { items: interviewees } });
+    if (route.request().method() === 'PUT') {
+      const items = route.request().postDataJSON().items;
+      writes.push({ id, items });
+      persisted[id] = items;
+    }
+    return route.fulfill({ json: { items: persisted[id] } });
+  });
+  let setRemaining: (ms: number) => void = () => {};
+  await joinWaitingRoomAs(page, 'interviewer', 600_000, (clock) => {
+    setRemaining = clock;
+  });
+  await page.goto('/interviews/31/waiting-room');
+  await passMicTest(page);
+  await page.getByRole('button', { name: '내 사전 질문 펼치기' }).click();
+  await page
+    .getByRole('button', { name: '사전질문 작성', exact: true })
+    .click();
+  const editor = page.getByRole('dialog', { name: '면접 준비해볼까요?' });
+  await editor.getByRole('button', { name: '+ 질문 추가하기' }).click();
+  await editor
+    .getByRole('textbox', { name: '질문', exact: true })
+    .fill('마지막 질문');
+  setRemaining(3950);
+  await expect(editor.getByText('00:04', { exact: true })).toBeVisible();
+  await editor.getByRole('textbox', { name: '질문 의도' }).fill('마지막 의도');
+  expect(writes).toHaveLength(0);
+  setRemaining(2900);
+  await expect(editor).toHaveCount(0);
+  await expect
+    .poll(() => writes)
+    .toEqual([
+      {
+        id: '7',
+        items: [
+          ...questions['7'],
+          { question: '마지막 질문', intent: '마지막 의도', answerGuide: '' },
+        ],
+      },
+    ]);
 });

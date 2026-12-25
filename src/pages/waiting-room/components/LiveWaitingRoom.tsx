@@ -90,7 +90,8 @@ export function LiveWaitingRoom({
   // 확인을 누르면 이번 끊김 동안에는 끊김 안내를 다시 띄우지 않는다.
   const [isLostNoticeClosed, setIsLostNoticeClosed] = useState(false);
   if (!isReconnecting && isLostNoticeClosed) setIsLostNoticeClosed(false);
-  if (starting && panel !== null) setPanel(null);
+  // 편집기는 카운트다운에 가려져도 서버 착석 전까지 마지막 저장을 마칠 수 있게 유지한다.
+  if (starting && panel !== null && panel !== 'editor') setPanel(null);
   if (isReconnecting && panel === 'practice') setPanel(null);
   // 마이크는 입장하자마자 켜서 테스트를 바로 시작하고, 대기실에 있는 동안 유지한다. 테스트 중에만 소리를 받고
   // 테스트를 마치면 꺼진(음소거) 채로 들어와 하단 독에서 켜고 끈다.
@@ -201,38 +202,7 @@ export function LiveWaitingRoom({
               면접 시작하기
             </Button>
           )}
-          {isInterviewer ? (
-            <MemberWrittenQuestions
-              className={styles.documentPeek}
-              roomId={roomId}
-              remainingSeconds={seconds}
-              isOpen={panel === 'document'}
-              isEditing={panel === 'editor'}
-              isReady={isMicChecked}
-              closesAt={startsAt ?? Infinity}
-              topOffset={headerHeight}
-              isReconnecting={isReconnecting}
-              headerAction={
-                <>
-                  <RoomVoice
-                    voice={voice}
-                    channel={channel}
-                    participants={room.participants}
-                    variant='inline'
-                  />
-                  <MicButton
-                    size='sheet'
-                    on={micOn}
-                    stream={micStream}
-                    onClick={toggleMic}
-                  />
-                </>
-              }
-              onEdit={() => setPanel('editor')}
-              onOpen={() => setPanel('document')}
-              onClose={() => setPanel(null)}
-            />
-          ) : (
+          {!isInterviewer && (
             <MemberResume
               nickname={self.nickname}
               headerHeight={headerHeight}
@@ -262,6 +232,39 @@ export function LiveWaitingRoom({
             />
           )}
         </>
+      )}
+      {isInterviewer && (
+        <MemberWrittenQuestions
+          className={styles.documentPeek}
+          roomId={roomId}
+          remainingSeconds={seconds}
+          starting={starting}
+          isOpen={panel === 'document'}
+          isEditing={panel === 'editor'}
+          isReady={isMicChecked}
+          closesAt={startsAt ?? Infinity}
+          topOffset={headerHeight}
+          isReconnecting={isReconnecting}
+          headerAction={
+            <>
+              <RoomVoice
+                voice={voice}
+                channel={channel}
+                participants={room.participants}
+                variant='inline'
+              />
+              <MicButton
+                size='sheet'
+                on={micOn}
+                stream={micStream}
+                onClick={toggleMic}
+              />
+            </>
+          }
+          onEdit={() => setPanel('editor')}
+          onOpen={() => setPanel('document')}
+          onClose={() => setPanel(null)}
+        />
       )}
       {room.notice && (
         <p className={styles.memberNotice} role='alert'>

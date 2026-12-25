@@ -39,8 +39,10 @@ const valid = (rows: readonly QuestionDraft[]) =>
 export function MemberQuestionEditor({
   roomId,
   candidates,
+  initialCandidateId,
   saved,
   remainingSeconds,
+  starting,
   closesAt,
   topOffset,
   headerAction,
@@ -50,8 +52,10 @@ export function MemberQuestionEditor({
 }: {
   roomId: number;
   candidates: readonly Candidate[];
+  initialCandidateId?: string;
   saved: Sheets;
   remainingSeconds?: number;
+  starting: boolean;
   closesAt: number;
   topOffset: number;
   headerAction?: ReactNode;
@@ -59,7 +63,12 @@ export function MemberQuestionEditor({
   onSaved: (candidateId: string, rows: QuestionDraft[]) => void;
   onClose: () => void;
 }) {
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() =>
+    Math.max(
+      0,
+      candidates.findIndex(({ id }) => id === initialCandidateId),
+    ),
+  );
   const [drafts, setDrafts] = useState<Sheets>({});
   const [selection, setSelection] = useState<QuestionSelection>(null);
   const [history, setHistory] = useState(false);
@@ -81,8 +90,7 @@ export function MemberQuestionEditor({
   ).length;
   const missing = candidates.find(({ id }) => !saved[id]?.length);
   const next = candidates[(index + 1) % candidates.length];
-  const disabled =
-    isReconnecting || (remainingSeconds !== undefined && remainingSeconds <= 3);
+  const disabled = isReconnecting || starting;
   useEffect(() => {
     if (
       reminded ||
@@ -102,7 +110,12 @@ export function MemberQuestionEditor({
   }, [reminded, missing, remainingSeconds, disabled, dialog]);
 
   async function save(key: string, list: QuestionDraft[]) {
-    if (pending.current || disabled || Date.now() >= closesAt || !valid(list))
+    if (
+      pending.current ||
+      isReconnecting ||
+      Date.now() >= closesAt ||
+      !valid(list)
+    )
       return false;
     if (equal(list, saved[key] ?? [])) return true;
     pending.current = true;
@@ -138,7 +151,7 @@ export function MemberQuestionEditor({
   }
   const autoSave = useEffectEvent(() => {
     if (
-      !disabled &&
+      !isReconnecting &&
       id &&
       dirty &&
       valid(rows) &&
@@ -149,15 +162,16 @@ export function MemberQuestionEditor({
   useEffect(() => {
     if (
       !dirty ||
-      disabled ||
+      isReconnecting ||
       saving ||
       !valid(rows) ||
       failed.current === JSON.stringify([id, payload(rows)])
     )
       return;
-    const timeout = window.setTimeout(autoSave, 650);
+    // 카운트다운으로 화면이 숨겨지면 남은 유효 입력을 지체 없이 저장한다.
+    const timeout = window.setTimeout(autoSave, starting ? 0 : 650);
     return () => clearTimeout(timeout);
-  }, [dirty, disabled, saving, rows, id]);
+  }, [dirty, isReconnecting, saving, rows, id, starting]);
 
   function update(list: QuestionDraft[]) {
     if (disabled || Date.now() >= closesAt) return;
@@ -187,13 +201,13 @@ export function MemberQuestionEditor({
   }
   async function requestClose() {
     if (saving) return;
-    if (dirty && valid(rows) && !(await save(id, rows))) return;
+    if (dirty && valid(rows)) await save(id, rows);
     setDialog('exit');
   }
 
   return (
     <DocumentOverlay
-      isOpen
+      isOpen={!starting}
       title='면접 준비해볼까요?'
       background='aurora'
       topOffset={topOffset}
@@ -291,7 +305,7 @@ export function MemberQuestionEditor({
         </div>
       )}
       <Dialog
-        isOpen={dialog === 'exit'}
+        isOpen={!starting && dialog === 'exit'}
         closedby='closerequest'
         onCancel={() => setDialog(null)}
       >
@@ -318,7 +332,7 @@ export function MemberQuestionEditor({
         </Dialog.Footer>
       </Dialog>
       <Dialog
-        isOpen={dialog === 'soon'}
+        isOpen={!starting && dialog === 'soon'}
         closedby='closerequest'
         onCancel={() => setDialog(null)}
       >

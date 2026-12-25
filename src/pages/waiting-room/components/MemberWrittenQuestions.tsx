@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 import {
   type CandidateDocument,
@@ -32,7 +32,11 @@ function toCandidate(person: CandidateDocument): Candidate {
       .join(' · '),
     resume: person.coverLetters.map(({ content }) => ({ answer: content })),
     experiences: person.experiences,
-    portfolios: person.portfolios,
+    portfolios: person.portfolios.map(({ fileName, url, expiresAt }) => ({
+      fileName,
+      downloadUrl: url,
+      expiresAt,
+    })),
   };
 }
 
@@ -61,6 +65,7 @@ export async function getWrittenQuestions(roomId: number, signal: AbortSignal) {
 export function MemberWrittenQuestions({
   roomId,
   remainingSeconds,
+  starting,
   className,
   isOpen,
   onOpen,
@@ -75,6 +80,7 @@ export function MemberWrittenQuestions({
 }: {
   roomId: string;
   remainingSeconds?: number;
+  starting: boolean;
   className?: string;
   isOpen: boolean;
   onOpen: () => void;
@@ -87,6 +93,11 @@ export function MemberWrittenQuestions({
   headerAction: ReactNode;
   isReconnecting: boolean;
 }) {
+  const [editingCandidateId, setEditingCandidateId] = useState<string>();
+  function startEditing(candidateId?: string) {
+    setEditingCandidateId(candidateId);
+    onEdit();
+  }
   const email = useAuthStore((session) => session.email);
   const id = Number(roomId);
   const sheet = useQuery(
@@ -125,45 +136,47 @@ export function MemberWrittenQuestions({
   if (!isReady) return null;
   return (
     <>
-      <InterviewerQuestionPeek
-        realWaitingRoom
-        className={className}
-        candidates={data?.candidates ?? []}
-        counts={Object.fromEntries(
-          Object.entries(data?.questionsByCandidate ?? {}).map(
-            ([id, questions]) => [id, questions.length],
-          ),
-        )}
-        status={
-          sheet.isError
-            ? errorMessage
-            : !data
-              ? '작성한 질문지를 불러오고 있어요.'
-              : undefined
-        }
-        onEdit={data?.candidates.length ? onEdit : undefined}
-        isDetailOpen={isOpen || isEditing}
-        missingQuestions={
-          !!data?.candidates.some(
-            ({ id }) => !data.questionsByCandidate[id]?.length,
-          )
-        }
-        onOpen={onOpen}
-      />
+      {!starting && (
+        <InterviewerQuestionPeek
+          realWaitingRoom
+          className={className}
+          candidates={data?.candidates ?? []}
+          counts={Object.fromEntries(
+            Object.entries(data?.questionsByCandidate ?? {}).map(
+              ([id, questions]) => [id, questions.length],
+            ),
+          )}
+          status={
+            sheet.isError
+              ? errorMessage
+              : !data
+                ? '작성한 질문지를 불러오고 있어요.'
+                : undefined
+          }
+          onEdit={data?.candidates.length ? () => startEditing() : undefined}
+          isDetailOpen={isOpen || isEditing}
+          missingQuestions={
+            !!data?.candidates.some(
+              ({ id }) => !data.questionsByCandidate[id]?.length,
+            )
+          }
+          onOpen={onOpen}
+        />
+      )}
       {data?.candidates.length ? (
         <WrittenQuestionsOverlay
-          isOpen={isOpen}
+          isOpen={isOpen && !starting}
           candidates={data.candidates}
           questionsByCandidate={data.questionsByCandidate}
           remainingSeconds={remainingSeconds}
           onClose={onClose}
           topOffset={topOffset}
           background='aurora'
-          onEdit={onEdit}
+          onEdit={startEditing}
         />
       ) : (
         <DocumentOverlay
-          isOpen={isOpen}
+          isOpen={isOpen && !starting}
           title='작성한 질문지'
           topOffset={topOffset}
           background='aurora'
@@ -188,8 +201,10 @@ export function MemberWrittenQuestions({
         <MemberQuestionEditor
           roomId={id}
           candidates={data.candidates}
+          initialCandidateId={editingCandidateId}
           saved={data.questionsByCandidate}
           remainingSeconds={remainingSeconds}
+          starting={starting}
           closesAt={closesAt}
           topOffset={topOffset}
           headerAction={headerAction}
