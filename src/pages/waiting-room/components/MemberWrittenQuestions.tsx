@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 import {
   type CandidateDocument,
@@ -13,7 +13,9 @@ import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import type { Candidate } from '@/types/question-sheet/candidate';
 
+import type { QuestionDraft } from '@/types/question-sheet/questionDraft';
 import { InterviewerQuestionPeek } from './InterviewerQuestionPeek';
+import { MemberQuestionEditor } from './MemberQuestionEditor';
 
 const careers: Record<string, string> = {
   UNDER_1Y: '신입',
@@ -48,14 +50,14 @@ export async function getWrittenQuestions(roomId: number, signal: AbortSignal) {
           id: `${person.intervieweeId}-${order}`,
           text: q.question,
           intent: q.intent,
-          answerGuide: q.answerGuide ?? undefined,
+          answerGuide: q.answerGuide ?? '',
         })),
       ]),
     ),
   };
 }
 
-/** 요약 카드를 펼친 면접관만 서류를 조회한다. 대기 단계가 끝나면 상세 화면도 함께 닫힌다. */
+/** 마이크 확인을 마친 면접관에게 사전 질문 작성과 확인을 제공한다. */
 export function MemberWrittenQuestions({
   roomId,
   remainingSeconds,
@@ -63,6 +65,13 @@ export function MemberWrittenQuestions({
   isOpen,
   onOpen,
   onClose,
+  onEdit,
+  isEditing,
+  isReady,
+  closesAt,
+  topOffset,
+  headerAction,
+  isReconnecting,
 }: {
   roomId: string;
   remainingSeconds?: number;
@@ -70,16 +79,24 @@ export function MemberWrittenQuestions({
   isOpen: boolean;
   onOpen: () => void;
   onClose: () => void;
+  onEdit: () => void;
+  isEditing: boolean;
+  isReady: boolean;
+  closesAt: number;
+  topOffset: number;
+  headerAction: ReactNode;
+  isReconnecting: boolean;
 }) {
-  const [expanded, setExpanded] = useState(false);
   const email = useAuthStore((session) => session.email);
   const id = Number(roomId);
   const sheet = useQuery(
     {
       queryKey: ['waiting-room', email, id, 'written-questions'],
-      enabled: (expanded || isOpen) && !!email,
+      enabled: isReady && !!email,
       queryFn: ({ signal }) => getWrittenQuestions(id, signal),
       retry: false,
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
     },
     queryClient,
   );
@@ -91,9 +108,25 @@ export function MemberWrittenQuestions({
         ? '서류를 열람할 권한이 없어요.'
         : '작성한 질문지를 불러오지 못했어요.';
   const data = sheet.isSuccess ? sheet.data : undefined;
+  const key = ['waiting-room', email, id, 'written-questions'];
+  function onSaved(candidateId: string, rows: QuestionDraft[]) {
+    queryClient.setQueryData<Awaited<ReturnType<typeof getWrittenQuestions>>>(
+      key,
+      (current) =>
+        current && {
+          ...current,
+          questionsByCandidate: {
+            ...current.questionsByCandidate,
+            [candidateId]: rows,
+          },
+        },
+    );
+  }
+  if (!isReady) return null;
   return (
     <>
       <InterviewerQuestionPeek
+        realWaitingRoom
         className={className}
         candidates={data?.candidates ?? []}
         counts={Object.fromEntries(
@@ -108,7 +141,13 @@ export function MemberWrittenQuestions({
               ? '작성한 질문지를 불러오고 있어요.'
               : undefined
         }
-        onExpandedChange={setExpanded}
+        onEdit={data?.candidates.length ? onEdit : undefined}
+        isDetailOpen={isOpen || isEditing}
+        missingQuestions={
+          !!data?.candidates.some(
+            ({ id }) => !data.questionsByCandidate[id]?.length,
+          )
+        }
         onOpen={onOpen}
       />
       {data?.candidates.length ? (
@@ -118,11 +157,16 @@ export function MemberWrittenQuestions({
           questionsByCandidate={data.questionsByCandidate}
           remainingSeconds={remainingSeconds}
           onClose={onClose}
+          topOffset={topOffset}
+          background='aurora'
+          onEdit={onEdit}
         />
       ) : (
         <DocumentOverlay
           isOpen={isOpen}
           title='작성한 질문지'
+          topOffset={topOffset}
+          background='aurora'
           remainingSeconds={remainingSeconds}
           onClose={onClose}
         >
@@ -140,6 +184,20 @@ export function MemberWrittenQuestions({
           )}
         </DocumentOverlay>
       )}
+      {isEditing && data?.candidates.length ? (
+        <MemberQuestionEditor
+          roomId={id}
+          candidates={data.candidates}
+          saved={data.questionsByCandidate}
+          remainingSeconds={remainingSeconds}
+          closesAt={closesAt}
+          topOffset={topOffset}
+          headerAction={headerAction}
+          isReconnecting={isReconnecting}
+          onSaved={onSaved}
+          onClose={onClose}
+        />
+      ) : null}
     </>
   );
 }

@@ -263,19 +263,16 @@ export function SchedulePage() {
                             : '대기실 입장'}
                         </Link>
                       ) : (
+                        offlineAuth &&
                         canPrepareQuestions(role, startsAt, now) && (
                           <Link
                             className={button({
                               variant: index === 0 ? 'tinted' : 'dark',
                               size: 'small',
                             })}
-                            to={
-                              offlineAuth
-                                ? reservationPaths.questionSheet(roomId)
-                                : `${reservationPaths.room(roomId)}/preparation`
-                            }
+                            to={reservationPaths.questionSheet(roomId)}
                           >
-                            {offlineAuth ? '질문 카드 만들기' : '면접 준비'}
+                            질문 카드 만들기
                           </Link>
                         )
                       )}

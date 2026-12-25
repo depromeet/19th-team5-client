@@ -92,8 +92,11 @@ test('shows the member archive by period and recovers from a denied request', as
   await page.goto('/my-page/questions');
   await expect(page.getByText(/Candidate A/)).toBeVisible();
   await expect(
+    page.getByText('사전 질문은 대기실 입장 후 작성할 수 있어요.'),
+  ).toBeVisible();
+  await expect(
     page.getByRole('link', { name: '질문 카드 만들기' }),
-  ).toHaveAttribute('href', '/reservations/rooms/19/preparation');
+  ).toHaveCount(0);
   await page
     .locator('summary')
     .filter({ hasText: /Q2\s*Describe a project/ })

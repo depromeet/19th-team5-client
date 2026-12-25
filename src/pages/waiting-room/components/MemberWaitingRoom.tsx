@@ -51,15 +51,19 @@ function ConnectedRoom({
 }) {
   const { state, room, channel } = useRoomConnection(roomId);
   const stage = room.interview?.stage;
+  const self = room.participants.find((p) => p.participantId === room.selfId);
   // 서버 계약상 FINISHED/CANCELED에 도달하면 음성 연결을 즉시 정리한다.
-  // 면접자 대기실에서는 로컬 마이크만 사용한다. 면접관 대기 음성은 별도 이슈다.
+  // 대기 중 면접관은 서버의 역할별 음성 그룹을 사용하고 면접자는 로컬 마이크만 사용한다.
   const voiceChannel =
-    stage === 'SEATING' || stage === 'INTERVIEWING' ? channel : null;
+    stage === 'SEATING' ||
+    stage === 'INTERVIEWING' ||
+    (stage === 'WAITING' && self?.role === 'INTERVIEWER')
+      ? channel
+      : null;
   // 면접자 면접방 HUD의 마이크 버튼도 같은 음성을 쓰도록 여기서 한 번만 연결한다.
   const voice = useRoomVoice(voiceChannel);
   const inInterview =
     stage === 'SEATING' || stage === 'INTERVIEWING' || stage === 'FINISHED';
-  const self = room.participants.find((p) => p.participantId === room.selfId);
   const hasHud = inInterview && !!self;
   const hasSheet =
     self?.role === 'INTERVIEWER' && stage === 'INTERVIEWING' && !!channel;
@@ -84,6 +88,7 @@ function ConnectedRoom({
         self={self}
         channel={channel}
         isReconnecting={isReconnecting}
+        voice={voice}
       />
     );
   }

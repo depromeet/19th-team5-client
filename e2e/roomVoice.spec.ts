@@ -54,7 +54,7 @@ test('keeps the room available after microphone permission is denied', async ({
   expect(sent).not.toContain('voice.join');
 });
 
-test('대기 중에는 누구와도 음성을 주고받지 않고, 면접이 시작되면 음성에 참여할 수 있다', async ({
+test('면접관은 마이크 체크 후 음소거로 대기 음성에 참여하고 착석 시 연결을 재사용한다', async ({
   page,
 }) => {
   await mockRoomAccess(page);
@@ -102,22 +102,21 @@ test('대기 중에는 누구와도 음성을 주고받지 않고, 면접이 시
   });
   await page.goto('/interviews/31/waiting-room');
 
-  await passMicTest(page);
-  // 대기실에서는 로컬 마이크 체크만 하고 방 음성에는 참여하지 않는다.
+  await expect.poll(micRequests).toBeGreaterThan(0);
   const micTestRequests = await micRequests();
-  expect(micTestRequests).toBeGreaterThan(0);
+  await passMicTest(page);
   await expect(page.getByRole('heading', { name: '대기 중' })).toBeVisible();
-  await expect(page.getByRole('button', { name: '음성 참여' })).toHaveCount(0);
-  expect(sent).not.toContain('voice.join');
-
+  await expect.poll(() => sent).toContain('voice.join');
+  expect(sent).toContain('voice.setMuted');
+  expect(sent.indexOf('room.completeMicCheck')).toBeLessThan(
+    sent.indexOf('voice.join'),
+  );
+  const voiceRequests = await micRequests();
+  expect(voiceRequests).toBeGreaterThan(micTestRequests);
   startInterview?.();
   await expect(page.getByRole('heading', { name: '착석' })).toBeVisible();
-  // 착석 단계로 바뀌어도 사용자가 마이크를 켜기 전에는 자동 참여하지 않는다.
-  expect(await micRequests()).toBe(micTestRequests);
-  expect(sent).not.toContain('voice.join');
-
-  await page.getByRole('button', { name: '마이크', exact: true }).click();
-  await expect.poll(() => sent).toContain('voice.join');
+  expect(await micRequests()).toBe(voiceRequests);
+  expect(sent.filter((type) => type === 'voice.join')).toHaveLength(1);
 });
 
 test.describe('realtime-dev audio', () => {

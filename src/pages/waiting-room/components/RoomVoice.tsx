@@ -63,7 +63,7 @@ export function RoomVoice({
   channel: WebSocket | null;
   participants: RoomParticipant[];
   aboveSheet?: boolean;
-  variant?: 'controls' | 'hud';
+  variant?: 'controls' | 'hud' | 'inline';
 }) {
   if (!channel) return null;
   const notice = voice.enabled
@@ -73,7 +73,13 @@ export function RoomVoice({
     <section
       aria-label='면접 음성'
       data-above-sheet={aboveSheet}
-      className={variant === 'controls' ? undefined : styles.hud}
+      className={
+        variant === 'hud'
+          ? styles.hud
+          : variant === 'inline'
+            ? styles.inline
+            : undefined
+      }
     >
       {variant === 'controls' &&
         (voice.enabled ? (
@@ -97,7 +103,7 @@ export function RoomVoice({
         participants
           .filter((p) => voice.remoteMuted[p.participantId])
           .map((p) => <p key={p.participantId}>{p.nickname} · 음소거</p>)}
-      {variant === 'hud' && notice && (
+      {variant !== 'controls' && notice && (
         <p className={styles.notice} role='status'>
           {notice}
         </p>

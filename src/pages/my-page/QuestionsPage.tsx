@@ -8,7 +8,7 @@ import { getQuestionArchive } from '@/apis/questionArchiveApi';
 import { Button } from '@/components/common/Button';
 import { button } from '@/components/common/Button.css';
 import { Glyph } from '@/components/common/Glyph';
-import { reservationPaths } from '@/constants/common/paths';
+import { interviewPaths, reservationPaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
 import { useMemberReservations } from '@/hooks/reservation/useMemberReservations';
 import { useReservationSchedule } from '@/hooks/reservation/useReservationSchedule';
@@ -21,6 +21,7 @@ import {
   formatRoomDate,
   formatRoomTime,
   interviewDuration,
+  memberWaitingRoomDuration,
   recordDate,
 } from '@/utils/reservation';
 import { QuestionAnswer } from './components/QuestionAnswer';
@@ -138,10 +139,10 @@ function MemberQuestions() {
     ? reservations.data
         .filter(
           (item) =>
-            item.status === 'RESERVED' &&
+            (item.status === 'RESERVED' || item.status === 'ATTENDED') &&
             item.role === 'INTERVIEWER' &&
             item.room.status !== 'CANCELED' &&
-            Date.parse(item.room.startsAt) > now,
+            Date.parse(item.room.startsAt) + memberWaitingRoomDuration > now,
         )
         .sort(
           (a, b) => Date.parse(a.room.startsAt) - Date.parse(b.room.startsAt),
@@ -156,19 +157,17 @@ function MemberQuestions() {
             {formatRoomTime(Date.parse(next.room.startsAt))} · {next.room.title}{' '}
             · 면접관
           </h2>
-          {canPrepareQuestions(
-            'interviewer',
-            Date.parse(next.room.startsAt),
-            now,
-          ) ? (
+          {now >= Date.parse(next.waitingRoomOpensAt) ? (
             <Link
               className={button()}
-              to={`${reservationPaths.room(String(next.room.id))}/preparation`}
+              to={interviewPaths.waitingRoom(String(next.room.id))}
             >
-              질문 카드 만들기
+              대기실 입장
             </Link>
           ) : (
-            <p className={styles.muted}>{preparationTimeNotice}</p>
+            <p className={styles.muted}>
+              사전 질문은 대기실 입장 후 작성할 수 있어요.
+            </p>
           )}
         </div>
       )}

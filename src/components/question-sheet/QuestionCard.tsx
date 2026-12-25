@@ -15,6 +15,8 @@ import {
   answerGuideMaxLength,
   intentMaxLength,
   isFinishedQuestion,
+  isMemberQuestionValid,
+  questionMaxLength,
 } from '@/utils/question-sheet/questionDraft';
 import * as styles from './QuestionPanel.css';
 
@@ -32,6 +34,9 @@ type Props = {
   onSave: () => void;
   onChange: (patch: QuestionPatch) => void;
   onRemove: () => void;
+  requireIntent?: boolean;
+  disabled?: boolean;
+  saving?: boolean;
 };
 
 export function QuestionEditor({
@@ -39,7 +44,19 @@ export function QuestionEditor({
   number,
   onSave,
   onChange,
-}: Pick<Props, 'question' | 'number' | 'onSave' | 'onChange'>) {
+  requireIntent = false,
+  disabled = false,
+  saving = false,
+}: Pick<
+  Props,
+  | 'question'
+  | 'number'
+  | 'onSave'
+  | 'onChange'
+  | 'requireIntent'
+  | 'disabled'
+  | 'saving'
+>) {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -52,7 +69,13 @@ export function QuestionEditor({
         <Button
           variant='dark'
           size='small'
-          disabled={!isFinishedQuestion(question)}
+          disabled={
+            disabled ||
+            saving ||
+            !(requireIntent
+              ? isMemberQuestionValid(question)
+              : isFinishedQuestion(question))
+          }
           onClick={onSave}
         >
           저장
@@ -64,7 +87,14 @@ export function QuestionEditor({
           *
         </span>
       </label>
-      <div className={styles.questionField}>
+      <div
+        className={styles.questionField}
+        data-invalid={
+          (requireIntent && question.text.length > questionMaxLength) ||
+          undefined
+        }
+        data-disabled={disabled || undefined}
+      >
         <div className={fieldStyles.box}>
           <input
             ref={inputRef}
@@ -74,12 +104,22 @@ export function QuestionEditor({
             placeholder='예) 인터뷰 방식은 어떻게 진행했나요? 그 결과는요?'
             aria-describedby={`${inputId}-hint`}
             required
+            disabled={disabled}
+            aria-invalid={
+              (requireIntent && question.text.length > questionMaxLength) ||
+              undefined
+            }
             onChange={(event) => onChange({ text: event.target.value })}
           />
-          <span className={fieldStyles.count}>{question.text.length}자</span>
+          <span className={fieldStyles.count}>
+            {question.text.length}
+            {requireIntent ? ` / ${questionMaxLength}` : '자'}
+          </span>
         </div>
         <p id={`${inputId}-hint`} className={styles.questionHint}>
-          면접자 질문카드에 그대로 보여요
+          {requireIntent && question.text.length > questionMaxLength
+            ? '200자 이내로 줄여 주세요'
+            : '면접자 질문카드에 그대로 보여요'}
         </p>
       </div>
       <TextArea
@@ -92,6 +132,8 @@ export function QuestionEditor({
             </span>
           </>
         }
+        disabled={disabled}
+        aria-required={requireIntent || undefined}
         value={question.intent}
         rows={1}
         maxLength={intentMaxLength}
@@ -106,6 +148,7 @@ export function QuestionEditor({
       <TextArea
         className={styles.field}
         label='모범답변 (선택)'
+        disabled={disabled}
         value={question.answerGuide}
         rows={1}
         maxLength={answerGuideMaxLength}
@@ -146,6 +189,7 @@ export function QuestionCard(props: Props) {
               type='button'
               className={styles.iconButton}
               aria-label={`${number}번 질문 수정`}
+              disabled={props.disabled}
               onClick={onEdit}
             >
               <IconPencilLine size={16} />
@@ -154,6 +198,7 @@ export function QuestionCard(props: Props) {
               type='button'
               className={styles.deleteButton}
               aria-label={`${number}번 질문 삭제`}
+              disabled={props.disabled}
               onClick={onRemove}
             >
               <IconTrashcanLine size={16} />

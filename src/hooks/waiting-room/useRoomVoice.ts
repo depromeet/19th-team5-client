@@ -196,6 +196,10 @@ export function useRoomVoice(channel: WebSocket | null) {
     join: () => {
       setAttempt((n) => n + 1);
     },
+    joinMuted: () => {
+      setMuted(true);
+      setAttempt((n) => n + 1);
+    },
     leave: () => {
       setAttempt(0);
       setMuted(false);

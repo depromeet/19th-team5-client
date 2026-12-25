@@ -39,3 +39,10 @@ export const notice = style({
 });
 
 globalStyle(`${hud} button`, { pointerEvents: 'auto' });
+
+export const inline = style({
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  gap: space[8],
+});

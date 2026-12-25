@@ -1,9 +1,16 @@
 import { IconBracketLeftArrowRightLine } from '@karrotmarket/react-monochrome-icon';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { CountDown } from '@/components/common/CountDown';
 import { iconButton } from '@/components/common/IconButton.css';
+import { MicButton } from '@/components/common/MicButton';
 import { interviewPaths, reservationPaths } from '@/constants/common/paths';
 import { isDemoRoom } from '@/constants/demoRoom';
 import { useNow } from '@/hooks/common/useNow';
@@ -29,9 +36,10 @@ import { MicDock } from './MicDock';
 import { MicPermissionDialog } from './MicPermissionDialog';
 import { MicTestDialog } from './MicTestDialog';
 import { NpcPracticeSheet } from './NpcPracticeSheet';
+import { RoomVoice, type RoomVoiceState } from './RoomVoice';
 import { WaitingRoomSpace } from './WaitingRoomSpace';
 
-type Panel = 'mic' | 'document' | 'practice' | null;
+type Panel = 'mic' | 'document' | 'practice' | 'editor' | null;
 
 export function LiveWaitingRoom({
   roomId,
@@ -39,12 +47,14 @@ export function LiveWaitingRoom({
   self,
   channel,
   isReconnecting,
+  voice,
 }: {
   roomId: string;
   room: typeof emptyRoom;
   self: RoomParticipant;
   channel: WebSocket | null;
   isReconnecting: boolean;
+  voice: RoomVoiceState;
 }) {
   const isInterviewer = self.role === 'INTERVIEWER';
   const role = isInterviewer ? 'interviewer' : 'interviewee';
@@ -88,9 +98,28 @@ export function LiveWaitingRoom({
   if (isReconnecting && panel === 'practice') setPanel(null);
   // 마이크는 입장하자마자 켜서 테스트를 바로 시작하고, 대기실에 있는 동안 유지한다. 테스트 중에만 소리를 받고
   // 테스트를 마치면 꺼진(음소거) 채로 들어와 하단 독에서 켜고 끈다.
-  const mic = useRoomMicrophone({ isTesting: panel === 'mic' });
   // 마이크 확인을 마쳤는지는 나만 안다. 서버가 다른 참가자의 상태를 보내지 않아 배지는 내 것만 띄운다.
   const [isMicChecked, setIsMicChecked] = useState(false);
+  const mic = useRoomMicrophone({
+    isTesting: panel === 'mic',
+    enabled: !isInterviewer || !isMicChecked,
+  });
+  const joinMuted = useEffectEvent(() => voice.joinMuted());
+  useEffect(() => {
+    if (isInterviewer && isMicChecked && channel && !voice.enabled) joinMuted();
+  }, [isInterviewer, isMicChecked, channel, voice.enabled]);
+  const roomMic = isInterviewer && isMicChecked;
+  const micOn = roomMic
+    ? !!voice.microphone && !voice.muted
+    : mic.status === 'live' && !mic.isMuted;
+  const micStream = roomMic ? voice.microphone : mic.stream;
+  const toggleMic = roomMic
+    ? voice.state === 'failed' || voice.state === 'denied' || !voice.enabled
+      ? voice.joinMuted
+      : voice.toggleMute
+    : mic.status === 'live'
+      ? mic.toggleMute
+      : mic.retry;
   // 최신 서버는 입장이 아니라 마이크 체크 완료를 출석으로 인정한다.
   // 재접속 시 같은 이벤트를 다시 보내도 서버에서 멱등 처리한다.
   useEffect(() => {
@@ -152,11 +181,19 @@ export function LiveWaitingRoom({
         <>
           <div className={styles.memberDock}>
             <MicDock
-              isMicOn={mic.status === 'live' && !mic.isMuted}
-              voiceStream={mic.stream}
-              onToggleMic={mic.status === 'live' ? mic.toggleMute : mic.retry}
+              isMicOn={micOn}
+              voiceStream={micStream}
+              onToggleMic={toggleMic}
             />
           </div>
+          {roomMic && panel !== 'editor' && (
+            <RoomVoice
+              voice={voice}
+              channel={channel}
+              participants={room.participants}
+              variant='hud'
+            />
+          )}
           {isDemoRoom(roomId) && isInterviewer && (
             <Button
               className={styles.demoStart}
@@ -174,6 +211,28 @@ export function LiveWaitingRoom({
               roomId={roomId}
               remainingSeconds={seconds}
               isOpen={panel === 'document'}
+              isEditing={panel === 'editor'}
+              isReady={isMicChecked}
+              closesAt={startsAt ?? Infinity}
+              topOffset={headerHeight}
+              isReconnecting={isReconnecting}
+              headerAction={
+                <>
+                  <RoomVoice
+                    voice={voice}
+                    channel={channel}
+                    participants={room.participants}
+                    variant='inline'
+                  />
+                  <MicButton
+                    size='sheet'
+                    on={micOn}
+                    stream={micStream}
+                    onClick={toggleMic}
+                  />
+                </>
+              }
+              onEdit={() => setPanel('editor')}
               onOpen={() => setPanel('document')}
               onClose={() => setPanel(null)}
             />

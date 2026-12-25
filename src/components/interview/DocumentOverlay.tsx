@@ -15,6 +15,7 @@ type DocumentOverlayProps = {
   remainingSeconds?: number;
   /** 서류를 닫고 다른 화면으로 이동할 때 뒤로 가기 대신 표시한다. */
   closeAction?: ReactNode;
+  headerAction?: ReactNode;
   /** 뒤로 가기·Esc로 닫을 때 부른다. */
   onClose: () => void;
   children: ReactNode;
@@ -31,6 +32,7 @@ export function DocumentOverlay({
   topOffset,
   remainingSeconds,
   closeAction,
+  headerAction,
   onClose,
   children,
 }: DocumentOverlayProps) {
@@ -79,6 +81,7 @@ export function DocumentOverlay({
                   seconds={remainingSeconds}
                 />
               )}
+              {headerAction}
               {closeAction}
             </div>
           </div>

@@ -1,6 +1,7 @@
 import type { QuestionDraft } from '@/types/question-sheet/questionDraft';
 
 export const maxQuestions = 3;
+export const questionMaxLength = 200;
 export const intentMaxLength = 50;
 export const answerGuideMaxLength = 100;
 
@@ -17,6 +18,14 @@ export function isFinishedQuestion({
     text.trim().length > 0 &&
     intent.length <= intentMaxLength &&
     answerGuide.length <= answerGuideMaxLength
+  );
+}
+
+export function isMemberQuestionValid(question: QuestionDraft) {
+  return (
+    isFinishedQuestion(question) &&
+    question.text.length <= questionMaxLength &&
+    !!question.intent.trim()
   );
 }
 
