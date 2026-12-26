@@ -1,67 +1,112 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useBlocker, useLocation, useNavigate } from 'react-router';
 import { useStore } from 'zustand';
+import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 import { interviewPaths } from '@/constants/common/paths';
-import { saveWriteReviewDrafts } from '@/mocks/review/writeReviewSession';
 import { createFeedbackStore } from '@/stores/feedbackStore';
-import type { FeedbackDraft, InterviewFeedback } from '@/types/review';
+import type {
+  FeedbackApi,
+  FeedbackDraft,
+  InterviewFeedback,
+} from '@/types/review';
 import { getFeedbackCommentError } from '@/utils/feedbackComment';
-import { hasValidFeedbackKeywords } from '@/utils/feedbackDraft';
+import { emptyFeedback, hasValidFeedbackKeywords } from '@/utils/feedbackDraft';
+import {
+  clearFeedbackDrafts,
+  loadFeedbackDrafts,
+  saveFeedbackDrafts,
+} from '@/utils/feedbackDraftStorage';
 import { getSecondsRemaining, useFeedbackClock } from './useFeedbackClock';
+
+export type FeedbackDialog =
+  | { type: 'blank' }
+  | { type: 'confirm' }
+  | { type: 'failed'; count: number }
+  | { type: 'complete'; ticketGranted: boolean; ticketBalance?: number };
+
+export type FeedbackCheck = {
+  needsStrengths: boolean;
+  needsImprovements: boolean;
+  commentError?: string;
+};
 
 type FeedbackNotice = { tone: 'status' | 'error'; text: string };
 
+export function checkFeedback(
+  draft: FeedbackDraft,
+  keywords: InterviewFeedback['keywords'],
+): FeedbackCheck {
+  return {
+    needsStrengths: !hasValidFeedbackKeywords(
+      draft.strengths,
+      keywords.strengths,
+    ),
+    needsImprovements: !hasValidFeedbackKeywords(
+      draft.improvements,
+      keywords.improvements,
+    ),
+    commentError: getFeedbackCommentError(draft.comment),
+  };
+}
+
+function isComplete(check: FeedbackCheck) {
+  return (
+    !check.needsStrengths && !check.needsImprovements && !check.commentError
+  );
+}
+
 /**
- * 평가 작성 화면의 렌더링과 사용자 동작을 분리한다.
- * 면접자 선택, 입력 검증과 오류 포커스, 임시 저장, 제출, 이탈 확인을 처리한다.
+ * 평가 작성 화면의 상태와 동작. 면접자 전원의 평가표를 한 화면에서 쓰고,
+ * 브라우저에 자동 저장하며, 전원을 다 채우면 한 번에 차례로 제출한다.
  */
-export function useFeedbackEditor(sheet: InterviewFeedback) {
-  const [store] = useState(() =>
-    createFeedbackStore(sheet.drafts, getSecondsRemaining(sheet.deadline)),
-  );
-  const activeId = useStore(store, (state) => state.activeId);
-  const candidate =
-    sheet.candidates.find(({ id }) => id === activeId) ?? sheet.candidates[0];
-  const id = candidate.id;
-  const feedback = useStore(store, (state) => state.drafts[id]);
-  const attempted = useStore(store, (state) => state.attemptedIds.has(id));
+export function useFeedbackEditor(sheet: InterviewFeedback, api: FeedbackApi) {
+  const { interviewees, keywords, deadline, draftKey } = sheet;
+  const [store] = useState(() => {
+    const saved = loadFeedbackDrafts(draftKey);
+    return createFeedbackStore(
+      Object.fromEntries(
+        interviewees.map(({ id }) => [id, saved[id] ?? emptyFeedback()]),
+      ),
+      getSecondsRemaining(deadline),
+    );
+  });
+  const drafts = useStore(store, (state) => state.drafts);
+  const attempted = useStore(store, (state) => state.attempted);
   const expired = useStore(store, (state) => state.seconds === 0);
-  const [notice, setNotice] = useState<FeedbackNotice>();
-  const [expiryAcknowledged, setExpiryAcknowledged] = useState(false);
-  const [focusInvalid, setFocusInvalid] = useState(false);
   const [submittedIds, setSubmittedIds] = useState<ReadonlySet<string>>(
-    new Set(),
+    () => new Set(interviewees.filter((p) => p.submitted).map((p) => p.id)),
   );
-  const [isSubmitDialogOpen, setIsSubmitDialogOpen] = useState(false);
+  const [failedIds, setFailedIds] = useState<ReadonlySet<string>>(new Set());
+  const [dialog, setDialog] = useState<FeedbackDialog>();
+  const [notice, setNotice] = useState<FeedbackNotice>();
+  const [busy, setBusy] = useState(false);
+  const [focusInvalid, setFocusInvalid] = useState(false);
   const sheetRef = useRef<HTMLElement>(null);
-  // 제출을 마치고 로비로 갈 때는 이탈 확인 없이 나간다.
+  // 제출을 마쳤거나 마감 안내에서 로비로 갈 때는 이탈 확인 없이 나간다.
   const isLeavingRef = useRef(false);
   const navigate = useNavigate();
-
-  useFeedbackClock(store, sheet.deadline);
-  const comment = feedback.comment;
-  const commentError = useMemo(
-    () => getFeedbackCommentError(comment),
-    [comment],
-  );
-  const needsStrengths = !hasValidFeedbackKeywords(
-    feedback.strengths,
-    sheet.keywords.strengths,
-  );
-  const needsImprovements = !hasValidFeedbackKeywords(
-    feedback.improvements,
-    sheet.keywords.improvements,
-  );
-  const invalid = needsStrengths || needsImprovements;
   const { pathname } = useLocation();
+
+  useFeedbackClock(store, deadline);
+
+  const pending = interviewees.filter(({ id }) => !submittedIds.has(id));
+  const checks = Object.fromEntries(
+    interviewees.map(({ id }) => [id, checkFeedback(drafts[id], keywords)]),
+  );
+  const completeCount = interviewees.filter(
+    ({ id }) => submittedIds.has(id) || isComplete(checks[id]),
+  ).length;
   const blocker = useBlocker(
     ({ currentLocation }) =>
       !isLeavingRef.current &&
       currentLocation.pathname === pathname &&
-      sheet.deadline > Date.now(),
+      pending.length > 0 &&
+      deadline > Date.now(),
   );
-  const exitRequested = blocker.state === 'blocked';
-  const resetExit = blocker.reset;
+  const leaveRequested = blocker.state === 'blocked';
+  // 낼 평가표가 남은 채 마감되면 마감 안내가 다른 팝업보다 먼저 뜬다.
+  const showExpired =
+    expired && pending.length > 0 && dialog?.type !== 'complete';
 
   useEffect(() => {
     if (!focusInvalid) return;
@@ -71,97 +116,149 @@ export function useFeedbackEditor(sheet: InterviewFeedback) {
     setFocusInvalid(false);
   }, [focusInvalid]);
 
-  function select(id: string) {
-    store.getState().selectCandidate(id);
-    setNotice(undefined);
+  /** 아직 내지 않은 평가표만 저장한다. 저장하지 못해도 작성은 이어 간다. */
+  function persist(next: Record<string, FeedbackDraft>, done = submittedIds) {
+    try {
+      saveFeedbackDrafts(
+        draftKey,
+        deadline,
+        Object.fromEntries(
+          Object.entries(next).filter(([id]) => !done.has(id)),
+        ),
+      );
+    } catch {
+      setNotice({
+        tone: 'error',
+        text: '작성 내용을 이 브라우저에 저장하지 못했어요.',
+      });
+    }
   }
 
-  function edit(draft: FeedbackDraft) {
-    store.getState().editDraft(id, draft);
+  function edit(id: string, draft: FeedbackDraft) {
+    // 서버는 한 줄 평의 줄바꿈을 받지 않는다. 붙여 넣은 줄바꿈은 띄어쓰기로 바꾼다.
+    const next = { ...draft, comment: draft.comment.replace(/[\r\n]+/g, ' ') };
+    store.getState().editDraft(id, next);
     setNotice(undefined);
+    persist(store.getState().drafts);
   }
 
-  /** 지금 면접자의 필수 항목을 검사하고, 통과하면 저장한 뒤 제출 안내를 띄운다. */
-  function submit() {
+  /** 제출하기: 빈칸이 있으면 안내하고, 다 채웠으면 최종 확인을 띄운다. */
+  function requestSubmit() {
     setNotice(undefined);
-    store.getState().markAttempted(id);
-    if (invalid || commentError) {
+    store.getState().markAttempted();
+    const blank = pending.some(
+      ({ id }) => checks[id].needsStrengths || checks[id].needsImprovements,
+    );
+    if (blank) setDialog({ type: 'blank' });
+    // 키워드는 다 골랐고 한 줄 평만 고칠 곳이 있으면 그 칸으로 바로 옮긴다.
+    else if (pending.some(({ id }) => checks[id].commentError))
       setFocusInvalid(true);
+    else setDialog({ type: 'confirm' });
+  }
+
+  function closeDialog() {
+    if (dialog?.type === 'blank') setFocusInvalid(true);
+    setDialog(undefined);
+  }
+
+  /**
+   * 아직 내지 않은 면접자의 평가표를 차례로 낸다. 서버는 한 명씩 받으므로
+   * 일부가 실패하면 성공한 사람은 제출 완료로 잠그고, 실패한 사람만 다시 낸다.
+   */
+  async function submitAll() {
+    if (busy) return;
+    setBusy(true);
+    setDialog(undefined);
+    setNotice(undefined);
+    const done = new Set(submittedIds);
+    const failed = new Set<string>();
+    let ticketGranted = false;
+    let closed = false;
+    for (const { id } of pending) {
+      try {
+        const result = await api.submit(id, store.getState().drafts[id]);
+        ticketGranted ||= result.ticketGranted;
+        done.add(id);
+      } catch (error) {
+        const { code } = getApiErrorInfo(error);
+        if (code === 'ALREADY_EVALUATED') done.add(id);
+        else if (code === 'EVALUATION_CLOSED') {
+          closed = true;
+          break;
+        } else failed.add(id);
+      }
+    }
+    if (failed.size > 0) {
+      // 응답만 잃고 서버에는 저장됐을 수 있어 제출 현황으로 다시 맞춘다.
+      const recorded = await api.refresh().catch(() => undefined);
+      for (const id of failed) {
+        if (recorded?.has(id)) {
+          done.add(id);
+          failed.delete(id);
+        }
+      }
+    }
+    setSubmittedIds(done);
+    setFailedIds(failed);
+    persist(store.getState().drafts, done);
+    setBusy(false);
+
+    if (closed) {
+      const seconds = getSecondsRemaining(deadline);
+      store.getState().setSeconds(seconds);
+      // 마감 전인데 닫혀 있으면 면접이 아직 끝나지 않은 경우다.
+      if (seconds > 0)
+        setNotice({
+          tone: 'error',
+          text: '지금은 피드백을 제출할 수 없어요. 면접이 끝난 뒤 다시 시도해 주세요.',
+        });
       return;
     }
-    // TODO(API): 평가 제출 API가 생기면 바꾼다. 지금은 이 탭에 저장만 한다.
-    if (!persistDrafts()) return;
-    setSubmittedIds((ids) => new Set([...ids, id]));
-    setIsSubmitDialogOpen(true);
-  }
-
-  /** 제출 안내를 닫고, 아직 제출하지 않은 다음 면접자가 있으면 그 탭으로 옮긴다. */
-  function continueWriting() {
-    setIsSubmitDialogOpen(false);
-    const next = sheet.candidates.find(
-      (person) => person.id !== id && !submittedIds.has(person.id),
-    );
-    if (next) select(next.id);
+    if (failed.size > 0) {
+      setDialog({ type: 'failed', count: failed.size });
+      return;
+    }
+    clearFeedbackDrafts(draftKey);
+    const ticketBalance = ticketGranted
+      ? await api.ticketBalance().catch(() => undefined)
+      : undefined;
+    setDialog({ type: 'complete', ticketGranted, ticketBalance });
   }
 
   function leaveToLobby() {
     isLeavingRef.current = true;
+    blocker.reset?.();
     navigate(interviewPaths.lobbyHome, { replace: true });
-  }
-
-  /** 작성 내용을 이 탭에 저장한다. 마감이 지났거나 저장하지 못하면 false */
-  function persistDrafts() {
-    try {
-      saveWriteReviewDrafts(sheet.deadline, store.getState().drafts);
-      return true;
-    } catch {
-      const seconds = getSecondsRemaining(sheet.deadline);
-      store.getState().setSeconds(seconds);
-      if (seconds > 0) {
-        setNotice({
-          tone: 'error',
-          text: '저장하지 못했어요. 다시 시도해주세요.',
-        });
-      }
-      return false;
-    }
-  }
-
-  function saveDraft(action: 'save' | 'leave') {
-    setNotice(undefined);
-    if (!persistDrafts()) return;
-    if (action === 'leave') {
-      blocker.proceed?.();
-    } else {
-      setNotice({ tone: 'status', text: '임시 저장했어요.' });
-    }
   }
 
   return {
     store,
     sheetRef,
-    candidate,
-    feedback,
+    drafts,
+    checks,
     attempted,
     expired,
-    commentError,
-    needsStrengths,
-    needsImprovements,
-    submitDisabled: expired || !!commentError || (attempted && invalid),
-    notice,
+    busy,
     submittedIds,
-    isSubmitDialogOpen,
-    select,
+    failedIds,
+    pendingCount: pending.length,
+    completeCount,
+    notice,
+    showExpired,
+    dialog: showExpired ? undefined : dialog,
+    leaveRequested: leaveRequested && !showExpired,
     edit,
-    submit,
-    continueWriting,
+    requestSubmit,
+    closeDialog,
+    submitAll: () => void submitAll(),
+    /** 로비로 돌아가기: 낼 평가표가 남았으면 이탈 확인이 뜬다. */
+    goToLobby: () => navigate(interviewPaths.lobbyHome),
     leaveToLobby,
-    saveDraft,
-    resetExit,
-    showDialog: exitRequested || (expired && !expiryAcknowledged),
-    acknowledgeExpiry: () => {
-      setExpiryAcknowledged(true);
-      resetExit?.();
+    continueWriting: () => blocker.reset?.(),
+    /** 이탈 확인에서 나가기: 막아 둔 이동(로비, 홈 등)을 이어 간다. */
+    proceedLeaving: () => {
+      isLeavingRef.current = true;
+      blocker.proceed?.();
     },
   };
 }
