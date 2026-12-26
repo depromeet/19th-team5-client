@@ -6,6 +6,9 @@ export const placeholder = style({
   width: '100%',
   height: '100%',
   background: color.neutral[200],
+  backgroundPosition: 'center',
+  backgroundRepeat: 'no-repeat',
+  backgroundSize: 'cover',
 });
 
 export const label = style({

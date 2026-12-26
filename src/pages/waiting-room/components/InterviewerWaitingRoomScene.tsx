@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { SceneBoundary } from '@/components/space/SceneBoundary';
 import { ScenePlaceholder } from '@/components/space/ScenePlaceholder';
+import { waitingRoomStage } from '@/constants/space/stages';
 import type {
   AvatarPosition,
   Movement,
@@ -26,8 +27,13 @@ type InterviewerWaitingRoomSceneProps = {
   onMove?: (movement: Movement) => void;
 };
 
+const { backgroundImage } = waitingRoomStage;
+
 const unavailable = (
-  <ScenePlaceholder label='3D 면접관 대기실을 표시할 수 없어요' />
+  <ScenePlaceholder
+    backgroundImage={backgroundImage}
+    label='3D 면접관 대기실을 표시할 수 없어요'
+  />
 );
 
 /**
@@ -48,7 +54,12 @@ export function InterviewerWaitingRoomScene({
   return (
     <SceneBoundary fallback={unavailable}>
       <Suspense
-        fallback={<ScenePlaceholder label='3D 면접관 대기실을 불러오는 중' />}
+        fallback={
+          <ScenePlaceholder
+            backgroundImage={backgroundImage}
+            label='3D 면접관 대기실을 불러오는 중'
+          />
+        }
       >
         <InterviewerWaitingRoomCanvas
           participants={participants}
