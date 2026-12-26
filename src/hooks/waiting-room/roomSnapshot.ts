@@ -22,6 +22,8 @@ type InterviewSnapshot = {
   endsAt: number | null;
   /** 착석 시간 1분이 지나 아직 앉지 않은 면접자를 서버가 앉혔는지 */
   autoSeated: boolean;
+  /** 면접이 취소된 사유. `CANCELED` 단계에서만 서버가 알려 준다. */
+  cancelReason?: string;
 };
 
 function object(value: unknown): value is Record<string, unknown> {
@@ -108,6 +110,7 @@ export function roomSnapshot(
         stageStartTime,
         stageEndTime,
         autoSeated,
+        cancelReason,
       } = payload;
       if (
         typeof stage !== 'string' ||
@@ -146,6 +149,8 @@ export function roomSnapshot(
           startedAt: toLocalTime(stageStartTime),
           endsAt: toLocalTime(stageEndTime),
           autoSeated: autoSeated === true,
+          cancelReason:
+            typeof cancelReason === 'string' ? cancelReason : undefined,
         },
       };
     }

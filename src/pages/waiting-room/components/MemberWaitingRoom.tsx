@@ -8,6 +8,7 @@ import { useRoomConnection } from '@/hooks/waiting-room/useRoomConnection';
 import { useRoomVoice } from '@/hooks/waiting-room/useRoomVoice';
 import { useAuthStore } from '@/stores/authStore';
 import { visuallyHidden } from '@/styles/a11y.css';
+import { InterviewCanceledDialog } from './InterviewCanceledDialog';
 import { IntervieweeLeaveDialog } from './IntervieweeLeaveDialog';
 import { LiveInterview } from './LiveInterview';
 import { LiveWaitingRoom } from './LiveWaitingRoom';
@@ -56,7 +57,10 @@ function ConnectedRoom({
   // 대기실에서는 아무도 서로의 목소리를 듣지 않도록, 면접 단계를 알고 대기 중이 아닐 때만 음성을 연다.
   // 서버 음성은 같은 방 전원에게 전달되므로 대기 중에는 음성에 참여하지 않는 것으로 나눈다.
   const stage = room.interview?.stage;
-  const voiceChannel = stage && stage !== 'WAITING' ? channel : null;
+  const isCanceled = stage === 'CANCELED';
+  // 취소된 면접은 서버가 음성을 닫으므로 다시 참여하지 않는다.
+  const voiceChannel =
+    stage && stage !== 'WAITING' && !isCanceled ? channel : null;
   // 면접자 면접방 HUD의 마이크 버튼도 같은 음성을 쓰도록 여기서 한 번만 연결한다.
   const voice = useRoomVoice(voiceChannel);
   const inInterview =
@@ -73,6 +77,17 @@ function ConnectedRoom({
     self?.role === 'INTERVIEWER' && stage === 'INTERVIEWING' && !!channel;
   const isFinished = stage === 'FINISHED';
   if (state === 'login') return <Navigate to='/login' replace />;
+  // 면접이 취소되면 대기실·면접장 대신 취소 안내만 띄운다.
+  if (isCanceled)
+    return (
+      <main className={styles.room({ finished: true })}>
+        <h1 className={visuallyHidden}>면접 취소</h1>
+        <InterviewCanceledDialog
+          reason={room.interview?.cancelReason}
+          isInterviewee={isInterviewee}
+        />
+      </main>
+    );
   // 다시 연결하는 동안에도 대기실을 그대로 두어 마이크와 열어 둔 화면을 지킨다.
   const isReconnecting = state === 'reconnecting';
   if (stage === 'WAITING' && self && (channel || isReconnecting)) {
