@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { offlineAuth } from '@/apis/client';
 import { Button } from '@/components/common/Button';
@@ -172,6 +172,12 @@ function Lobby() {
     !sheet &&
     !bookingOpen &&
     location.pathname !== interviewPaths.tutorial;
+  // 첫 프레임에 세 안내의 위치가 함께 계산된다. 3D를 쓸 수 없으면 대체 버튼을 바로 연다.
+  const hasPosition = useSyncExternalStore(
+    kioskAnchor.subscribe,
+    () => kioskAnchor.get() !== null,
+  );
+  const showLobbyPrompts = !inPowder && (hasPosition || nearby === 'fallback');
   const isNearKiosk =
     !inPowder && (nearby === 'kiosk' || nearby === 'fallback');
   const hasTouch = navigator.maxTouchPoints > 0;
@@ -252,7 +258,7 @@ function Lobby() {
               />
             )}
             {isLobbyFocused &&
-              !inPowder &&
+              showLobbyPrompts &&
               nearby !== 'powder' &&
               (nearby === 'fallback' || hasTouch ? (
                 <Button
@@ -278,7 +284,7 @@ function Lobby() {
                 </ScreenAnchored>
               ))}
             {isLobbyFocused &&
-              !inPowder &&
+              showLobbyPrompts &&
               (hasTouch ? nearby === 'powder' : nearby !== 'practice') && (
                 <ScreenAnchored
                   anchor={doorAnchor}
@@ -293,14 +299,14 @@ function Lobby() {
                   />
                 </ScreenAnchored>
               )}
-            {(showTour ||
-              (isLobbyFocused && !inPowder && (!hasTouch || isNearKiosk))) && (
-              <KioskPrompt
-                anchor={kioskAnchor}
-                isNear={isNearKiosk}
-                onUse={openRooms}
-              />
-            )}
+            {showLobbyPrompts &&
+              (showTour || (isLobbyFocused && (!hasTouch || isNearKiosk))) && (
+                <KioskPrompt
+                  anchor={kioskAnchor}
+                  isNear={isNearKiosk}
+                  onUse={openRooms}
+                />
+              )}
             <div className={styles.interviewCards}>
               {notice && (
                 <NoticeCard

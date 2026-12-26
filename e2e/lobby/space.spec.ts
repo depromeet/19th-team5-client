@@ -45,3 +45,25 @@ test('각 공간 시작점과 양쪽 통로 입구에 설 수 있고 키오스�
   });
   expect(blocked).toEqual([]);
 });
+
+test('3D 로비를 불러오는 동안 세 상호작용 안내를 모두 숨긴다', async ({
+  page,
+}) => {
+  // GPU가 없는 환경에서도 로비가 로딩 중인 시점을 확인한다.
+  await page.route('**/src/utils/space/webgl.ts*', (route) =>
+    route.fulfill({
+      contentType: 'application/javascript',
+      body: 'export const canRenderSpaceScene = () => true',
+    }),
+  );
+  await page.route('**/LobbyCanvas.tsx*', () => {
+    // 장면 모듈이 도착하기 전 상태를 유지한다.
+  });
+  await page.goto('/lobby', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByText('3D 로비를 불러오는 중')).toBeVisible();
+  await expect(
+    page.getByRole('button', {
+      name: /면접 연습장|예약 키오스크 사용하기|파우더룸/,
+    }),
+  ).toHaveCount(0);
+});
