@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { test } from './support/contract.ts';
 
 test('Member retries pending results and reads room evaluation status', async ({
@@ -76,7 +76,9 @@ test('Member retries pending results and reads room evaluation status', async ({
     }),
   );
   await page.goto('/write-review?roomId=15');
-  await expect(page.getByText('수달 · 미제출')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: '수달', exact: true }),
+  ).toBeVisible();
 
   for (const [status, notice] of [
     [403, '조회 권한이 없어요.'],
@@ -90,77 +92,183 @@ test('Member retries pending results and reads room evaluation status', async ({
   }
 });
 
-for (const outcome of ['created', 'duplicate', 'closed'] as const) {
-  test(`submits one evaluation and handles ${outcome}`, async ({ page }) => {
-    await page.addInitScript(() =>
-      localStorage.setItem('moing:session', 'test'),
-    );
-    const deadline = new Date(Date.now() + 240_000).toISOString();
-    let submitted = false;
-    let posts = 0;
-    await page.route('**/api/v1/**', (route) => {
-      const req = route.request();
-      const path = new URL(req.url()).pathname;
-      if (path.endsWith('/reissue'))
-        return route.fulfill({ json: { accessToken: 'token' } });
-      expect(req.headers().authorization).toBe('Bearer token');
-      if (path.endsWith('/members/me'))
-        return route.fulfill({
-          json: {
-            email: 'reader@example.test',
-            nickname: 'Member',
-            avatarId: 1,
-            createdAt: deadline,
-          },
-        });
-      expect(path).toBe('/api/v1/interview-rooms/31/evaluations');
-      if (req.method() === 'GET')
-        return route.fulfill({
-          json: {
-            deadline,
-            interviewees: [
-              { intervieweeId: 501, nickname: 'Candidate', submitted },
-            ],
-          },
-        });
-      expect(req.postDataJSON()).toEqual({
-        intervieweeId: 501,
-        goodKeywords: ['QUESTION_UNDERSTANDING'],
-        improvementKeywords: ['ANSWER_STRUCTURE'],
-        comment: null,
-      });
-      posts++;
-      submitted = outcome !== 'closed';
-      return outcome === 'created'
-        ? route.fulfill({
-            status: 201,
-            json: { submittedCount: 1, totalCount: 1, ticketGranted: 1 },
-          })
-        : route.fulfill({
-            status: 409,
-            json: {
-              code:
-                outcome === 'closed'
-                  ? 'EVALUATION_CLOSED'
-                  : 'ALREADY_EVALUATED',
+type Outcome = 'created' | 'duplicate' | 'closed' | 'partial';
+
+async function openSheet(page: Page, outcome: Outcome) {
+  await page.addInitScript(() => {
+    localStorage.setItem('moing:session', 'test');
+    // 면접 중 남긴 메모는 같은 계정·면접방의 닉네임으로 이어 붙인다.
+    localStorage.setItem(
+      'moing:interview-memos:v1:["reader@example.test","31"]',
+      JSON.stringify({
+        savedAt: Date.now(),
+        byNickname: {
+          Candidate: {
+            'common-2': {
+              part: 'common',
+              questionNumber: 2,
+              title: '몰입했던 경험',
+              text: '결론부터 말했음',
             },
-          });
-    });
-    await page.goto('/write-review?roomId=31');
-    await page.getByRole('button', { name: '평가 작성' }).click();
-    await expect(page.getByRole('button', { name: '제출하기' })).toBeDisabled();
-    await page.getByText('질문 이해', { exact: true }).click();
-    await page.getByText('답변 구조화', { exact: true }).click();
-    await page.getByRole('button', { name: '제출하기' }).click();
-    await expect(page.getByRole('status')).toContainText(
-      outcome === 'created'
-        ? '면접권 1장'
-        : outcome === 'duplicate'
-          ? '이미 제출'
-          : '제출 가능 시간',
+          },
+        },
+      }),
     );
-    if (submitted)
-      await expect(page.getByText('Candidate · 제출 완료')).toBeVisible();
-    expect(posts).toBe(1);
   });
+  const deadline = new Date(Date.now() + 240_000).toISOString();
+  const submitted = new Set<number>();
+  const posts: unknown[] = [];
+  let failOnce = outcome === 'partial';
+  const interviewees =
+    outcome === 'partial'
+      ? [
+          { intervieweeId: 501, nickname: 'Candidate' },
+          { intervieweeId: 502, nickname: 'Second' },
+        ]
+      : [{ intervieweeId: 501, nickname: 'Candidate' }];
+  await page.route('**/api/v1/**', (route) => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    if (path.endsWith('/reissue'))
+      return route.fulfill({ json: { accessToken: 'token' } });
+    expect(req.headers().authorization).toBe('Bearer token');
+    if (path.endsWith('/members/me'))
+      return route.fulfill({
+        json: {
+          email: 'reader@example.test',
+          nickname: 'Member',
+          avatarId: 1,
+          createdAt: deadline,
+          ticketBalance: 3,
+        },
+      });
+    if (path === '/api/v1/interview-rooms/31')
+      return route.fulfill({
+        json: { id: 31, title: '인성면접', startsAt: '2026-11-20T05:00:00Z' },
+      });
+    expect(path).toBe('/api/v1/interview-rooms/31/evaluations');
+    if (req.method() === 'GET')
+      return route.fulfill({
+        json: {
+          deadline,
+          interviewees: interviewees.map((person) => ({
+            ...person,
+            submitted: submitted.has(person.intervieweeId),
+          })),
+        },
+      });
+    const body = req.postDataJSON();
+    posts.push(body);
+    if (outcome === 'closed')
+      return route.fulfill({
+        status: 409,
+        json: { code: 'EVALUATION_CLOSED' },
+      });
+    if (outcome === 'duplicate') {
+      submitted.add(body.intervieweeId);
+      return route.fulfill({
+        status: 409,
+        json: { code: 'ALREADY_EVALUATED' },
+      });
+    }
+    if (body.intervieweeId === 502 && failOnce) {
+      failOnce = false;
+      return route.fulfill({ status: 500, json: {} });
+    }
+    submitted.add(body.intervieweeId);
+    return route.fulfill({
+      status: 201,
+      json: {
+        submittedCount: submitted.size,
+        totalCount: interviewees.length,
+        ticketGranted: submitted.size === interviewees.length ? 1 : 0,
+      },
+    });
+  });
+  await page.goto('/write-review?roomId=31');
+  for (const { nickname } of interviewees) {
+    const section = page.getByRole('region', { name: nickname, exact: true });
+    await section.getByText('구체적인 사례', { exact: true }).click();
+    await section.getByText('근거가 부족해요', { exact: true }).click();
+  }
+  await page.getByRole('button', { name: '제출하기' }).click();
+  await page
+    .getByRole('dialog', { name: '평가를 모두 마쳤나요?' })
+    .getByRole('button', { name: '제출하기' })
+    .click();
+  return posts;
 }
+
+const expectedBody = {
+  goodKeywords: ['SPECIFIC_EXAMPLE'],
+  improvementKeywords: ['LACKS_EVIDENCE'],
+  comment: null,
+};
+
+test('shows the room, my memo and grants a ticket after submitting', async ({
+  page,
+}) => {
+  const posts = await openSheet(page, 'created');
+  const reward = page.getByRole('dialog', { name: /면접권 1장을 지급합니다/ });
+  await expect(reward).toContainText(/지금 면접권\s*3장/);
+  expect(posts).toEqual([{ intervieweeId: 501, ...expectedBody }]);
+  // 로비는 다른 API를 부르므로 평가 API 검사를 거둔 뒤 이동만 확인한다.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await reward.getByRole('button', { name: '로비로 돌아가기' }).click();
+  await expect(page).toHaveURL('/lobby');
+});
+
+test('shows the schedule and memos from the interview', async ({ page }) => {
+  await openSheet(page, 'closed');
+  await expect(page.getByText('11.20 (금) 14:00')).toBeVisible();
+  await expect(page.getByText('면접관 · Member')).toBeVisible();
+  const memos = page.getByRole('region', { name: 'Candidate 메모' });
+  await expect(memos).toContainText('1부 Q2');
+  await expect(memos).toContainText('몰입했던 경험');
+  await expect(memos).toContainText('결론부터 말했음');
+});
+
+test('treats an already submitted evaluation as done', async ({ page }) => {
+  await openSheet(page, 'duplicate');
+  await expect(
+    page.getByRole('dialog', { name: '피드백을 모두 제출했어요' }),
+  ).toBeVisible();
+});
+
+test('keeps the sheet open when evaluations are not open yet', async ({
+  page,
+}) => {
+  const posts = await openSheet(page, 'closed');
+  await expect(page.getByRole('alert')).toContainText(
+    '지금은 피드백을 제출할 수 없어요',
+  );
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(posts).toHaveLength(1);
+});
+
+test('locks submitted interviewees and retries only the failed one', async ({
+  page,
+}) => {
+  const posts = await openSheet(page, 'partial');
+  const failed = page.getByRole('dialog', {
+    name: '1명의 피드백을 제출하지 못했어요',
+  });
+  await expect(failed).toBeVisible();
+  await expect(
+    page
+      .getByRole('region', { name: 'Candidate', exact: true })
+      .getByText('제출 완료'),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole('region', { name: 'Second', exact: true })
+      .getByRole('alert'),
+  ).toContainText('제출하지 못했어요');
+  await failed.getByRole('button', { name: '다시 제출하기' }).click();
+  await expect(
+    page.getByRole('dialog', { name: /면접권 1장을 지급합니다/ }),
+  ).toBeVisible();
+  expect(
+    posts.map((body) => (body as { intervieweeId: number }).intervieweeId),
+  ).toEqual([501, 502, 502]);
+});
