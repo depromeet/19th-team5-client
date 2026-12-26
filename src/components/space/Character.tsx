@@ -1,4 +1,4 @@
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useLayoutEffect } from 'react';
 import { characterScale } from '@/constants/space/characterModels';
 import { useCharacterModel } from '@/hooks/space/useCharacterModel';
@@ -14,12 +14,24 @@ type CharacterProps = {
 };
 
 /**
- * 제자리에 있는 면접자·면접관 캐릭터(NPC, 다른 참가자). 모델 키 3.6 유닛을 2m로 줄여 그린다.
+ * 제자리에 있는 면접자·면접관 캐릭터(NPC, 다른 참가자).
  * 내가 조작하는 캐릭터는 PlayerCharacter를 쓴다.
  */
 export function Character({ kind, placement, pose = 'stand' }: CharacterProps) {
-  const { model, rig, originOffset } = useCharacterModel(kind);
+  const idle = kind === 'bitnari' || kind === 'hamster';
+  const { model, rig, action } = useCharacterModel(
+    kind,
+    idle
+      ? 'Lobby Idle'
+      : kind === 'interview-assistant'
+        ? 'Welcome • This way'
+        : undefined,
+  );
   const invalidate = useThree((state) => state.invalidate);
+
+  useFrame((_, delta) => {
+    if (idle) action?.getMixer().update(delta);
+  });
 
   useLayoutEffect(() => {
     setPose(rig, pose === 'sit' ? sitPose : {});
@@ -29,7 +41,7 @@ export function Character({ kind, placement, pose = 'stand' }: CharacterProps) {
   return (
     <group position={placement.position} rotation-y={placement.yaw}>
       <group scale={characterScale}>
-        <primitive object={model} position={originOffset} />
+        <primitive object={model} />
       </group>
     </group>
   );

@@ -37,6 +37,11 @@ export function StageLighting({ center, reach }: StageLightingProps) {
 
   return (
     <>
+      {/* 조명이 구워진 배경은 캐릭터 그림자를 받지 못해 바닥에서 따로 받는다. */}
+      <mesh rotation-x={-Math.PI / 2} position={[x, 0.012, z]} receiveShadow>
+        <planeGeometry args={[reach * 2, reach * 2]} />
+        <shadowMaterial opacity={0.14} depthWrite={false} />
+      </mesh>
       <primitive object={light} />
       <primitive object={light.target} />
     </>

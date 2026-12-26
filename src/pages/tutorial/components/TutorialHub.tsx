@@ -6,15 +6,11 @@ import { Dialog } from '@/components/common/Dialog';
 import { FloatingButton } from '@/components/common/FloatingButton';
 import { Tag } from '@/components/common/Tag';
 import { InteractionPrompt } from '@/components/space/InteractionPrompt';
-import { SpaceShell } from '@/components/space/SpaceShell';
 import { roleLabels } from '@/constants/interview/roleLabels';
 import { shortcuts } from '@/constants/space/shortcuts';
-import { myAvatar } from '@/mocks/waiting-room/participants';
-import { LobbyScene } from '@/pages/lobby/components/LobbyScene';
 import { WorldChatBar } from '@/pages/lobby/components/WorldChatBar';
 import { worldChat } from '@/pages/lobby/LobbyPage.css';
 import type { InterviewRole } from '@/types/interview/interview';
-import { createScreenAnchor } from '@/utils/space/screenAnchor';
 import { portraits } from '../tutorialData';
 import * as styles from './TutorialHub.css';
 
@@ -45,31 +41,23 @@ const messages = {
 export function TutorialHub({
   role,
   onStart,
+  onRestart,
+  fromPracticeRoom,
   onExit,
 }: {
   role: InterviewRole | null;
   onStart: () => void;
+  onRestart: () => void;
+  fromPracticeRoom: boolean;
   onExit: () => void;
 }) {
   const [confirmSkip, setConfirmSkip] = useState(false);
-  const [anchor] = useState(createScreenAnchor);
   const [title, description] =
     messages[confirmSkip ? 'skip' : (role ?? 'complete')];
   return (
     <>
-      <div className={styles.backdrop} inert data-skip={confirmSkip}>
-        <SpaceShell
-          header={null}
-          scene={
-            <LobbyScene
-              role={role ?? 'interviewee'}
-              avatar={myAvatar}
-              canMove={false}
-              kioskAnchor={anchor}
-              onNearbyChange={() => {}}
-            />
-          }
-        >
+      {!fromPracticeRoom && (
+        <div className={styles.backdrop} inert data-skip={confirmSkip}>
           <InteractionPrompt
             className={styles.kiosk}
             shortcut={shortcuts.interact}
@@ -85,8 +73,8 @@ export function TutorialHub({
             icon={<IconClockFill size={44} aria-hidden='true' />}
             aria-label='예약된 면접 펼치기'
           />
-        </SpaceShell>
-      </div>
+        </div>
+      )}
       <Dialog
         key={title}
         isOpen
@@ -133,6 +121,16 @@ export function TutorialHub({
           </Dialog.Body>
         )}
         <Dialog.Footer>
+          {!role && (
+            <Button
+              display='block'
+              size='large'
+              variant='secondary'
+              onClick={onRestart}
+            >
+              처음부터 다시 연습
+            </Button>
+          )}
           {role && (
             <Button
               display='block'
