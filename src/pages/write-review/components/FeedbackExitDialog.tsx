@@ -1,78 +1,73 @@
-import { useStore } from 'zustand';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
 import * as styles from '@/components/review/ReviewLayout.css';
-import type { FeedbackStore } from '@/stores/feedbackStore';
-import { formatTime } from '@/utils/formatTime';
+
+/**
+ * 평가표를 다 내지 않고 나갈 때의 확인과, 마감 시각(면접 당일 자정)이 지났을 때의 안내.
+ * 마감까지 내지 않은 평가표는 자동으로 제출되지 않고 사라진다(EVL-01).
+ */
 export function FeedbackExitDialog({
   expired,
-  store,
-  durationMinutes,
-  error,
-  onAcknowledge,
-  onLeave,
   onContinue,
+  onLeave,
 }: {
   expired: boolean;
-  store: FeedbackStore;
-  durationMinutes: number;
-  error?: string;
-  onAcknowledge: () => void;
+  onContinue: () => void;
   onLeave: () => void;
-  onContinue?: () => void;
 }) {
   return (
     <Dialog
       className={styles.dialog}
       isOpen
       onCancel={() => {
-        if (!expired) onContinue?.();
+        if (!expired) onContinue();
       }}
     >
       {expired ? (
         <>
           <Dialog.Header>피드백 작성 시간이 종료됐어요.</Dialog.Header>
           <Dialog.Description>
-            면접 종료 후 {durationMinutes}분의 작성 시간이 지났어요.
+            피드백은 면접 당일 자정까지 남길 수 있어요. 아쉽지만 이번 면접의
+            피드백은 더 이상 제출할 수 없어요.
           </Dialog.Description>
           <Dialog.Footer>
-            <Button size='large' display='block' onClick={onAcknowledge}>
-              확인
+            <Button
+              variant='dark'
+              size='large'
+              display='block'
+              onClick={onLeave}
+            >
+              로비로 돌아가기
             </Button>
           </Dialog.Footer>
         </>
       ) : (
         <>
-          <Dialog.Header>평가 작성을 나갈까요?</Dialog.Header>
+          <Dialog.Header>피드백을 나중에 남길까요?</Dialog.Header>
           <Dialog.Description>
-            나가기를 선택하면 작성 중인 내용이 이 브라우저 탭에 임시 저장돼요.
+            오늘 자정이 지나면 피드백을 남길 수 없고 면접권도 받지 못해요. 그
+            전까지는 이 브라우저에서 이어서 작성할 수 있어요.
           </Dialog.Description>
-          <Dialog.Body className={styles.inset}>
-            <div className={styles.row}>
-              <span>평가 마감</span>
-              <FeedbackExitTime store={store} />
-            </div>
-          </Dialog.Body>
-          {error && (
-            <p role='alert' className={styles.error}>
-              {error}
-            </p>
-          )}
           <Dialog.Footer className={styles.dialogActions}>
-            <Button variant='secondary' size='large' onClick={onLeave}>
-              나가기
-            </Button>
-            <Button size='large' onClick={onContinue}>
+            <Button
+              variant='secondary'
+              size='large'
+              display='block'
+              onClick={onContinue}
+            >
               계속 작성하기
+            </Button>
+            <Button
+              variant='dark'
+              size='large'
+              display='block'
+              onClick={onLeave}
+            >
+              로비로 가기
             </Button>
           </Dialog.Footer>
         </>
       )}
     </Dialog>
   );
-}
-
-function FeedbackExitTime({ store }: { store: FeedbackStore }) {
-  const seconds = useStore(store, (state) => state.seconds);
-  return <strong className={styles.error}>{formatTime(seconds)}</strong>;
 }

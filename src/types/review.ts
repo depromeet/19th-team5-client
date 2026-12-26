@@ -10,20 +10,42 @@ export type KeywordOption = {
   label: string;
   exclusive?: boolean;
 };
-export type FeedbackCandidate = {
+/** 평가표 옆에 보여 주는 면접 중 메모. tag는 "1부 Q2"처럼 쓴다. */
+export type FeedbackMemo = {
   id: string;
-  label: string;
-  name: string;
+  tag: string;
+  title: string;
+  body: string;
+};
+export type FeedbackInterviewee = {
+  /** 면접자 예약 ID. 평가표 제출의 intervieweeId */
+  id: string;
+  nickname: string;
   imageUrl: string | null;
-  memos: { part: string; title: string; body: string }[];
+  /** 이 면접관이 이미 평가표를 냈는지 */
+  submitted: boolean;
+  memos: readonly FeedbackMemo[];
 };
 export type InterviewFeedback = {
-  candidates: FeedbackCandidate[];
-  keywords: Record<KeywordGroup, KeywordOption[]>;
+  /** 작성 중인 평가표를 브라우저에 저장할 때 쓰는 키 */
+  draftKey: string;
+  interviewer: { nickname: string; imageUrl: string | null };
   scheduleLabel: string;
-  durationMinutes: number;
+  /** 평가표 마감 시각(ms). 정규방은 면접 당일 23:59:59 KST */
   deadline: number;
-  drafts: Record<string, FeedbackDraft>;
+  interviewees: readonly FeedbackInterviewee[];
+  keywords: Record<KeywordGroup, readonly KeywordOption[]>;
+};
+/** 평가표 제출과 제출 현황 조회. 회원은 서버로, 로컬 모의 모드는 가짜로 보낸다. */
+export type FeedbackApi = {
+  submit: (
+    id: string,
+    draft: FeedbackDraft,
+  ) => Promise<{ ticketGranted: boolean }>;
+  /** 서버가 기록한 제출 완료 면접자 ID. 확인하지 못하면 undefined */
+  refresh: () => Promise<ReadonlySet<string> | undefined>;
+  /** 지금 면접권 잔액. 확인하지 못하면 undefined */
+  ticketBalance: () => Promise<number | undefined>;
 };
 export type ReceivedKeyword = {
   label: string;

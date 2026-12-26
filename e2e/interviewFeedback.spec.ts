@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 test('받은 평가는 직접 열어 조회할 수 있고 작성 시간을 시작하지 않는다', async ({
   page,
@@ -40,165 +40,138 @@ test('받은 평가는 직접 열어 조회할 수 있고 작성 시간을 시�
   await expect(page.getByText(/가설 → 성공 지표/)).toBeVisible();
   await page.clock.fastForward(6 * 60_000);
   await page.goto('/write-review');
-  await expect(page.getByRole('textbox')).toBeEditable();
+  await expect(page.getByRole('textbox').first()).toBeEditable();
   await expect(page.getByRole('timer')).toBeVisible();
 });
 
-test('좁은 화면에서 제출 시 첫 누락 항목으로 이동한다', async ({ page }) => {
+function interviewee(page: Page, name: string) {
+  return page.getByRole('region', { name, exact: true });
+}
+
+async function fill(page: Page, name: string) {
+  const section = interviewee(page, name);
+  await section.getByText('구체적인 사례', { exact: true }).click();
+  await section.getByText('없어요', { exact: true }).click();
+}
+
+test('면접자 전원의 평가표를 한 화면에 두고 빈칸이 있으면 제출 전에 안내한다', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/write-review');
-  const submit = page.getByRole('button', { name: '제출하기' });
-  await page.getByText('구체적인 사례', { exact: true }).click();
-  await submit.click();
+  await expect(interviewee(page, '차분한 수달')).toBeVisible();
+  await expect(interviewee(page, '씩씩한 토끼')).toBeVisible();
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  await fill(page, '차분한 수달');
+  await expect(page.getByText('1 / 2명')).toBeVisible();
+  await page.getByRole('button', { name: '제출하기' }).click();
+  const blank = page.getByRole('dialog', {
+    name: '아직 고르지 않은 항목이 있어요',
+  });
+  await blank.getByRole('button', { name: '계속 작성하기' }).click();
+  await expect(blank).toBeHidden();
+  const second = interviewee(page, '씩씩한 토끼');
   await expect(
-    page.getByRole('checkbox', { name: '답변이 길어요' }),
+    second.getByRole('checkbox', { name: '구체적인 사례' }),
   ).toBeFocused();
-  await expect(page.getByRole('alert')).toBeInViewport();
-  await page.getByText('없어요', { exact: true }).click();
-  await submit.click();
+  await expect(second.getByText('1개 이상 선택해주세요.')).toHaveCount(2);
   await expect(
-    page.getByRole('dialog', { name: '면접자 A 평가를 제출했어요' }),
-  ).toBeVisible();
-  await expect(page.getByRole('tab', { name: '면접자 A' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+    interviewee(page, '차분한 수달').getByText('1개 이상 선택해주세요.'),
+  ).toHaveCount(0);
 });
 
-test('키보드로 평가 탭을 이동해도 면접자별 미저장 입력을 유지한다', async ({
-  page,
-}) => {
+test('키워드 규칙과 한 줄 평을 검사한다', async ({ page }) => {
   await page.goto('/write-review');
-  const first = page.getByRole('tab', { name: '면접자 A' });
-  const second = page.getByRole('tab', { name: '면접자 B' });
-  const comment = page.getByRole('textbox');
-  await comment.fill('첫 번째 면접자');
-  await first.focus();
-  await page.keyboard.press('ArrowLeft');
-  await expect(second).toBeFocused();
-  await expect(second).toHaveAttribute('aria-selected', 'true');
-  await expect(comment).toBeEmpty();
-  await comment.fill('두 번째 면접자');
-  await second.focus();
-  await page.keyboard.press('Home');
-  await expect(first).toBeFocused();
-  await expect(second).toHaveAttribute('tabindex', '-1');
-  await expect(comment).toHaveValue('첫 번째 면접자');
-  await page.keyboard.press('End');
-  await expect(second).toBeFocused();
-  await expect(comment).toHaveValue('두 번째 면접자');
-});
-
-test('필수 키워드와 한 줄 평을 로컬에서 검사하고 임시 저장한다', async ({
-  page,
-}) => {
-  await page.goto('/write-review');
-  const submit = page.getByRole('button', { name: '제출하기' });
-  const comment = page.getByLabel('한 줄 평 (선택)');
-  await submit.click();
-  await expect(page.getByText('1개 이상 선택해주세요.')).toHaveCount(2);
-  await page.getByText('구체적인 사례', { exact: true }).click();
-  await page.getByText('근거가 부족해요', { exact: true }).click();
-  await page.getByText('없어요', { exact: true }).click();
-  await expect(page.getByLabel('근거가 부족해요')).not.toBeChecked();
+  const section = interviewee(page, '차분한 수달');
+  const comment = section.getByLabel('한 줄 평 (선택)');
+  await section.getByText('근거가 부족해요', { exact: true }).click();
+  await section.getByText('없어요', { exact: true }).click();
+  await expect(section.getByLabel('근거가 부족해요')).not.toBeChecked();
   await comment.fill('가'.repeat(101));
   await expect(
-    page.getByText('한 줄 평은 100자 이내로 작성해주세요.'),
+    section.getByText('한 줄 평은 100자 이내로 작성해주세요.'),
   ).toBeVisible();
-  await expect(submit).toBeDisabled();
   for (const word of ['시발', '바보멍청이똥개']) {
     await comment.fill(word);
     await expect(comment).toHaveAttribute('aria-invalid', 'true');
-    await expect(submit).toBeDisabled();
   }
-  const savedDraft = '구체적으로 설명해 주셔서 좋았어요.';
-  await comment.fill(savedDraft);
-  await submit.click();
-  const submitted = page.getByRole('dialog', {
-    name: '면접자 A 평가를 제출했어요',
-  });
-  await expect(submitted).toContainText('아직 면접자 B 평가가 남았어요');
-  // 계속 작성하면 아직 제출하지 않은 면접자로 옮긴다.
-  await submitted.getByRole('button', { name: '계속 작성하기' }).click();
-  await expect(submitted).toBeHidden();
-  await expect(page.getByRole('tab', { name: '면접자 B' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
-  await expect(comment).toBeEditable();
-  await page.getByRole('button', { name: '임시 저장' }).click();
-  await expect(page.getByText('임시 저장했어요.')).toBeVisible();
-  await page.reload();
-  await expect(comment).toHaveValue(savedDraft);
-  await expect(comment).toBeEditable();
-  await expect(page.getByRole('timer')).toBeVisible();
+  await section.getByText('구체적인 사례', { exact: true }).click();
+  await fill(page, '씩씩한 토끼');
+  // 키워드를 다 골랐으면 팝업 없이 고칠 한 줄 평으로 옮긴다.
+  await page.getByRole('button', { name: '제출하기' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(comment).toBeFocused();
+  await comment.fill('첫 줄\n둘째 줄');
+  await expect(comment).toHaveValue('첫 줄 둘째 줄');
 });
 
-test('임시 저장과 이탈 확인은 면접자별 입력을 보존한다', async ({ page }) => {
+test('작성 중인 평가표는 브라우저에 자동 저장하고 이탈 전에 확인한다', async ({
+  page,
+}) => {
   await page.goto('/write-review');
-  const comment = page.getByLabel('한 줄 평 (선택)');
-  await comment.fill('첫 번째 면접자의 의견');
-  await page.getByRole('button', { name: '임시 저장' }).click();
-  await page.reload();
-  await expect(comment).toHaveValue('첫 번째 면접자의 의견');
-  await page.getByRole('tab', { name: '면접자 B' }).click();
+  const comment = interviewee(page, '씩씩한 토끼').getByLabel(
+    '한 줄 평 (선택)',
+  );
+  await fill(page, '차분한 수달');
   await comment.fill('두 번째 면접자의 의견');
-  await page.getByRole('link', { name: 'MOING 홈' }).click();
-  const dialog = page.getByRole('dialog', { name: /평가 작성을 나갈까요/ });
-  await dialog.getByRole('button', { name: '계속 작성하기' }).click();
+  await page.reload();
   await expect(comment).toHaveValue('두 번째 면접자의 의견');
+  await expect(
+    interviewee(page, '차분한 수달').getByLabel('없어요'),
+  ).toBeChecked();
+  await page.getByRole('button', { name: '로비로 돌아가기' }).click();
+  const leave = page.getByRole('dialog', { name: '피드백을 나중에 남길까요?' });
+  await expect(leave).toContainText('오늘 자정');
+  await leave.getByRole('button', { name: '계속 작성하기' }).click();
+  await expect(leave).toBeHidden();
+  // 홈 로고처럼 다른 곳으로 나가도 같은 확인을 거쳐 그곳으로 간다.
   await page.getByRole('link', { name: 'MOING 홈' }).click();
-  await dialog.getByRole('button', { name: '나가기' }).click();
+  await leave.getByRole('button', { name: '로비로 가기' }).click();
   await expect(page).toHaveURL('/');
-  await page.goBack();
-  await expect(page).toHaveURL('/write-review');
-  await expect(comment).toHaveValue('첫 번째 면접자의 의견');
-  await page.getByRole('tab', { name: '면접자 B' }).click();
+  await page.goto('/write-review');
   await expect(comment).toHaveValue('두 번째 면접자의 의견');
 });
 
-test('새로고침과 이탈 팝업이 마감 시간을 연장하지 않는다', async ({ page }) => {
+test('새로고침이 마감을 늦추지 않고, 마감되면 제출할 수 없다고 안내한다', async ({
+  page,
+}) => {
   await page.clock.install();
   await page.goto('/write-review');
   await expect(page.getByRole('timer')).toBeVisible();
   await page.clock.fastForward(240_000);
   await page.reload();
   await expect(page.getByRole('timer')).toContainText(/0[01]:/);
-  await page.getByRole('link', { name: 'MOING 홈' }).click();
-  await expect(
-    page.getByRole('dialog', { name: /평가 작성을 나갈까요/ }),
-  ).toBeVisible();
   await page.clock.fastForward(61_000);
   const expired = page.getByRole('dialog', { name: /시간이 종료/ });
-  await expect(expired).toBeVisible();
-  await expired.getByRole('button', { name: '확인' }).click();
-  await expect(expired).not.toBeVisible();
-  await expect(page).toHaveURL('/write-review');
+  await expect(expired).toContainText('자정까지');
+  await expect(expired).not.toContainText('자동');
   await expect(page.getByRole('button', { name: '제출하기' })).toBeDisabled();
-  await expect(page.getByLabel('한 줄 평 (선택)')).toBeDisabled();
   await page.reload();
   await expect(expired).toBeVisible();
+  await expired.getByRole('button', { name: '로비로 돌아가기' }).click();
+  await expect(page).toHaveURL('/lobby');
 });
 
-test('모든 면접자를 제출하면 이탈 확인 없이 로비로 돌아간다', async ({
+test('전원을 확인 후 한 번에 제출하면 면접권 지급을 안내하고 로비로 돌아간다', async ({
   page,
 }) => {
   await page.goto('/write-review');
-  for (const label of ['면접자 A', '면접자 B']) {
-    await page.getByRole('tab', { name: label }).click();
-    await page.getByText('구체적인 사례', { exact: true }).click();
-    await page.getByText('없어요', { exact: true }).click();
-    await page.getByRole('button', { name: '제출하기' }).click();
-    const submitted = page.getByRole('dialog', {
-      name: `${label} 평가를 제출했어요`,
-    });
-    await expect(submitted).toBeVisible();
-    if (label === '면접자 A') {
-      await submitted.getByRole('button', { name: '계속 작성하기' }).click();
-      continue;
-    }
-    await expect(submitted).toContainText('모든 면접자의 평가를 제출했어요');
-    await submitted.getByRole('button', { name: '로비로 돌아가기' }).click();
-  }
+  await fill(page, '차분한 수달');
+  await fill(page, '씩씩한 토끼');
+  await expect(page.getByText('2 / 2명')).toBeVisible();
+  await page.getByRole('button', { name: '제출하기' }).click();
+  const confirm = page.getByRole('dialog', { name: '평가를 모두 마쳤나요?' });
+  await confirm.getByRole('button', { name: '계속 작성하기' }).click();
+  await expect(confirm).toBeHidden();
+  await page.getByRole('button', { name: '제출하기' }).click();
+  await confirm.getByRole('button', { name: '제출하기' }).click();
+  const reward = page.getByRole('dialog', { name: /면접권 1장을 지급합니다/ });
+  await expect(reward).toContainText('+1장');
+  await expect(reward).toContainText('4장');
+  await expect(reward).not.toContainText('다음 레벨');
+  await reward.getByRole('button', { name: '로비로 돌아가기' }).click();
   await expect(page).toHaveURL('/lobby');
+  await page.goto('/write-review');
+  await expect(page.getByText('이미 제출한 피드백이에요.')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: '제출 완료' })).toBeDisabled();
 });

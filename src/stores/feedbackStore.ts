@@ -3,12 +3,11 @@ import type { FeedbackDraft } from '@/types/review';
 
 type FeedbackState = {
   drafts: Record<string, FeedbackDraft>;
-  activeId: string | undefined;
-  attemptedIds: ReadonlySet<string>;
+  /** 제출을 한 번 눌렀는지. 그 뒤부터 빠진 항목을 표시한다. */
+  attempted: boolean;
   seconds: number;
-  selectCandidate: (id: string) => void;
   editDraft: (id: string, draft: FeedbackDraft) => void;
-  markAttempted: (id: string) => void;
+  markAttempted: () => void;
   setSeconds: (seconds: number) => void;
 };
 
@@ -18,16 +17,11 @@ export function createFeedbackStore(
 ) {
   return createStore<FeedbackState>()((set) => ({
     drafts,
-    activeId: undefined,
-    attemptedIds: new Set(),
+    attempted: false,
     seconds,
-    selectCandidate: (activeId) => set({ activeId }),
     editDraft: (id, draft) =>
       set(({ drafts }) => ({ drafts: { ...drafts, [id]: draft } })),
-    markAttempted: (id) =>
-      set(({ attemptedIds }) => ({
-        attemptedIds: new Set([...attemptedIds, id]),
-      })),
+    markAttempted: () => set({ attempted: true }),
     setSeconds: (seconds) =>
       set((state) => (state.seconds === seconds ? state : { seconds })),
   }));
