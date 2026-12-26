@@ -19,7 +19,12 @@ import {
 } from '@/hooks/reservation/useMemberReservations';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
-import { formatRoomTime, preparationLeadTime } from '@/utils/reservation';
+import {
+  canBookMemberRoom,
+  isOnDemand,
+  roomTimestamp,
+} from '@/utils/memberBooking';
+import { formatRoomTime } from '@/utils/reservation';
 import * as styles from '../ReservationLayout.css';
 import {
   BookingConfirmation,
@@ -39,7 +44,9 @@ export function BookingReceipt({ receipt }: { receipt: MemberReservation }) {
     >
       <Dialog.Header>면접 예약이 완료됐어요</Dialog.Header>
       <Dialog.Description className={ticket.warning}>
-        10분 넘게 늦으면 노쇼 경고 1회, 2회 쌓이면 이용이 제한돼요.
+        {isOnDemand(receipt.room)
+          ? '면접 종료 전까지 입장할 수 있어요.'
+          : '10분 넘게 늦으면 노쇼 경고 1회, 2회 쌓이면 이용이 제한돼요.'}
       </Dialog.Description>
       <Dialog.Body className={styles.stack}>
         <BookingTicket receipt={receipt} />
@@ -51,7 +58,11 @@ export function BookingReceipt({ receipt }: { receipt: MemberReservation }) {
             </>
           )}
           <dt>취소</dt>
-          <dd>{formatRoomTime(Date.parse(receipt.cancelableUntil))} 전까지</dd>
+          <dd>
+            {isOnDemand(receipt.room)
+              ? '면접 시작 전까지'
+              : `${formatRoomTime(roomTimestamp(receipt.cancelableUntil) ?? 0)} 전까지`}
+          </dd>
         </dl>
       </Dialog.Body>
       <Dialog.Footer className={ticket.actions}>
@@ -113,9 +124,8 @@ export function RoomBooking({
         {selectedRole ? '예약 상세보기' : '내 예약 보기'}
       </Link>
     );
-  const open =
-    room.status === 'OPEN' &&
-    Date.parse(room.startsAt) - now > preparationLeadTime;
+  const open = canBookMemberRoom(room, now);
+  const free = isOnDemand(room);
   return (
     <>
       {!open && selectedRole && <Button disabled>예약 마감</Button>}
@@ -214,15 +224,22 @@ export function RoomBooking({
         onCancel={() => !book.isPending && setRole(null)}
       >
         {selectedRole && role ? (
-          <BookingConfirmation role={role} startsAt={room.startsAt} />
+          <BookingConfirmation
+            role={role}
+            startsAt={room.startsAt}
+            free={free}
+          />
         ) : (
           <>
             <Dialog.Header>
               {role === 'INTERVIEWER' ? '면접관으로' : '면접자로'} 예약할까요?
             </Dialog.Header>
             <Dialog.Description>
-              {formatRoomTime(Date.parse(room.startsAt))} · {room.title} ·{' '}
-              {role === 'INTERVIEWEE'
+              {free
+                ? '자유방'
+                : formatRoomTime(roomTimestamp(room.startsAt) ?? 0)}{' '}
+              · {room.title} ·{' '}
+              {role === 'INTERVIEWEE' && !free
                 ? '면접권 1장을 사용해요.'
                 : '면접권을 사용하지 않아요.'}
             </Dialog.Description>

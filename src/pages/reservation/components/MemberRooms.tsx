@@ -14,10 +14,11 @@ import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import { visuallyHidden } from '@/styles/a11y.css';
 import {
-  formatRoomDate,
-  formatRoomTime,
-  preparationLeadTime,
-} from '@/utils/reservation';
+  canBookMemberRoom,
+  isOnDemand,
+  roomTimestamp,
+} from '@/utils/memberBooking';
+import { formatRoomDate, formatRoomTime } from '@/utils/reservation';
 import * as styles from '../ReservationLayout.css';
 import { BookingReceipt, RoomBooking } from './MemberBookings';
 import * as card from './RoomCard.css';
@@ -39,11 +40,15 @@ const statusLabels = {
 };
 
 export function RoomSummary({ room }: { room: Room }) {
-  const start = Date.parse(room.startsAt);
+  const start = roomTimestamp(room.startsAt);
   return (
     <>
-      <time dateTime={room.startsAt}>
-        {formatRoomDate(start)} {formatRoomTime(start)}
+      <time dateTime={room.startsAt ?? undefined}>
+        {isOnDemand(room)
+          ? '99:99 (자유방)'
+          : start !== undefined
+            ? `${formatRoomDate(start)} ${formatRoomTime(start)}`
+            : '–'}
       </time>
       <h2 className={card.title}>{room.title}</h2>
       <p>
@@ -98,14 +103,12 @@ export function MemberRoomList({
   );
   if (selectedRole) {
     const filtered = rooms.data
-      ?.filter(
-        (room) =>
-          room.status === 'OPEN' &&
-          Date.parse(room.startsAt) - now > preparationLeadTime,
-      )
+      ?.filter((room) => canBookMemberRoom(room, now))
       .sort(
         (a, b) =>
-          Date.parse(a.startsAt) - Date.parse(b.startsAt) || a.id - b.id,
+          Number(isOnDemand(b)) - Number(isOnDemand(a)) ||
+          (roomTimestamp(a.startsAt) ?? 0) - (roomTimestamp(b.startsAt) ?? 0) ||
+          a.id - b.id,
       );
     return (
       <section className={styles.stack}>
@@ -142,8 +145,10 @@ export function MemberRoomList({
                   return (
                     <tr key={room.id}>
                       <td>
-                        <time dateTime={room.startsAt}>
-                          {formatRoomTime(Date.parse(room.startsAt))}
+                        <time dateTime={room.startsAt ?? undefined}>
+                          {isOnDemand(room)
+                            ? '99:99'
+                            : formatRoomTime(roomTimestamp(room.startsAt) ?? 0)}
                         </time>
                       </td>
                       <th scope='row'>

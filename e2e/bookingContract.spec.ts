@@ -24,9 +24,6 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
     cancelableUntil: '2026-12-13T10:00:00Z',
     waitingRoomOpensAt: '2026-12-13T10:45:00Z',
   };
-  let questions: { question: string; intent: string }[] = [];
-  let documentsUnavailable = false;
-  let includeActivityLevel = false;
   let booked = false;
   let conflict = true;
   let posts = 0;
@@ -54,41 +51,6 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
           ticketBalance: booked ? 1 : 2,
         },
       });
-    if (documentsUnavailable && path.endsWith('/31/interviewees'))
-      return route.fulfill({ status: 503, json: {} });
-    if (path.endsWith('/31/interviewees'))
-      return route.fulfill({
-        json: {
-          items: [
-            {
-              intervieweeId: 97,
-              nickname: '수달',
-              careerLevel: 'UNDER_1Y',
-              ...(includeActivityLevel && {
-                activityLevel: {
-                  current: 2,
-                  name: 'Level 2',
-                  next: 3,
-                  interviewsToNext: 5,
-                },
-              }),
-              experiences: [],
-              coverLetters: [{ content: '디자인 경험' }],
-              portfolios: [
-                {
-                  fileName: 'sample.pdf',
-                  downloadUrl: 'https://example.test/file',
-                  expiresAt: '2020-01-01T00:00:00Z',
-                },
-              ],
-            },
-          ],
-        },
-      });
-    if (path.endsWith('/31/interviewees/97/questions')) {
-      if (req.method() === 'PUT') questions = req.postDataJSON().items;
-      return route.fulfill({ json: { items: questions } });
-    }
     if (path.endsWith('/interview-rooms/31'))
       return route.fulfill({
         json: { ...room, myReservationId: booked ? 501 : null },
@@ -157,61 +119,24 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
   booked = true;
   await page.clock.setFixedTime(new Date('2026-12-13T09:59:00Z'));
   await page.goto('/reservations/rooms/31/preparation');
-  await expect(page.getByText(/사전 질문 작성 시간이 아니에요/)).toBeVisible();
+  await expect(
+    page.getByText('사전 질문은 대기실 입장 후 작성할 수 있어요.'),
+  ).toBeVisible();
+  await expect(page.getByRole('textbox')).toHaveCount(0);
   await page.clock.setFixedTime(new Date('2026-12-13T10:00:00Z'));
   await page.goto('/reservations/mine');
-  await page.getByRole('link', { name: '면접 준비' }).click();
-  await expect(page.getByText('디자인 경험')).toBeVisible();
-  await page.getByRole('button', { name: '질문 추가' }).click();
-  await page.getByLabel('질문', { exact: true }).fill('어떤 경험이 있나요?');
-  await page.getByRole('link', { name: '내 예약', exact: true }).last().click();
-  await page.getByRole('button', { name: '계속 작성' }).click();
-  documentsUnavailable = true;
-  await page.getByRole('button', { name: 'sample.pdf 링크 갱신' }).click();
-  await expect(page.getByRole('alert')).toContainText(
-    '서류를 불러오지 못했어요.',
+  await expect(page.getByRole('link', { name: '면접 준비' })).toHaveCount(0);
+  await page.clock.setFixedTime(new Date(reservation.waitingRoomOpensAt));
+  await expect(page.getByRole('link', { name: '대기실 입장' })).toBeVisible();
+  await page.goto('/reservations/rooms/31/preparation');
+  await expect(page.getByRole('link', { name: '대기실 입장' })).toHaveAttribute(
+    'href',
+    '/interviews/31/waiting-room',
   );
-  await expect(page.getByLabel('질문', { exact: true })).toHaveValue(
-    '어떤 경험이 있나요?',
-  );
-  documentsUnavailable = false;
-  await page.getByRole('button', { name: '다시 조회' }).click();
-  await page.getByLabel('의도', { exact: true }).fill('협업 경험');
-  await expect(page.getByText('저장했어요.')).toBeVisible();
-  expect(questions).toEqual([
-    { question: '어떤 경험이 있나요?', intent: '협업 경험' },
-  ]);
-  includeActivityLevel = true;
-  await page.reload();
-  await expect(page.getByText('Level 2', { exact: true })).toBeVisible();
-  await expect(page.getByLabel('의도', { exact: true })).toHaveValue(
-    '협업 경험',
-  );
+  await expect(page.getByRole('textbox')).toHaveCount(0);
   expect({ posts, deletes, unexpected }).toEqual({
     posts: 2,
     deletes: 1,
     unexpected: [],
   });
-
-  await page.route('**/31/interviewees', (route) =>
-    route.fulfill({ status: 403, json: { code: 'DOCUMENTS_NOT_OPEN' } }),
-  );
-  await page.getByRole('button', { name: 'sample.pdf 링크 갱신' }).click();
-  await expect(page.getByRole('alert')).toContainText(
-    '서류 열람 시간이 아니에요.',
-  );
-  await expect(page.getByText('디자인 경험')).toHaveCount(0);
-
-  await page.unroute('**/31/interviewees');
-  await page.reload();
-  await page.getByLabel('질문', { exact: true }).fill('마감 직전 미저장 변경');
-  await page.clock.setFixedTime(new Date(reservation.waitingRoomOpensAt));
-  await expect(page.getByText(/사전 질문 작성 시간이 아니에요/)).toBeVisible();
-  await expect(page.getByRole('textbox')).toHaveCount(0);
-  expect(questions[0].question).toBe('어떤 경험이 있나요?');
-  await page.reload();
-  await expect(page.getByRole('button', { name: '질문 추가' })).toHaveCount(0);
-  await page.getByRole('link', { name: '내 예약', exact: true }).last().click();
-  await expect(page.getByRole('link', { name: '대기실 입장' })).toBeVisible();
-  await expect(page.getByRole('link', { name: '면접 준비' })).toHaveCount(0);
 });

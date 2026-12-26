@@ -11,10 +11,12 @@ export function WrittenQuestionPanel({
   questions,
   candidateLabel,
   footer,
+  canEdit = false,
 }: {
   questions: readonly WrittenQuestion[];
   candidateLabel?: string;
   footer?: ReactNode;
+  canEdit?: boolean;
 }) {
   const headingId = useId();
 
@@ -26,7 +28,9 @@ export function WrittenQuestionPanel({
           {questions.length}개
         </h2>
         <p className={styles.helper}>
-          대기실에서는 미리 작성한 질문만 확인할 수 있어요.
+          {canEdit
+            ? '작성한 질문을 확인할 수 있어요.'
+            : '대기실에서는 미리 작성한 질문만 확인할 수 있어요.'}
         </p>
       </div>
       <div className={styles.scrollArea}>

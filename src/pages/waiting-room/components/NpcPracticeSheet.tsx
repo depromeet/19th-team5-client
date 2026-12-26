@@ -4,11 +4,13 @@ import {
   IconChevronRightLine,
   IconXmarkLine,
 } from '@karrotmarket/react-monochrome-icon';
-import { type ReactNode, useId, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useState } from 'react';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
 import { IconButton } from '@/components/common/IconButton';
+import { Timer } from '@/components/common/Timer';
+import { usePracticeCountdown } from '@/hooks/waiting-room/usePracticeCountdown';
 import type { Npc, NpcQuestion } from '@/types/waiting-room/npc';
 import * as styles from './NpcPracticeSheet.css';
 
@@ -17,10 +19,9 @@ type NpcPracticeSheetProps = {
   npc: Npc;
   questions: readonly NpcQuestion[];
   onClose: () => void;
+  localTimedPractice?: boolean;
   timedPractice?: {
-    startClassName?: string;
-    paused?: boolean;
-    renderTimer: (paused: boolean) => ReactNode;
+    timerClassName?: string;
     endDescription: string;
     onFinish: () => void;
   };
@@ -34,6 +35,7 @@ export function NpcPracticeSheet({
   isOpen,
   npc,
   questions,
+  localTimedPractice = false,
   timedPractice,
   onClose,
 }: NpcPracticeSheetProps) {
@@ -43,6 +45,8 @@ export function NpcPracticeSheet({
   const [isPracticing, setIsPracticing] = useState(false);
   const [isEndConfirmOpen, setIsEndConfirmOpen] = useState(false);
   const question = questions[index];
+  // C-12 모범답안 엣지: 실제 대기실에선 답안을 읽다가 종료하면 대기실로 돌아간다.
+  const isAnswerExit = localTimedPractice && showAnswer;
 
   function changeQuestion(nextIndex: number) {
     setIndex(nextIndex);
@@ -55,10 +59,14 @@ export function NpcPracticeSheet({
     else onClose();
   }
 
-  function endPractice() {
+  function returnToQuestion() {
     setIsPracticing(false);
     setShowAnswer(false);
     setIsEndConfirmOpen(false);
+  }
+
+  function endPractice() {
+    returnToQuestion();
     if (timedPractice) timedPractice.onFinish();
     else onClose();
   }
@@ -68,7 +76,9 @@ export function NpcPracticeSheet({
   return (
     <>
       <BottomSheet
-        className={timedPractice ? styles.timed : undefined}
+        className={
+          timedPractice || localTimedPractice ? styles.timed : undefined
+        }
         isOpen={isOpen}
         onRequestClose={requestClose}
         aria-labelledby={nameId}
@@ -112,7 +122,9 @@ export function NpcPracticeSheet({
           }
         >
           <BottomSheet.Panel variant={showAnswer ? 'highlighted' : 'default'}>
-            <div className={styles.card}>
+            <div
+              className={localTimedPractice ? styles.localCard : styles.card}
+            >
               {(questions.length > 1 || showAnswer) && (
                 <div className={styles.navigation}>
                   <div className={styles.meta}>
@@ -133,7 +145,9 @@ export function NpcPracticeSheet({
                       <IconButton
                         variant='filled'
                         aria-label='이전 질문'
-                        disabled={index === 0}
+                        disabled={
+                          index === 0 || (localTimedPractice && isPracticing)
+                        }
                         onClick={() => changeQuestion(index - 1)}
                       >
                         <IconChevronLeftLine />
@@ -141,7 +155,10 @@ export function NpcPracticeSheet({
                       <IconButton
                         variant='filled'
                         aria-label='다음 질문'
-                        disabled={index === questions.length - 1}
+                        disabled={
+                          index === questions.length - 1 ||
+                          (localTimedPractice && isPracticing)
+                        }
                         onClick={() => changeQuestion(index + 1)}
                       >
                         <IconChevronRightLine />
@@ -150,7 +167,11 @@ export function NpcPracticeSheet({
                   )}
                 </div>
               )}
-              <div className={styles.details}>
+              <div
+                className={
+                  localTimedPractice ? styles.localDetails : styles.details
+                }
+              >
                 {showAnswer ? (
                   <p className={styles.answer}>{question.answer}</p>
                 ) : (
@@ -163,6 +184,7 @@ export function NpcPracticeSheet({
                     showAnswer ? '질문으로 돌아가기' : '모범답안 보기'
                   }
                   aria-expanded={showAnswer}
+                  disabled={localTimedPractice && isPracticing}
                   onClick={() => setShowAnswer(!showAnswer)}
                 >
                   <IconArrowClockwiseCircularLine
@@ -171,32 +193,37 @@ export function NpcPracticeSheet({
                   />
                   {showAnswer
                     ? '카드를 누르면 질문으로 돌아가요'
-                    : '카드를 누르면 모범답안을 볼 수 있어요'}
+                    : localTimedPractice && isPracticing
+                      ? '연습이 끝나면 모범답안을 볼 수 있어요'
+                      : '카드를 누르면 모범답안을 볼 수 있어요'}
                 </button>
               </div>
-              {isPracticing &&
-                timedPractice?.renderTimer(
-                  isEndConfirmOpen || !!timedPractice.paused,
-                )}
+              {isPracticing && (timedPractice || localTimedPractice) && (
+                <PracticeTimer
+                  paused={!!timedPractice && isEndConfirmOpen}
+                  className={timedPractice?.timerClassName}
+                  onFinish={timedPractice?.onFinish ?? returnToQuestion}
+                />
+              )}
               <div className={styles.actions}>
                 <Button
-                  variant={isPracticing ? 'dark' : 'primary'}
+                  variant={isPracticing || isAnswerExit ? 'dark' : 'primary'}
                   size='large'
                   display='block'
-                  className={
-                    isPracticing || timedPractice?.paused
-                      ? undefined
-                      : timedPractice?.startClassName
-                  }
                   onClick={() => {
-                    if (isPracticing) setIsEndConfirmOpen(true);
-                    else {
-                      if (timedPractice) setShowAnswer(false);
+                    if (isAnswerExit) {
+                      endPractice();
+                    } else if (isPracticing) {
+                      if (localTimedPractice) returnToQuestion();
+                      else setIsEndConfirmOpen(true);
+                    } else {
+                      if (timedPractice || localTimedPractice)
+                        setShowAnswer(false);
                       setIsPracticing(true);
                     }
                   }}
                 >
-                  {isPracticing ? '연습 끝내기' : '연습하기'}
+                  {isPracticing || isAnswerExit ? '연습 끝내기' : '연습하기'}
                 </Button>
                 {isPracticing && !timedPractice && (
                   <span
@@ -244,5 +271,25 @@ export function NpcPracticeSheet({
         </Dialog.Footer>
       </Dialog>
     </>
+  );
+}
+
+/** 실제 대기실과 튜토리얼이 공통으로 사용하는 30초 연습 타이머. */
+function PracticeTimer({
+  paused,
+  className,
+  onFinish,
+}: {
+  paused: boolean;
+  className?: string;
+  onFinish: () => void;
+}) {
+  const remaining = usePracticeCountdown(30, paused);
+  const finish = useEffectEvent(onFinish);
+  useEffect(() => {
+    if (!paused && remaining === 0) finish();
+  }, [remaining, paused]);
+  return (
+    <Timer seconds={remaining} label='남은 연습 시간' className={className} />
   );
 }

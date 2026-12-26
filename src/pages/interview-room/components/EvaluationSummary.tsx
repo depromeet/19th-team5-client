@@ -1,7 +1,7 @@
 import { useState } from 'react';
+import { InterviewSummary } from '@/components/interview/InterviewSummary';
 import { useCountdown } from '@/hooks/common/useCountdown';
 import { formatTime, toDurationString } from '@/utils/formatTime';
-import * as styles from './EvaluationSummary.css';
 
 type EvaluationSummaryProps = {
   /** 평가표를 낼 수 있는 시간(초). 처음 보인 때부터 센다. */
@@ -16,19 +16,19 @@ export function EvaluationSummary({
   const remainingSeconds = useCountdown(evaluationSeconds, openedAt);
 
   return (
-    <dl className={styles.summary}>
-      <div className={styles.row}>
-        <dt>평가표 마감</dt>
-        <dd className={styles.deadline}>
-          <time dateTime={toDurationString(remainingSeconds)}>
-            {formatTime(remainingSeconds)}
-          </time>
-        </dd>
-      </div>
-      <div className={styles.row}>
-        <dt>면접권</dt>
-        <dd className={styles.reward}>평가표를 내면 +1장</dd>
-      </div>
-    </dl>
+    <InterviewSummary
+      rows={[
+        {
+          label: '평가표 마감',
+          tone: 'deadline',
+          value: (
+            <time dateTime={toDurationString(remainingSeconds)}>
+              {formatTime(remainingSeconds)}
+            </time>
+          ),
+        },
+        { label: '면접권', value: '평가표를 내면 +1장' },
+      ]}
+    />
   );
 }

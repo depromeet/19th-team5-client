@@ -3,17 +3,24 @@ import { Link } from 'react-router';
 import { getEvaluationStatus } from '@/apis/reviewApi';
 import { button } from '@/components/common/Button.css';
 import { Dialog } from '@/components/common/Dialog';
+import { centeredText } from '@/components/common/Dialog.css';
+import { InterviewSummary } from '@/components/interview/InterviewSummary';
 import { interviewPaths, reservationPaths } from '@/constants/common/paths';
 import { isDemoRoom } from '@/constants/demoRoom';
 import { useNow } from '@/hooks/common/useNow';
-import * as summary from '@/pages/interview-room/components/EvaluationSummary.css';
 import * as styles from '@/pages/interview-room/components/InterviewEndDialog.css';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import { formatTime } from '@/utils/formatTime';
 
-export function InterviewerEnd({ roomId }: { roomId: string }) {
-  const demo = isDemoRoom(roomId);
+export function InterviewerEnd({
+  roomId,
+  free,
+}: {
+  roomId: string;
+  free: boolean;
+}) {
+  const demo = !free && isDemoRoom(roomId);
   const email = useAuthStore((s) => s.email);
   const status = useQuery(
     {
@@ -35,32 +42,32 @@ export function InterviewerEnd({ roomId }: { roomId: string }) {
           alt=''
         />
       </div>
-      <Dialog.Header className={styles.centeredText}>
+      <Dialog.Header className={centeredText}>
         수고했어요, 면접 끝!
       </Dialog.Header>
-      <Dialog.Description className={styles.centeredText}>
+      <Dialog.Description className={centeredText}>
         {demo
           ? '시연 면접이 끝났어요.'
           : '마감 전까지 면접자 평가표를 남겨 주세요.'}
       </Dialog.Description>
       {!demo && (
         <Dialog.Body>
-          <dl className={summary.summary}>
-            <div className={summary.row}>
-              <dt>평가표 마감</dt>
-              <dd className={summary.deadline}>
-                {Number.isFinite(end)
+          <InterviewSummary
+            rows={[
+              {
+                label: '평가표 마감',
+                tone: 'deadline',
+                value: Number.isFinite(end)
                   ? formatTime(Math.max(0, Math.ceil((end - now) / 1000)))
                   : status.isPending
                     ? '확인 중'
-                    : '평가 화면에서 확인'}
-              </dd>
-            </div>
-            <div className={summary.row}>
-              <dt>면접권</dt>
-              <dd className={summary.reward}>평가표를 내면 +1장</dd>
-            </div>
-          </dl>
+                    : '평가 화면에서 확인',
+              },
+              ...(free
+                ? []
+                : [{ label: '면접권', value: '평가표를 내면 +1장' }]),
+            ]}
+          />
         </Dialog.Body>
       )}
       <Dialog.Footer>

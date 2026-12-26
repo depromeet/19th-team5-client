@@ -2,6 +2,7 @@ import { expect } from '@playwright/test';
 import { test } from './support/contract.ts';
 import { installFakeMicrophone } from './support/fakeMicrophone.ts';
 import { mockRoomAccess, passMicTest } from './support/memberRoom.ts';
+import { disableWebGL } from './support/webgl.ts';
 
 test.use({
   launchOptions: {
@@ -53,7 +54,7 @@ test('keeps the room available after microphone permission is denied', async ({
   expect(sent).not.toContain('voice.join');
 });
 
-test('대기 중에는 누구와도 음성을 주고받지 않고, 면접이 시작되면 음성에 참여할 수 있다', async ({
+test('면접관은 마이크 체크 후 음소거로 대기 음성에 참여하고 착석 시 연결을 재사용한다', async ({
   page,
 }) => {
   await mockRoomAccess(page);
@@ -101,22 +102,21 @@ test('대기 중에는 누구와도 음성을 주고받지 않고, 면접이 시
   });
   await page.goto('/interviews/31/waiting-room');
 
-  await passMicTest(page);
-  // 대기실에서는 로컬 마이크 체크만 하고 방 음성에는 참여하지 않는다.
+  await expect.poll(micRequests).toBeGreaterThan(0);
   const micTestRequests = await micRequests();
-  expect(micTestRequests).toBeGreaterThan(0);
+  await passMicTest(page);
   await expect(page.getByRole('heading', { name: '대기 중' })).toBeVisible();
-  await expect(page.getByRole('button', { name: '음성 참여' })).toHaveCount(0);
-  expect(sent).not.toContain('voice.join');
-
+  await expect.poll(() => sent).toContain('voice.join');
+  expect(sent).toContain('voice.setMuted');
+  expect(sent.indexOf('room.completeMicCheck')).toBeLessThan(
+    sent.indexOf('voice.join'),
+  );
+  const voiceRequests = await micRequests();
+  expect(voiceRequests).toBeGreaterThan(micTestRequests);
   startInterview?.();
   await expect(page.getByRole('heading', { name: '착석' })).toBeVisible();
-  // 착석 단계로 바뀌어도 사용자가 마이크를 켜기 전에는 자동 참여하지 않는다.
-  expect(await micRequests()).toBe(micTestRequests);
-  expect(sent).not.toContain('voice.join');
-
-  await page.getByRole('button', { name: '마이크', exact: true }).click();
-  await expect.poll(() => sent).toContain('voice.join');
+  expect(await micRequests()).toBe(voiceRequests);
+  expect(sent.filter((type) => type === 'voice.join')).toHaveLength(1);
 });
 
 test.describe('realtime-dev audio', () => {
@@ -239,4 +239,90 @@ test.describe('realtime-dev audio', () => {
       await Promise.all(contexts.map((c) => c.close()));
     }
   });
+});
+
+test('면접자의 대기실 마이크와 김대리 연습은 방 음성에 참여하지 않는다', async ({
+  page,
+}) => {
+  await mockRoomAccess(page);
+  await disableWebGL(page);
+  await installFakeMicrophone(page);
+  for (const endpoint of ['cover-letters', 'experiences', 'portfolios']) {
+    await page.route(`**/members/me/${endpoint}`, (route) =>
+      route.fulfill({ json: { items: [] } }),
+    );
+  }
+  const sent: string[] = [];
+  let advance = () => {};
+  let unsolicitedVoice = () => {};
+  await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {
+    const send = (type: string, payload: object) =>
+      ws.send(JSON.stringify({ type, payload }));
+    advance = () =>
+      send('interview.state', { stage: 'SEATING', seatedParticipantIds: [] });
+    unsolicitedVoice = () =>
+      send('voice.offer', { offerId: 1, sdp: 'not-a-real-offer' });
+    ws.onMessage((raw) => {
+      const { type } = JSON.parse(String(raw));
+      sent.push(type);
+      if (type !== 'room.join') return;
+      send('room.joined', { participantId: 'self' });
+      send('room.participants', {
+        participants: [
+          {
+            participantId: 'self',
+            nickname: '면접자',
+            role: 'INTERVIEWEE',
+            avatar: '2',
+            state: 'CONNECTED',
+          },
+          {
+            participantId: 'other',
+            nickname: '다른 면접자',
+            role: 'INTERVIEWEE',
+            avatar: '1',
+            state: 'CONNECTED',
+          },
+          {
+            participantId: 'interviewer',
+            nickname: '면접관',
+            role: 'INTERVIEWER',
+            avatar: '1',
+            state: 'CONNECTED',
+          },
+        ],
+      });
+      send('interview.state', { stage: 'WAITING', seatedParticipantIds: null });
+    });
+  });
+  await page.goto('/interviews/31/waiting-room');
+  await passMicTest(page);
+  const mic = page.getByRole('button', { name: '마이크', exact: true });
+  await mic.click();
+  await expect(page.getByText('마이크 켜짐', { exact: true })).toBeVisible();
+  await page.evaluate(() => {
+    Reflect.set(
+      window,
+      '__waitingTrack',
+      Reflect.get(window, '__fakeMicTrack'),
+    );
+  });
+  unsolicitedVoice();
+  await page.getByRole('button', { name: /김대리에게 말 걸기/ }).click();
+  await page.getByRole('button', { name: '연습하기', exact: true }).click();
+  await expect(page.getByText('남은 연습 시간')).toBeVisible();
+  await expect(page.getByRole('region', { name: '면접 음성' })).toHaveCount(0);
+  expect(sent.filter((type) => type.startsWith('voice.'))).toEqual([]);
+  advance();
+  await expect(page.getByRole('heading', { name: '착석' })).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => Reflect.get(window, '__waitingTrack').readyState),
+    )
+    .toBe('ended');
+  expect(sent.filter((type) => type.startsWith('voice.'))).toEqual([]);
+  await mic.click();
+  await expect
+    .poll(() => sent.filter((type) => type === 'voice.join'))
+    .toHaveLength(1);
 });

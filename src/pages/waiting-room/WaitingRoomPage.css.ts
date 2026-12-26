@@ -11,7 +11,12 @@ export const participants = style({
   '@media': {
     '(max-width: 1360px)': { left: space[24] },
     '(max-width: 1040px)': { top: space[80], left: space[16] },
-    '(max-width: 600px)': { maxWidth: `calc(100% - ${space[32]})` },
+    '(max-width: 600px)': {
+      top: '100px',
+      maxWidth: `calc(100% - ${space[32]})`,
+      maxHeight: 'max(80px, calc(100% - 320px))',
+      overflowY: 'auto',
+    },
   },
 });
 
@@ -29,6 +34,7 @@ export const status = style({
 export const npcPrompt = style({
   position: 'absolute',
   top: '343px',
+  '@media': { '(max-width: 600px)': { top: 'auto', bottom: '144px' } },
   left: '50%',
   transform: 'translateX(-50%)',
 });

@@ -67,7 +67,11 @@ export const card = style({
   },
 });
 
+export const localCard = style([card, { position: 'relative' }]);
+
 export const navigation = style({
+  position: 'relative',
+  zIndex: 1,
   display: 'flex',
   flexWrap: 'wrap',
   alignItems: 'center',
@@ -116,6 +120,8 @@ export const details = style({
   gap: space[12],
 });
 
+export const localDetails = style([details, { position: 'static' }]);
+
 export const question = style({
   ...typography.title,
   margin: 0,
@@ -142,10 +148,15 @@ export const flipButton = style({
   cursor: 'pointer',
   selectors: {
     '&::after': { content: '""', position: 'absolute', inset: 0 },
+    '&:disabled': { cursor: 'default' },
+    '&:disabled::after': { pointerEvents: 'none' },
+    '&:focus-visible': { outline: `2px solid ${color.primary[500]}` },
   },
 });
 
 export const actions = style({
+  position: 'relative',
+  zIndex: 1,
   display: 'flex',
   alignItems: 'center',
   gap: space[8],

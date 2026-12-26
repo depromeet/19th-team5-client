@@ -1,5 +1,5 @@
 import { createVar, fallbackVar, style } from '@vanilla-extract/css';
-import { color, space, typography } from '@/styles/token';
+import { color, gradient, space, typography } from '@/styles/token';
 
 /** GNB가 보이도록 두 서류 화면은 헤더 아래 영역만 덮는다. */
 export const gnbHeight = createVar();
@@ -29,6 +29,11 @@ export const documentDialog = style({
 export const overlay = style([
   documentDialog,
   { selectors: { 'dialog&': { background: color.neutral[25] } } },
+]);
+
+export const auroraOverlay = style([
+  documentDialog,
+  { selectors: { 'dialog&': { background: gradient.background.auroraGlow } } },
 ]);
 
 export const content = style({
@@ -83,5 +88,8 @@ export const backButton = style({
 export const title = style({
   ...typography.h1,
   margin: 0,
+  '@media': {
+    '(max-width: 700px)': { ...typography.h2 },
+  },
   color: color.neutral[900],
 });

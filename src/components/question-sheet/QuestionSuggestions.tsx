@@ -49,18 +49,36 @@ const suggestions = {
   ],
 } as const;
 
+function pickPair(previous: number[] = []) {
+  const pairs = [
+    [0, 1],
+    [0, 2],
+    [0, 3],
+    [1, 2],
+    [1, 3],
+    [2, 3],
+  ].filter((pair) => pair.join() !== previous.join());
+  return pairs[Math.floor(Math.random() * pairs.length)];
+}
+
 /** 로컬 질문 예시. 선택한 질문은 기존 질문 편집기에 넣는다. */
 export function QuestionSuggestions({
   history,
   disabled,
   onAdopt,
+  randomize = false,
 }: {
   history: boolean;
+  randomize?: boolean;
   disabled: boolean;
   onAdopt: (text: string) => void;
 }) {
   const [version, setVersion] = useState(0);
-  const items = suggestions[history ? 'history' : 'resume'][version % 2];
+  const [order, setOrder] = useState(() => (randomize ? pickPair() : [0, 1]));
+  const pool = suggestions[history ? 'history' : 'resume'];
+  const items = randomize
+    ? order.map((index) => pool.flat()[index])
+    : pool[version % 2];
   return (
     <aside className={styles.box} aria-label='추천 질문'>
       <div className={styles.header}>
@@ -68,7 +86,10 @@ export function QuestionSuggestions({
         <button
           type='button'
           className={styles.refresh}
-          onClick={() => setVersion((value) => value + 1)}
+          onClick={() => {
+            if (randomize) setOrder((previous) => pickPair(previous));
+            else setVersion((value) => value + 1);
+          }}
         >
           새로고침
         </button>

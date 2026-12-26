@@ -1,5 +1,6 @@
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
+import { centeredText } from '@/components/common/Dialog.css';
 import { formatDurationLabel } from '@/utils/formatTime';
 import { EvaluationSummary } from './EvaluationSummary';
 import * as styles from './InterviewEndDialog.css';
@@ -32,12 +33,12 @@ export function InterviewEndDialog(props: InterviewEndDialogProps) {
       <div className={styles.avatar}>
         <img className={styles.avatarImage} src={props.avatarImageUrl} alt='' />
       </div>
-      <Dialog.Header className={styles.centeredText}>
+      <Dialog.Header className={centeredText}>
         수고했어요, 면접 끝!
       </Dialog.Header>
       {props.myRole === 'interviewee' ? (
         <>
-          <Dialog.Description className={styles.centeredText}>
+          <Dialog.Description className={centeredText}>
             면접결과는 면접관 피드백 이후 알림으로 전송돼요.
             {props.onEvaluateInterviewers && (
               <>
@@ -67,7 +68,7 @@ export function InterviewEndDialog(props: InterviewEndDialogProps) {
         </>
       ) : (
         <>
-          <Dialog.Description className={styles.centeredText}>
+          <Dialog.Description className={centeredText}>
             {formatDurationLabel(props.evaluationSeconds)} 안에 면접자 평가표를
             남겨 주세요.
           </Dialog.Description>
