@@ -10,8 +10,20 @@ export type AvatarPosition = Movement & { participantId: string };
 type InterviewSnapshot = {
   stage: string;
   seatedParticipantIds: string[];
-  currentQuestion?: { targetParticipantId: string; text: string };
+  currentQuestion?: {
+    targetParticipantId: string;
+    /** 질문한 면접관. 서버가 알려 주지 않으면 없다. */
+    interviewerParticipantId?: string;
+    text: string;
+  };
+  /** 지금 단계가 시작된 시각(이 기기 시계 기준 ms) */
+  startedAt: number | null;
+  /** 지금 단계가 끝나는 시각(이 기기 시계 기준 ms) */
   endsAt: number | null;
+  /** 착석 시간 1분이 지나 아직 앉지 않은 면접자를 서버가 앉혔는지 */
+  autoSeated: boolean;
+  /** 면접이 취소된 사유. `CANCELED` 단계에서만 서버가 알려 준다. */
+  cancelReason?: string;
 };
 
 function object(value: unknown): value is Record<string, unknown> {
@@ -95,7 +107,10 @@ export function roomSnapshot(
         seatedParticipantIds,
         currentQuestion,
         serverTime,
+        stageStartTime,
         stageEndTime,
+        autoSeated,
+        cancelReason,
       } = payload;
       if (
         typeof stage !== 'string' ||
@@ -103,10 +118,14 @@ export function roomSnapshot(
         !seatedParticipantIds.every((id) => typeof id === 'string')
       )
         return room;
-      const remaining =
-        typeof stageEndTime === 'string' && typeof serverTime === 'string'
-          ? Date.parse(stageEndTime) - Date.parse(serverTime)
-          : NaN;
+      // 서버 시각과 이 기기 시계의 차이를 빼서 이 기기 시계 기준 시각으로 바꾼다.
+      const toLocalTime = (time: unknown) => {
+        const local =
+          typeof time === 'string' && typeof serverTime === 'string'
+            ? Date.now() + Date.parse(time) - Date.parse(serverTime)
+            : NaN;
+        return Number.isFinite(local) ? local : null;
+      };
       const question =
         object(currentQuestion) &&
         typeof currentQuestion.text === 'string' &&
@@ -114,6 +133,10 @@ export function roomSnapshot(
           ? {
               text: currentQuestion.text,
               targetParticipantId: currentQuestion.targetParticipantId,
+              interviewerParticipantId:
+                typeof currentQuestion.interviewerParticipantId === 'string'
+                  ? currentQuestion.interviewerParticipantId
+                  : undefined,
             }
           : undefined;
       return {
@@ -123,7 +146,11 @@ export function roomSnapshot(
           stage,
           seatedParticipantIds,
           currentQuestion: question,
-          endsAt: Number.isFinite(remaining) ? Date.now() + remaining : null,
+          startedAt: toLocalTime(stageStartTime),
+          endsAt: toLocalTime(stageEndTime),
+          autoSeated: autoSeated === true,
+          cancelReason:
+            typeof cancelReason === 'string' ? cancelReason : undefined,
         },
       };
     }

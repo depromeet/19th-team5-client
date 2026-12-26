@@ -21,5 +21,14 @@ export const avatarImage = style({
   height: 'auto',
 });
 
+/** 면접 완료 그림(480×316)을 Figma의 312×205 칸에 맞춰 가운데에 둔다. */
+export const illustration = style({
+  display: 'block',
+  width: '312px',
+  height: '205px',
+  marginInline: 'auto',
+  objectFit: 'contain',
+});
+
 /** Figma의 다이얼로그는 제목과 보조 문구를 가운데 정렬한다. */
 export const centeredText = style({ textAlign: 'center' });

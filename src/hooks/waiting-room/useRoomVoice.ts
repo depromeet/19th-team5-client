@@ -193,7 +193,9 @@ export function useRoomVoice(channel: WebSocket | null) {
     streams,
     remoteMuted,
     toggleMute,
-    join: () => {
+    /** 음성에 참여한다. muted를 넘기면 그 음소거 상태로 시작한다. */
+    join: (options?: { muted?: boolean }) => {
+      if (options?.muted !== undefined) setMuted(options.muted);
       setAttempt((n) => n + 1);
     },
     leave: () => {

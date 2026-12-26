@@ -1,6 +1,7 @@
 import { IconArrowRightLine } from '@karrotmarket/react-monochrome-icon';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import interviewCompleteGif from '@/assets/gifs/interviewComplete.gif';
 import { Toast } from '@/components/common/Toast';
 import { InteractionPrompt } from '@/components/space/InteractionPrompt';
 import {
@@ -66,24 +67,19 @@ const capacity = Object.keys(interview01AStage.seats).length;
 /** 앉기를 누르지 않았는데 자리에 앉게 됐을 때, 그 안내를 띄워 둘 시간(ms) */
 const autoSeatToastDuration = 4000;
 
+/** 면접 시간(ms). 착석 단계가 시작된 때부터 30분이며 착석 시간을 포함한다(정책 INT-07). */
+const interviewDuration = 30 * 60_000;
+
 /**
  * 앉기 안내가 내 자리를 따라 움직일 때 비워 둘 화면 가장자리(px).
- * 위는 참여 안내 카드(top 139px · 높이 72px), 아래는 하단 독(bottom 24px · 높이 72px)과 그 위 음성 안내를 피한다.
+ * 위는 참여 안내(top 34px · 높이 50px), 아래는 하단 독(bottom 24px · 높이 72px)과 그 위 음성 안내를 피한다.
  */
 const seatPromptInset: ScreenInset = {
-  top: 232,
+  top: 108,
   right: 24,
   bottom: 160,
   left: 24,
 };
-
-/** 이름 뒤에 붙일 '로'·'으로'. 받침이 없거나 ㄹ 받침이면 '로'이고, 한글로 끝나지 않으면 '(으)로'로 쓴다. */
-function withRo(name: string) {
-  const syllable = name.charCodeAt(name.length - 1) - 0xac00;
-  if (!(syllable >= 0 && syllable < 11172)) return '(으)로';
-  const finalConsonant = syllable % 28;
-  return finalConsonant === 0 || finalConsonant === 8 ? '로' : '으로';
-}
 
 /** 참가자 목록은 나, 다른 면접자, 면접관 순서로 둔다. */
 function listOrder({ isMe, role }: LiveParticipant) {
@@ -122,7 +118,13 @@ export function LiveInterviewRoom({
   // 내 자리 가까이 가야 앉을 수 있다. 3D를 쓸 수 없으면 씬이 늘 가까이 있다고 알린다.
   const canSit = isStanding && nearby === 'seat';
   if (isStanding && !sawStanding) setSawStanding(true);
-  if (sawStanding && isSeated && !requestedSit && autoSeatedAt === null) {
+  if (
+    sawStanding &&
+    isSeated &&
+    interview.autoSeated &&
+    !requestedSit &&
+    autoSeatedAt === null
+  ) {
     setAutoSeatedAt(now);
   }
 
@@ -139,9 +141,17 @@ export function LiveInterviewRoom({
     now - autoSeatedAt < autoSeatToastDuration &&
     !question &&
     !isFinished;
+  const interviewer = self.role === 'INTERVIEWER';
+  // 면접자는 착석 단계부터 면접이 끝날 때까지 남은 시간을 본다.
+  const interviewEndsAt =
+    stage === 'INTERVIEWING'
+      ? interview.endsAt
+      : stage === 'SEATING' && !interviewer && interview.startedAt !== null
+        ? interview.startedAt + interviewDuration
+        : null;
   const remainingSeconds =
-    stage === 'INTERVIEWING' && interview.endsAt !== null
-      ? Math.max(0, Math.ceil((interview.endsAt - now) / 1000))
+    interviewEndsAt !== null
+      ? Math.max(0, Math.ceil((interviewEndsAt - now) / 1000))
       : null;
 
   const isMicOn = voice.enabled && voice.state === 'connected' && !voice.muted;
@@ -149,11 +159,17 @@ export function LiveInterviewRoom({
     voice.enabled &&
     (voice.state === 'requesting' || voice.state === 'connecting');
   // 마이크 버튼 하나로 음성에 참여하고, 참여한 뒤에는 음소거를 켜고 끄고, 연결이 끊기면 다시 연결한다.
+  // 다시 연결할 때는 마이크를 켜려고 누른 것이므로 켠 채로 참여한다.
   const toggleMic = () => {
     if (!voice.enabled || voice.state === 'failed' || voice.state === 'denied')
-      voice.join();
+      voice.join({ muted: false });
     else voice.toggleMute();
   };
+
+  // 서버는 처음 들어올 때 음소거한 사람만 알려 준다. 목소리가 오는 사람은 알림이 없으면 켜진 것으로 본다.
+  const remoteMutedOf = (id: string) =>
+    voice.remoteMuted[id] ??
+    (voice.streams.some((stream) => stream.id === id) ? false : null);
 
   const listedParticipants = participants
     .map(
@@ -166,59 +182,56 @@ export function LiveInterviewRoom({
         isReconnecting:
           members.find((member) => member.participantId === id)?.state ===
           'RECONNECTING',
-        stream:
-          self.role !== 'INTERVIEWER'
-            ? undefined
-            : isMe
-              ? voice.microphone
-              : voice.streams.find((s) => s.id === id),
-        isMuted: isMe ? !isMicOn : (voice.remoteMuted[id] ?? null),
+        // 다른 사람 음성 스트림의 id는 그 사람의 participantId다.
+        stream: isMe
+          ? voice.microphone
+          : voice.streams.find((s) => s.id === id),
+        isMuted: isMe ? !isMicOn : remoteMutedOf(id),
       }),
     )
     .toSorted((a, b) => listOrder(a) - listOrder(b));
-  const myAvatar =
-    participants.find((participant) => participant.isMe)?.avatar ?? 'boy';
+
+  const nicknameOf = (participantId: string | undefined) =>
+    members.find((member) => member.participantId === participantId)?.nickname;
 
   let card: StageCardProps | null = null;
-  const interviewer = self.role === 'INTERVIEWER';
   if (interviewer && stage === 'SEATING') {
     card = {
       variant: 'notice',
       title: '면접자가 자리에 앉기를 기다리고 있어요',
     };
   } else if (question && !interviewer) {
-    const recipient =
-      question.targetParticipantId === self.participantId
-        ? '나'
-        : members.find(
-            (member) => member.participantId === question.targetParticipantId,
-          )?.nickname;
+    const isForMe = question.targetParticipantId === self.participantId;
+    const asker = nicknameOf(question.interviewerParticipantId);
+    const target = nicknameOf(question.targetParticipantId);
     card = {
       variant: 'question',
-      captionSize: 'medium',
-      // 질문에는 보낸 면접관이 없어서 '면접관'으로만 쓴다.
+      captionSize: 'large',
+      tone: isForMe ? 'highlight' : 'dimmed',
+      // 예) 면접관 느긋한 여우 → 나에게 질문 · 면접관 느긋한 여우 → 면접자 조용한 고래에게 질문
       caption: (
         <span className={styles.recipient}>
-          면접관
-          {recipient && (
+          {asker ? `면접관 ${asker}` : '면접관'}
+          {(isForMe || target) && (
             <>
-              <IconArrowRightLine size={16} aria-hidden='true' />
-              {`${recipient}에게`}
+              <IconArrowRightLine
+                className={styles.arrow}
+                size={16}
+                aria-hidden='true'
+              />
+              <span>
+                {isForMe ? (
+                  <span className={styles.me}>나</span>
+                ) : (
+                  `면접자 ${target}`
+                )}
+                에게 질문
+              </span>
             </>
           )}
         </span>
       ),
       title: question.text,
-    };
-  } else if (stage === 'SEATING') {
-    card = {
-      variant: 'notice',
-      title: (
-        <>
-          <span className={styles.myName}>{self.nickname}</span>
-          {withRo(self.nickname)} 면접에 참여합니다
-        </>
-      ),
     };
   }
 
@@ -256,14 +269,25 @@ export function LiveInterviewRoom({
           capacity={capacity}
         />
       )}
-      <div className={styles.topCenter}>
+      <div
+        className={
+          interviewer
+            ? styles.topCenter
+            : [styles.topCenter, styles.intervieweeTopCenter].join(' ')
+        }
+      >
         {interviewer && stage === 'INTERVIEWING' && !question && (
           <Toast showsCheck>질문을 소리 내어 읽어 주세요</Toast>
+        )}
+        {!interviewer && stage === 'SEATING' && (
+          <Toast role='status' showsCheck>
+            {self.nickname}님으로 면접에 참여합니다
+          </Toast>
         )}
         {card && <StageCard {...card} />}
         {isAutoSeatToastShown && (
           <Toast role='status' showsCheck>
-            시간이 지나 자동으로 앉았어요.
+            1분이 지나 자동으로 앉았어요.
           </Toast>
         )}
         {notice && <Toast role='alert'>{notice}</Toast>}
@@ -309,6 +333,7 @@ export function LiveInterviewRoom({
             isMicOn={isMicOn}
             isMicBusy={isMicBusy}
             onToggleMic={toggleMic}
+            stream={voice.microphone}
           />
         )
       )}
@@ -316,7 +341,8 @@ export function LiveInterviewRoom({
       {isFinished && !interviewer && (
         <InterviewEndDialog
           myRole='interviewee'
-          avatarImageUrl={`/images/signup/${myAvatar}.png`}
+          avatarImageUrl={interviewCompleteGif}
+          imageFit='illustration'
           onBackToLobby={() =>
             navigate(interviewPaths.lobbyHome, { replace: true })
           }

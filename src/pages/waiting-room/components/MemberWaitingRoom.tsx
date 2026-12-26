@@ -1,13 +1,15 @@
 import { IconBracketLeftArrowRightLine } from '@karrotmarket/react-monochrome-icon';
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router';
+import { Link, Navigate, useNavigate } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { iconButton } from '@/components/common/IconButton.css';
-import { reservationPaths } from '@/constants/common/paths';
+import { interviewPaths, reservationPaths } from '@/constants/common/paths';
 import { useRoomConnection } from '@/hooks/waiting-room/useRoomConnection';
 import { useRoomVoice } from '@/hooks/waiting-room/useRoomVoice';
 import { useAuthStore } from '@/stores/authStore';
 import { visuallyHidden } from '@/styles/a11y.css';
+import { InterviewCanceledDialog } from './InterviewCanceledDialog';
+import { IntervieweeLeaveDialog } from './IntervieweeLeaveDialog';
 import { LiveInterview } from './LiveInterview';
 import { LiveWaitingRoom } from './LiveWaitingRoom';
 import * as styles from './MemberWaitingRoom.css';
@@ -48,21 +50,44 @@ function ConnectedRoom({
   roomId: string;
   retry: () => void;
 }) {
+  const navigate = useNavigate();
   const { state, room, channel } = useRoomConnection(roomId);
+  const [isLeaveDialogOpen, setIsLeaveDialogOpen] = useState(false);
+  const [hasAutoJoinedVoice, setHasAutoJoinedVoice] = useState(false);
   // 대기실에서는 아무도 서로의 목소리를 듣지 않도록, 면접 단계를 알고 대기 중이 아닐 때만 음성을 연다.
   // 서버 음성은 같은 방 전원에게 전달되므로 대기 중에는 음성에 참여하지 않는 것으로 나눈다.
   const stage = room.interview?.stage;
-  const voiceChannel = stage && stage !== 'WAITING' ? channel : null;
+  const isCanceled = stage === 'CANCELED';
+  // 취소된 면접은 서버가 음성을 닫으므로 다시 참여하지 않는다.
+  const voiceChannel =
+    stage && stage !== 'WAITING' && !isCanceled ? channel : null;
   // 면접자 면접방 HUD의 마이크 버튼도 같은 음성을 쓰도록 여기서 한 번만 연결한다.
   const voice = useRoomVoice(voiceChannel);
   const inInterview =
     stage === 'SEATING' || stage === 'INTERVIEWING' || stage === 'FINISHED';
   const self = room.participants.find((p) => p.participantId === room.selfId);
   const hasHud = inInterview && !!self;
+  const isInterviewee = self?.role === 'INTERVIEWEE';
+  // 면접자는 대기실에서 마이크를 확인했으므로, 착석 단계가 되면 마이크를 끈 채로 음성에 바로 참여한다.
+  if (isInterviewee && voiceChannel && !voice.enabled && !hasAutoJoinedVoice) {
+    setHasAutoJoinedVoice(true);
+    voice.join({ muted: true });
+  }
   const hasSheet =
     self?.role === 'INTERVIEWER' && stage === 'INTERVIEWING' && !!channel;
   const isFinished = stage === 'FINISHED';
   if (state === 'login') return <Navigate to='/login' replace />;
+  // 면접이 취소되면 대기실·면접장 대신 취소 안내만 띄운다.
+  if (isCanceled)
+    return (
+      <main className={styles.room({ finished: true })}>
+        <h1 className={visuallyHidden}>면접 취소</h1>
+        <InterviewCanceledDialog
+          reason={room.interview?.cancelReason}
+          isInterviewee={isInterviewee}
+        />
+      </main>
+    );
   // 다시 연결하는 동안에도 대기실을 그대로 두어 마이크와 열어 둔 화면을 지킨다.
   const isReconnecting = state === 'reconnecting';
   if (stage === 'WAITING' && self && (channel || isReconnecting)) {
@@ -113,7 +138,30 @@ function ConnectedRoom({
         </Button>
       )}
       {/* 면접이 끝나면 면접자는 종료 카드의 로비로 돌아가기로 나간다. */}
-      {!isFinished && !hasSheet && (
+      {!isFinished && isInterviewee && (
+        <>
+          <button
+            type='button'
+            aria-label='면접 나가기'
+            className={[
+              iconButton({ variant: 'filled', size: 'large' }),
+              styles.exit,
+            ].join(' ')}
+            onClick={() => setIsLeaveDialogOpen(true)}
+          >
+            <IconBracketLeftArrowRightLine aria-hidden='true' />
+          </button>
+          {/* 화면을 떠나면 연결을 닫으며 서버에 room.leave를 보낸다. */}
+          <IntervieweeLeaveDialog
+            isOpen={isLeaveDialogOpen}
+            onContinue={() => setIsLeaveDialogOpen(false)}
+            onLeave={() =>
+              navigate(interviewPaths.lobbyHome, { replace: true })
+            }
+          />
+        </>
+      )}
+      {!isFinished && !isInterviewee && !hasSheet && (
         <Link
           to={reservationPaths.mine}
           aria-label='내 예약으로 나가기'
