@@ -60,19 +60,6 @@ export function reservationPhase(startsAt: number, now: number) {
   return 'reserved';
 }
 
-export function canPrepareQuestions(
-  role: InterviewRole,
-  startsAt: number,
-  now: number,
-) {
-  const remaining = startsAt - now;
-  return (
-    role === 'interviewer' &&
-    remaining <= preparationLeadTime &&
-    remaining > waitingRoomLeadTime
-  );
-}
-
 export function isRoomConfirmed(room: InterviewRoom) {
   return room.seats.interviewee === 0 && room.seats.interviewer === 0;
 }

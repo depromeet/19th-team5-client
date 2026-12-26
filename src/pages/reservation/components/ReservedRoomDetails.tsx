@@ -10,7 +10,6 @@ import type { InterviewRoom } from '@/types/reservation';
 import {
   canChangeReservationRole,
   canManageReservation,
-  canPrepareQuestions,
 } from '@/utils/reservation';
 import * as styles from '../ReservationLayout.css';
 import { ReservationEntryButton } from './ReservationEntryButton';
@@ -61,13 +60,6 @@ export function ReservedRoomDetails({
       <h1 className={styles.heading}>내 예약</h1>
       <InterviewPass room={room} role={role} />
       <div className={styles.actions}>
-        {canPrepareQuestions(role, room.startsAt, now) && (
-          <Button
-            onClick={() => navigate(reservationPaths.questionSheet(room.id))}
-          >
-            질문지 작성
-          </Button>
-        )}
         <ReservationEntryButton room={room} now={now} />
         {canChangeReservationRole(room, role, now) && (
           <Button

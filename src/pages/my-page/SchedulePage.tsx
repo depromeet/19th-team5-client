@@ -37,7 +37,6 @@ import {
   roomTimestamp,
 } from '@/utils/memberBooking';
 import {
-  canPrepareQuestions,
   formatRoomDate,
   formatRoomTime,
   interviewDuration,
@@ -290,20 +289,7 @@ export function SchedulePage() {
                           {memberState?.entryLabel ??
                             (ongoing ? '면접방 입장' : '대기실 입장')}
                         </Link>
-                      ) : (
-                        offlineAuth &&
-                        canPrepareQuestions(role, startsAt, now) && (
-                          <Link
-                            className={button({
-                              variant: index === 0 ? 'tinted' : 'dark',
-                              size: 'small',
-                            })}
-                            to={reservationPaths.questionSheet(roomId)}
-                          >
-                            질문 카드 만들기
-                          </Link>
-                        )
-                      )}
+                      ) : null}
                     </div>
                   </div>
                   <div

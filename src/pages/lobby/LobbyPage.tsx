@@ -4,7 +4,6 @@ import { offlineAuth } from '@/apis/client';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
 import { GNB } from '@/components/common/GNB';
-import { QuestionSheetOverlay } from '@/components/question-sheet/QuestionSheetOverlay';
 import { InterviewPass } from '@/components/reservation/InterviewPass';
 import { SpaceShell } from '@/components/space/SpaceShell';
 import { gnbLabels } from '@/constants/common/gnbLabels';
@@ -21,21 +20,14 @@ import {
 } from '@/hooks/reservation/useMemberReservations';
 import { useReservationSchedule } from '@/hooks/reservation/useReservationSchedule';
 import { useKeyboardShortcut } from '@/hooks/space/useKeyboardShortcut';
-import { candidates } from '@/mocks/question-sheet/candidates';
 import { myAvatar } from '@/mocks/waiting-room/participants';
 import * as bookingStyles from '@/pages/reservation/ReservationLayout.css';
 import { useAuthStore } from '@/stores/authStore';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
 import { visuallyHidden } from '@/styles/a11y.css';
 import { activeMemberBookings } from '@/utils/memberBooking';
-import {
-  canPrepareQuestions,
-  formatRoomTime,
-  preparationLeadTime,
-  waitingRoomLeadTime,
-} from '@/utils/reservation';
+import { formatRoomTime, preparationLeadTime } from '@/utils/reservation';
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
-import { secondsBetween } from '@/utils/time';
 import { BookedInterviewCard } from './components/BookedInterviewCard';
 import { EmptyInterviewCard } from './components/EmptyInterviewCard';
 import { KioskPrompt } from './components/KioskPrompt';
@@ -69,14 +61,6 @@ export function LobbyPage() {
   const booking =
     offlineAuth && reservations.find((item) => item.roomId === room?.id);
   const next = upcoming[0];
-  const sheetRoomId = new URLSearchParams(location.search).get('questionSheet');
-  const sheet =
-    offlineAuth &&
-    upcoming.find(
-      (item) =>
-        item.room.id === sheetRoomId &&
-        canPrepareQuestions(item.role, item.room.startsAt, now),
-    );
   const readNoticeIds = useReservationStore((state) => state.readNoticeIds);
   const readNotices = useReservationStore((state) => state.readNotices);
   const [nearby, setNearby] = useState<LobbyInteractable | null>(null);
@@ -93,7 +77,6 @@ export function LobbyPage() {
     !!email &&
     location.pathname === interviewPaths.lobbyHome &&
     !booking &&
-    !sheet &&
     completedTourEmail !== email &&
     (location.state?.lobbyTutorial === true ||
       !hasCompletedLobbyTutorial(email));
@@ -114,7 +97,6 @@ export function LobbyPage() {
   const isLobbyFocused =
     !showTour &&
     !booking &&
-    !sheet &&
     !bookingOpen &&
     location.pathname !== interviewPaths.tutorial;
   const isNearKiosk = nearby === 'kiosk';
@@ -182,15 +164,9 @@ export function LobbyPage() {
               className={styles.notice}
               time={notice.reminderTime ?? notice.label}
               title={notice.title}
-              description={
-                notice.action === '질문지 작성'
-                  ? '대기실이 열리기 전까지 질문을 만들어 두세요.'
-                  : notice.detail
-              }
+              description={notice.detail}
               onClose={() => void readNotices([notice.id])}
-              actionInTitle={
-                notice.action === '질문지 작성' || Boolean(notice.reminderTime)
-              }
+              actionInTitle={Boolean(notice.reminderTime)}
               actionLabel={notice.action}
               onAction={() => {
                 void readNotices([notice.id]);
@@ -228,23 +204,6 @@ export function LobbyPage() {
       </SpaceShell>
       {showTour && <LobbyTutorial close={finishLobbyTutorial} />}
       {bookingOpen && email && <LobbyBooking close={returnToLobby} />}
-      {sheet && (
-        <QuestionSheetOverlay
-          isOpen
-          key={sheet.room.id}
-          interviewId={sheet.room.id}
-          candidates={candidates}
-          closesAt={sheet.room.startsAt - waitingRoomLeadTime}
-          timerLabel='대기실 입장까지'
-          remainingSeconds={secondsBetween(
-            now,
-            sheet.room.startsAt - waitingRoomLeadTime,
-          )}
-          exitLabel='로비로 나가기'
-          finishDescription='면접 시작 15분 전, 대기실이 열리기 전까지 수정하거나 추가할 수 있어요.'
-          onClose={() => navigate('/lobby', { replace: true })}
-        />
-      )}
       {room && booking && (
         <Dialog
           isOpen

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { installFakeMicrophone } from './support/fakeMicrophone.ts';
 import {
   bookReservedRoom,
   issueVisitorPass,
@@ -11,6 +12,7 @@ import {
   skipResume,
   submitSignup,
 } from './support/signup.ts';
+import { finishMicTest } from './support/waitingRoom.ts';
 
 test('opens My Page from the lobby and persists avatar changes', async ({
   page,
@@ -172,14 +174,17 @@ test('keeps archived questions private between interviewers in the same room', a
   page,
   context,
 }) => {
+  await installFakeMicrophone(page);
   await bookReservedRoom(page, 'interviewer');
   const other = await context.newPage();
   await bookReservedRoom(other, 'interviewer', {
     email: 'another@example.com',
   });
-  await moveToReservedRoomTime(page, -30 * 60_000);
+  await moveToReservedRoomTime(page, -10 * 60_000);
   await page.goto('/my-page/questions');
-  await page.getByRole('link', { name: '질문 카드 만들기' }).click();
+  await page.getByRole('link', { name: '대기실 입장' }).click();
+  await finishMicTest(page);
+  await page.getByRole('button', { name: '사전질문을 작성해 주세요' }).click();
   await page
     .getByRole('button', { name: '+ 서류를 읽으며 질문 만들기' })
     .click();
@@ -189,10 +194,10 @@ test('keeps archived questions private between interviewers in the same room', a
   await page
     .getByRole('textbox', { name: '질문 의도' })
     .fill('협업 과정을 확인해요.');
-  await page.getByRole('button', { name: '로비로 나가기' }).click();
+  await page.getByRole('button', { name: '대기실로 돌아가기' }).click();
   await page
     .getByRole('dialog', { name: '작성한 질문은 저장돼요' })
-    .getByRole('button', { name: '로비로 나가기' })
+    .getByRole('button', { name: '대기실로 돌아가기' })
     .click();
   await expect(
     page.getByRole('dialog', { name: '면접 준비해볼까요?' }),
@@ -265,12 +270,22 @@ test('can attach a new PDF after cancelling a pending upload', async ({
 test('hands the question editor to the next tab with the latest draft', async ({
   page,
 }) => {
+  await installFakeMicrophone(page);
   await bookReservedRoom(page, 'interviewer');
-  await moveToReservedRoomTime(page, -30 * 60_000);
-  await page.goto(`/lobby?questionSheet=${reservedRoom.id}`);
+  await moveToReservedRoomTime(page, -10 * 60_000);
+  await page.goto(`/interviews/${reservedRoom.id}/waiting-room`);
+  await finishMicTest(page);
+  await page.getByRole('button', { name: '사전질문을 작성해 주세요' }).click();
   const add = page.getByRole('button', { name: '+ 서류를 읽으며 질문 만들기' });
   await add.click();
   const other = await duplicateTab(page);
+  await other.clock.install({
+    time: new Date(reservedRoom.startsAt - 10 * 60_000),
+  });
+  await installFakeMicrophone(other);
+  await other.goto(`/interviews/${reservedRoom.id}/waiting-room`);
+  await finishMicTest(other);
+  await other.getByRole('button', { name: '사전질문을 작성해 주세요' }).click();
   await expect(other.getByRole('status')).toContainText('다른 탭');
   await page
     .getByRole('textbox', { name: '질문', exact: true })
@@ -278,10 +293,10 @@ test('hands the question editor to the next tab with the latest draft', async ({
   await page
     .getByRole('textbox', { name: '질문 의도' })
     .fill('기여도를 확인해요.');
-  await page.getByRole('button', { name: '로비로 나가기' }).click();
+  await page.getByRole('button', { name: '대기실로 돌아가기' }).click();
   await page
     .getByRole('dialog', { name: '작성한 질문은 저장돼요' })
-    .getByRole('button', { name: '로비로 나가기' })
+    .getByRole('button', { name: '대기실로 돌아가기' })
     .click();
   await expect(
     other.getByRole('button', { name: '프로젝트에서 어떤 역할을 했나요?' }),

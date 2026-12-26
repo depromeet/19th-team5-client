@@ -29,24 +29,21 @@ test('면접자는 1시간 전 알림과 접힌 시계에서 같은 예약을 �
   await expect(page).toHaveURL(/\/reservations\/rooms\/room-/);
 });
 
-test('면접관은 1시간 전 알림에서 2부 질문지를 연다', async ({ page }) => {
+test('면접관은 1시간 전 로비에서 질문지를 작성할 수 없다', async ({ page }) => {
   await bookReservedRoom(page, 'interviewer');
   await moveToReservedRoomTime(page, -30 * 60_000);
   await page.goto('/lobby');
-
   await expect(
     page.getByRole('complementary', { name: /18:00 · 인성면접 A룸/ }),
   ).toContainText('면접관으로 참여');
   await expect(
-    page.getByRole('button', { name: 'Space 예약 키오스크 사용하기' }),
-  ).toBeVisible();
-
-  await page
-    .getByRole('complementary', { name: '면접자 서류 도착!' })
-    .getByRole('button', { name: '질문지 작성' })
-    .click();
+    page.getByRole('button', { name: /질문지 작성|사전질문 작성/ }),
+  ).toHaveCount(0);
   await expect(
     page.getByRole('dialog', { name: '면접 준비해볼까요?' }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Space 예약 키오스크 사용하기' }),
   ).toBeVisible();
 });
 

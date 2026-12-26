@@ -8,7 +8,7 @@ import { getQuestionArchive } from '@/apis/questionArchiveApi';
 import { Button } from '@/components/common/Button';
 import { button } from '@/components/common/Button.css';
 import { Glyph } from '@/components/common/Glyph';
-import { interviewPaths, reservationPaths } from '@/constants/common/paths';
+import { interviewPaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
 import { useMemberReservations } from '@/hooks/reservation/useMemberReservations';
 import { useReservationSchedule } from '@/hooks/reservation/useReservationSchedule';
@@ -21,11 +21,11 @@ import {
   memberBookingState,
 } from '@/utils/memberBooking';
 import {
-  canPrepareQuestions,
   formatRoomDate,
   formatRoomTime,
   interviewDuration,
   recordDate,
+  reservationPhase,
 } from '@/utils/reservation';
 import { QuestionAnswer } from './components/QuestionAnswer';
 import { RecordPeriodSelect } from './components/RecordPeriodSelect';
@@ -33,8 +33,7 @@ import * as styles from './MyPage.css';
 import { periodStart } from './PeriodSelect';
 import * as archiveStyles from './QuestionsPage.css';
 
-const preparationTimeNotice =
-  '질문 작성 시간은 면접 시작 60분 전부터 15분 전까지예요.';
+const preparationTimeNotice = '사전 질문은 대기실 입장 후 작성할 수 있어요.';
 
 export function QuestionsPage() {
   return (
@@ -76,20 +75,14 @@ function OfflineQuestions() {
             {formatRoomDate(next.room.startsAt)}{' '}
             {formatRoomTime(next.room.startsAt)} · {next.room.job} · 면접관
           </h2>
-          <p className={styles.muted}>
-            {canPrepareQuestions(next.role, next.room.startsAt, now)
-              ? '면접자별 질문을 최대 3개까지 만들 수 있어요.'
-              : preparationTimeNotice}
-          </p>
-          {canPrepareQuestions(next.role, next.room.startsAt, now) && (
-            <div>
-              <Link
-                className={button()}
-                to={reservationPaths.questionSheet(next.room.id)}
-              >
-                질문 카드 만들기
-              </Link>
-            </div>
+          <p className={styles.muted}>{preparationTimeNotice}</p>
+          {reservationPhase(next.room.startsAt, now) === 'open' && (
+            <Link
+              className={button()}
+              to={interviewPaths.waitingRoom(next.room.id)}
+            >
+              대기실 입장
+            </Link>
           )}
         </div>
       )}
