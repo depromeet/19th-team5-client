@@ -1,11 +1,13 @@
-import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { useCallback, useState } from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router';
 import { offlineAuth } from '@/apis/client';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
 import { GNB } from '@/components/common/GNB';
 import { QuestionSheetOverlay } from '@/components/question-sheet/QuestionSheetOverlay';
 import { InterviewPass } from '@/components/reservation/InterviewPass';
+import { InteractionPrompt } from '@/components/space/InteractionPrompt';
+import { ScreenAnchored } from '@/components/space/ScreenAnchored';
 import { SpaceShell } from '@/components/space/SpaceShell';
 import { gnbLabels } from '@/constants/common/gnbLabels';
 import {
@@ -25,6 +27,7 @@ import { useKeyboardShortcut } from '@/hooks/space/useKeyboardShortcut';
 import { candidates } from '@/mocks/question-sheet/candidates';
 import { myAvatar } from '@/mocks/waiting-room/participants';
 import * as bookingStyles from '@/pages/reservation/ReservationLayout.css';
+import type { TutorialStage } from '@/pages/tutorial/TutorialPage';
 import { useAuthStore } from '@/stores/authStore';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
 import { visuallyHidden } from '@/styles/a11y.css';
@@ -39,19 +42,37 @@ import { secondsBetween } from '@/utils/time';
 import { BookedInterviewCard } from './components/BookedInterviewCard';
 import { EmptyInterviewCard } from './components/EmptyInterviewCard';
 import { KioskPrompt } from './components/KioskPrompt';
-import { LobbyBooking } from './components/LobbyBooking';
-import { type LobbyInteractable, LobbyScene } from './components/LobbyScene';
+import {
+  type LobbyInteractable,
+  type LobbyLocation,
+  LobbyScene,
+} from './components/LobbyScene';
 import { LobbyTutorial } from './components/LobbyTutorial';
 import { MemberInterviewFloat } from './components/MemberInterviewFloat';
 import { NoticeCard } from './components/NoticeCard';
 import { WorldChatBar } from './components/WorldChatBar';
 import * as styles from './LobbyPage.css';
+
 import {
   hasCompletedLobbyTutorial,
   markLobbyTutorialCompleted,
 } from './lobbyTutorialEntry';
 
+// 같은 로비 위에서 팝업만 바꾼다. 연습을 시작해 다른 공간으로 갈 때만 로비를 내린다.
 export function LobbyPage() {
+  const { pathname } = useLocation();
+  const [stage, setStage] = useState<TutorialStage>('hub');
+  if (pathname !== interviewPaths.tutorial && stage !== 'hub') setStage('hub');
+
+  return (
+    <>
+      {stage === 'hub' && <Lobby />}
+      <Outlet context={{ stage, setStage }} />
+    </>
+  );
+}
+
+function Lobby() {
   const navigate = useNavigate();
   const location = useLocation();
   const email = useAuthStore((state) => state.email);
@@ -93,8 +114,30 @@ export function LobbyPage() {
   const [nearby, setNearby] = useState<LobbyInteractable | null>(null);
   // 3D 씬이 키오스크 위 화면 좌표를 알려주면, 키오스크 사용 안내를 그 위에 띄운다.
   const [kioskAnchor] = useState(createScreenAnchor);
+  const [doorAnchor] = useState(createScreenAnchor);
+  const [practiceAnchor] = useState(createScreenAnchor);
+  const updateNearby = useCallback(
+    (target: LobbyInteractable, near: boolean) => {
+      setNearby((current) => {
+        if (near) return target;
+        return current === target ? null : current;
+      });
+    },
+    [],
+  );
+  const [place, setPlace] = useState<LobbyLocation>(
+    location.state?.fromPracticeRoom ? 'practiceDoor' : 'entrance',
+  );
+  const inPowder = place === 'powder';
+  function changeRoom() {
+    setNearby(null);
+    setPlace(inPowder ? 'powderDoor' : 'powder');
+  }
   const notice =
     offlineAuth && notices.find((item) => !readNoticeIds.includes(item.id));
+  const preview =
+    location.pathname === interviewPaths.tutorial &&
+    !location.state?.fromPracticeRoom;
   const bookingOpen = location.pathname === '/lobby/booking';
   const [completedTourEmail, setCompletedTourEmail] = useState<string | null>(
     null,
@@ -105,6 +148,7 @@ export function LobbyPage() {
     location.pathname === interviewPaths.lobbyHome &&
     !booking &&
     !sheet &&
+    !location.state?.fromPracticeRoom &&
     completedTourEmail !== email &&
     (location.state?.lobbyTutorial === true ||
       !hasCompletedLobbyTutorial(email));
@@ -128,7 +172,21 @@ export function LobbyPage() {
     !sheet &&
     !bookingOpen &&
     location.pathname !== interviewPaths.tutorial;
-  const isNearKiosk = nearby === 'kiosk';
+  const isNearKiosk =
+    !inPowder && (nearby === 'kiosk' || nearby === 'fallback');
+  const hasTouch = navigator.maxTouchPoints > 0;
+  const openPractice = () =>
+    navigate(interviewPaths.tutorial, { state: { fromPracticeRoom: true } });
+  useKeyboardShortcut(
+    shortcuts.interact,
+    openPractice,
+    isLobbyFocused && !inPowder && nearby === 'practice',
+  );
+  useKeyboardShortcut(
+    shortcuts.interact,
+    changeRoom,
+    isLobbyFocused && (inPowder || nearby === 'powder'),
+  );
   useKeyboardShortcut(
     shortcuts.interact,
     openRooms,
@@ -138,7 +196,7 @@ export function LobbyPage() {
     <>
       <SpaceShell
         header={
-          email ? (
+          preview ? null : email ? (
             <GNB
               variant='member'
               className={offlineAuth ? undefined : styles.memberHeader}
@@ -163,6 +221,9 @@ export function LobbyPage() {
         }
         scene={
           <LobbyScene
+            location={place}
+            doorAnchor={doorAnchor}
+            practiceAnchor={practiceAnchor}
             role={
               offlineAuth
                 ? (next?.role ?? 'interviewee')
@@ -174,71 +235,126 @@ export function LobbyPage() {
               offlineAuth ? myAvatar : member?.avatarId === 2 ? 'girl' : 'boy'
             }
             canMove={isLobbyFocused}
-            onNearbyChange={setNearby}
+            onNearbyChange={updateNearby}
             kioskAnchor={kioskAnchor}
           />
         }
       >
-        <h1 className={visuallyHidden}>로비</h1>
-        {(isLobbyFocused || showTour) && (
-          <KioskPrompt
-            anchor={kioskAnchor}
-            isNear={isNearKiosk}
-            onUse={openRooms}
-          />
+        {!preview && (
+          <>
+            <h1 className={visuallyHidden}>{inPowder ? '파우더룸' : '로비'}</h1>
+            {isLobbyFocused && inPowder && (
+              <InteractionPrompt
+                className={styles.exitPowder}
+                shortcut={shortcuts.interact}
+                label='로비로 돌아가기'
+                onClick={changeRoom}
+              />
+            )}
+            {isLobbyFocused &&
+              !inPowder &&
+              nearby !== 'powder' &&
+              (nearby === 'fallback' || hasTouch ? (
+                <Button
+                  className={styles.practiceButton}
+                  variant='dark'
+                  size='small'
+                  onClick={openPractice}
+                >
+                  면접 연습장
+                </Button>
+              ) : (
+                <ScreenAnchored
+                  anchor={practiceAnchor}
+                  fallbackClassName={styles.hiddenDoor}
+                  inset={{ top: 24, right: 24, bottom: 104, left: 24 }}
+                >
+                  <InteractionPrompt
+                    shortcut={shortcuts.interact}
+                    label='면접 연습장'
+                    disabled={nearby !== 'practice'}
+                    onClick={openPractice}
+                  />
+                </ScreenAnchored>
+              ))}
+            {isLobbyFocused &&
+              !inPowder &&
+              (hasTouch ? nearby === 'powder' : nearby !== 'practice') && (
+                <ScreenAnchored
+                  anchor={doorAnchor}
+                  fallbackClassName={styles.hiddenDoor}
+                  inset={{ top: 24, right: 24, bottom: 104, left: 24 }}
+                >
+                  <InteractionPrompt
+                    shortcut={shortcuts.interact}
+                    label='파우더룸'
+                    disabled={nearby !== 'powder'}
+                    onClick={changeRoom}
+                  />
+                </ScreenAnchored>
+              )}
+            {(showTour ||
+              (isLobbyFocused && !inPowder && (!hasTouch || isNearKiosk))) && (
+              <KioskPrompt
+                anchor={kioskAnchor}
+                isNear={isNearKiosk}
+                onUse={openRooms}
+              />
+            )}
+            <div className={styles.interviewCards}>
+              {notice && (
+                <NoticeCard
+                  className={styles.notice}
+                  time={notice.reminderTime ?? notice.label}
+                  title={notice.title}
+                  description={
+                    notice.action === '질문지 작성'
+                      ? '대기실이 열리기 전까지 질문을 만들어 두세요.'
+                      : notice.detail
+                  }
+                  onClose={() => void readNotices([notice.id])}
+                  actionInTitle={
+                    notice.action === '질문지 작성' ||
+                    Boolean(notice.reminderTime)
+                  }
+                  actionLabel={notice.action}
+                  onAction={() => {
+                    void readNotices([notice.id]);
+                    navigate(notice.to);
+                  }}
+                />
+              )}
+              {!offlineAuth || showTour ? null : next ? (
+                <BookedInterviewCard
+                  key={next.room.id}
+                  room={next.room}
+                  role={next.role}
+                  now={now}
+                />
+              ) : (
+                <EmptyInterviewCard
+                  className={styles.upcoming}
+                  bookingTo={reservationPaths.rooms}
+                  reservationsTo={email ? reservationPaths.mine : undefined}
+                />
+              )}
+            </div>
+            {(!offlineAuth || showTour) && (
+              <MemberInterviewFloat
+                key={email ?? 'guest'}
+                booking={nextBooking}
+                now={now}
+                loading={!!email && apiBookings.isPending}
+                failed={apiBookings.isError}
+                retry={() => void apiBookings.refetch()}
+                book={openRooms}
+              />
+            )}
+            <WorldChatBar className={styles.worldChat} />
+          </>
         )}
-        <div className={styles.interviewCards}>
-          {notice && (
-            <NoticeCard
-              className={styles.notice}
-              time={notice.reminderTime ?? notice.label}
-              title={notice.title}
-              description={
-                notice.action === '질문지 작성'
-                  ? '대기실이 열리기 전까지 질문을 만들어 두세요.'
-                  : notice.detail
-              }
-              onClose={() => void readNotices([notice.id])}
-              actionInTitle={
-                notice.action === '질문지 작성' || Boolean(notice.reminderTime)
-              }
-              actionLabel={notice.action}
-              onAction={() => {
-                void readNotices([notice.id]);
-                navigate(notice.to);
-              }}
-            />
-          )}
-          {!offlineAuth || showTour ? null : next ? (
-            <BookedInterviewCard
-              key={next.room.id}
-              room={next.room}
-              role={next.role}
-              now={now}
-            />
-          ) : (
-            <EmptyInterviewCard
-              className={styles.upcoming}
-              bookingTo={reservationPaths.rooms}
-              reservationsTo={email ? reservationPaths.mine : undefined}
-            />
-          )}
-        </div>
-        {(!offlineAuth || showTour) && (
-          <MemberInterviewFloat
-            key={email ?? 'guest'}
-            booking={nextBooking}
-            now={now}
-            loading={!!email && apiBookings.isPending}
-            failed={apiBookings.isError}
-            retry={() => void apiBookings.refetch()}
-            book={openRooms}
-          />
-        )}
-        <WorldChatBar className={styles.worldChat} />
       </SpaceShell>
       {showTour && <LobbyTutorial close={finishLobbyTutorial} />}
-      {bookingOpen && email && <LobbyBooking close={returnToLobby} />}
       {sheet && (
         <QuestionSheetOverlay
           isOpen

@@ -1,18 +1,10 @@
 import { Bone, MathUtils, type Object3D, Quaternion, Vector3 } from 'three';
 
 /**
- * 자세를 바꿀 때 쓰는 뼈 이름. 네 캐릭터 모두 같은 이름을 쓴다.
- * GLTFLoader가 이름의 점을 지워서 Blender의 thigh.L이 thighL이 된다.
+ * 자세를 바꿀 때 쓰는 뼈 이름. 참가자와 안내 직원 모두 같은 이름을 쓴다.
+ * GLTFLoader가 이름의 점을 지워서 Blender의 Thigh.L이 ThighL이 된다.
  */
-export type RigBone =
-  | 'thighL'
-  | 'thighR'
-  | 'shinL'
-  | 'shinR'
-  | 'upper_armL'
-  | 'upper_armR'
-  | 'forearmL'
-  | 'forearmR';
+type RigBone = 'ThighL' | 'ThighR' | 'ShinL' | 'ShinR';
 
 /** 뼈마다 돌릴 각도(도). 캐릭터의 좌우축(모델 X축)을 기준으로 돌린다. */
 export type RigPose = Partial<Record<RigBone, number>>;
@@ -69,26 +61,8 @@ export function setPose(rig: CharacterRig, pose: RigPose) {
  * 손이 턱에 붙은 것처럼 보인다.
  */
 export const sitPose: RigPose = {
-  thighL: -88,
-  thighR: -88,
-  shinL: 80,
-  shinR: 80,
+  ThighL: -88,
+  ThighR: -88,
+  ShinL: 80,
+  ShinR: 80,
 };
-
-/**
- * 걷는 자세. phase는 걸음 위상(라디안), amount는 0(서 있음)부터 1(걷는 중)까지다.
- * 다리와 팔을 반대로 흔든다(디자이너 웹 시뮬레이션 값).
- */
-export function walkPose(phase: number, amount: number): RigPose {
-  const swing = Math.sin(phase) * amount;
-  return {
-    thighL: -swing * 30,
-    thighR: swing * 30,
-    shinL: Math.max(0, swing) * 38,
-    shinR: Math.max(0, -swing) * 38,
-    upper_armL: swing * 24,
-    upper_armR: -swing * 24,
-    forearmL: -10 * amount,
-    forearmR: -10 * amount,
-  };
-}

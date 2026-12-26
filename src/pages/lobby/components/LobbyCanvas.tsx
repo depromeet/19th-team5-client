@@ -1,21 +1,23 @@
-import { useRef } from 'react';
+import { useThree } from '@react-three/fiber';
+import { useEffect, useRef, useState } from 'react';
 import type { Group, Vector3Tuple } from 'three';
+import { Character } from '@/components/space/Character';
 import { FollowCamera } from '@/components/space/FollowCamera';
 import { LobbyStage } from '@/components/space/LobbyStage';
 import { PlayerCharacter } from '@/components/space/PlayerCharacter';
 import { type SpaceCamera, SpaceCanvas } from '@/components/space/SpaceCanvas';
+import { StageLighting } from '@/components/space/StageLighting';
+import { StageModel } from '@/components/space/StageModel';
 import {
   characterHeight,
   characterKinds,
   characterRadius,
 } from '@/constants/space/characterModels';
-import { lobbyStage } from '@/constants/space/stages';
+import { lobbyStage, powderStage } from '@/constants/space/stages';
 import { useProximity } from '@/hooks/space/useProximity';
 import { useScreenAnchorTracking } from '@/hooks/space/useScreenAnchorTracking';
 import { useWalkGrid } from '@/hooks/space/useWalkGrid';
 import { color } from '@/styles/token';
-import type { InterviewRole } from '@/types/interview/interview';
-import type { Avatar } from '@/types/signup';
 import type { CameraAngle } from '@/types/space/camera';
 import {
   headingForward,
@@ -24,13 +26,18 @@ import {
   toThreePosition,
   yawToward,
 } from '@/utils/space/coordinates';
-import type { ScreenAnchor } from '@/utils/space/screenAnchor';
+import type { LobbySceneProps } from './LobbyScene';
 
-const { entrance, kiosk } = lobbyStage;
+const { entrance, kiosk, powderDoor, practiceDoor } = lobbyStage;
 const { screen, visitorSpot } = kiosk;
 
 /** 나는 로비 입구에서 리셉션 데스크의 키오스크 쪽(북쪽)을 보고 시작한다. */
-const myStart = standingPlacement(entrance, yawToward(entrance, screen));
+const starts = {
+  entrance: standingPlacement(entrance, yawToward(entrance, screen)),
+  practiceDoor: standingPlacement(practiceDoor, 0),
+  powderDoor: standingPlacement(powderDoor, 0),
+  powder: standingPlacement(powderStage.entrance, Math.PI),
+};
 
 /**
  * 내 캐릭터를 따라가는 카메라 각도. 입구가 있는 남쪽 위에서 리셉션 데스크가 있는 북쪽을 본다.
@@ -44,8 +51,8 @@ const cameraOffset = orbitOffset(cameraAngle);
 const viewForward = headingForward(cameraAngle.heading);
 
 /** 처음 그릴 때의 카메라. 따라가는 카메라와 같은 자리에서 시작해 첫 화면이 튀지 않는다. */
-const initialCamera: SpaceCamera = (() => {
-  const [x, , z] = myStart.position;
+function initialCamera(location: LobbySceneProps['location']): SpaceCamera {
+  const [x, , z] = starts[location].position;
   const target: Vector3Tuple = [x, cameraLookHeight, z];
   const position: Vector3Tuple = [
     x + cameraOffset[0],
@@ -53,11 +60,10 @@ const initialCamera: SpaceCamera = (() => {
     z + cameraOffset[2],
   ];
   return { position, target, fov: 50 };
-})();
+}
 
 /**
  * 키오스크를 쓸 수 있는 거리(m). 가운데 키오스크 앞 자리에서 잰다.
- * 디자이너 웹 시뮬레이션은 키오스크 3대 앞 자리마다 1.6m였는데, 양옆 자리(1.67m)까지 함께 덮도록 넓혔다.
  */
 const kioskRange = { enter: 2.2, exit: 2.5 };
 const kioskPoint = (() => {
@@ -68,22 +74,17 @@ const kioskPoint = (() => {
 /** 가운데 키오스크 위, 그 앞에 선 내 머리와 같은 높이. HUD의 키오스크 안내를 이 점 위에 띄운다. */
 const kioskPromptPoint = toThreePosition({ ...screen, z: characterHeight });
 
-type LobbyCanvasProps = {
-  /** 내 캐릭터 모습을 고를 역할과 아바타 */
-  role: InterviewRole;
-  avatar: Avatar;
-  /** 내 캐릭터를 움직일 수 있는지. 질문지·다이얼로그가 열려 있으면 false */
-  canMove: boolean;
-  /** 내 캐릭터가 키오스크를 쓸 수 있는 거리에 들어오거나 벗어날 때 알린다. */
-  onNearKioskChange: (isNear: boolean) => void;
-  /** 키오스크 위 화면 좌표를 HUD에 알릴 곳 */
-  kioskAnchor: ScreenAnchor;
-};
+const practicePromptPoint = toThreePosition({
+  ...practiceDoor,
+  z: characterHeight,
+});
+const doorPromptPoint = toThreePosition({ ...powderDoor, z: characterHeight });
 
 /** 3D 로비 캔버스. 씬 안에서만 쓸 수 있는 훅(걷기 격자·거리 판정)은 LobbyWorld가 맡는다. */
-export function LobbyCanvas(props: LobbyCanvasProps) {
+export function LobbyCanvas(props: LobbySceneProps) {
+  const [camera] = useState(() => initialCamera(props.location));
   return (
-    <SpaceCanvas camera={initialCamera} background={color.neutral[100]}>
+    <SpaceCanvas camera={camera} background={color.neutral[100]}>
       <LobbyWorld {...props} />
     </SpaceCanvas>
   );
@@ -97,27 +98,78 @@ function LobbyWorld({
   role,
   avatar,
   canMove,
-  onNearKioskChange,
+  location,
+  doorAnchor,
+  practiceAnchor,
+  onNearbyChange,
   kioskAnchor,
-}: LobbyCanvasProps) {
+}: LobbySceneProps) {
   const myBody = useRef<Group>(null);
-  const walkGrid = useWalkGrid(lobbyStage.walkGrid, characterRadius);
+  const powder = location === 'powder';
+  const stage = powder ? powderStage : lobbyStage;
+  const walkGrid = useWalkGrid(stage.walkGrid, characterRadius);
 
-  // 아래 두 훅은 캐릭터·카메라가 움직인 뒤에 계산하도록, 자식보다 나중에 등록되는 이 컴포넌트에서 부른다.
+  // 가만히 있을 때는 로비 NPC 대기 동작만 초당 24번 그린다.
+  const invalidate = useThree((state) => state.invalidate);
+  useEffect(() => {
+    if (
+      powder ||
+      !canMove ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      return;
+    const timer = window.setInterval(() => invalidate(), 1000 / 24);
+    return () => window.clearInterval(timer);
+  }, [canMove, powder, invalidate]);
+
+  // 거리와 안내 위치는 캐릭터·카메라가 움직인 뒤에 계산하도록, 자식보다 나중에 등록되는 이 컴포넌트에서 부른다.
   useProximity({
     target: myBody,
     point: kioskPoint,
     ...kioskRange,
-    onChange: onNearKioskChange,
+    onChange: (near) => onNearbyChange('kiosk', !powder && near),
+  });
+  useProximity({
+    target: myBody,
+    point: [powderDoor.x, -powderDoor.y],
+    enter: 2.1,
+    exit: 2.4,
+    onChange: (near) => onNearbyChange('powder', !powder && near),
+  });
+  useProximity({
+    target: myBody,
+    point: [practiceDoor.x, -practiceDoor.y],
+    enter: 2.1,
+    exit: 2.4,
+    onChange: (near) => onNearbyChange('practice', !powder && near),
   });
   useScreenAnchorTracking(kioskAnchor, kioskPromptPoint);
+  useScreenAnchorTracking(doorAnchor, doorPromptPoint);
+  useScreenAnchorTracking(practiceAnchor, practicePromptPoint);
 
   return (
     <>
-      <LobbyStage />
+      {powder ? (
+        <>
+          <StageLighting center={[0, 0, 0]} reach={7} />
+          <StageModel url={powderStage.url} />
+        </>
+      ) : (
+        <>
+          <LobbyStage />
+          <Character
+            kind='bitnari'
+            placement={standingPlacement(lobbyStage.bitnari, 0.35)}
+          />
+          <Character
+            kind='hamster'
+            placement={standingPlacement(lobbyStage.hamster, -0.45)}
+          />
+        </>
+      )}
       <PlayerCharacter
         kind={characterKinds[role][avatar]}
-        start={myStart}
+        start={starts[location]}
         walkGrid={walkGrid}
         forward={viewForward}
         enabled={canMove}

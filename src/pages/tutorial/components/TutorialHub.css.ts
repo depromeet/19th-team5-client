@@ -1,17 +1,15 @@
 import { globalStyle, style } from '@vanilla-extract/css';
-import { root } from '@/components/space/SpaceShell.css';
 import * as chat from '@/pages/lobby/components/WorldChatBar.css';
-import * as lobby from '@/pages/lobby/LobbyPage.css';
 import { color, radius, space, typography } from '@/styles/token';
 
 export const backdrop = style({
   WebkitFontSmoothing: 'antialiased',
-  height: '100dvh',
-  background: color.neutral[100],
+  position: 'fixed',
+  inset: 0,
+  overflow: 'hidden',
+  selectors: { '&[data-skip=true]': { background: color.neutral[100] } },
 });
 globalStyle(`${backdrop}[data-skip=true] > *`, { visibility: 'hidden' });
-globalStyle(`${backdrop} .${root}`, { background: color.neutral[100] });
-globalStyle(`${backdrop} .${lobby.sceneError}`, { display: 'none' });
 
 // 허브 배경은 스크롤할 수 없으므로 예시 메시지 세 개를 모두 보여준다.
 globalStyle(`${backdrop} .${chat.panel}`, {

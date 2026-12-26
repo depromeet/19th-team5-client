@@ -121,6 +121,7 @@ export const sceneError = style({
   borderRadius: 12,
   padding: 12,
   color: color.neutral[700],
+  '@media': { [mobile]: { top: space[64] } },
 });
 
 export const memberHeader = style({ color: color.neutral[900] });
@@ -137,4 +138,36 @@ globalStyle(`${memberHeader} ${gnb.ticketCount}`, {
 });
 globalStyle(`${memberHeader} button${gnb.filledButton}:enabled`, {
   background: gradient.button.primary,
+});
+
+export const hiddenDoor = style({ display: 'none' });
+
+export const exitPowder = style({
+  position: 'absolute',
+  top: space[24],
+  left: '50%',
+  transform: 'translateX(-50%)',
+});
+
+export const practiceButton = style({
+  position: 'absolute',
+  left: space[16],
+  top: 116,
+  zIndex: 1,
+  '@media': {
+    [mobile]: { top: space[16] },
+  },
+});
+
+// 좁은 화면은 연습장 버튼 아래부터 예약 카드를 배치한다.
+globalStyle(`.${practiceButton} ~ .${interviewCards}`, {
+  '@media': {
+    [`${mobile} and ${shortScreen}`]: {
+      top: space[64],
+      maxHeight: `calc(100% - ${space[64]} - ${space[80]})`,
+    },
+  },
+});
+globalStyle(`.${practiceButton} ~ .${interviewCards} > .${notice}`, {
+  '@media': { [mobile]: { top: space[64] } },
 });

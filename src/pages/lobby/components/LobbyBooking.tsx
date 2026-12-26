@@ -1,8 +1,10 @@
 import { IconChevronLeftLine } from '@karrotmarket/react-monochrome-icon';
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import type { RoomRole } from '@/apis/roomApi';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
+import { interviewPaths } from '@/constants/common/paths';
 import { useCurrentMember } from '@/hooks/reservation/useMemberReservations';
 import { TicketImage } from '@/pages/reservation/components/BookingTicket';
 import * as ticket from '@/pages/reservation/components/BookingTicket.css';
@@ -27,7 +29,9 @@ const choices = {
   },
 };
 
-export function LobbyBooking({ close }: { close: () => void }) {
+export function LobbyBooking() {
+  const navigate = useNavigate();
+  const close = () => navigate(interviewPaths.lobbyHome, { replace: true });
   const [role, setRole] = useState<RoomRole>('INTERVIEWEE');
   const member = useCurrentMember();
   const [prompt, setPrompt] = useState<'tickets' | 'interviewer' | null>(null);

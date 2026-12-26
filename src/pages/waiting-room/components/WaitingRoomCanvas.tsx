@@ -37,21 +37,6 @@ import type { ScreenAnchor } from '@/utils/space/screenAnchor';
 const stage = candWait01Stage;
 const { staffSeat, visitorSpot } = stage.hrDesk;
 
-/**
- * 다른 참가자가 앉는 순서. 얼굴이 카메라 쪽을 향하는 안쪽 자리부터 채우고,
- * 카메라 바로 앞이라 크게 잘려 보이는 라운지 의자는 마지막에 쓴다.
- */
-const seatOrder = [
-  'Seat_Puffy_2',
-  'Seat_Sofa_2',
-  'Seat_Puffy_1',
-  'Seat_Sofa_1',
-  'Seat_Sofa_3',
-  'Seat_Lounge_2',
-  'Seat_Lounge_1',
-  'Seat_Lounge_4',
-] as const satisfies readonly (keyof typeof stage.seats)[];
-
 /** 나는 김대리 앞 대화 자리에서 김대리를 보고 시작한다. */
 const myStart = standingPlacement(
   visitorSpot,
@@ -81,20 +66,12 @@ const initialCamera: SpaceCamera = (() => {
   return { position, target, fov: 50 };
 })();
 
-/** 카메라가 북서쪽에서 보므로, 그쪽 벽을 걷어 내야 방 밖에서도 캐릭터가 가려지지 않는다. */
-const cutaway = { area: stage.area, edges: ['north', 'west'] } as const;
-
 const roomCenter = toThreePosition({
   x: stage.area.x + stage.area.width / 2,
   y: stage.area.y + stage.area.depth / 2,
 });
 
-/** 김대리에게 말을 걸 수 있는 거리(m). 대화 자리에서 잰다. 디자이너 웹 시뮬레이션의 반경 1.8m를 따른다. */
-/**
- * 방 기준 좌표의 원점(방의 남서쪽 모서리, three.js 좌표).
- * 실시간 서버는 x·z가 −100~100인 위치만 받는데 이 방은 월드 x 92~103.5에 있어서
- * 시작 자리(x 100.4)부터 거절됐다. 그래서 면접관 대기실처럼 이 원점을 뺀 방 기준 좌표로 주고받는다.
- */
+/** 실시간 위치는 방의 남서쪽 모서리를 원점으로 주고받는다. */
 const [originX, , originZ] = toThreePosition({
   x: stage.area.x,
   y: stage.area.y,
@@ -176,7 +153,7 @@ function WaitingRoomWorld({
   const me = participants.find((participant) => participant.isMe);
   const others = participants
     .filter((participant) => !participant.isMe)
-    .slice(0, seatOrder.length);
+    .slice(0, stage.seats.length);
 
   // 아래 두 훅은 캐릭터·카메라가 움직인 뒤에 계산하도록, 자식보다 나중에 등록되는 이 컴포넌트에서 부른다.
   useProximity({
@@ -190,10 +167,10 @@ function WaitingRoomWorld({
   return (
     <>
       <StageLighting center={roomCenter} reach={8} />
-      <StageModel url={stage.url} cutaway={cutaway} />
+      <StageModel url={stage.url} />
       {/* 김대리 */}
       <Character
-        kind='interviewer-male'
+        kind='interview-assistant'
         placement={sittingPlacement(staffSeat)}
         pose='sit'
       />
@@ -204,7 +181,7 @@ function WaitingRoomWorld({
           placement={
             positions?.[participant.id]
               ? placementFrom(positions[participant.id])
-              : sittingPlacement(stage.seats[seatOrder[index]])
+              : sittingPlacement(stage.seats[index])
           }
           pose={positions?.[participant.id]?.pose === 'STAND' ? 'stand' : 'sit'}
         />

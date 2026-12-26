@@ -12,6 +12,7 @@ import { LoginPage } from '@/pages/auth/LoginPage';
 import { SignupPage } from '@/pages/auth/SignupPage';
 import { InterviewRoomPage } from '@/pages/interview-room/InterviewRoomPage';
 import { HomePage } from '@/pages/landing/HomePage';
+import { LobbyBooking } from '@/pages/lobby/components/LobbyBooking';
 import { LobbyPage } from '@/pages/lobby/LobbyPage';
 import { MyPageLayout } from '@/pages/my-page/MyPageLayout';
 import { ProfilePage } from '@/pages/my-page/ProfilePage';
@@ -63,12 +64,20 @@ export const router = createBrowserRouter([
     path: '/interviews/:interviewId/interview-room',
     Component: InterviewRoomPage,
   },
-  { path: '/lobby', Component: LobbyPage },
-  { path: interviewPaths.tutorial, Component: TutorialPage },
+  {
+    Component: LobbyPage,
+    children: [
+      { path: interviewPaths.lobbyHome, element: null },
+      { path: interviewPaths.tutorial, Component: TutorialPage },
+      {
+        Component: RequireReservationAccount,
+        children: [{ path: '/lobby/booking', Component: LobbyBooking }],
+      },
+    ],
+  },
   {
     Component: RequireReservationAccount,
     children: [
-      { path: '/lobby/booking', Component: LobbyPage },
       {
         path: myPagePaths.profile,
         Component: MyPageLayout,

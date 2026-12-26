@@ -6,7 +6,6 @@ import { useCharacterModel } from '@/hooks/space/useCharacterModel';
 import { useMovementKeys } from '@/hooks/space/useMovementKeys';
 import type { CharacterKind } from '@/types/space/character';
 import type { Placement } from '@/types/space/stage';
-import { setPose, walkPose } from '@/utils/space/characterRig';
 import { isWalkable, type WalkGrid } from '@/utils/space/walkGrid';
 
 /** 걷는 속도(m/s) */
@@ -15,10 +14,8 @@ const walkSpeed = 3.2;
 const turnRate = 16;
 /** 걷기·멈추기 자세가 바뀌는 빠르기 */
 const blendRate = 10;
-/** 걸음 위상이 도는 빠르기(라디안/초). 한 걸음에 반 바퀴다. */
-const stepRate = 10.5;
-/** 걸을 때 몸이 위아래로 흔들리는 높이(m) */
-const bobHeight = 0.035;
+// 기존 이동 속도에 맞춰 두 걸음을 한 주기로 재생한다.
+const strideSeconds = 0.6;
 /** 탭 전환 등으로 프레임 간격이 길어져도 한 번에 순간이동하지 않게 자른다. */
 const maxFrameSeconds = 1 / 20;
 
@@ -52,7 +49,7 @@ export function PlayerCharacter({
   enabled,
   bodyRef,
 }: PlayerCharacterProps) {
-  const { model, rig, originOffset } = useCharacterModel(kind);
+  const { model, action: walk } = useCharacterModel(kind, 'Walk • In Place');
   const invalidate = useThree((state) => state.invalidate);
   const readInput = useMovementKeys(enabled, invalidate);
   const motion = useRef({
@@ -61,7 +58,6 @@ export function PlayerCharacter({
     yaw: start.yaw,
     /** 0(서 있음)~1(걷는 중) */
     walking: 0,
-    phase: 0,
   });
 
   useFrame((_, delta) => {
@@ -103,15 +99,13 @@ export function PlayerCharacter({
     state.walking +=
       ((moved ? 1 : 0) - state.walking) * Math.min(1, dt * blendRate);
     if (state.walking < 0.001) state.walking = 0;
-    state.phase += dt * stepRate * state.walking;
+    if (walk) {
+      walk.setDuration(strideSeconds).setEffectiveWeight(state.walking);
+      walk.getMixer().update(dt * state.walking);
+    }
 
-    body.position.set(
-      state.x,
-      Math.abs(Math.cos(state.phase)) * bobHeight * state.walking,
-      state.z,
-    );
+    body.position.set(state.x, 0, state.z);
     body.rotation.y = state.yaw;
-    setPose(rig, walkPose(state.phase, state.walking));
 
     if (moved || turning || state.walking > 0) invalidate();
   });
@@ -119,7 +113,7 @@ export function PlayerCharacter({
   return (
     <group ref={bodyRef}>
       <group scale={characterScale}>
-        <primitive object={model} position={originOffset} />
+        <primitive object={model} />
       </group>
     </group>
   );
