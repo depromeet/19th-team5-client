@@ -37,7 +37,7 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
     if (m.type() === 'error' && !/409|503|WebGL/i.test(m.text()))
       unexpected.push(m.text());
   });
-  await page.clock.setFixedTime(new Date('2026-12-12T00:00:00Z'));
+  await page.clock.setFixedTime(new Date('2026-12-13T00:00:00Z'));
   await page.route('**/api/v1/**', async (route) => {
     const req = route.request(),
       path = new URL(req.url()).pathname;
@@ -89,9 +89,9 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
       if (req.method() === 'PUT') questions = req.postDataJSON().items;
       return route.fulfill({ json: { items: questions } });
     }
-    if (path.endsWith('/interview-rooms/31'))
+    if (path.endsWith('/interview-rooms'))
       return route.fulfill({
-        json: { ...room, myReservationId: booked ? 501 : null },
+        json: { items: [{ ...room, myReservationId: booked ? 501 : null }] },
       });
     if (path.endsWith('/reservations') && req.method() === 'GET')
       return route.fulfill({ json: { items: booked ? [reservation] : [] } });
@@ -122,19 +122,25 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
     localStorage.setItem('moing:lobby-tour:member@example.test', '1');
   });
   await page.goto('/reservations/rooms/31');
+  await expect(page).toHaveURL('/lobby/booking');
+  await page.getByRole('button', { name: '역할 선택 완료' }).click();
+  const book = page
+    .getByRole('table')
+    .getByRole('button', { name: '예약하기' });
   const confirm = page
     .getByRole('dialog')
+    .last()
     .getByRole('button', { name: '예약하기', exact: true });
-  await page.getByRole('button', { name: '면접자로 예약' }).click();
+  await book.click();
   await confirm.click();
   await expect(page.getByRole('alert')).toContainText('마이페이지');
   await expect(
     page.getByRole('link', { name: '작성하러 가기' }),
   ).toHaveAttribute('href', '/my-page');
   await page.getByRole('dialog').getByRole('button', { name: '닫기' }).click();
-  await page.getByRole('button', { name: '면접자로 예약' }).click();
+  await book.click();
   await confirm.click();
-  await expect(page.getByRole('dialog')).toContainText(
+  await expect(page.getByRole('dialog').last()).toContainText(
     '면접 예약이 완료됐어요',
   );
   await page.getByRole('button', { name: '내 예약 보기' }).click();

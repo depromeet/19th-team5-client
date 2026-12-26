@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, Navigate } from 'react-router';
 import { offlineAuth } from '@/apis/client';
 import { ReviewLoadState } from '@/components/review/ReviewLoadState';
 import {
@@ -19,7 +19,6 @@ import { QuestionsPage } from '@/pages/my-page/QuestionsPage';
 import { RecordDetailPage, RecordsPage } from '@/pages/my-page/RecordsPage';
 import { SchedulePage } from '@/pages/my-page/SchedulePage';
 import { MemberPreparation } from '@/pages/reservation/components/MemberPreparation';
-import { MemberRoomDetail } from '@/pages/reservation/components/MemberRooms';
 import { MyReservationsPage } from '@/pages/reservation/MyReservationsPage';
 import { RequireReservationAccount } from '@/pages/reservation/RequireReservationAccount';
 import { ReservationLayout } from '@/pages/reservation/ReservationLayout';
@@ -34,6 +33,8 @@ import { SignupLayout } from '@/pages/signup/SignupLayout';
 import { TutorialPage } from '@/pages/tutorial/TutorialPage';
 import { WaitingRoomPage } from '@/pages/waiting-room/WaitingRoomPage';
 import { queryClient } from '@/queries/queryClient';
+
+const bookingRedirect = <Navigate to={reservationPaths.booking} replace />;
 
 export const router = createBrowserRouter([
   { path: '/', Component: HomePage },
@@ -68,7 +69,7 @@ export const router = createBrowserRouter([
   {
     Component: RequireReservationAccount,
     children: [
-      { path: '/lobby/booking', Component: LobbyPage },
+      { path: reservationPaths.booking, Component: LobbyPage },
       {
         path: myPagePaths.profile,
         Component: MyPageLayout,
@@ -83,14 +84,21 @@ export const router = createBrowserRouter([
       {
         Component: ReservationLayout,
         children: [
-          { path: reservationPaths.rooms, Component: ReservationPage },
+          {
+            path: reservationPaths.rooms,
+            element: offlineAuth ? <ReservationPage /> : bookingRedirect,
+          },
           {
             path: reservationPaths.request,
-            element: <ReservationPage request />,
+            element: offlineAuth ? (
+              <ReservationPage request />
+            ) : (
+              bookingRedirect
+            ),
           },
           {
             path: '/reservations/rooms/:roomId',
-            Component: offlineAuth ? RoleSelectionPage : MemberRoomDetail,
+            element: offlineAuth ? <RoleSelectionPage /> : bookingRedirect,
           },
           {
             path: '/reservations/rooms/:roomId/preparation',

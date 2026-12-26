@@ -95,7 +95,7 @@ export function LobbyPage() {
   const [kioskAnchor] = useState(createScreenAnchor);
   const notice =
     offlineAuth && notices.find((item) => !readNoticeIds.includes(item.id));
-  const bookingOpen = location.pathname === '/lobby/booking';
+  const bookingOpen = location.pathname === reservationPaths.booking;
   const [completedTourEmail, setCompletedTourEmail] = useState<string | null>(
     null,
   );
@@ -119,7 +119,7 @@ export function LobbyPage() {
   };
   const openRooms = () =>
     !offlineAuth
-      ? navigate('/lobby/booking')
+      ? navigate(reservationPaths.booking)
       : navigate(reservationPaths.rooms);
   // 출입증·질문지·튜토리얼이 떠 있는 동안에는 로비 이동과 상호작용을 막는다.
   const isLobbyFocused =

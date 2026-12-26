@@ -158,8 +158,7 @@ export function SchedulePage() {
         if (result !== 'cancelled') throw new Error(result);
       },
       onSuccess: () => select(null),
-      onSettled: (_data, _error, item) =>
-        offlineAuth ? undefined : refreshBooking(email, Number(item.roomId)),
+      onSettled: () => (offlineAuth ? undefined : refreshBooking(email)),
     },
     queryClient,
   );
@@ -200,7 +199,11 @@ export function SchedulePage() {
               <span>면접방을 예약하면 날짜와 함께 여기에 보여요.</span>
               <Link
                 className={button()}
-                to={offlineAuth ? reservationPaths.rooms : '/lobby/booking'}
+                to={
+                  offlineAuth
+                    ? reservationPaths.rooms
+                    : reservationPaths.booking
+                }
               >
                 면접방 예약
               </Link>

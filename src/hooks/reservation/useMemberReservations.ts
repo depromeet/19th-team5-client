@@ -33,12 +33,11 @@ export function useCurrentMember() {
 export function useTicketBalance() {
   return useCurrentMember()?.ticketBalance;
 }
-export async function refreshBooking(email: string | null, roomId: number) {
+export async function refreshBooking(email: string | null) {
   await Promise.all(
     [
       ['reservations', email],
       ['ticket-balance', email],
-      ['room', email, String(roomId)],
       ['rooms', email],
     ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
   );

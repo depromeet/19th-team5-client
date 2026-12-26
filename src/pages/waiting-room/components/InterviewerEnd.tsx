@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { getEvaluationStatus } from '@/apis/reviewApi';
 import { button } from '@/components/common/Button.css';
 import { Dialog } from '@/components/common/Dialog';
-import { interviewPaths, reservationPaths } from '@/constants/common/paths';
+import { interviewPaths, myPagePaths } from '@/constants/common/paths';
 import { isDemoRoom } from '@/constants/demoRoom';
 import { useNow } from '@/hooks/common/useNow';
 import * as summary from '@/pages/interview-room/components/EvaluationSummary.css';
@@ -67,7 +67,7 @@ export function InterviewerEnd({ roomId }: { roomId: string }) {
         {demo ? (
           <Link
             className={button({ size: 'large', display: 'block' })}
-            to={reservationPaths.mine}
+            to={myPagePaths.schedule}
           >
             내 예약으로 나가기
           </Link>
