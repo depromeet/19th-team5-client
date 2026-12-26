@@ -1,9 +1,8 @@
 import { style } from '@vanilla-extract/css';
 import { space } from '@/styles/token';
 
-export const mobile = '(max-width: 700px)';
+const mobile = '(max-width: 700px)';
 
-/** 작성 화면과 읽기 전용 화면에 같은 서류·질문 레이아웃을 쓴다. */
 export const columns = style({
   display: 'grid',
   gridTemplateColumns: 'minmax(0, 560fr) minmax(0, 640fr)',
@@ -17,4 +16,20 @@ export const columns = style({
       gap: space[16],
     },
   },
+});
+
+export const footer = style({
+  display: 'flex',
+  flexWrap: 'wrap',
+  justifyContent: 'flex-end',
+  flexShrink: 0,
+  gap: space[8],
+  paddingTop: space[24],
+});
+
+export const nextAvatar = style({
+  width: space[32],
+  height: space[32],
+  backgroundSize: '101.36px 50.69px',
+  backgroundPosition: '-4.66px -6px',
 });

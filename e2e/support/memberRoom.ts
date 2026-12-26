@@ -1,5 +1,7 @@
 import { expect, type Page } from '@playwright/test';
+import { type FakeMicMode, installFakeMicrophone } from './fakeMicrophone.ts';
 import { micTestDialog, voiceReviewDialog } from './waitingRoom.ts';
+import { disableWebGL } from './webgl.ts';
 
 export async function mockRoomAccess(page: Page, memberId = 'room-ticket') {
   await page.addInitScript(() => {
@@ -45,4 +47,35 @@ export async function passMicTest(page: Page) {
     .getByRole('button', { name: '완료', exact: true })
     .click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
+export async function openWaitingRoom(
+  page: Page,
+  mic?: FakeMicMode,
+  role: 'INTERVIEWEE' | 'INTERVIEWER' = 'INTERVIEWEE',
+) {
+  await disableWebGL(page);
+  await mockRoomAccess(page);
+  if (mic) await installFakeMicrophone(page, mic);
+  await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {
+    const send = (type: string, payload: object) =>
+      ws.send(JSON.stringify({ type, payload }));
+    ws.onMessage((raw) => {
+      if (JSON.parse(String(raw)).type !== 'room.join') return;
+      send('room.joined', { participantId: 'self' });
+      send('room.participants', {
+        participants: [
+          {
+            participantId: 'self',
+            nickname: '회원',
+            role,
+            avatar: '1',
+            state: 'CONNECTED',
+          },
+        ],
+      });
+      send('interview.state', { stage: 'WAITING', seatedParticipantIds: [] });
+    });
+  });
+  return page.goto('/interviews/31/waiting-room');
 }

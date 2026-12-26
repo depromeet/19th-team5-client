@@ -2,7 +2,6 @@ import { IconChevronDownLine } from '@karrotmarket/react-monochrome-icon';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { offlineAuth } from '@/apis/client';
 import type { PreparationQuestion } from '@/apis/preparationApi';
 import { getQuestionArchive } from '@/apis/questionArchiveApi';
 import { Button } from '@/components/common/Button';
@@ -11,22 +10,17 @@ import { Glyph } from '@/components/common/Glyph';
 import { reservationPaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
 import { useMemberReservations } from '@/hooks/reservation/useMemberReservations';
-import { useReservationSchedule } from '@/hooks/reservation/useReservationSchedule';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
-import { useQuestionSheetStore } from '@/stores/question-sheet/questionSheetStore';
-import { useReservationStore } from '@/stores/reservation/reservationStore';
 import {
   canPrepareQuestions,
   formatRoomDate,
   formatRoomTime,
-  interviewDuration,
   recordDate,
 } from '@/utils/reservation';
 import { QuestionAnswer } from './components/QuestionAnswer';
 import { RecordPeriodSelect } from './components/RecordPeriodSelect';
 import * as styles from './MyPage.css';
-import { periodStart } from './PeriodSelect';
 import * as archiveStyles from './QuestionsPage.css';
 
 const preparationTimeNotice =
@@ -35,88 +29,8 @@ const preparationTimeNotice =
 export function QuestionsPage() {
   return (
     <section className={archiveStyles.panel}>
-      {offlineAuth ? <OfflineQuestions /> : <MemberQuestions />}
+      <MemberQuestions />
     </section>
-  );
-}
-
-function OfflineQuestions() {
-  const [months, setMonths] = useState(3);
-  const { now, upcoming } = useReservationSchedule();
-  const rooms = useReservationStore((state) => state.rooms);
-  const bookings = useReservationStore((state) => state.reservations);
-  const saved = useQuestionSheetStore((state) => state.savedSheets);
-  const next = upcoming.find(({ role }) => role === 'interviewer');
-  const start = periodStart(now, months);
-  const groups = rooms
-    .filter(
-      ({ id, startsAt }) =>
-        startsAt >= start &&
-        startsAt + interviewDuration <= now &&
-        bookings.some(
-          ({ roomId, role }) => roomId === id && role === 'interviewer',
-        ),
-    )
-    .sort((left, right) => right.startsAt - left.startsAt)
-    .map((room) => ({
-      room,
-      cards: Object.values(saved[room.id] ?? {}).flat(),
-    }))
-    .filter(({ cards }) => cards.length > 0);
-
-  return (
-    <>
-      {next && (
-        <div className={styles.banner}>
-          <h2>
-            {formatRoomDate(next.room.startsAt)}{' '}
-            {formatRoomTime(next.room.startsAt)} · {next.room.job} · 면접관
-          </h2>
-          <p className={styles.muted}>
-            {canPrepareQuestions(next.role, next.room.startsAt, now)
-              ? '면접자별 질문을 최대 3개까지 만들 수 있어요.'
-              : preparationTimeNotice}
-          </p>
-          {canPrepareQuestions(next.role, next.room.startsAt, now) && (
-            <div>
-              <Link
-                className={button()}
-                to={reservationPaths.questionSheet(next.room.id)}
-              >
-                질문 카드 만들기
-              </Link>
-            </div>
-          )}
-        </div>
-      )}
-      <div className={styles.row}>
-        <h1>내 질문 보관함</h1>
-        <RecordPeriodSelect
-          months={months}
-          onChange={setMonths}
-          maxMonths={12}
-        />
-      </div>
-      {groups.length === 0 && (
-        <div className={styles.empty}>
-          <Glyph name='questionCard' />
-          <p>보관된 질문이 없어요.</p>
-          <span>면접관으로 참여하면 직접 만든 질문 카드를 볼 수 있어요.</span>
-        </div>
-      )}
-      {groups.map(({ room, cards }) => (
-        <QuestionGroup
-          key={room.id}
-          startsAt={room.startsAt}
-          questions={cards.map((card) => ({
-            id: card.id,
-            question: card.text,
-            intent: card.intent,
-            answerGuide: card.answerGuide,
-          }))}
-        />
-      ))}
-    </>
   );
 }
 

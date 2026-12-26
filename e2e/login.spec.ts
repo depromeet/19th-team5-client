@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './support/account.ts';
 import {
   chooseAvatar,
   skipResume,
@@ -152,4 +153,20 @@ test('출입증을 발급받은 계정은 새 탭에서 다시 로그인하면 �
   await expect(
     tab.getByRole('heading', { name: '로비', exact: true }),
   ).toBeAttached();
+});
+
+test('이전 개발용 세션만 있는 탭에서는 회원 페이지를 열 수 없다', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem(
+      'moing:mock:auth-session:v2',
+      JSON.stringify({ email: 'tester@example.test' }),
+    );
+  });
+  await page.goto('/my-page/schedule');
+  await expect(page).toHaveURL('/login');
+  await expect(
+    page.getByRole('heading', { name: '출입증 확인할게요' }),
+  ).toBeVisible();
 });

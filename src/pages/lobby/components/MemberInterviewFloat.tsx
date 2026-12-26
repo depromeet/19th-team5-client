@@ -4,11 +4,7 @@ import { useNavigate } from 'react-router';
 import type { MemberReservation } from '@/apis/reservationApi';
 import { Button } from '@/components/common/Button';
 import { FloatingButton } from '@/components/common/FloatingButton';
-import {
-  interviewPaths,
-  myPagePaths,
-  reservationPaths,
-} from '@/constants/common/paths';
+import { interviewPaths, myPagePaths } from '@/constants/common/paths';
 import { isDemoRoom } from '@/constants/demoRoom';
 import {
   formatRoomDate,
@@ -84,11 +80,7 @@ export function MemberInterviewFloat({
           </Button>
         </div>
       ) : !booking ? (
-        <EmptyInterviewCard
-          bookingTo={reservationPaths.rooms}
-          onBook={book}
-          onClose={() => setOpen(false)}
-        />
+        <EmptyInterviewCard onBook={book} onClose={() => setOpen(false)} />
       ) : (
         <UpcomingInterviewCard
           label='예약된 면접'

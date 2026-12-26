@@ -1,10 +1,4 @@
-import { useAuthStore } from '@/stores/authStore';
-import { updateSignupProgress } from '@/stores/signup/signupStorage';
-import type {
-  IssuedPass,
-  SignupDataSource,
-  SignupOptions,
-} from '@/types/signup';
+import type { SignupDataSource, SignupOptions } from '@/types/signup';
 
 const nicknames = [
   '차분한수달',
@@ -44,7 +38,10 @@ const signupOptions: SignupOptions = {
   initialPassProgress,
 };
 
-export const signupMock: SignupDataSource = {
+export const signupMock: Pick<
+  SignupDataSource,
+  'getOptions' | 'suggestNickname'
+> = {
   async getOptions() {
     return signupOptions;
   },
@@ -53,20 +50,5 @@ export const signupMock: SignupDataSource = {
       (nickname) => nickname !== currentNickname,
     );
     return available[Math.floor(Math.random() * available.length)];
-  },
-  async completeSignup({ avatar, nickname, careerId, resume }) {
-    const { email } = useAuthStore.getState();
-    if (!email) throw new Error('로그인 정보가 없어요.');
-    const pass: IssuedPass = {
-      avatar,
-      nickname,
-      careerId,
-      issuedAt: Date.now(),
-      progress: { ...initialPassProgress },
-    };
-    const progress = await updateSignupProgress(email, (current) =>
-      current.pass ? {} : { avatar: { avatar, nickname }, pass, resume },
-    );
-    return progress.pass ?? pass;
   },
 };

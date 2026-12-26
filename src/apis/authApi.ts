@@ -1,4 +1,3 @@
-import { authMock } from '@/mocks/authMock';
 import { useAuthStore } from '@/stores/authStore';
 import {
   deleteSignupProgress,
@@ -8,7 +7,6 @@ import type { AuthCredentials, AuthDataSource } from '@/types/auth';
 import {
   apiClient,
   clearSession,
-  offlineAuth,
   refreshSession,
   sessionClient,
   sessionKey,
@@ -51,7 +49,6 @@ async function authenticate(
 }
 
 export async function restoreAuth() {
-  if (offlineAuth) return;
   useAuthStore.setState({ email: null });
   if (!localStorage.getItem(sessionKey)) return;
   try {
@@ -63,49 +60,39 @@ export async function restoreAuth() {
   }
 }
 
-export const authApi: AuthDataSource = offlineAuth
-  ? authMock
-  : {
-      signup: (credentials, signal) =>
-        authenticate('signup', credentials, signal),
-      login: (credentials, signal) =>
-        authenticate('login', credentials, signal),
-      currentEmail: () => useAuthStore.getState().email,
-      async logout() {
-        const { email } = useAuthStore.getState();
-        const session = localStorage.getItem(sessionKey);
-        await sessionClient.post('/api/v1/auth/logout');
-        if (session !== localStorage.getItem(sessionKey)) return;
-        clearSession();
-        if (email)
-          await updateSignupProgress(email, {
-            pass: undefined,
-            avatar: undefined,
-          });
-      },
-      async withdraw() {
-        const { email } = useAuthStore.getState();
-        if (!email) throw new Error('Missing member email');
-        await apiClient.delete('/api/v1/members/me');
-        clearSession();
-        await deleteSignupProgress(email);
-      },
-      async resetPassword(credentials, signal) {
-        await sessionClient.post('/api/v1/auth/password-reset', credentials, {
-          signal,
-        });
-        clearSession();
-        return 'success';
-      },
-    };
+export const authApi: AuthDataSource = {
+  signup: (credentials, signal) => authenticate('signup', credentials, signal),
+  login: (credentials, signal) => authenticate('login', credentials, signal),
+  currentEmail: () => useAuthStore.getState().email,
+  async logout() {
+    const { email } = useAuthStore.getState();
+    const session = localStorage.getItem(sessionKey);
+    await sessionClient.post('/api/v1/auth/logout');
+    if (session !== localStorage.getItem(sessionKey)) return;
+    clearSession();
+    if (email)
+      await updateSignupProgress(email, {
+        pass: undefined,
+        avatar: undefined,
+      });
+  },
+  async withdraw() {
+    const { email } = useAuthStore.getState();
+    if (!email) throw new Error('Missing member email');
+    await apiClient.delete('/api/v1/members/me');
+    clearSession();
+    await deleteSignupProgress(email);
+  },
+  async resetPassword(credentials, signal) {
+    await sessionClient.post('/api/v1/auth/password-reset', credentials, {
+      signal,
+    });
+    clearSession();
+    return 'success';
+  },
+};
 
 export async function getPrivacyTerms({ signal }: { signal: AbortSignal }) {
-  if (offlineAuth)
-    return {
-      version: 'mock',
-      content:
-        '개인정보 수집·이용 동의 (로컬 테스트용)\n\n이메일과 비밀번호를 회원 식별 및 로그인에 사용합니다. 모의 계정 정보는 이 브라우저의 사이트 데이터를 삭제할 때까지 보관합니다.\n\n필수 항목에 동의하지 않으면 회원가입이 제한됩니다.',
-    };
   const { data } = await sessionClient.get<{
     version: string;
     content: string;

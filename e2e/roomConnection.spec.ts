@@ -117,7 +117,8 @@ test('노쇼로 닫히면 다시 연결하지 않고 안내한다', async ({ pag
         ws.close({ code: 4010, reason: 'NO_SHOW' });
     });
   });
-  await page.goto('/interviews/31/waiting-room');
+  await page.goto('/interviews/31/interview-room');
+  await expect(page).toHaveURL('/interviews/31/waiting-room');
   await expect(page.getByRole('status')).toHaveText(
     '입장 가능 시간이 지나 이 면접에 참여할 수 없어요.',
   );

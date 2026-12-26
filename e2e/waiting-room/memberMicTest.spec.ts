@@ -1,44 +1,8 @@
-import { expect, type Page } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { test } from '../support/contract.ts';
-import {
-  type FakeMicMode,
-  installFakeMicrophone,
-  setFakeMicMode,
-} from '../support/fakeMicrophone.ts';
-import { mockRoomAccess, passMicTest } from '../support/memberRoom.ts';
+import { setFakeMicMode } from '../support/fakeMicrophone.ts';
+import { openWaitingRoom, passMicTest } from '../support/memberRoom.ts';
 import { micTestDialog, voiceReviewDialog } from '../support/waitingRoom.ts';
-import { disableWebGL } from '../support/webgl.ts';
-
-async function openWaitingRoom(
-  page: Page,
-  mic: FakeMicMode,
-  role: 'INTERVIEWEE' | 'INTERVIEWER' = 'INTERVIEWEE',
-) {
-  await disableWebGL(page);
-  await mockRoomAccess(page);
-  await installFakeMicrophone(page, mic);
-  await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {
-    const send = (type: string, payload: object) =>
-      ws.send(JSON.stringify({ type, payload }));
-    ws.onMessage((raw) => {
-      if (JSON.parse(String(raw)).type !== 'room.join') return;
-      send('room.joined', { participantId: 'self' });
-      send('room.participants', {
-        participants: [
-          {
-            participantId: 'self',
-            nickname: '회원',
-            role,
-            avatar: '1',
-            state: 'CONNECTED',
-          },
-        ],
-      });
-      send('interview.state', { stage: 'WAITING', seatedParticipantIds: [] });
-    });
-  });
-  await page.goto('/interviews/31/waiting-room');
-}
 
 test('입장하면 마이크 체크가 바로 시작되고, 건너뛸 수 없으며 완료로 녹음을 끝낸 뒤 다시 하거나 완료한다', async ({
   page,
