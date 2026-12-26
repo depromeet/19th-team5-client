@@ -134,7 +134,7 @@ function Lobby() {
   const preview =
     location.pathname === interviewPaths.tutorial &&
     !location.state?.fromPracticeRoom;
-  const bookingOpen = location.pathname === '/lobby/booking';
+  const bookingOpen = location.pathname === reservationPaths.booking;
   const [completedTourEmail, setCompletedTourEmail] = useState<string | null>(
     null,
   );
@@ -158,7 +158,7 @@ function Lobby() {
   };
   const openRooms = () =>
     !offlineAuth
-      ? navigate('/lobby/booking')
+      ? navigate(reservationPaths.booking)
       : navigate(reservationPaths.rooms);
   // 팝업이나 튜토리얼이 떠 있는 동안에는 로비 이동과 상호작용을 막는다.
   const isLobbyFocused =

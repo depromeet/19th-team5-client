@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router';
 import { Button } from '@/components/common/Button';
-import { interviewPaths, reservationPaths } from '@/constants/common/paths';
+import { interviewPaths, myPagePaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
 import { useMemberReservations } from '@/hooks/reservation/useMemberReservations';
 import { memberBookingState } from '@/utils/memberBooking';
@@ -23,7 +23,7 @@ export function MemberPreparation() {
   return (
     <section className={styles.form}>
       <h1>면접 준비</h1>
-      <Link to={reservationPaths.mine}>내 예약</Link>
+      <Link to={myPagePaths.schedule}>내 예약</Link>
       {reservations.isError ? (
         <div role='alert'>
           예약 일정을 불러오지 못했어요.{' '}

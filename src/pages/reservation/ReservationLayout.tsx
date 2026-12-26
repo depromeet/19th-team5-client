@@ -30,7 +30,11 @@ export function ReservationLayout() {
         activePage={
           pathname === reservationPaths.notifications ? 'notifications' : null
         }
-        onBookInterview={() => navigate(reservationPaths.rooms)}
+        onBookInterview={() =>
+          navigate(
+            offlineAuth ? reservationPaths.rooms : reservationPaths.booking,
+          )
+        }
       />
       <main className={styles.main}>
         <Outlet context={notices} />

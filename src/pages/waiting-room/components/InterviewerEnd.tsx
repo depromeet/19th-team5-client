@@ -5,7 +5,7 @@ import { button } from '@/components/common/Button.css';
 import { Dialog } from '@/components/common/Dialog';
 import { centeredText } from '@/components/common/Dialog.css';
 import { InterviewSummary } from '@/components/interview/InterviewSummary';
-import { interviewPaths, reservationPaths } from '@/constants/common/paths';
+import { interviewPaths, myPagePaths } from '@/constants/common/paths';
 import { isDemoRoom } from '@/constants/demoRoom';
 import { useNow } from '@/hooks/common/useNow';
 import * as styles from '@/pages/interview-room/components/InterviewEndDialog.css';
@@ -74,7 +74,7 @@ export function InterviewerEnd({
         {demo ? (
           <Link
             className={button({ size: 'large', display: 'block' })}
-            to={reservationPaths.mine}
+            to={myPagePaths.schedule}
           >
             내 예약으로 나가기
           </Link>

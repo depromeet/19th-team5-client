@@ -1,5 +1,10 @@
 import { useEffect, useMemo } from 'react';
-import { interviewPaths, reservationPaths } from '@/constants/common/paths';
+import { offlineAuth } from '@/apis/client';
+import {
+  interviewPaths,
+  myPagePaths,
+  reservationPaths,
+} from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
 import {
@@ -67,9 +72,12 @@ export function useReservationSchedule() {
         action: open ? '대기실 입장' : '예약 확인',
         to: open
           ? interviewPaths.waitingRoom(room.id)
-          : reservationPaths.room(room.id),
+          : offlineAuth
+            ? reservationPaths.room(room.id)
+            : myPagePaths.schedule,
       });
     }
+    if (!offlineAuth) return { now, upcoming, notices };
     for (const openedRoom of rooms) {
       if (
         !openedRoom.openedRequestId ||
