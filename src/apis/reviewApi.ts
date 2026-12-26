@@ -1,8 +1,5 @@
 import { apiClient } from './client';
 
-export const localReview =
-  import.meta.env.DEV && !import.meta.env.VITE_API_BASE_URL;
-
 type Result = {
   room: { title: string; startsAt: string };
   keywords: {

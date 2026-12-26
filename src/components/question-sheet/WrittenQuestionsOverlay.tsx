@@ -4,8 +4,6 @@ import { AvatarPortrait } from '@/components/interview/AvatarPortrait';
 import { DocumentOverlay } from '@/components/interview/DocumentOverlay';
 import { ResumePanel } from '@/components/interview/ResumePanel';
 import type { Candidate } from '@/types/question-sheet/candidate';
-import * as panelStyles from './QuestionPanel.css';
-import * as sheetStyles from './QuestionSheet.css';
 import * as styles from './QuestionSheetLayout.css';
 import { WrittenQuestionPanel } from './WrittenQuestionPanel';
 
@@ -65,16 +63,13 @@ function WrittenQuestions({
         footer={
           next &&
           candidates.length > 1 && (
-            <div className={panelStyles.footer}>
+            <div className={styles.footer}>
               <Button
                 variant='dark'
                 size='large'
                 onClick={() => setIndex((n) => (n + 1) % candidates.length)}
               >
-                <AvatarPortrait
-                  size='small'
-                  className={sheetStyles.nextAvatar}
-                />
+                <AvatarPortrait size='small' className={styles.nextAvatar} />
                 {next.label}로 변경
               </Button>
             </div>

@@ -1,11 +1,8 @@
 import { NavLink, Outlet, useMatch, useNavigate } from 'react-router';
-import { offlineAuth } from '@/apis/client';
 import { GNB } from '@/components/common/GNB';
 import { gnbLabels } from '@/constants/common/gnbLabels';
 import { myPagePaths, reservationPaths } from '@/constants/common/paths';
 import { useTicketBalance } from '@/hooks/reservation/useMemberReservations';
-import { useReservationSchedule } from '@/hooks/reservation/useReservationSchedule';
-import { useReservationStore } from '@/stores/reservation/reservationStore';
 import { AccountAction } from './components/AccountAction';
 import * as styles from './MyPage.css';
 
@@ -20,9 +17,6 @@ export function MyPageLayout() {
   const balance = useTicketBalance();
   const navigate = useNavigate();
   const detail = useMatch('/my-page/records/:recordId');
-  const { notices } = useReservationSchedule();
-  const tickets = useReservationStore((state) => state.tickets);
-  const readIds = useReservationStore((state) => state.readNoticeIds);
 
   return (
     <div className={styles.page}>
@@ -34,13 +28,8 @@ export function MyPageLayout() {
         lobbyTo='/lobby'
         myPageTo={myPagePaths.profile}
         notificationsTo={reservationPaths.notifications}
-        ticketCount={offlineAuth ? tickets : balance}
-        hasUnreadNotifications={notices.some(({ id }) => !readIds.includes(id))}
-        onBookInterview={() =>
-          navigate(
-            offlineAuth ? reservationPaths.rooms : reservationPaths.booking,
-          )
-        }
+        ticketCount={balance}
+        onBookInterview={() => navigate(reservationPaths.booking)}
       />
       <main className={styles.layout} data-detail={Boolean(detail)}>
         {!detail && (

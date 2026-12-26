@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './support/account.ts';
 import {
   skipResume,
   skipTutorial,
@@ -107,6 +108,7 @@ test('닉네임은 공백 포함 6자까지 허용하고 아바타를 선택해�
   await page.getByRole('link', { name: '로비로 입장하기' }).click();
   await skipTutorial(page);
   await expect(page).toHaveURL('/lobby');
+  await page.getByRole('button', { name: '예약된 면접 펼치기' }).click();
   await expect(
     page.getByRole('heading', { name: '예약된 면접이 없습니다' }),
   ).toBeVisible();

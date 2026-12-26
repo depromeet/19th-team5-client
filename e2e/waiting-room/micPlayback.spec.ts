@@ -1,10 +1,8 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from '../support/contract.ts';
 import { installFakeMicrophone } from '../support/fakeMicrophone.ts';
-import {
-  enterWaitingRoom,
-  micTestDialog,
-  voiceReviewDialog,
-} from '../support/waitingRoom.ts';
+import { openWaitingRoom } from '../support/memberRoom.ts';
+import { micTestDialog, voiceReviewDialog } from '../support/waitingRoom.ts';
 
 // Chromium의 가상 입력 장치를 사용해 브라우저 고유의 녹음·재생 경로를 검증한다.
 test.use({
@@ -19,7 +17,7 @@ test.use({
 test('버튼을 누르지 않아도 10초가 되면 녹음이 끝나고 두 버튼과 재생 컨트롤이 나타난다', async ({
   page,
 }) => {
-  await enterWaitingRoom(page, 'interviewee');
+  await openWaitingRoom(page);
   const capture = micTestDialog(page);
   const review = voiceReviewDialog(page);
   await expect(capture.getByText('듣고 있어요')).toBeVisible();
@@ -50,17 +48,27 @@ test('확인 후 방금 녹음한 소리를 재생하고, 다시 하기로 새�
     if (response.status() >= 400)
       issues.push(`${response.status()} ${response.url()}`);
   });
-  expect((await enterWaitingRoom(page, 'interviewee'))?.status()).toBe(200);
+  expect((await openWaitingRoom(page))?.status()).toBe(200);
   const capture = micTestDialog(page);
   const review = voiceReviewDialog(page);
   await capture.getByText('듣고 있어요').click();
   await expect(capture.getByText('00:01')).toBeVisible();
-  const clipRequest = page.waitForRequest((request) =>
-    request.url().startsWith('blob:'),
-  );
+  // blob URL은 네트워크 요청으로 관측되지 않을 수 있어 실제 재생기에 전달된 주소를 읽는다.
+  const clip = await page.evaluateHandle(() => {
+    const source = { url: '' };
+    window.Audio = class extends Audio {
+      constructor(src?: string) {
+        super(src);
+        source.url = this.src;
+      }
+    };
+    return source;
+  });
+  const clipUrl = () => clip.evaluate((source) => source.url);
   await capture.getByRole('button', { name: '완료', exact: true }).click();
   await expect(review.getByRole('checkbox')).not.toBeChecked();
-  const url = (await clipRequest).url();
+  await expect.poll(clipUrl).toMatch(/^blob:/);
+  const url = await clipUrl();
 
   // 브라우저가 재생하는 파일을 디코딩해, 가짜 마이크에서 보낸 소리가 실제로 담겼는지 확인한다.
   const hasSignal = await page.evaluate(async (url) => {
@@ -92,11 +100,9 @@ test('확인 후 방금 녹음한 소리를 재생하고, 다시 하기로 새�
   await review.getByRole('button', { name: '다시 하기' }).click();
   await expect(capture.getByText('듣고 있어요')).toBeVisible();
   await expect(capture.getByText('00:01')).toBeVisible();
-  const nextClip = page.waitForRequest((request) =>
-    request.url().startsWith('blob:'),
-  );
   await capture.getByRole('button', { name: '완료', exact: true }).click();
-  expect((await nextClip).url()).not.toBe(url);
+  await expect.poll(clipUrl).not.toBe(url);
+  expect(await clipUrl()).toMatch(/^blob:/);
   await review.getByRole('button', { name: '완료', exact: true }).click();
   await expect(review).toBeHidden();
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -113,7 +119,7 @@ test('녹음이 지원되지 않으면 다시 하기로 다시 시도하거나 �
   await page.addInitScript(() =>
     Object.defineProperty(window, 'MediaRecorder', { value: undefined }),
   );
-  await enterWaitingRoom(page, 'interviewee');
+  await openWaitingRoom(page);
   const capture = micTestDialog(page);
   await expect(capture.getByText('녹음하지 못했어요')).toBeVisible();
   await capture.getByRole('button', { name: '다시 하기' }).click();

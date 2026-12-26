@@ -1,6 +1,6 @@
 import type { Candidate } from '@/types/question-sheet/candidate';
 
-/** 로컬 면접자·면접관 화면에서 함께 보는 예시 서류. */
+/** 튜토리얼에서 면접자·면접관 화면에서 함께 보는 예시 서류. */
 export const sampleHistory = {
   experiences: [
     {

@@ -1,6 +1,5 @@
 import { isAxiosError } from 'axios';
-import { confirmMockCode, sendMockCode } from '@/mocks/authMock';
-import { offlineAuth, sessionClient } from './client';
+import { sessionClient } from './client';
 import { getApiErrorInfo } from './getApiErrorInfo';
 
 export type Purpose = 'SIGNUP' | 'PASSWORD_RESET';
@@ -12,7 +11,6 @@ export async function sendEmailCode(
   purpose: Purpose,
   signal: AbortSignal,
 ) {
-  if (offlineAuth) return sendMockCode(email, purpose);
   try {
     await sessionClient.post(endpoint, { email, purpose }, { signal });
     return { status: 'sent' } as const;
@@ -37,7 +35,6 @@ export async function confirmEmailCode(
   code: string,
   signal: AbortSignal,
 ) {
-  if (offlineAuth) return confirmMockCode(email, purpose, code);
   try {
     const { data } = await sessionClient.post<Verification>(
       `${endpoint}/confirm`,

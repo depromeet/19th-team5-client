@@ -2,38 +2,11 @@ import { globalStyle, style } from '@vanilla-extract/css';
 import * as interview from '@/components/review/ReviewLayout.css';
 import { color, radius, space, typography } from '@/styles/token';
 
-export const reviewSheet = style([interview.sheet, {}]);
-globalStyle(`${reviewSheet} ${interview.info}`, { marginTop: space[8] });
 export const sectionHeading = style([interview.stack, { gap: space[4] }]);
 export const keywordCaption = style([
   interview.stack,
   { gap: space[4], marginTop: space[4] },
 ]);
-export const level = style([
-  interview.inline,
-  {
-    justifyContent: 'flex-end',
-    gap: space[8],
-    ...typography.bodySStrong,
-  },
-]);
-export const reserveButton = style({
-  selectors: {
-    'button&:disabled': {
-      background: color.neutral[900],
-      color: color.neutral[0],
-    },
-  },
-});
-export const lobbyButton = style({
-  selectors: {
-    'button&:disabled': {
-      background: color.neutral[100],
-      color: color.neutral[900],
-    },
-  },
-});
-
 export const section = style({
   display: 'grid',
   gap: space[16],
@@ -71,11 +44,6 @@ export const keyword = style({
   },
 });
 export const keywordIcon = style({ marginTop: space[8] });
-export const envelope = style({
-  width: '100%',
-  height: 'auto',
-  display: 'block',
-});
 export const details = style({
   background: color.neutral[50],
   borderRadius: radius[12],
@@ -137,11 +105,6 @@ globalStyle(`${questionSummary} > svg`, {
 globalStyle(`${question}[open] > ${questionSummary} > svg`, {
   transform: 'none',
 });
-export const questionAnswer = style([answer, { paddingLeft: space[24] }]);
-export const questionIntent = style({
-  ...typography.bodyS,
-  color: color.neutral[700],
-});
 export const guide = style({
   background: color.primary[50],
   border: `1px solid ${color.primary[300]}`,
@@ -149,12 +112,4 @@ export const guide = style({
   padding: `${space[12]} ${space[16]}`,
   display: 'grid',
   gap: space[4],
-});
-export const guideText = style({
-  ...typography.bodyS,
-  color: color.neutral[700],
-});
-export const guideTitle = style({
-  ...typography.bodySStrong,
-  color: color.primary[600],
 });

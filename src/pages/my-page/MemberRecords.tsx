@@ -5,12 +5,10 @@ import { Link } from 'react-router';
 import { apiClient } from '@/apis/client';
 import { Button } from '@/components/common/Button';
 import { Glyph } from '@/components/common/Glyph';
-import { Tag } from '@/components/common/Tag';
 import { myPagePaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
-import type { ReceivedReview } from '@/types/review';
 import { formatRoomTime, recordDate } from '@/utils/reservation';
 import { RecordPeriodSelect } from './components/RecordPeriodSelect';
 import * as styles from './MyPage.css';
@@ -71,19 +69,8 @@ export function MemberRecords() {
     );
   return <RecordList now={now} items={items ?? []} />;
 }
-type RoomInfo = { title: string; startsAt: number };
-type HistoryItem = RoomInfo & {
-  id: string;
-  recording?: boolean;
-  review?: ReceivedReview | null;
-};
-export function RecordList({
-  now,
-  items,
-}: {
-  now: number;
-  items: HistoryItem[];
-}) {
+type HistoryItem = { id: string; title: string; startsAt: number };
+function RecordList({ now, items }: { now: number; items: HistoryItem[] }) {
   const [months, setMonths] = useState(3);
   const start = periodStart(now, months);
   const groups = new Map<string, HistoryItem[]>();
@@ -138,26 +125,7 @@ export function RecordList({
               </time>
               <div className={styles.stack}>
                 <strong>면접자로 참여</strong>
-                <span className={styles.muted}>
-                  {room.title}
-                  {room.recording && ' · 녹음 있음'}
-                </span>
-                {room.review !== undefined && (
-                  <div className={styles.tags}>
-                    {room.review ? (
-                      room.review.keywords.map((k) => (
-                        <Tag
-                          key={k.label}
-                          tone={k.positive ? 'violet' : 'outline'}
-                        >
-                          {k.label}
-                        </Tag>
-                      ))
-                    ) : (
-                      <Tag tone='gray'>피드백 기다리는 중</Tag>
-                    )}
-                  </div>
-                )}
+                <span className={styles.muted}>{room.title}</span>
               </div>
               <IconChevronRightLine size={20} aria-hidden />
             </Link>
