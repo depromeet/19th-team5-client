@@ -48,6 +48,8 @@ export function LiveWaitingRoom({
   room,
   self,
   channel,
+  isMicChecked,
+  onMicChecked,
   isReconnecting,
   voice,
 }: {
@@ -57,6 +59,8 @@ export function LiveWaitingRoom({
   room: typeof emptyRoom;
   self: RoomParticipant;
   channel: WebSocket | null;
+  isMicChecked: boolean;
+  onMicChecked: () => void;
   isReconnecting: boolean;
   voice: RoomVoiceState;
 }) {
@@ -75,7 +79,10 @@ export function LiveWaitingRoom({
     schedule && !free && !demo && startTime !== undefined
       ? startTime + memberWaitingRoomDuration
       : undefined;
-  const startsAt = room.interview?.endsAt ?? scheduledStart;
+  const startsAt =
+    room.interview?.stage === 'WAITING'
+      ? (room.interview.endsAt ?? scheduledStart)
+      : undefined;
   const now = useNow(startsAt !== undefined);
   const seconds =
     startsAt !== undefined && Number.isFinite(startsAt)
@@ -84,7 +91,7 @@ export function LiveWaitingRoom({
   // 0초가 되어도 서버의 SEATING 신호 전까지 대기실을 다시 열지 않는다.
   const starting = seconds !== undefined && seconds <= 3;
   const navigate = useNavigate();
-  const [panel, setPanel] = useState<Panel>('mic');
+  const [panel, setPanel] = useState<Panel>(isMicChecked ? null : 'mic');
   const headerRef = useRef<HTMLElement>(null);
   const [headerHeight, setHeaderHeight] = useState(80);
   useLayoutEffect(() => {
@@ -106,7 +113,6 @@ export function LiveWaitingRoom({
   // 마이크는 입장하자마자 켜서 테스트를 바로 시작하고, 대기실에 있는 동안 유지한다. 테스트 중에만 소리를 받고
   // 테스트를 마치면 꺼진(음소거) 채로 들어와 하단 독에서 켜고 끈다.
   // 마이크 확인을 마쳤는지는 나만 안다. 서버가 다른 참가자의 상태를 보내지 않아 배지는 내 것만 띄운다.
-  const [isMicChecked, setIsMicChecked] = useState(false);
   const mic = useRoomMicrophone({
     isTesting: panel === 'mic',
     enabled: !isInterviewer || !isMicChecked,
@@ -127,12 +133,6 @@ export function LiveWaitingRoom({
     : mic.status === 'live'
       ? mic.toggleMute
       : mic.retry;
-  // 최신 서버는 입장이 아니라 마이크 체크 완료를 출석으로 인정한다.
-  // 재접속 시 같은 이벤트를 다시 보내도 서버에서 멱등 처리한다.
-  useEffect(() => {
-    if (isMicChecked && channel?.readyState === WebSocket.OPEN)
-      channel.send(JSON.stringify({ type: 'room.completeMicCheck' }));
-  }, [channel, isMicChecked]);
   // 패널에는 면접자와 면접관을 모두 나를 맨 앞, 면접자, 면접관 순으로 보여 주고, 3D 장면에는 같은 역할만 둔다.
   const roster = room.participants
     .map(
@@ -227,7 +227,7 @@ export function LiveWaitingRoom({
               roomId={roomId}
               mic={mic}
               onClose={() => {
-                setIsMicChecked(true);
+                onMicChecked();
                 setPanel(null);
               }}
             />
@@ -252,6 +252,11 @@ export function LiveWaitingRoom({
           isOpen={panel === 'document'}
           isEditing={panel === 'editor'}
           isReady={isMicChecked}
+          intervieweeIds={room.participants
+            .filter((p) => p.role === 'INTERVIEWEE')
+            .map((p) => p.participantId)
+            .sort()
+            .join(',')}
           closesAt={startsAt ?? Infinity}
           topOffset={headerHeight}
           isReconnecting={isReconnecting}

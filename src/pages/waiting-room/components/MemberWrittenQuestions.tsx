@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 import {
   type CandidateDocument,
@@ -73,6 +73,7 @@ export function MemberWrittenQuestions({
   onEdit,
   isEditing,
   isReady,
+  intervieweeIds,
   closesAt,
   topOffset,
   headerAction,
@@ -88,11 +89,13 @@ export function MemberWrittenQuestions({
   onEdit: () => void;
   isEditing: boolean;
   isReady: boolean;
+  intervieweeIds: string;
   closesAt: number;
   topOffset: number;
   headerAction: ReactNode;
   isReconnecting: boolean;
 }) {
+  const [closed, setClosed] = useState(false);
   const [editingCandidateId, setEditingCandidateId] = useState<string>();
   function startEditing(candidateId?: string) {
     setEditingCandidateId(candidateId);
@@ -100,27 +103,76 @@ export function MemberWrittenQuestions({
   }
   const email = useAuthStore((session) => session.email);
   const id = Number(roomId);
+  const key = ['waiting-room', email, id, 'written-questions'];
+  const savedDuringFetch = useRef<Record<string, QuestionDraft[]>>({});
   const sheet = useQuery(
     {
-      queryKey: ['waiting-room', email, id, 'written-questions'],
+      queryKey: key,
       enabled: isReady && !!email,
-      queryFn: ({ signal }) => getWrittenQuestions(id, signal),
+      queryFn: async ({ signal }) => {
+        // 갱신 도중 완료된 PUT 결과는 늦게 도착한 GET보다 우선한다.
+        const writes: Record<string, QuestionDraft[]> = {};
+        savedDuringFetch.current = writes;
+        const result = await getWrittenQuestions(id, signal);
+        for (const { id } of result.candidates) {
+          if (writes[id]) result.questionsByCandidate[id] = writes[id];
+        }
+        return result;
+      },
       retry: false,
       refetchOnWindowFocus: false,
       refetchOnReconnect: false,
     },
     queryClient,
   );
-  const { code } = getApiErrorInfo(sheet.error);
+  // 참가자 ID는 목록 변경 감지에만 사용한다. 질문과 초안은 서류 API의 예약 ID로 구분한다.
+  const previous = useRef({
+    intervieweeIds,
+    isOpen,
+    isEditing,
+    isReconnecting,
+  });
+  const { refetch, isFetching } = sheet;
+  useEffect(() => {
+    if (isReady && isFetching) return;
+    const last = previous.current;
+    previous.current = { intervieweeIds, isOpen, isEditing, isReconnecting };
+    if (!isReady || starting || isReconnecting) return;
+    if (
+      last.intervieweeIds !== intervieweeIds ||
+      last.isReconnecting ||
+      (isOpen && !last.isOpen) ||
+      (isEditing && !last.isEditing)
+    )
+      void refetch();
+  }, [
+    intervieweeIds,
+    isOpen,
+    isEditing,
+    isReconnecting,
+    isReady,
+    starting,
+    isFetching,
+    refetch,
+  ]);
+
+  const { code, status } = getApiErrorInfo(sheet.error);
   const errorMessage =
     code === 'DOCUMENTS_NOT_OPEN'
       ? '서류 열람 시간이 아니에요.'
       : code === 'FORBIDDEN'
         ? '서류를 열람할 권한이 없어요.'
         : '작성한 질문지를 불러오지 못했어요.';
-  const data = sheet.isSuccess ? sheet.data : undefined;
-  const key = ['waiting-room', email, id, 'written-questions'];
+  // 일시적인 통신 장애에는 초안을 유지하고, 열람 권한이나 대상이 사라지면 이전 서류를 숨긴다.
+  const data =
+    status === 401 ||
+    status === 403 ||
+    status === 404 ||
+    code === 'DOCUMENTS_NOT_OPEN'
+      ? undefined
+      : sheet.data;
   function onSaved(candidateId: string, rows: QuestionDraft[]) {
+    savedDuringFetch.current[candidateId] = rows;
     queryClient.setQueryData<Awaited<ReturnType<typeof getWrittenQuestions>>>(
       key,
       (current) =>
@@ -153,7 +205,11 @@ export function MemberWrittenQuestions({
                 ? '작성한 질문지를 불러오고 있어요.'
                 : undefined
           }
-          onEdit={data?.candidates.length ? () => startEditing() : undefined}
+          onEdit={
+            !closed && data?.candidates.length
+              ? () => startEditing()
+              : undefined
+          }
           isDetailOpen={isOpen || isEditing}
           missingQuestions={
             !!data?.candidates.some(
@@ -172,11 +228,11 @@ export function MemberWrittenQuestions({
           onClose={onClose}
           topOffset={topOffset}
           background='aurora'
-          onEdit={startEditing}
+          onEdit={closed ? undefined : startEditing}
         />
       ) : (
         <DocumentOverlay
-          isOpen={isOpen && !starting}
+          isOpen={(isOpen || isEditing) && !starting}
           title='작성한 질문지'
           topOffset={topOffset}
           background='aurora'
@@ -209,6 +265,8 @@ export function MemberWrittenQuestions({
           topOffset={topOffset}
           headerAction={headerAction}
           isReconnecting={isReconnecting}
+          closed={closed}
+          onClosed={() => setClosed(true)}
           onSaved={onSaved}
           onClose={onClose}
         />

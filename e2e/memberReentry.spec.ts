@@ -1,7 +1,8 @@
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { test } from './support/contract.ts';
 import { installFakeMicrophone } from './support/fakeMicrophone.ts';
 import { mockRoomAccess, passMicTest } from './support/memberRoom.ts';
+import { micTestDialog, voiceReviewDialog } from './support/waitingRoom.ts';
 import { disableWebGL } from './support/webgl.ts';
 
 const now = new Date('2026-12-25T14:00:00Z');
@@ -278,4 +279,155 @@ test('자유방 예약 확인은 면접권 차감이나 노쇼 제한을 안내�
   await dialog.getByRole('button', { name: '내 예약 보기' }).click();
   await expect(page.getByRole('link', { name: '대기실 입장' })).toBeVisible();
   await expect(page.getByRole('button', { name: '예약 취소' })).toBeVisible();
+});
+
+async function enterMemberRoom(
+  page: Page,
+  scheduleType: 'ON_DEMAND' | 'REGULAR',
+  initialStage: 'WAITING' | 'SEATING' | 'INTERVIEWING',
+  status: 'RESERVED' | 'ATTENDED',
+) {
+  await disableWebGL(page);
+  await mockRoomAccess(page);
+  await installFakeMicrophone(page);
+  const free = scheduleType === 'ON_DEMAND';
+  const self = {
+    participantId: 'self',
+    role: 'INTERVIEWEE',
+    nickname: '면접자',
+    avatar: '1',
+    state: 'CONNECTED',
+  };
+  const reservation = {
+    id: 502,
+    role: self.role,
+    status,
+    room: {
+      id: 31,
+      title: '출석 확인',
+      scheduleType,
+      status: initialStage === 'WAITING' ? 'OPEN' : 'IN_PROGRESS',
+      startsAt: free ? null : opens,
+      endsAt: free ? null : end,
+    },
+    waitingRoomOpensAt: opens,
+    cancelableUntil: null,
+  };
+  await page.route('**/api/v1/reservations', (route) =>
+    route.fulfill({ json: { items: [reservation] } }),
+  );
+  const sent: string[] = [];
+  let advance = (_stage: string) => {};
+  await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {
+    const send = (type: string, payload: object) =>
+      ws.send(JSON.stringify({ type, payload }));
+    advance = (stage) =>
+      send('interview.state', {
+        stage,
+        seatedParticipantIds: stage === 'INTERVIEWING' ? ['self'] : [],
+      });
+    ws.onMessage((raw) => {
+      const { type } = JSON.parse(String(raw));
+      sent.push(type);
+      if (type !== 'room.join') return;
+      send('room.joined', { participantId: 'self' });
+      send('room.participants', { participants: [self] });
+      advance(initialStage);
+    });
+  });
+  expect((await page.goto('/interviews/31/waiting-room'))?.status()).toBe(200);
+  return {
+    advance: (stage: string) => advance(stage),
+    checkCount: () =>
+      sent.filter((type) => type === 'room.completeMicCheck').length,
+  };
+}
+
+for (const stage of ['SEATING', 'INTERVIEWING'] as const) {
+  test(`자유방 ${stage} 첫 입장 시 마이크 확인 뒤에만 출석한다`, async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (message) => {
+      if (['warning', 'error'].includes(message.type()))
+        errors.push(message.text());
+    });
+    page.on('response', (response) => {
+      if (response.status() >= 400) errors.push(String(response.status()));
+    });
+    const room = await enterMemberRoom(page, 'ON_DEMAND', stage, 'RESERVED');
+    await expect(micTestDialog(page)).toBeVisible();
+    expect(room.checkCount()).toBe(0);
+    await passMicTest(page);
+    await expect.poll(room.checkCount).toBe(1);
+    await expect(
+      page.getByRole('heading', {
+        name: stage === 'SEATING' ? '착석' : '면접 진행 중',
+      }),
+    ).toBeAttached();
+    expect(errors).toEqual([]);
+  });
+}
+
+test('자유방 마이크 테스트 도중 운영자가 시작해도 녹음 확인을 마칠 수 있다', async ({
+  page,
+}) => {
+  const room = await enterMemberRoom(page, 'ON_DEMAND', 'WAITING', 'RESERVED');
+  const mic = micTestDialog(page);
+  await expect(mic.getByText('듣고 있어요')).toBeVisible();
+  await mic.getByRole('button', { name: '완료', exact: true }).click();
+  await expect(voiceReviewDialog(page)).toBeVisible();
+  room.advance('SEATING');
+  room.advance('INTERVIEWING');
+  expect(room.checkCount()).toBe(0);
+  await voiceReviewDialog(page)
+    .getByRole('button', { name: '완료', exact: true })
+    .click();
+  await expect(
+    page.getByRole('heading', { name: '면접 진행 중' }),
+  ).toBeAttached();
+  await expect.poll(room.checkCount).toBe(1);
+});
+
+test('자유방 출석자가 진행 중 재입장하면 바로 면접을 이어간다', async ({
+  page,
+}) => {
+  const room = await enterMemberRoom(
+    page,
+    'ON_DEMAND',
+    'INTERVIEWING',
+    'ATTENDED',
+  );
+  await expect(
+    page.getByRole('heading', { name: '면접 진행 중' }),
+  ).toBeAttached();
+  await expect(micTestDialog(page)).toHaveCount(0);
+  expect(room.checkCount()).toBe(0);
+});
+
+test('정규방 조기 종료 후 예약 응답이 진행 중이어도 로비와 일정에서 재입장을 숨긴다', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(now);
+  const room = await enterMemberRoom(
+    page,
+    'REGULAR',
+    'INTERVIEWING',
+    'ATTENDED',
+  );
+  await expect(
+    page.getByRole('heading', { name: '면접 진행 중' }),
+  ).toBeAttached();
+  room.advance('FINISHED');
+  await page.getByRole('button', { name: '로비로 돌아가기' }).click();
+  await page.getByRole('button', { name: /예약된 면접 펼치기/ }).click();
+  await expect(
+    page.getByRole('heading', { name: '예약된 면접이 없습니다' }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: '재입장' })).toHaveCount(0);
+  await page.goto('/my-page/schedule');
+  await expect(page.getByText('예약된 면접이 없습니다')).toBeVisible();
+  await expect(page.getByRole('link', { name: '재입장' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /진행 완료/ })).toBeVisible();
 });

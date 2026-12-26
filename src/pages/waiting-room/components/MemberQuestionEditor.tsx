@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 import { putQuestions } from '@/apis/preparationApi';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
@@ -47,6 +48,8 @@ export function MemberQuestionEditor({
   topOffset,
   headerAction,
   isReconnecting,
+  closed,
+  onClosed,
   onSaved,
   onClose,
 }: {
@@ -60,14 +63,17 @@ export function MemberQuestionEditor({
   topOffset: number;
   headerAction?: ReactNode;
   isReconnecting: boolean;
+  closed: boolean;
+  onClosed: () => void;
   onSaved: (candidateId: string, rows: QuestionDraft[]) => void;
   onClose: () => void;
 }) {
-  const [index, setIndex] = useState(() =>
-    Math.max(
-      0,
-      candidates.findIndex(({ id }) => id === initialCandidateId),
-    ),
+  const [candidateId, setCandidateId] = useState(
+    initialCandidateId ?? candidates[0]?.id,
+  );
+  const index = Math.max(
+    0,
+    candidates.findIndex(({ id }) => id === candidateId),
   );
   const [drafts, setDrafts] = useState<Sheets>({});
   const [selection, setSelection] = useState<QuestionSelection>(null);
@@ -90,7 +96,7 @@ export function MemberQuestionEditor({
   ).length;
   const missing = candidates.find(({ id }) => !saved[id]?.length);
   const next = candidates[(index + 1) % candidates.length];
-  const disabled = isReconnecting || starting;
+  const disabled = isReconnecting || starting || closed;
   useEffect(() => {
     if (
       reminded ||
@@ -111,6 +117,7 @@ export function MemberQuestionEditor({
 
   async function save(key: string, list: QuestionDraft[]) {
     if (
+      closed ||
       pending.current ||
       isReconnecting ||
       Date.now() >= closesAt ||
@@ -140,7 +147,12 @@ export function MemberQuestionEditor({
       });
       failed.current = '';
       return true;
-    } catch {
+    } catch (error) {
+      if (getApiErrorInfo(error).code === 'QUESTION_CLOSED') {
+        onClosed();
+        setDialog(null);
+        return false;
+      }
       failed.current = JSON.stringify([key, payload(list)]);
       setError('질문을 저장하지 못했어요. 다시 저장해 주세요.');
       return false;
@@ -162,6 +174,7 @@ export function MemberQuestionEditor({
   useEffect(() => {
     if (
       !dirty ||
+      closed ||
       isReconnecting ||
       saving ||
       !valid(rows) ||
@@ -171,7 +184,7 @@ export function MemberQuestionEditor({
     // 카운트다운으로 화면이 숨겨지면 남은 유효 입력을 지체 없이 저장한다.
     const timeout = window.setTimeout(autoSave, starting ? 0 : 650);
     return () => clearTimeout(timeout);
-  }, [dirty, isReconnecting, saving, rows, id, starting]);
+  }, [dirty, closed, isReconnecting, saving, rows, id, starting]);
 
   function update(list: QuestionDraft[]) {
     if (disabled || Date.now() >= closesAt) return;
@@ -189,11 +202,11 @@ export function MemberQuestionEditor({
     update([...rows, { id: newId, text, intent: '', answerGuide: '' }]);
     return newId;
   }
-  async function selectCandidate(nextIndex: number) {
-    if (saving || disabled) return;
+  async function selectCandidate(nextId: string | undefined) {
+    if (!nextId || saving || disabled) return;
     if (dirty && valid(rows) && !(await save(id, rows))) return;
     // 미완성 질문은 다시 돌아와 작성할 수 있도록 후보별로 유지한다.
-    setIndex(nextIndex);
+    setCandidateId(nextId);
     setSelection(null);
     setHistory(false);
     setError('');
@@ -201,7 +214,7 @@ export function MemberQuestionEditor({
   }
   async function requestClose() {
     if (saving) return;
-    if (dirty && valid(rows)) await save(id, rows);
+    if (!closed && dirty && valid(rows)) await save(id, rows);
     setDialog('exit');
   }
 
@@ -265,9 +278,14 @@ export function MemberQuestionEditor({
             }}
             footer={
               <>
+                {closed && (
+                  <p role='alert'>
+                    면접이 시작되어 사전 질문 작성이 마감됐어요.
+                  </p>
+                )}
                 {error && <p role='alert'>{error}</p>}
                 {saving && <p role='status'>저장 중…</p>}
-                {!saving && !!error && dirty && valid(rows) && (
+                {!disabled && !saving && !!error && dirty && valid(rows) && (
                   <Button
                     variant='secondary'
                     onClick={() => void save(id, rows)}
@@ -288,9 +306,7 @@ export function MemberQuestionEditor({
                     variant='dark'
                     size='large'
                     disabled={saving || disabled}
-                    onClick={() =>
-                      void selectCandidate((index + 1) % candidates.length)
-                    }
+                    onClick={() => void selectCandidate(next.id)}
                   >
                     <AvatarPortrait
                       size='small'
@@ -310,12 +326,18 @@ export function MemberQuestionEditor({
         onCancel={() => setDialog(null)}
       >
         <Dialog.Header className={styles.centeredText}>
-          {hasUnsaved ? '작성 중인 질문이 있어요' : '작성한 질문은 저장돼요'}
+          {closed
+            ? '사전 질문 작성이 마감됐어요'
+            : hasUnsaved
+              ? '작성 중인 질문이 있어요'
+              : '작성한 질문은 저장돼요'}
         </Dialog.Header>
         <Dialog.Description className={styles.centeredText}>
           {hasUnsaved
             ? '지금 나가면 저장하지 않은 내용이 사라져요.'
-            : '면접 시작 전까지 다시 작성할 수 있어요.'}
+            : closed
+              ? '저장한 질문은 면접에서 확인할 수 있어요.'
+              : '면접 시작 전까지 다시 작성할 수 있어요.'}
         </Dialog.Description>
         <Dialog.Footer>
           <Button
@@ -324,7 +346,7 @@ export function MemberQuestionEditor({
             size='large'
             onClick={() => setDialog(null)}
           >
-            계속 작성하기
+            {closed ? '작성 내용 확인하기' : '계속 작성하기'}
           </Button>
           <Button variant='dark' display='block' size='large' onClick={onClose}>
             대기실로 돌아가기
@@ -332,7 +354,7 @@ export function MemberQuestionEditor({
         </Dialog.Footer>
       </Dialog>
       <Dialog
-        isOpen={!starting && dialog === 'soon'}
+        isOpen={!starting && !closed && dialog === 'soon' && !!missing}
         closedby='closerequest'
         onCancel={() => setDialog(null)}
       >
@@ -357,14 +379,7 @@ export function MemberQuestionEditor({
             display='block'
             size='large'
             disabled={saving || disabled}
-            onClick={() =>
-              void selectCandidate(
-                Math.max(
-                  0,
-                  candidates.findIndex(({ id }) => id === missing?.id),
-                ),
-              )
-            }
+            onClick={() => void selectCandidate(missing?.id)}
           >
             {missing?.label} 질문 작성하기
           </Button>

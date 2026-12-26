@@ -61,7 +61,11 @@ function WrittenQuestions({
   WrittenQuestionsOverlayProps,
   'questionsByCandidate' | 'candidates' | 'onEdit'
 >) {
-  const [index, setIndex] = useState(0);
+  const [candidateId, setCandidateId] = useState(candidates[0]?.id);
+  const index = Math.max(
+    0,
+    candidates.findIndex(({ id }) => id === candidateId),
+  );
   const candidate = candidates[index];
   const next = candidates[(index + 1) % candidates.length];
   if (!candidate) return null;
@@ -91,7 +95,7 @@ function WrittenQuestions({
               <Button
                 variant='dark'
                 size='large'
-                onClick={() => setIndex((n) => (n + 1) % candidates.length)}
+                onClick={() => setCandidateId(next.id)}
               >
                 <AvatarPortrait
                   size='small'

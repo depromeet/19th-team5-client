@@ -79,6 +79,7 @@ async function joinWaitingRoomAs(
   participantId: string,
   remaining = 600_000,
   onClock?: (setRemaining: (ms: number) => void) => void,
+  onRoster?: (update: (members: typeof participants) => void) => void,
 ) {
   const messages: { type: string; payload?: object }[] = [];
   await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {
@@ -99,7 +100,10 @@ async function joinWaitingRoomAs(
       messages.push(message);
       if (message.type !== 'room.join') return;
       send('room.joined', { participantId });
-      send('room.participants', { participants });
+      const update = (members: typeof participants) =>
+        send('room.participants', { participants: members });
+      update(onRoster ? participants.slice(0, 1) : participants);
+      onRoster?.(update);
       syncTime(remaining);
     });
   });
@@ -581,4 +585,189 @@ test('3초 카운트다운으로 편집기가 닫혀도 유효한 마지막 입�
         ],
       },
     ]);
+});
+
+test('면접자가 늦게 입장하면 서류를 갱신하고 다시 연 서류에서 새 PDF 링크를 사용한다', async ({
+  page,
+}) => {
+  await disableWebGL(page);
+  await mockRoomAccess(page);
+  await installFakeMicrophone(page);
+  let join = () => {};
+  let joined = false;
+  let renew = false;
+  let reads = 0;
+  const renewedUrl = 'https://files.example.test/new.pdf';
+  await page.route(renewedUrl, (route) =>
+    route.fulfill({ contentType: 'text/html', body: 'preview' }),
+  );
+  await page.route('**/api/v1/interview-rooms/**', (route) => {
+    if (route.request().url().endsWith('/questions'))
+      return route.fulfill({ json: { items: [] } });
+    reads++;
+    const person = structuredClone(interviewees[0]);
+    // 같은 이름을 가진 두 파일 중 두 번째 파일만 갱신한다.
+    person.portfolios[0] = { ...person.portfolios[1] };
+    if (renew)
+      person.portfolios[1] = {
+        ...person.portfolios[1],
+        url: renewedUrl,
+        expiresAt: '2099-01-01T00:00:00Z',
+      };
+    return route.fulfill({ json: { items: joined ? [person] : [] } });
+  });
+  await joinWaitingRoomAs(page, 'interviewer', 600_000, undefined, (update) => {
+    join = () => {
+      joined = true;
+      update(participants);
+    };
+  });
+  await page.goto('/interviews/31/waiting-room');
+  await passMicTest(page);
+  await expect.poll(() => reads).toBe(1);
+  const notice = page.getByRole('button', { name: '사전질문을 작성해 주세요' });
+  await expect(notice).toHaveCount(0);
+  join();
+  await expect(notice).toBeVisible();
+  const sheet = page.getByRole('dialog', { name: '작성한 질문지' });
+  async function openFile() {
+    await page.getByRole('button', { name: '내 사전 질문 펼치기' }).click();
+    await page.getByRole('button', { name: '상세보기' }).click();
+    await sheet.getByRole('tab', { name: '이력 · 포트폴리오' }).click();
+    const files = sheet.getByRole('listitem').filter({ hasText: 'old.pdf' });
+    await expect(files).toHaveCount(2);
+    await files.nth(1).getByRole('button', { name: '열어보기' }).click();
+  }
+  await openFile();
+  const file = page.getByRole('dialog', { name: 'old.pdf' });
+  await expect(file.getByText(/서류를 다시 열어 주세요/)).toBeVisible();
+  await file.getByRole('button', { name: '포트폴리오 닫기' }).click();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  renew = true;
+  await openFile();
+  await expect(file.locator('iframe')).toHaveAttribute('src', renewedUrl);
+});
+
+test('질문 의도의 줄바꿈을 막고 서버가 작성 마감을 알리면 저장 재시도를 멈춘다', async ({
+  page,
+}) => {
+  await disableWebGL(page);
+  await mockRoomAccess(page);
+  await installFakeMicrophone(page);
+  await mockDocuments(page);
+  let puts = 0;
+  await page.route('**/interviewees/7/questions', (route) => {
+    if (route.request().method() !== 'PUT') return route.fallback();
+    puts++;
+    return route.fulfill({ status: 409, json: { code: 'QUESTION_CLOSED' } });
+  });
+  await joinWaitingRoomAs(page, 'interviewer');
+  await page.goto('/interviews/31/waiting-room');
+  await passMicTest(page);
+  const notice = page.getByRole('button', { name: '사전질문을 작성해 주세요' });
+  await notice.click();
+  const editor = page.getByRole('dialog', { name: '면접 준비해볼까요?' });
+  await editor.getByRole('button', { name: '+ 질문 추가하기' }).click();
+  await editor
+    .getByRole('textbox', { name: '질문', exact: true })
+    .fill('협업 방식은요?');
+  const intent = editor.getByRole('textbox', { name: '질문 의도' });
+  await intent.fill('협업\n확인');
+  await expect(intent).toHaveAttribute('aria-invalid', 'true');
+  await expect(editor.getByText(/한 줄로 작성해 주세요/)).toBeVisible();
+  await expect(
+    editor.getByRole('button', { name: '저장', exact: true }),
+  ).toBeDisabled();
+  await page.waitForTimeout(800);
+  expect(puts).toBe(0);
+  await editor
+    .getByRole('textbox', { name: /모범답변/ })
+    .fill('첫 줄\n둘째 줄');
+  await intent.fill('협업 확인');
+  await expect(editor.getByRole('alert')).toContainText(
+    '사전 질문 작성이 마감됐어요',
+  );
+  await expect(intent).toBeDisabled();
+  await expect(editor.getByRole('button', { name: '다시 저장' })).toHaveCount(
+    0,
+  );
+  await page.keyboard.press('Escape');
+  await page
+    .getByRole('dialog', { name: '사전 질문 작성이 마감됐어요' })
+    .getByRole('button', { name: '대기실로 돌아가기' })
+    .click();
+  await expect(editor).toHaveCount(0);
+  await expect(notice).toHaveCount(0);
+  expect(puts).toBe(1);
+});
+
+test('서류 갱신 중 면접자 순서가 바뀌어도 선택과 저장한 질문을 유지한다', async ({
+  page,
+}) => {
+  await disableWebGL(page);
+  await mockRoomAccess(page);
+  await installFakeMicrophone(page);
+  let release = () => {};
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let reads = 0;
+  const writes: string[] = [];
+  await page.route('**/api/v1/interview-rooms/**', async (route) => {
+    const id = route
+      .request()
+      .url()
+      .match(/interviewees\/(\d+)\/questions$/)?.[1];
+    if (!id) {
+      reads++;
+      return route.fulfill({
+        json: {
+          items:
+            reads > 1
+              ? [
+                  interviewees[1],
+                  {
+                    ...interviewees[0],
+                    coverLetters: [{ content: '갱신된 자기소개서' }],
+                  },
+                ]
+              : interviewees,
+        },
+      });
+    }
+    if (route.request().method() === 'PUT') {
+      writes.push(id);
+      return route.fulfill({ json: route.request().postDataJSON() });
+    }
+    if (reads > 1) await pending;
+    return route.fulfill({ json: { items: [] } });
+  });
+  await joinWaitingRoomAs(page, 'interviewer');
+  await page.goto('/interviews/31/waiting-room');
+  await passMicTest(page);
+  await page.getByRole('button', { name: '사전질문을 작성해 주세요' }).click();
+  const editor = page.getByRole('dialog', { name: '면접 준비해볼까요?' });
+  await expect.poll(() => reads).toBe(2);
+  await editor
+    .getByRole('button', { name: '+ 서류를 읽으며 질문 만들기' })
+    .click();
+  await editor
+    .getByRole('textbox', { name: '질문', exact: true })
+    .fill('갱신 중 저장한 질문');
+  await editor.getByRole('textbox', { name: '질문 의도' }).fill('의도');
+  await editor.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(editor.getByText('1/2명 완료')).toBeVisible();
+  await editor.getByRole('button', { name: '+ 질문 추가하기' }).click();
+  const draft = editor.getByRole('textbox', { name: '질문', exact: true });
+  await draft.fill('미완성 초안');
+  release();
+  await expect(editor.getByText('갱신된 자기소개서')).toBeVisible();
+  await expect(
+    editor.getByRole('region', { name: '차분한 수달 서류' }),
+  ).toBeVisible();
+  await expect(draft).toHaveValue('미완성 초안');
+  await expect(editor.getByText('1/2명 완료')).toBeVisible();
+  await expect(editor.getByText('갱신 중 저장한 질문')).toBeVisible();
+  expect(writes).toEqual(['7']);
 });

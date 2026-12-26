@@ -21,11 +21,18 @@ export function isFinishedQuestion({
   );
 }
 
+export function hasControlCharacter(value: string, allowNewline = false) {
+  return /\p{Cc}/u.test(allowNewline ? value.replaceAll('\n', '') : value);
+}
+
 export function isMemberQuestionValid(question: QuestionDraft) {
   return (
     isFinishedQuestion(question) &&
     question.text.length <= questionMaxLength &&
-    !!question.intent.trim()
+    !!question.intent.trim() &&
+    !hasControlCharacter(question.text) &&
+    !hasControlCharacter(question.intent) &&
+    !hasControlCharacter(question.answerGuide, true)
   );
 }
 

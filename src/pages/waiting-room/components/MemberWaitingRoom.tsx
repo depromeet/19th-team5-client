@@ -1,10 +1,13 @@
 import { IconBracketLeftArrowRightLine } from '@karrotmarket/react-monochrome-icon';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { iconButton } from '@/components/common/IconButton.css';
 import { reservationPaths } from '@/constants/common/paths';
-import { useMemberRoomBooking } from '@/hooks/reservation/useMemberReservations';
+import {
+  rememberFinishedInterview,
+  useMemberRoomBooking,
+} from '@/hooks/reservation/useMemberReservations';
 import { useRoomConnection } from '@/hooks/waiting-room/useRoomConnection';
 import { useRoomVoice } from '@/hooks/waiting-room/useRoomVoice';
 import { useAuthStore } from '@/stores/authStore';
@@ -51,23 +54,33 @@ function ConnectedRoom({
   roomId: string;
   retry: () => void;
 }) {
-  const { booking, capacity } = useMemberRoomBooking(roomId);
+  const { booking, capacity, isLoading } = useMemberRoomBooking(roomId);
   const free = !!booking && isOnDemand(booking.room);
   const { state, room, channel } = useRoomConnection(roomId, free);
   const stage = room.interview?.stage;
+  const running = stage === 'SEATING' || stage === 'INTERVIEWING';
+  const [isMicChecked, setIsMicChecked] = useState(false);
+  // 자유방은 진행 중에도 출석할 수 있다. 대기실이 닫혀도 완료 신호를 보내고 재접속 시 재전송한다.
+  const attendanceChannel =
+    stage === 'WAITING' || (free && running) ? channel : null;
+  useEffect(() => {
+    if (isMicChecked && attendanceChannel?.readyState === WebSocket.OPEN)
+      attendanceChannel.send(JSON.stringify({ type: 'room.completeMicCheck' }));
+  }, [attendanceChannel, isMicChecked]);
+  useEffect(() => {
+    if (stage === 'FINISHED' && booking) rememberFinishedInterview(booking);
+  }, [stage, booking]);
+
   const self = room.participants.find((p) => p.participantId === room.selfId);
   // 서버 계약상 FINISHED/CANCELED에 도달하면 음성 연결을 즉시 정리한다.
   // 대기 중 면접관은 서버의 역할별 음성 그룹을 사용하고 면접자는 로컬 마이크만 사용한다.
   const voiceChannel =
-    stage === 'SEATING' ||
-    stage === 'INTERVIEWING' ||
-    (stage === 'WAITING' && self?.role === 'INTERVIEWER')
+    running || (stage === 'WAITING' && self?.role === 'INTERVIEWER')
       ? channel
       : null;
   // 면접자 면접방 HUD의 마이크 버튼도 같은 음성을 쓰도록 여기서 한 번만 연결한다.
   const voice = useRoomVoice(voiceChannel);
-  const inInterview =
-    stage === 'SEATING' || stage === 'INTERVIEWING' || stage === 'FINISHED';
+  const inInterview = running || stage === 'FINISHED';
   const hasHud = inInterview && !!self;
   const hasSheet =
     self?.role === 'INTERVIEWER' && stage === 'INTERVIEWING' && !!channel;
@@ -82,9 +95,22 @@ function ConnectedRoom({
       />
     );
   }
+  const needsMicCheck =
+    running && free && booking?.status === 'RESERVED' && !isMicChecked;
+  // 예약 종류와 내 참가자 정보가 오기 전에 면접 화면을 먼저 열지 않는다.
+  if (
+    state === 'joined' &&
+    !isFinished &&
+    (isLoading || (needsMicCheck && !self))
+  )
+    return <WaitingRoomEntryState message={messages.connecting} />;
   // 다시 연결하는 동안에도 대기실을 그대로 두어 마이크와 열어 둔 화면을 지킨다.
   const isReconnecting = state === 'reconnecting';
-  if (stage === 'WAITING' && self && (channel || isReconnecting)) {
+  if (
+    (stage === 'WAITING' || needsMicCheck) &&
+    self &&
+    (channel || isReconnecting)
+  ) {
     return (
       <LiveWaitingRoom
         roomId={roomId}
@@ -93,6 +119,8 @@ function ConnectedRoom({
         room={room}
         self={self}
         channel={channel}
+        isMicChecked={isMicChecked}
+        onMicChecked={() => setIsMicChecked(true)}
         isReconnecting={isReconnecting}
         voice={voice}
       />
