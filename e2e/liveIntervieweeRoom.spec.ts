@@ -277,3 +277,67 @@ test('면접 도중 나가기를 누르면 확인한 뒤 로비로 나간다', a
   await expect(page).toHaveURL('/lobby');
   await expect.poll(() => received).toContain('room.leave');
 });
+
+test('면접 도중 한쪽 참가자가 모두 나가 취소되면 사유와 돌려받은 면접권을 안내하고 로비로 보낸다', async ({
+  page,
+}) => {
+  const { server } = await enterSeating(page);
+  sendStage(server.send, 'INTERVIEWING');
+  // 취소되면 서버가 돌려준 면접권을 다시 읽는다.
+  await page.route('**/api/v1/members/me', (route) =>
+    route.fulfill({
+      json: {
+        email: 'member@example.test',
+        nickname: 'Member',
+        avatarId: 1,
+        careerLevel: 'UNDER_1Y',
+        createdAt: '2026-12-01T00:00:00Z',
+        ticketBalance: 2,
+      },
+    }),
+  );
+  server.send('interview.state', {
+    stage: 'CANCELED',
+    seatedParticipantIds: ['self'],
+    serverTime: new Date().toISOString(),
+    stageStartTime: new Date().toISOString(),
+    autoSeated: false,
+    cancelReason: 'ROLE_EMPTY',
+  });
+  const dialog = page.getByRole('dialog', {
+    name: '준비하셨는데 정말 아쉬워요',
+  });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText(
+    '한 분이 먼저 나가서 면접이 취소됐어요.나간 분께는 경고가 주어지고, 쓴 면접권 1장은 바로 돌려드렸어요.',
+  );
+  await expect(dialog).toContainText('돌려받은 면접권+1장');
+  await expect(dialog).toContainText('지금 면접권2장');
+  await expect(page.getByText('대기실에 입장했어요.')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '면접 나가기' })).toHaveCount(
+    0,
+  );
+  await dialog.getByRole('link', { name: '로비로 돌아가기' }).click();
+  await expect(page).toHaveURL('/lobby');
+});
+
+test('노쇼로 인원이 모자라 취소되면 인원 미달 사유를 안내한다', async ({
+  page,
+}) => {
+  const { server } = await enterSeating(page);
+  server.send('interview.state', {
+    stage: 'CANCELED',
+    seatedParticipantIds: [],
+    serverTime: new Date().toISOString(),
+    stageStartTime: new Date().toISOString(),
+    autoSeated: false,
+    cancelReason: 'INSUFFICIENT_PARTICIPANTS',
+  });
+  const dialog = page.getByRole('dialog', {
+    name: '준비하셨는데 정말 아쉬워요',
+  });
+  await expect(dialog).toContainText(
+    '참가 인원이 모자라 면접이 취소됐어요.쓴 면접권 1장은 바로 돌려드렸어요.',
+  );
+  await expect(dialog).toContainText('돌려받은 면접권+1장');
+});
