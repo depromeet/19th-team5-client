@@ -12,6 +12,7 @@ import { IconButton } from '@/components/common/IconButton';
 import { iconButton } from '@/components/common/IconButton.css';
 import { Tabs } from '@/components/common/Tabs';
 import { reservationPaths } from '@/constants/common/paths';
+import { partLabels } from '@/constants/interview-room/parts';
 import type { RoomParticipant } from '@/hooks/waiting-room/roomSnapshot';
 import { commonQuestions } from '@/mocks/interview-room/questions';
 import { MemoEditor } from '@/pages/interview-room/components/MemoEditor';
@@ -21,6 +22,8 @@ import {
   getMemoKey,
   useInterviewMemoStore,
 } from '@/stores/interview-room/interviewMemoStore';
+import type { InterviewMemo } from '@/types/interview-room/memo';
+import { saveInterviewMemo } from '@/utils/interviewMemoStorage';
 import * as styles from './InterviewerControls.css';
 import { getWrittenQuestions } from './MemberWrittenQuestions';
 
@@ -146,7 +149,16 @@ export function InterviewerControls({
             onChange={(value) =>
               setDrafts((d) => ({ ...d, [draftKey]: value }))
             }
-            onSave={() => save(book, id, { part, questionNumber, text: draft })}
+            onSave={() => {
+              const memo: InterviewMemo = { part, questionNumber, text: draft };
+              save(book, id, memo);
+              // 평가표 화면에서 다시 보도록 브라우저에도 남긴다.
+              if (email && person)
+                saveInterviewMemo(email, roomId, person.nickname, {
+                  ...memo,
+                  title: memoTab ? partLabels.free.title : question?.text,
+                });
+            }}
           />
         }
       >
