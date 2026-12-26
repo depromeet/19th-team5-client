@@ -22,6 +22,7 @@ export const signupPaths = {
 } as const;
 
 export const reservationPaths = {
+  booking: '/lobby/booking',
   rooms: '/reservations',
   request: '/reservations/request',
   room: (id: string) => `/reservations/rooms/${encodeURIComponent(id)}`,

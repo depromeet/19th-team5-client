@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate, useOutletContext } from 'react-router';
+import { offlineAuth } from '@/apis/client';
 import { Button } from '@/components/common/Button';
 import { Tag } from '@/components/common/Tag';
 import type { RoomNotice } from '@/hooks/reservation/useReservationSchedule';
@@ -20,7 +21,9 @@ export function ReservationNoticesPage() {
           놓치지 않도록, 다음 약속을 알려드려요.
         </h1>
         <p className={styles.subtitle}>
-          예약한 면접과 요청한 면접방 소식을 확인해요.
+          {offlineAuth
+            ? '예약한 면접과 요청한 면접방 소식을 확인해요.'
+            : '예약한 면접 소식을 확인해요.'}
         </p>
       </header>
       <section aria-label='알림 목록' className={styles.stack}>

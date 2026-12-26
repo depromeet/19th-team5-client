@@ -11,7 +11,7 @@ import {
 import { AddButton } from '@/components/common/AddButton';
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
-import { reservationPaths } from '@/constants/common/paths';
+import { myPagePaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
 import { useMemberReservations } from '@/hooks/reservation/useMemberReservations';
 import { queryClient } from '@/queries/queryClient';
@@ -40,7 +40,7 @@ export function MemberPreparation() {
   return (
     <section className={styles.form}>
       <h1>면접 준비</h1>
-      <Link to={reservationPaths.mine}>내 예약</Link>
+      <Link to={myPagePaths.schedule}>내 예약</Link>
       {reservations.isError ? (
         <div role='alert'>
           예약 일정을 불러오지 못했어요.{' '}
@@ -104,7 +104,7 @@ function PreparationDocuments({
           <Button onClick={() => blocker.proceed()}>나가기</Button>
         </div>
       )}
-      <Link to={reservationPaths.mine}>내 예약</Link>
+      <Link to={myPagePaths.schedule}>내 예약</Link>
       {candidates.isPending && <p>서류를 불러오고 있어요.</p>}
       {candidates.isError && (
         <div role='alert'>

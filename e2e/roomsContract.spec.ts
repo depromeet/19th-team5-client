@@ -1,24 +1,21 @@
 import { expect } from '@playwright/test';
 import { test } from './support/contract.ts';
 
-test('Members filter rooms by Korean date and role and open the server room ID', async ({
+test('Member booking links and old room URLs open the lobby role picker', async ({
   page,
 }) => {
   const room = {
     id: 91,
     title: 'Contract room',
     status: 'OPEN',
-    startsAt: '2026-12-12T11:00:00Z',
-    endsAt: '2026-12-12T11:30:00Z',
+    startsAt: '2026-12-09T11:00:00Z',
+    endsAt: '2026-12-09T11:30:00Z',
     myReservationId: null,
     seats: {
       INTERVIEWEE: { total: 2, remaining: 2 },
       INTERVIEWER: { total: 3, remaining: 1 },
     },
   };
-  let dropRequest = true;
-  let quotaUnavailable = false;
-  let remaining = 1;
   const calls: string[] = [];
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -43,54 +40,12 @@ test('Members filter rooms by Korean date and role and open the server room ID',
           createdAt: '2026-12-01T00:00:00Z',
         },
       });
-    if (url.pathname.endsWith('/room-requests')) {
-      expect(route.request().method()).toBe('POST');
-      expect(route.request().postDataJSON()).toEqual({
-        title: '디자인 면접',
-        startsAt: '2026-12-12T11:00:00.000Z',
-        reason: '면접 연습',
-      });
-      if (dropRequest) {
-        dropRequest = false;
-        quotaUnavailable = true;
-        return route.abort();
-      }
-      remaining = 0;
-      return route.fulfill({
-        status: 201,
-        json: {
-          id: 3,
-          status: 'RECEIVED',
-          quota: {
-            used: 2,
-            limit: 2,
-            remaining,
-            resetsAt: '2026-12-13T15:00:00Z',
-          },
-        },
-      });
-    }
-    if (url.pathname.endsWith('/quota') && quotaUnavailable)
-      return route.abort();
-    if (url.pathname.endsWith('/quota'))
-      return route.fulfill({
-        json: {
-          used: 2 - remaining,
-          limit: 2,
-          remaining,
-          resetsAt: '2026-12-13T15:00:00Z',
-        },
-      });
     if (url.pathname.endsWith('/interview-rooms')) {
-      const found =
-        url.searchParams.get('role') === 'INTERVIEWER' &&
-        url.searchParams.get('date') === '2026-12-12';
-      return route.fulfill({ json: { items: found ? [room] : [] } });
+      expect(url.searchParams.get('role')).toBe('INTERVIEWER');
+      expect(url.searchParams.get('date')).toBe('2026-12-09');
+      return route.fulfill({ json: { items: [room] } });
     }
-    if (url.pathname.endsWith('/91'))
-      return route.fulfill({ json: { ...room, status: 'LOCKED' } });
-    if (url.pathname.endsWith('/92'))
-      return route.fulfill({ status: 404, json: { code: 'NOT_FOUND' } });
+    errors.push(url.pathname);
     return route.abort();
   });
   await page.goto('/lobby');
@@ -102,36 +57,42 @@ test('Members filter rooms by Korean date and role and open the server room ID',
   ).toBeVisible();
   expect(calls).toEqual([]);
   await page.evaluate(() => localStorage.setItem('moing:session', 'test'));
-  await page.goto('/reservations');
-  const date = page.getByLabel('면접 날짜 (한국 시간)');
-  await expect(date).toHaveValue('2026-12-09');
-  await page.getByRole('radio', { name: '면접관' }).press('Space');
-  await date.fill('2026-12-12');
-  await page.getByRole('link', { name: '방 살펴보기' }).click();
-  await expect(page).toHaveURL('/reservations/rooms/91');
-  await expect(page.getByText('예약 마감')).toBeVisible();
+  const picker = page.getByRole('group', { name: '역할 선택' });
+  for (const path of [
+    '/reservations',
+    '/reservations/request',
+    '/reservations/rooms/91',
+    '/reservations/rooms/92',
+  ]) {
+    await page.goto(path);
+    await expect(page).toHaveURL('/lobby/booking');
+    await expect(picker).toBeVisible();
+    await expect(page.getByText(/개설 요청/)).toHaveCount(0);
+  }
   await page.reload();
-  await expect(page.getByRole('heading', { name: room.title })).toBeVisible();
-  await page.goto('/reservations/rooms/92');
+  await expect(picker).toBeVisible();
+  for (const path of ['/notifications', '/reservations/rooms/91/preparation']) {
+    await page.goto(path);
+    await expect(page.getByRole('main')).toBeVisible();
+    await expect(page.getByText(/개설 요청|요청한 면접방/)).toHaveCount(0);
+    await page
+      .getByRole('button', { name: '면접방 예약', exact: true })
+      .click();
+    await expect(page).toHaveURL('/lobby/booking');
+    await expect(picker).toBeVisible();
+  }
+  await picker.getByRole('button', { name: '면접관', exact: true }).click();
+  await page.getByRole('button', { name: '역할 선택 완료' }).click();
+  await page.getByRole('button', { name: '확인', exact: true }).click();
+  const table = page.getByRole('table', { name: '면접관 면접방' });
+  await expect(table).toContainText(room.title);
   await expect(
-    page.getByRole('heading', { name: '조회할 수 없는 면접방이에요' }),
+    table.getByRole('cell', { name: '3자리 중 1자리 남음' }),
   ).toBeVisible();
-  await page.goto('/reservations/request');
-  await page.getByLabel('방 제목').fill('디자인 면접');
-  await page.getByLabel('시작 일시 (한국 시간)').fill('2026-12-12T20:00');
-  await page.getByLabel('개설 요청 이유').fill('면접 연습');
-  await page.getByRole('button', { name: '개설 요청하기' }).click();
-  await expect(page.getByRole('alert')).toContainText('요청 가능 횟수');
-  await expect(
-    page.getByRole('button', { name: '개설 요청하기' }),
-  ).toBeDisabled();
-  quotaUnavailable = false;
-  await page.getByRole('button', { name: '다시 시도' }).click();
-  await expect(page.getByLabel('방 제목')).toHaveValue('디자인 면접');
-  await page.getByRole('button', { name: '개설 요청하기' }).click();
-  await expect(page.getByText('개설 요청을 접수했어요.')).toBeVisible();
-  await expect(
-    page.getByRole('heading', { name: '이번 주 0회 남음' }),
-  ).toBeVisible();
+  await expect(page.getByLabel('면접 날짜 (한국 시간)')).toHaveCount(0);
+  await expect(page.getByText(/개설 요청|방 살펴보기/)).toHaveCount(0);
+  await table.getByRole('button', { name: '예약하기' }).click();
+  await expect(page.getByRole('dialog').last()).toContainText('면접관');
+  expect(calls.filter((path) => path.includes('/room-requests'))).toEqual([]);
   expect(errors).toEqual([]);
 });

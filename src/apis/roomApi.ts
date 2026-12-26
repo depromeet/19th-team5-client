@@ -28,39 +28,3 @@ export async function listRooms(
   );
   return data.items;
 }
-
-export async function getRoom(id: string, signal: AbortSignal) {
-  return (
-    await apiClient.get<Room>(
-      `/api/v1/interview-rooms/${encodeURIComponent(id)}`,
-      { signal },
-    )
-  ).data;
-}
-
-export type RoomRequestQuota = {
-  used: number;
-  limit: number;
-  remaining: number;
-  resetsAt: string;
-};
-export async function getRequestQuota(signal: AbortSignal) {
-  return (
-    await apiClient.get<RoomRequestQuota>('/api/v1/room-requests/quota', {
-      signal,
-    })
-  ).data;
-}
-
-export async function submitRoomRequest(input: {
-  title: string;
-  startsAt: string;
-  reason: string;
-}) {
-  return (
-    await apiClient.post<{ quota: RoomRequestQuota }>(
-      '/api/v1/room-requests',
-      input,
-    )
-  ).data;
-}

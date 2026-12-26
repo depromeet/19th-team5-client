@@ -11,7 +11,7 @@ import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
 import { iconButton } from '@/components/common/IconButton.css';
 import { Tabs } from '@/components/common/Tabs';
-import { reservationPaths } from '@/constants/common/paths';
+import { myPagePaths } from '@/constants/common/paths';
 import type { RoomParticipant } from '@/hooks/waiting-room/roomSnapshot';
 import { commonQuestions } from '@/mocks/interview-room/questions';
 import { MemoEditor } from '@/pages/interview-room/components/MemoEditor';
@@ -113,7 +113,7 @@ export function InterviewerControls({
           </Button>
           <Link
             aria-label='내 예약으로 나가기'
-            to={reservationPaths.mine}
+            to={myPagePaths.schedule}
             className={iconButton({ variant: 'filled', size: 'large' })}
           >
             <IconBracketLeftArrowRightLine aria-hidden='true' />

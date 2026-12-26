@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { iconButton } from '@/components/common/IconButton.css';
-import { reservationPaths } from '@/constants/common/paths';
+import { myPagePaths } from '@/constants/common/paths';
 import { useRoomConnection } from '@/hooks/waiting-room/useRoomConnection';
 import { useRoomVoice } from '@/hooks/waiting-room/useRoomVoice';
 import { useAuthStore } from '@/stores/authStore';
@@ -31,7 +31,7 @@ export function MemberWaitingRoom({ roomId }: { roomId: string }) {
   const email = useAuthStore((session) => session.email);
   if (!email) return <Navigate to='/login' replace />;
   if (!/^[1-9]\d*$/.test(roomId))
-    return <Navigate to={reservationPaths.mine} replace />;
+    return <Navigate to={myPagePaths.schedule} replace />;
   return (
     <ConnectedRoom
       key={`${roomId}:${email}:${attempt}`}
@@ -115,7 +115,7 @@ function ConnectedRoom({
       {/* 면접이 끝나면 면접자는 종료 카드의 로비로 돌아가기로 나간다. */}
       {!isFinished && !hasSheet && (
         <Link
-          to={reservationPaths.mine}
+          to={myPagePaths.schedule}
           aria-label='내 예약으로 나가기'
           className={[
             iconButton({ variant: 'filled', size: 'large' }),
