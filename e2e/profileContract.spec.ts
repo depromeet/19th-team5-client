@@ -22,6 +22,9 @@ test('Member profile, experience, free-text letter and PDF follow the member con
   };
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (/same key/i.test(message.text())) errors.push(message.text());
+  });
   page.on('response', (response) => {
     if (response.status() >= 400)
       errors.push(`${String(response.status())} ${response.url()}`);
@@ -252,7 +255,7 @@ test('Member profile, experience, free-text letter and PDF follow the member con
           startsAt: new Date().toISOString(),
           startedAt: null,
           endedAt: new Date().toISOString(),
-          durationMinutes: 30,
+          durationMinutes: 0,
         },
         resultOpenedAt: new Date().toISOString(),
         interviewers: [],
@@ -271,6 +274,7 @@ test('Member profile, experience, free-text letter and PDF follow the member con
     page.getByRole('heading', { name: '참석한 디자인 면접' }),
   ).toBeVisible();
   await expect(page.getByText('받은 피드백이 없어요')).toBeVisible();
+  await expect(page.getByText(/· 0분$/)).toBeVisible();
   await page.route('**/api/v1/reservations/701/result', (route) =>
     route.fulfill({
       json: {
@@ -280,7 +284,7 @@ test('Member profile, experience, free-text letter and PDF follow the member con
           startsAt: new Date().toISOString(),
           startedAt: null,
           endedAt: new Date().toISOString(),
-          durationMinutes: 30,
+          durationMinutes: 17,
         },
         resultOpenedAt: new Date().toISOString(),
         interviewers: [
@@ -288,7 +292,7 @@ test('Member profile, experience, free-text letter and PDF follow the member con
             interviewerId: 801,
             liked: false,
             nickname: '첫 면접관',
-            avatarId: 1,
+            avatarId: 2,
             keywords: [
               {
                 code: 'SPECIFIC_EXAMPLE',
@@ -296,7 +300,7 @@ test('Member profile, experience, free-text letter and PDF follow the member con
                 type: 'GOOD',
               },
             ],
-            comment: '첫 번째 평가',
+            comment: null,
           },
           {
             interviewerId: 802,
@@ -312,8 +316,22 @@ test('Member profile, experience, free-text letter and PDF follow the member con
             ],
             comment: '두 번째 평가',
           },
+          {
+            interviewerId: 803,
+            liked: false,
+            nickname: null,
+            avatarId: null,
+            keywords: [],
+            comment: '세 번째 평가',
+          },
         ],
-        questions: [],
+        questions: [
+          {
+            questionId: '123',
+            text: '어떤 경험이 있나요?',
+            askedAt: '2026-12-08T10:25:00Z',
+          },
+        ],
         intervieweeCount: 1,
         interviewerCount: 0,
         ticketBalance: 1,
@@ -321,14 +339,31 @@ test('Member profile, experience, free-text letter and PDF follow the member con
     }),
   );
   await page.reload();
-  await expect(page.getByText('첫 번째 평가')).toBeVisible();
+  await expect(page.getByText(/· 17분$/)).toBeVisible();
+  const panel = page.getByRole('tabpanel');
+  await expect(panel.getByText('첫 면접관', { exact: true })).toBeVisible();
+  await expect(
+    panel.locator('img[src="/images/signup/girlProfile.png"]'),
+  ).toBeVisible();
+  await expect(panel.getByText('아직 받은 한 줄 평이 없어요.')).toBeVisible();
   await expect(page.getByText('구체적인 사례')).toBeVisible();
+  await expect(
+    panel.getByRole('listitem').filter({ hasText: 'Q1. 어떤 경험이 있나요?' }),
+  ).toBeVisible();
+  await expect(panel.locator('details')).toHaveCount(0);
   await page.getByRole('tab', { name: '면접관 B' }).click();
   await expect(page.getByText('두 번째 평가')).toBeVisible();
   // 탈퇴한 면접관은 닉네임이 없어 기본 이름으로 보여 준다.
   await expect(page.getByText('탈퇴한 면접관')).toBeVisible();
   await expect(page.getByText('근거가 부족해요')).toBeVisible();
   await expect(page.getByText('구체적인 사례')).toHaveCount(0);
+  await page.getByRole('tab', { name: '면접관 C' }).click();
+  await expect(panel.getByText('탈퇴한 면접관')).toBeVisible();
+  await expect(
+    panel.locator('img[src="/images/signup/boyProfile.png"]'),
+  ).toBeVisible();
+  await expect(panel.getByText('세 번째 평가')).toBeVisible();
+  await expect(panel.getByText('두 번째 평가')).toHaveCount(0);
   await expect(page.getByText(/명이 체크했어요/)).toHaveCount(0);
   await expect(page.locator('audio')).toHaveCount(0);
   expect(errors).toEqual([]);

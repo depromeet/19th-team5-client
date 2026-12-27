@@ -10,6 +10,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { recordingKey } from '@/stores/reservation/reservationStore';
 import type { InterviewRoom } from '@/types/reservation';
 import {
+  interviewerImage,
   interviewerName,
   resultStart,
   toReceivedKeyword,
@@ -70,15 +71,18 @@ function MemberRecordDetail() {
       key={recordId}
       title={data.room.title}
       start={resultStart(data)}
+      durationMinutes={data.room.durationMinutes}
       interviewers={data.interviewers.map((interviewer) => ({
+        id: interviewer.interviewerId,
         label: interviewerName(interviewer),
+        imageUrl: interviewerImage(interviewer),
         comment: interviewer.comment ?? undefined,
         keywords: interviewer.keywords.map(toReceivedKeyword),
         questions: [],
       }))}
-      questions={data.questions.map(({ text }) => ({
+      questions={data.questions.map(({ questionId, text }) => ({
+        id: questionId,
         question: text,
-        intent: '',
       }))}
     />
   );
@@ -131,7 +135,9 @@ function SampleDetail({
 
   const { comments, questionGroups, keywords } = receivedReviewData;
   const interviewers = comments.map(({ author, text }, index) => ({
+    id: index,
     label: author,
+    imageUrl: '/images/kimDaeriProfile.png',
     comment: text,
     keywords: (index === 0 ? keywords : keywords.slice(0, 2)).map(
       ({ icon, label, positive }) => ({ icon, label, positive }),
@@ -150,6 +156,7 @@ function SampleDetail({
       <RecordDetail
         title={room.title}
         start={room.startsAt}
+        durationMinutes={30}
         pending={!review}
         recording={recording}
         interviewers={interviewers}
