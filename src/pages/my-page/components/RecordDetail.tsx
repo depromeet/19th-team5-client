@@ -19,12 +19,15 @@ import { QuestionAnswer } from './QuestionAnswer';
 import * as s from './RecordDetail.css';
 
 type Question = {
+  id?: string;
   question: string;
-  intent: string;
+  intent?: string;
   answerGuide?: string | null;
 };
 type Interviewer = {
+  id: number;
   label: string;
+  imageUrl?: string;
   comment?: string;
   questions: Question[];
   keywords: Omit<ReceivedKeyword, 'count'>[];
@@ -109,23 +112,21 @@ function SamplePlayer() {
 export function RecordDetail({
   title,
   start,
-  unassignedKeywords,
+  durationMinutes,
   interviewers,
   questions = [],
   recording,
   children,
   pending,
-  level,
 }: {
   title: string;
   start: number;
-  unassignedKeywords?: boolean;
+  durationMinutes: number;
   interviewers: Interviewer[];
   questions?: Question[];
   recording?: boolean;
   children?: ReactNode;
   pending?: boolean;
-  level?: string;
 }) {
   const [selected, select] = useState(0);
   const index = interviewers[selected] ? selected : 0;
@@ -138,6 +139,8 @@ export function RecordDetail({
   const tabs = !pending && interviewers.length > 1;
   const day = recordDate(start);
   const items = active?.questions.length ? active.questions : questions;
+  const hasDetails = ({ intent, answerGuide }: Question) =>
+    Boolean(intent?.trim() || answerGuide?.trim() || recording);
   const [expanded, setExpanded] = useState(true);
   const [current, setCurrent] = useState(0);
   return (
@@ -151,9 +154,9 @@ export function RecordDetail({
         </h1>
         {tabs && (
           <Tabs size='medium' aria-label='면접관별 피드백'>
-            {interviewers.map(({ label }, i) => (
+            {interviewers.map(({ id }, i) => (
               <Tabs.Item
-                key={label}
+                key={id}
                 id={`review-tab-${i}`}
                 aria-controls='review-panel'
                 {...getTabProps(i, index === i)}
@@ -179,30 +182,23 @@ export function RecordDetail({
                 <Glyph name='chat' />
                 피드백을 기다리는 중이에요.
               </div>
-            ) : unassignedKeywords && !active?.keywords.length ? (
-              <p className={styles.muted}>면접관별 키워드 정보가 없어요.</p>
             ) : (
-              <KeywordList keywords={active?.keywords ?? []} />
+              <>
+                {active && (
+                  <div className={s.author}>
+                    <Avatar className={s.avatar} imageUrl={active.imageUrl} />
+                    <strong>{active.label}</strong>
+                  </div>
+                )}
+                <KeywordList keywords={active?.keywords ?? []} />
+              </>
             )}
           </section>
           {!pending && (
             <section className={s.comments}>
               <h2>한 줄 평</h2>
               {active?.comment ? (
-                <div className={s.comment}>
-                  <div className={s.author}>
-                    <Avatar
-                      className={s.avatar}
-                      imageUrl={
-                        recording !== undefined
-                          ? '/images/kimDaeriProfile.png'
-                          : undefined
-                      }
-                    />
-                    <strong>{active.label}</strong>
-                  </div>
-                  <p>{active.comment}</p>
-                </div>
+                <p className={s.comment}>{active.comment}</p>
               ) : (
                 <p className={styles.muted}>아직 받은 한 줄 평이 없어요.</p>
               )}
@@ -213,6 +209,14 @@ export function RecordDetail({
               <h2>내가 받은 질문</h2>
               {!items.length ? (
                 <p className={styles.muted}>표시할 질문이 없어요.</p>
+              ) : !items.some(hasDetails) ? (
+                <ol className={result.questionList}>
+                  {items.map((q, i) => (
+                    <li key={q.id ?? i} className={result.questionItem}>
+                      Q{i + 1}. {q.question}
+                    </li>
+                  ))}
+                </ol>
               ) : (
                 <details
                   className={result.group}
@@ -225,28 +229,38 @@ export function RecordDetail({
                     </Tag>
                     <IconChevronDownLine size={18} aria-hidden />
                   </summary>
-                  {items.map((q, i) => (
-                    <details
-                      key={JSON.stringify([q.question, i])}
-                      className={s.item}
-                      open={current === i}
-                      onToggle={(e) => {
-                        if (e.currentTarget.open) setCurrent(i);
-                        else setCurrent((value) => (value === i ? -1 : value));
-                      }}
-                    >
-                      <summary className={result.questionSummary}>
-                        <IconChevronDownLine size={16} aria-hidden />Q{i + 1}.{' '}
-                        {q.question}
-                      </summary>
-                      <div className={s.body}>
-                        <QuestionAnswer {...q} />
-                        {recording && expanded && current === i && (
-                          <SamplePlayer />
-                        )}
-                      </div>
-                    </details>
-                  ))}
+                  {items.map((q, i) =>
+                    hasDetails(q) ? (
+                      <details
+                        key={q.id ?? i}
+                        className={s.item}
+                        open={current === i}
+                        onToggle={(e) => {
+                          if (e.currentTarget.open) setCurrent(i);
+                          else
+                            setCurrent((value) => (value === i ? -1 : value));
+                        }}
+                      >
+                        <summary className={result.questionSummary}>
+                          <IconChevronDownLine size={16} aria-hidden />Q{i + 1}.{' '}
+                          {q.question}
+                        </summary>
+                        <div className={s.body}>
+                          <QuestionAnswer
+                            intent={q.intent ?? ''}
+                            answerGuide={q.answerGuide}
+                          />
+                          {recording && expanded && current === i && (
+                            <SamplePlayer />
+                          )}
+                        </div>
+                      </details>
+                    ) : (
+                      <p key={q.id ?? i} className={result.questionItem}>
+                        Q{i + 1}. {q.question}
+                      </p>
+                    ),
+                  )}
                 </details>
               )}
               {recording === false && (
@@ -263,7 +277,7 @@ export function RecordDetail({
           <p className={styles.muted}>
             {pending
               ? '피드백을 기다리는 중이에요'
-              : !interviewers.length && !unassignedKeywords
+              : !interviewers.length
                 ? '받은 피드백이 없어요'
                 : '피드백 도착'}
           </p>
@@ -271,7 +285,7 @@ export function RecordDetail({
         <div className={styles.row}>
           일시
           <strong>
-            {day} {formatRoomTime(start)} · 30분
+            {day} {formatRoomTime(start)} · {durationMinutes}분
           </strong>
         </div>
         <div className={styles.row}>
@@ -290,7 +304,6 @@ export function RecordDetail({
             </div>
           </>
         )}
-        {level && <p>활동 레벨 · {level}</p>}
       </aside>
     </div>
   );
