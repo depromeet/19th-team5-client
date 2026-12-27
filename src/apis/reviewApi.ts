@@ -21,6 +21,8 @@ type EvaluationStatus = {
   interviewees: {
     intervieweeId: number;
     nickname: string;
+    /** 면접자가 가입 때 고른 아바타 */
+    avatarId: 1 | 2;
     submitted: boolean;
   }[];
 };

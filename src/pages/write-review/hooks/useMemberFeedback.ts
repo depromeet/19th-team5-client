@@ -4,10 +4,8 @@ import { getEvaluationStatus, submitEvaluation } from '@/apis/reviewApi';
 import { useMemberReview } from '@/components/review/MemberReview';
 import { interviewParts, partLabels } from '@/constants/interview-room/parts';
 import { feedbackKeywords } from '@/constants/review/feedbackKeywords';
-import {
-  defaultIntervieweeImage,
-  interviewerProfileImage,
-} from '@/constants/review/feedbackProfile';
+import { interviewerProfileImage } from '@/constants/review/feedbackProfile';
+import { getCharacterPortrait } from '@/constants/space/characterModels';
 import {
   useCurrentMember,
   useMemberRoomBooking,
@@ -86,7 +84,10 @@ export function useMemberFeedback(roomId: string) {
       interviewees: data.interviewees.map((person) => ({
         id: String(person.intervieweeId),
         nickname: person.nickname,
-        imageUrl: defaultIntervieweeImage,
+        imageUrl: getCharacterPortrait(
+          'interviewee',
+          person.avatarId === 2 ? 'girl' : 'boy',
+        ),
         submitted: person.submitted,
         memos:
           unique(person.nickname) && memos[person.nickname]

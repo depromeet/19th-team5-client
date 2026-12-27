@@ -122,10 +122,10 @@ async function openSheet(page: Page, outcome: Outcome) {
   const interviewees =
     outcome === 'partial'
       ? [
-          { intervieweeId: 501, nickname: 'Candidate' },
-          { intervieweeId: 502, nickname: 'Second' },
+          { intervieweeId: 501, nickname: 'Candidate', avatarId: 1 },
+          { intervieweeId: 502, nickname: 'Second', avatarId: 2 },
         ]
-      : [{ intervieweeId: 501, nickname: 'Candidate' }];
+      : [{ intervieweeId: 501, nickname: 'Candidate', avatarId: 1 }];
   await page.route('**/api/v1/**', (route) => {
     const req = route.request();
     const path = new URL(req.url()).pathname;
@@ -286,4 +286,18 @@ test('locks submitted interviewees and retries only the failed one', async ({
   expect(
     posts.map((body) => (body as { intervieweeId: number }).intervieweeId),
   ).toEqual([501, 502, 502]);
+});
+
+test('shows each interviewee with their own avatar', async ({ page }) => {
+  await openSheet(page, 'partial');
+  const portrait = (name: string) =>
+    page.getByRole('region', { name, exact: true }).locator('img').first();
+  await expect(portrait('Candidate')).toHaveAttribute(
+    'src',
+    '/images/signup/boyProfile.png',
+  );
+  await expect(portrait('Second')).toHaveAttribute(
+    'src',
+    '/images/signup/girlProfile.png',
+  );
 });
