@@ -18,9 +18,14 @@ async function openWaitingRoom(
   await disableWebGL(page);
   await mockRoomAccess(page);
   await installFakeMicrophone(page, mic);
+  let setStage: (stage: string) => void = () => {
+    throw new Error('대기실 연결 전');
+  };
   await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {
     const send = (type: string, payload: object) =>
       ws.send(JSON.stringify({ type, payload }));
+    setStage = (stage) =>
+      send('interview.state', { stage, seatedParticipantIds: [] });
     ws.onMessage((raw) => {
       if (JSON.parse(String(raw)).type !== 'room.join') return;
       send('room.joined', { participantId: 'self' });
@@ -35,11 +40,28 @@ async function openWaitingRoom(
           },
         ],
       });
-      send('interview.state', { stage: 'WAITING', seatedParticipantIds: [] });
+      setStage('WAITING');
     });
   });
   await page.goto('/interviews/31/waiting-room');
+  return (stage: string) => setStage(stage);
 }
+
+test('면접관은 회원 정보와 다른 방 배정 아바타를 대기실부터 종료까지 유지한다', async ({
+  page,
+}) => {
+  const setStage = await openWaitingRoom(page, 'granted', 'INTERVIEWER', '2');
+  const portrait = '/images/interviewerFemaleProfile.png';
+  const panel = page.getByRole('region', { name: '참가자' });
+  await expect(micTestDialog(page)).toBeVisible();
+  await expect(panel.locator('img')).toHaveAttribute('src', portrait);
+  setStage('SEATING');
+  await expect(page.getByRole('region', { name: '3D 면접장' })).toBeVisible();
+  await expect(panel.locator('img')).toHaveAttribute('src', portrait);
+  setStage('FINISHED');
+  const end = page.getByRole('dialog', { name: '수고했어요, 면접 끝!' });
+  await expect(end.locator('img')).toHaveAttribute('src', portrait);
+});
 
 test('마이크 테스트와 목소리 확인, 다시 하기에서 내 대기실 캐릭터 사진을 유지한다', async ({
   page,

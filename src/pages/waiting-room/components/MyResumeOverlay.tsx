@@ -1,6 +1,8 @@
+import { Avatar } from '@/components/common/Avatar';
 import { Tag } from '@/components/common/Tag';
 import { DocumentOverlay } from '@/components/interview/DocumentOverlay';
 import { ResumePanel } from '@/components/interview/ResumePanel';
+import { getCharacterPortrait } from '@/constants/space/characterModels';
 import type { Candidate } from '@/types/question-sheet/candidate';
 import * as styles from './MyResumeOverlay.css';
 
@@ -30,6 +32,15 @@ export function MyResumeOverlay({
       <ResumePanel
         className={styles.panel}
         candidate={resume}
+        portrait={
+          <Avatar
+            className={styles.avatar}
+            imageUrl={
+              resume.avatar &&
+              getCharacterPortrait('interviewee', resume.avatar)
+            }
+          />
+        }
         variant='interviewee'
         badge={
           <Tag tone='gray'>

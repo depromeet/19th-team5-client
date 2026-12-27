@@ -88,6 +88,11 @@ test('실제 면접자 대기실에서 마이크를 재생하고 내 서류·연
   );
   expect((await page.goto('/interviews/31/waiting-room'))?.status()).toBe(200);
   await expect(micTestDialog(page).getByText('00:01')).toBeVisible();
+  const portrait = '/images/signup/girlProfile.png';
+  await expect(micTestDialog(page).locator('img')).toHaveAttribute(
+    'src',
+    portrait,
+  );
   await micTestDialog(page)
     .getByRole('button', { name: '완료', exact: true })
     .click();
@@ -103,6 +108,7 @@ test('실제 면접자 대기실에서 마이크를 재생하고 내 서류·연
   await expect(page.getByRole('dialog')).toHaveCount(0);
   const panel = page.getByRole('region', { name: '참가자' });
   await expect(panel).toContainText('회원 면접자 (나)');
+  await expect(panel.locator('img')).toHaveAttribute('src', portrait);
   await expect(page.getByRole('timer')).toContainText('면접 시작까지');
   await page.getByRole('button', { name: '내 자소서 펼치기' }).click();
   await expect(page.getByRole('region', { name: '내 자소서' })).toContainText(
@@ -111,6 +117,10 @@ test('실제 면접자 대기실에서 마이크를 재생하고 내 서류·연
   await page.getByRole('button', { name: '자세히 보기' }).click();
   const sheet = page.getByRole('dialog', { name: '내 자소서' });
   await expect(sheet).toContainText('회원이 등록한 자기소개서입니다.');
+  await expect(sheet.getByRole('tabpanel').locator('img')).toHaveAttribute(
+    'src',
+    portrait,
+  );
   await sheet.getByRole('tab', { name: '이력 · 포트폴리오' }).click();
   await sheet.getByRole('button', { name: '열어보기' }).click();
   const file = page.getByRole('dialog', { name: '지원서.pdf' });

@@ -12,9 +12,10 @@ import { shortcuts } from '@/constants/space/shortcuts';
 import { interview01AStage } from '@/constants/space/stages';
 import { useNow } from '@/hooks/common/useNow';
 import { useKeyboardShortcut } from '@/hooks/space/useKeyboardShortcut';
-import type {
-  emptyRoom,
-  RoomParticipant,
+import {
+  type emptyRoom,
+  getRoomAvatar,
+  type RoomParticipant,
 } from '@/hooks/waiting-room/roomSnapshot';
 import { InterviewEndDialog } from '@/pages/interview-room/components/InterviewEndDialog';
 import {
@@ -176,8 +177,7 @@ export function LiveInterviewRoom({
       }),
     )
     .toSorted((a, b) => listOrder(a) - listOrder(b));
-  const myAvatar =
-    participants.find((participant) => participant.isMe)?.avatar ?? 'boy';
+  const myAvatar = getRoomAvatar(self);
 
   let card: StageCardProps | null = null;
   const interviewer = self.role === 'INTERVIEWER';
@@ -312,7 +312,9 @@ export function LiveInterviewRoom({
           />
         )
       )}
-      {isFinished && interviewer && <InterviewerEnd roomId={roomId} />}
+      {isFinished && interviewer && (
+        <InterviewerEnd roomId={roomId} avatar={myAvatar} />
+      )}
       {isFinished && !interviewer && (
         <InterviewEndDialog
           myRole='interviewee'

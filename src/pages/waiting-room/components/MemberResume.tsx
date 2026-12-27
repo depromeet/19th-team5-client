@@ -6,17 +6,20 @@ import { DocumentOverlay } from '@/components/interview/DocumentOverlay';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import type { Candidate } from '@/types/question-sheet/candidate';
+import type { Avatar } from '@/types/signup';
 import { MyResumeOverlay } from './MyResumeOverlay';
 import { ResumePeek } from './ResumePeek';
 
 export function MemberResume({
   nickname,
+  avatar,
   isOpen,
   remainingSeconds,
   onOpen,
   onClose,
 }: {
   nickname: string;
+  avatar: Avatar;
   isOpen: boolean;
   remainingSeconds?: number;
   onOpen: () => void;
@@ -49,7 +52,13 @@ export function MemberResume({
     queryClient,
   );
   const resume: Candidate | undefined = query.isSuccess
-    ? { id: 'me', label: `${nickname} (나)`, summary: '면접자', ...query.data }
+    ? {
+        id: 'me',
+        label: `${nickname} (나)`,
+        avatar,
+        summary: '면접자',
+        ...query.data,
+      }
     : undefined;
   return (
     <>

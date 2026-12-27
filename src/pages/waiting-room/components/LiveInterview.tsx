@@ -1,4 +1,7 @@
-import type { emptyRoom } from '@/hooks/waiting-room/roomSnapshot';
+import {
+  type emptyRoom,
+  getRoomAvatar,
+} from '@/hooks/waiting-room/roomSnapshot';
 import type { Participant } from '@/types/waiting-room/participant';
 import { LiveInterviewRoom } from './LiveInterviewRoom';
 import type { RoomVoiceState } from './RoomVoice';
@@ -29,7 +32,7 @@ export function LiveInterview({
       id: p.participantId,
       nickname: p.nickname,
       role: p.role === 'INTERVIEWER' ? 'interviewer' : 'interviewee',
-      avatar: p.avatar === '2' || p.avatar === 'girl' ? 'girl' : 'boy',
+      avatar: getRoomAvatar(p),
       isMe: p.participantId === room.selfId,
       // 면접방에서는 준비 상태를 보여주지 않는다.
       isReady: true,

@@ -8,9 +8,10 @@ import { interviewPaths, reservationPaths } from '@/constants/common/paths';
 import { isDemoRoom } from '@/constants/demoRoom';
 import { useNow } from '@/hooks/common/useNow';
 import { useMemberReservations } from '@/hooks/reservation/useMemberReservations';
-import type {
-  emptyRoom,
-  RoomParticipant,
+import {
+  type emptyRoom,
+  getRoomAvatar,
+  type RoomParticipant,
 } from '@/hooks/waiting-room/roomSnapshot';
 import { rejoinGraceSeconds } from '@/hooks/waiting-room/useRoomConnection';
 import {
@@ -80,7 +81,7 @@ export function LiveWaitingRoom({
         id: p.participantId,
         nickname: p.nickname,
         role: p.role === 'INTERVIEWER' ? 'interviewer' : 'interviewee',
-        avatar: p.avatar === '2' || p.avatar === 'girl' ? 'girl' : 'boy',
+        avatar: getRoomAvatar(p),
         isMe: p.participantId === room.selfId,
         isReady: p.participantId === room.selfId ? isMicChecked : undefined,
         isReconnecting: p.state === 'RECONNECTING',
@@ -156,6 +157,7 @@ export function LiveWaitingRoom({
           ) : (
             <MemberResume
               nickname={self.nickname}
+              avatar={getRoomAvatar(self)}
               isOpen={panel === 'document'}
               remainingSeconds={seconds}
               onOpen={() => setPanel('document')}

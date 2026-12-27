@@ -5,14 +5,22 @@ import { button } from '@/components/common/Button.css';
 import { Dialog } from '@/components/common/Dialog';
 import { interviewPaths, reservationPaths } from '@/constants/common/paths';
 import { isDemoRoom } from '@/constants/demoRoom';
+import { getCharacterPortrait } from '@/constants/space/characterModels';
 import { useNow } from '@/hooks/common/useNow';
 import * as summary from '@/pages/interview-room/components/EvaluationSummary.css';
 import * as styles from '@/pages/interview-room/components/InterviewEndDialog.css';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
+import type { Avatar } from '@/types/signup';
 import { formatTime } from '@/utils/formatTime';
 
-export function InterviewerEnd({ roomId }: { roomId: string }) {
+export function InterviewerEnd({
+  roomId,
+  avatar,
+}: {
+  roomId: string;
+  avatar: Avatar;
+}) {
   const demo = isDemoRoom(roomId);
   const email = useAuthStore((s) => s.email);
   const status = useQuery(
@@ -31,7 +39,7 @@ export function InterviewerEnd({ roomId }: { roomId: string }) {
       <div className={styles.avatar}>
         <img
           className={styles.avatarImage}
-          src='/images/kimDaeriProfile.png'
+          src={getCharacterPortrait('interviewer', avatar)}
           alt=''
         />
       </div>

@@ -1,3 +1,5 @@
+import type { Avatar } from '@/types/signup';
+
 export type RoomParticipant = {
   participantId: string;
   nickname: string;
@@ -5,6 +7,12 @@ export type RoomParticipant = {
   avatar: string;
   state: string;
 };
+
+/** 면접관의 외형은 예약별로 배정되므로 방에서 받은 값을 사용한다. */
+export function getRoomAvatar({ avatar }: RoomParticipant): Avatar {
+  return avatar === '2' || avatar === 'girl' ? 'girl' : 'boy';
+}
+
 export type Movement = { x: number; z: number; yawRad: number; pose: string };
 export type AvatarPosition = Movement & { participantId: string };
 type InterviewSnapshot = {
