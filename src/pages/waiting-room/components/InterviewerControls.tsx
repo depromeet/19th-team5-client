@@ -27,6 +27,11 @@ import { getWrittenQuestions } from './MemberWrittenQuestions';
 type Source = 'common' | 'custom';
 type Selection = { source: Source; index: number };
 const first: Selection = { source: 'common', index: 0 };
+
+/**
+ * 면접관 질문 카드. 공통·개별 질문을 골라 면접자에게 보내고 메모를 남긴다.
+ * 질문은 면접 시작 전에 쓴 그대로 보내며, 면접 중에는 고칠 수 없다(정책 QST-01).
+ */
 export function InterviewerControls({
   roomId,
   selfId,
@@ -45,7 +50,6 @@ export function InterviewerControls({
   const [target, setTarget] = useState('');
   const [memoTab, setMemoTab] = useState(false);
   const [selections, setSelections] = useState<Record<string, Selection>>({});
-  const [edits, setEdits] = useState<Record<string, string>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const candidates = members.filter((p) => p.role === 'INTERVIEWEE');
   const person = target
@@ -78,8 +82,7 @@ export function InterviewerControls({
   const questions = source === 'common' ? commonQuestions : custom;
   const index = Math.min(selection.index, Math.max(0, questions.length - 1));
   const question = questions[index];
-  const questionKey = JSON.stringify([id, source, index]);
-  const text = edits[questionKey] ?? question?.text ?? '';
+  const text = question?.text.trim() ?? '';
   const book = JSON.stringify([roomId, selfId]);
   const memos = useInterviewMemoStore((s) => s.memos[book]?.[id]);
   const save = useInterviewMemoStore((s) => s.saveMemo);
@@ -172,16 +175,7 @@ export function InterviewerControls({
           ) : question ? (
             <>
               <div className={styles.row}>
-                <textarea
-                  rows={2}
-                  aria-label='질문'
-                  maxLength={2000}
-                  value={text}
-                  className={styles.question}
-                  onChange={(e) =>
-                    setEdits({ ...edits, [questionKey]: e.target.value })
-                  }
-                />
+                <p className={styles.question}>{question.text}</p>
                 <span>
                   {index + 1} / {questions.length}
                 </span>
@@ -202,7 +196,9 @@ export function InterviewerControls({
                   <IconChevronRightLine aria-hidden='true' />
                 </IconButton>
               </div>
-              <p>의도 · {question.intent}</p>
+              {question.intent && (
+                <p className={styles.intent}>의도 · {question.intent}</p>
+              )}
             </>
           ) : sheet.isError ? (
             <p role='alert'>
@@ -220,10 +216,8 @@ export function InterviewerControls({
             {dock(
               <Button
                 className={styles.sendButton}
-                disabled={
-                  person?.state !== 'CONNECTED' || !question || !text.trim()
-                }
-                onClick={() => onQuestion(id, text.trim())}
+                disabled={person?.state !== 'CONNECTED' || !text}
+                onClick={() => onQuestion(id, text)}
               >
                 질문 보내기
               </Button>,

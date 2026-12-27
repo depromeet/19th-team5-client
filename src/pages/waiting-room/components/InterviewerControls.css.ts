@@ -17,14 +17,23 @@ export const row = style({
   alignItems: 'center',
   gap: space[8],
 });
+/** 질문 문구. 튜토리얼의 면접관 연습은 같은 모양을 입력창에 쓴다. */
 export const question = style({
   ...typography.bodyLStrong,
   flex: 1,
   minWidth: 0,
+  margin: 0,
   resize: 'none',
   color: color.neutral[900],
   border: 0,
   background: 'transparent',
+  wordBreak: 'keep-all',
+  overflowWrap: 'anywhere',
+});
+export const intent = style({
+  ...typography.bodyS,
+  margin: 0,
+  color: color.neutral[600],
 });
 export const dock = style({
   marginTop: 'auto',
