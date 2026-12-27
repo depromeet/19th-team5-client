@@ -142,7 +142,7 @@ export function MemberRoomList({
                             }
                           />
                         ))}
-                        <strong>{total - remaining}</strong> / {total}
+                        <strong>{remaining}</strong> / {total}
                       </span>
                     </td>
                     <td>

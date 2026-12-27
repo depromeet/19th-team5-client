@@ -55,7 +55,7 @@ test('lists available seats for the chosen role in KST order until the cutoff', 
   const full = page.getByRole('row').nth(1);
   await expect(
     full.getByRole('cell', { name: '2자리 중 0자리 남음' }),
-  ).toContainText('2 / 2');
+  ).toContainText('0 / 2');
   await expect(full.getByRole('button', { name: '예약하기' })).toBeDisabled();
   await expect(
     page.getByRole('row').nth(2).getByRole('button', { name: '예약하기' }),

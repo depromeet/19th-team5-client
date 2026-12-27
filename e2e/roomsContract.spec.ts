@@ -86,9 +86,9 @@ test('Member booking links and old room URLs open the lobby role picker', async 
   await page.getByRole('button', { name: '확인', exact: true }).click();
   const table = page.getByRole('table', { name: '면접관 면접방' });
   await expect(table).toContainText(room.title);
-  await expect(
-    table.getByRole('cell', { name: '3자리 중 1자리 남음' }),
-  ).toBeVisible();
+  const seats = table.getByRole('cell', { name: '3자리 중 1자리 남음' });
+  await expect(seats).toBeVisible();
+  await expect(seats).toContainText('1 / 3');
   await expect(page.getByLabel('면접 날짜 (한국 시간)')).toHaveCount(0);
   await expect(page.getByText(/개설 요청|방 살펴보기/)).toHaveCount(0);
   await table.getByRole('button', { name: '예약하기' }).click();
