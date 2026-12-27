@@ -6,6 +6,7 @@ import { iconButton } from '@/components/common/IconButton.css';
 import { myPagePaths } from '@/constants/common/paths';
 import { useRoomConnection } from '@/hooks/waiting-room/useRoomConnection';
 import { useRoomVoice } from '@/hooks/waiting-room/useRoomVoice';
+import { ErrorPage } from '@/pages/error/ErrorPage';
 import { useAuthStore } from '@/stores/authStore';
 import { visuallyHidden } from '@/styles/a11y.css';
 import { LiveInterview } from './LiveInterview';
@@ -29,9 +30,9 @@ const messages = {
 export function MemberWaitingRoom({ roomId }: { roomId: string }) {
   const [attempt, setAttempt] = useState(0);
   const email = useAuthStore((session) => session.email);
+  if (!/^[1-9]\d*$/.test(roomId) || !Number.isSafeInteger(Number(roomId)))
+    return <ErrorPage reason={404} />;
   if (!email) return <Navigate to='/login' replace />;
-  if (!/^[1-9]\d*$/.test(roomId))
-    return <Navigate to={myPagePaths.schedule} replace />;
   return (
     <ConnectedRoom
       key={`${roomId}:${email}:${attempt}`}
