@@ -15,6 +15,7 @@ import type {
 } from '@/hooks/waiting-room/roomSnapshot';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
+import { isOnDemand } from '@/utils/memberBooking';
 import * as canceledStyles from './InterviewCanceled.css';
 import * as styles from './MemberWaitingRoom.css';
 
@@ -38,6 +39,13 @@ export function InterviewCanceled({
         const reservation = (await listReservations(signal)).findLast(
           (item) => item.room.id === Number(roomId),
         );
+        if (reservation && isOnDemand(reservation.room))
+          return {
+            confirmed: true,
+            balance: undefined,
+            refunded: false,
+            free: true,
+          };
         if (reservation?.role !== 'INTERVIEWEE')
           return { confirmed: false, balance: undefined, refunded: false };
         const refunded =
@@ -88,7 +96,7 @@ export function InterviewCanceled({
             </>
           )}
         </Dialog.Description>
-        {role !== 'INTERVIEWER' && (
+        {role !== 'INTERVIEWER' && !result.data?.free && (
           <Dialog.Body>
             <InterviewSummary
               rows={[

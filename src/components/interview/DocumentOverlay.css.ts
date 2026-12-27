@@ -88,5 +88,8 @@ export const backButton = style({
 export const title = style({
   ...typography.h1,
   margin: 0,
+  '@media': {
+    '(max-width: 700px)': { ...typography.h2 },
+  },
   color: color.neutral[900],
 });

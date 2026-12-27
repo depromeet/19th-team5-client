@@ -13,8 +13,14 @@ import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import { formatTime } from '@/utils/formatTime';
 
-export function InterviewerEnd({ roomId }: { roomId: string }) {
-  const demo = isDemoRoom(roomId);
+export function InterviewerEnd({
+  roomId,
+  free,
+}: {
+  roomId: string;
+  free: boolean;
+}) {
+  const demo = !free && isDemoRoom(roomId);
   const email = useAuthStore((s) => s.email);
   const status = useQuery(
     {
@@ -57,7 +63,9 @@ export function InterviewerEnd({ roomId }: { roomId: string }) {
                     ? '확인 중'
                     : '평가 화면에서 확인',
               },
-              { label: '면접권', value: '평가표를 내면 +1장' },
+              ...(free
+                ? []
+                : [{ label: '면접권', value: '평가표를 내면 +1장' }]),
             ]}
           />
         </Dialog.Body>

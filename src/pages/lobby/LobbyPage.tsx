@@ -4,7 +4,6 @@ import { offlineAuth } from '@/apis/client';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
 import { GNB } from '@/components/common/GNB';
-import { QuestionSheetOverlay } from '@/components/question-sheet/QuestionSheetOverlay';
 import { InterviewPass } from '@/components/reservation/InterviewPass';
 import { InteractionPrompt } from '@/components/space/InteractionPrompt';
 import { ScreenAnchored } from '@/components/space/ScreenAnchored';
@@ -16,7 +15,6 @@ import {
   reservationPaths,
   signupPaths,
 } from '@/constants/common/paths';
-import { isDemoRoom } from '@/constants/demoRoom';
 import { characterKinds } from '@/constants/space/characterModels';
 import { shortcuts } from '@/constants/space/shortcuts';
 import {
@@ -26,24 +24,18 @@ import {
 import { useReservationSchedule } from '@/hooks/reservation/useReservationSchedule';
 import { useSignupProgress } from '@/hooks/signup/useSignupProgress';
 import { useKeyboardShortcut } from '@/hooks/space/useKeyboardShortcut';
-import { candidates } from '@/mocks/question-sheet/candidates';
 import { myAvatar } from '@/mocks/waiting-room/participants';
 import * as bookingStyles from '@/pages/reservation/ReservationLayout.css';
 import type { TutorialStage } from '@/pages/tutorial/TutorialPage';
 import { useAuthStore } from '@/stores/authStore';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
 import { visuallyHidden } from '@/styles/a11y.css';
-import {
-  canPrepareQuestions,
-  formatRoomTime,
-  preparationLeadTime,
-  waitingRoomLeadTime,
-} from '@/utils/reservation';
+import { activeMemberBookings } from '@/utils/memberBooking';
+import { formatRoomTime, preparationLeadTime } from '@/utils/reservation';
 import {
   createScreenAnchor,
   type ScreenAnchor,
 } from '@/utils/space/screenAnchor';
-import { secondsBetween } from '@/utils/time';
 import { BookedInterviewCard } from './components/BookedInterviewCard';
 import { EmptyInterviewCard } from './components/EmptyInterviewCard';
 import { KioskPrompt } from './components/KioskPrompt';
@@ -87,25 +79,14 @@ function Lobby() {
   const signup = useSignupProgress(offlineAuth ? email : null);
   const nickname = offlineAuth ? signup.data?.pass?.nickname : member?.nickname;
   const balance = member?.ticketBalance;
-  const apiBookings = useMemberReservations();
+  const apiBookings = useMemberReservations(true);
   // 재시도 중에도 팝업을 유지하고, 이전 조회 결과가 있으면 캐릭터를 그대로 둔다.
   const failedQueries = [memberQuery, apiBookings].filter(
     (query) => query.isFetched && query.data === undefined,
   );
   const showRetry =
     location.pathname === interviewPaths.lobbyHome && failedQueries.length > 0;
-  const reserved = apiBookings.data?.filter(
-    (item) => item.status === 'RESERVED',
-  );
-  const nextBooking =
-    reserved
-      ?.sort(
-        (a, b) => Date.parse(a.room.startsAt) - Date.parse(b.room.startsAt),
-      )
-      .find(
-        (item) =>
-          !isDemoRoom(item.room.id) && Date.parse(item.room.endsAt) > now,
-      ) ?? reserved?.find((item) => isDemoRoom(item.room.id));
+  const nextBooking = activeMemberBookings(apiBookings.data ?? [], now)[0];
   const tickets = useReservationStore((state) => state.tickets);
   const rooms = useReservationStore((state) => state.rooms);
   const reservations = useReservationStore((state) => state.reservations);
@@ -123,14 +104,6 @@ function Lobby() {
     : email && (!member || !apiBookings.data)
       ? null
       : characterKinds[role][avatar];
-  const sheetRoomId = new URLSearchParams(location.search).get('questionSheet');
-  const sheet =
-    offlineAuth &&
-    upcoming.find(
-      (item) =>
-        item.room.id === sheetRoomId &&
-        canPrepareQuestions(item.role, item.room.startsAt, now),
-    );
   const readNoticeIds = useReservationStore((state) => state.readNoticeIds);
   const readNotices = useReservationStore((state) => state.readNotices);
   const [nearby, setNearby] = useState<LobbyInteractable | null>(null);
@@ -170,7 +143,6 @@ function Lobby() {
     !!email &&
     location.pathname === interviewPaths.lobbyHome &&
     !booking &&
-    !sheet &&
     !location.state?.fromPracticeRoom &&
     completedTourEmail !== email &&
     (location.state?.lobbyTutorial === true ||
@@ -188,12 +160,11 @@ function Lobby() {
     !offlineAuth
       ? navigate('/lobby/booking')
       : navigate(reservationPaths.rooms);
-  // 출입증·질문지·튜토리얼이 떠 있는 동안에는 로비 이동과 상호작용을 막는다.
+  // 팝업이나 튜토리얼이 떠 있는 동안에는 로비 이동과 상호작용을 막는다.
   const isLobbyFocused =
     !showRetry &&
     !showTour &&
     !booking &&
-    !sheet &&
     !bookingOpen &&
     location.pathname !== interviewPaths.tutorial;
   // 첫 프레임에 세 안내의 위치가 함께 계산된다. 3D를 쓸 수 없으면 대체 버튼을 바로 연다.
@@ -347,16 +318,9 @@ function Lobby() {
                   className={styles.notice}
                   time={notice.reminderTime ?? notice.label}
                   title={notice.title}
-                  description={
-                    notice.action === '질문지 작성'
-                      ? '대기실이 열리기 전까지 질문을 만들어 두세요.'
-                      : notice.detail
-                  }
+                  description={notice.detail}
                   onClose={() => void readNotices([notice.id])}
-                  actionInTitle={
-                    notice.action === '질문지 작성' ||
-                    Boolean(notice.reminderTime)
-                  }
+                  actionInTitle={Boolean(notice.reminderTime)}
                   actionLabel={notice.action}
                   onAction={() => {
                     void readNotices([notice.id]);
@@ -417,23 +381,6 @@ function Lobby() {
         </Dialog>
       ) : (
         showTour && <LobbyTutorial close={finishLobbyTutorial} />
-      )}
-      {sheet && (
-        <QuestionSheetOverlay
-          isOpen
-          key={sheet.room.id}
-          interviewId={sheet.room.id}
-          candidates={candidates}
-          closesAt={sheet.room.startsAt - waitingRoomLeadTime}
-          timerLabel='대기실 입장까지'
-          remainingSeconds={secondsBetween(
-            now,
-            sheet.room.startsAt - waitingRoomLeadTime,
-          )}
-          exitLabel='로비로 나가기'
-          finishDescription='면접 시작 15분 전, 대기실이 열리기 전까지 수정하거나 추가할 수 있어요.'
-          onClose={() => navigate('/lobby', { replace: true })}
-        />
       )}
       {room && booking && (
         <Dialog

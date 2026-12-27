@@ -38,6 +38,9 @@ type DocumentPeekProps = {
   isDetailOpen?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
   className?: string;
+  notice?: ReactNode;
+  showBadge?: boolean;
+  extraAction?: ReactNode;
 };
 
 /**
@@ -59,12 +62,16 @@ export function DocumentPeek({
   isDetailOpen = false,
   onExpandedChange,
   className,
+  notice,
+  showBadge = true,
+  extraAction,
 }: DocumentPeekProps) {
   const cardId = useId();
   const titleId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const detailButtonRef = useRef<HTMLButtonElement>(null);
   const cardRef = useRef<HTMLElement>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
   const [expandedBy, setExpandedBy] = useState<'hover' | 'activate' | null>(
     defaultExpanded ? 'activate' : null,
   );
@@ -139,6 +146,11 @@ export function DocumentPeek({
       className={[styles.peek, className].filter(Boolean).join(' ')}
       onPointerEnter={(event) => {
         if (!expandOnHover || event.pointerType !== 'mouse') return;
+        if (
+          event.target instanceof Node &&
+          noticeRef.current?.contains(event.target)
+        )
+          return;
         hovered.current = true;
         if (
           isExpanded ||
@@ -160,12 +172,17 @@ export function DocumentPeek({
           collapse();
       }}
     >
+      {!isExpanded && !isDetailOpen && notice && (
+        <div ref={noticeRef} className={styles.notice}>
+          {notice}
+        </div>
+      )}
       <FloatingButton
         ref={toggleRef}
         tone={tone}
         icon={icon}
-        badge={!hasExpanded}
-        aria-label={`${label} 펼치기${hasExpanded ? '' : ' · 확인 전'}`}
+        badge={showBadge && !hasExpanded}
+        aria-label={`${label} 펼치기${hasExpanded || !showBadge ? '' : ' · 확인 전'}`}
         aria-expanded={isExpanded}
         aria-controls={cardId}
         hidden={isExpanded}
@@ -213,6 +230,7 @@ export function DocumentPeek({
             </div>
           </FloatingCard.Body>
           <FloatingCard.Footer>
+            {extraAction}
             <Button
               ref={detailButtonRef}
               variant='dark'

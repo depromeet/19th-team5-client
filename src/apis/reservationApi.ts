@@ -7,8 +7,14 @@ export type MemberReservation = {
   status: 'RESERVED' | 'CANCELED' | 'ATTENDED' | 'NO_SHOW';
   cancelReason?: 'MEMBER' | 'ROOM_CANCELED' | null;
   role: RoomRole;
-  room: Pick<Room, 'id' | 'title' | 'status' | 'startsAt' | 'endsAt'>;
-  cancelableUntil: string;
+  room: Pick<
+    Room,
+    'id' | 'title' | 'status' | 'scheduleType' | 'startsAt' | 'endsAt'
+  > & {
+    intervieweeSeats: Room['seats']['INTERVIEWEE'];
+    interviewerSeats: Room['seats']['INTERVIEWER'];
+  };
+  cancelableUntil: string | null;
   waitingRoomOpensAt: string;
 };
 

@@ -13,8 +13,11 @@ import type {
 } from '@/types/question-sheet/questionDraft';
 import {
   answerGuideMaxLength,
+  hasControlCharacter,
   intentMaxLength,
   isFinishedQuestion,
+  isMemberQuestionValid,
+  questionMaxLength,
 } from '@/utils/question-sheet/questionDraft';
 import * as styles from './QuestionPanel.css';
 
@@ -32,6 +35,9 @@ type Props = {
   onSave: () => void;
   onChange: (patch: QuestionPatch) => void;
   onRemove: () => void;
+  requireIntent?: boolean;
+  disabled?: boolean;
+  saving?: boolean;
 };
 
 export function QuestionEditor({
@@ -39,7 +45,25 @@ export function QuestionEditor({
   number,
   onSave,
   onChange,
-}: Pick<Props, 'question' | 'number' | 'onSave' | 'onChange'>) {
+  requireIntent = false,
+  disabled = false,
+  saving = false,
+}: Pick<
+  Props,
+  | 'question'
+  | 'number'
+  | 'onSave'
+  | 'onChange'
+  | 'requireIntent'
+  | 'disabled'
+  | 'saving'
+>) {
+  const invalidText = requireIntent && hasControlCharacter(question.text);
+  const invalidIntent = requireIntent && hasControlCharacter(question.intent);
+  const invalidAnswer =
+    requireIntent && hasControlCharacter(question.answerGuide, true);
+  const textError =
+    invalidText || (requireIntent && question.text.length > questionMaxLength);
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -52,7 +76,13 @@ export function QuestionEditor({
         <Button
           variant='dark'
           size='small'
-          disabled={!isFinishedQuestion(question)}
+          disabled={
+            disabled ||
+            saving ||
+            !(requireIntent
+              ? isMemberQuestionValid(question)
+              : isFinishedQuestion(question))
+          }
           onClick={onSave}
         >
           저장
@@ -64,7 +94,11 @@ export function QuestionEditor({
           *
         </span>
       </label>
-      <div className={styles.questionField}>
+      <div
+        className={styles.questionField}
+        data-invalid={textError || undefined}
+        data-disabled={disabled || undefined}
+      >
         <div className={fieldStyles.box}>
           <input
             ref={inputRef}
@@ -74,12 +108,21 @@ export function QuestionEditor({
             placeholder='예) 인터뷰 방식은 어떻게 진행했나요? 그 결과는요?'
             aria-describedby={`${inputId}-hint`}
             required
+            disabled={disabled}
+            aria-invalid={textError || undefined}
             onChange={(event) => onChange({ text: event.target.value })}
           />
-          <span className={fieldStyles.count}>{question.text.length}자</span>
+          <span className={fieldStyles.count}>
+            {question.text.length}
+            {requireIntent ? ` / ${questionMaxLength}` : '자'}
+          </span>
         </div>
         <p id={`${inputId}-hint`} className={styles.questionHint}>
-          면접자 질문카드에 그대로 보여요
+          {invalidText
+            ? '탭과 줄바꿈 없이 한 줄로 작성해 주세요'
+            : textError
+              ? '200자 이내로 줄여 주세요'
+              : '면접자 질문카드에 그대로 보여요'}
         </p>
       </div>
       <TextArea
@@ -92,28 +135,37 @@ export function QuestionEditor({
             </span>
           </>
         }
+        disabled={disabled}
+        aria-required={requireIntent || undefined}
+        error={invalidIntent}
         value={question.intent}
         rows={1}
         maxLength={intentMaxLength}
         placeholder='예) 가설이 틀렸을 때의 대처를 보고 싶어요'
         helperText={
-          question.intent.length > intentMaxLength
-            ? '50자 이내로 줄여 주세요'
-            : '질문으로 무엇을 확인하고 싶은지 적어주세요'
+          invalidIntent
+            ? '질문 의도는 탭과 줄바꿈 없이 한 줄로 작성해 주세요'
+            : question.intent.length > intentMaxLength
+              ? '50자 이내로 줄여 주세요'
+              : '질문으로 무엇을 확인하고 싶은지 적어주세요'
         }
         onChange={(event) => onChange({ intent: event.target.value })}
       />
       <TextArea
         className={styles.field}
         label='모범답변 (선택)'
+        disabled={disabled}
+        error={invalidAnswer}
         value={question.answerGuide}
         rows={1}
         maxLength={answerGuideMaxLength}
         placeholder='예) 원인 분석 → 다음 실험 설계 순서로 말하면 좋아요'
         helperText={
-          question.answerGuide.length > answerGuideMaxLength
-            ? '100자 이내로 줄여 주세요'
-            : undefined
+          invalidAnswer
+            ? '탭 등 제어 문자를 제거해 주세요'
+            : question.answerGuide.length > answerGuideMaxLength
+              ? '100자 이내로 줄여 주세요'
+              : undefined
         }
         onChange={(event) => onChange({ answerGuide: event.target.value })}
       />
@@ -146,6 +198,7 @@ export function QuestionCard(props: Props) {
               type='button'
               className={styles.iconButton}
               aria-label={`${number}번 질문 수정`}
+              disabled={props.disabled}
               onClick={onEdit}
             >
               <IconPencilLine size={16} />
@@ -154,6 +207,7 @@ export function QuestionCard(props: Props) {
               type='button'
               className={styles.deleteButton}
               aria-label={`${number}번 질문 삭제`}
+              disabled={props.disabled}
               onClick={onRemove}
             >
               <IconTrashcanLine size={16} />

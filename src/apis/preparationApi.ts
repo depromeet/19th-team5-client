@@ -13,7 +13,12 @@ export type CandidateDocument = {
     endMonth: string | null;
     description: string;
   }[];
-  portfolios: { fileName: string; downloadUrl: string; expiresAt: string }[];
+  portfolios: {
+    fileName: string;
+    sizeBytes: number;
+    url: string;
+    expiresAt: string;
+  }[];
 };
 export type PreparationQuestion = {
   question: string;

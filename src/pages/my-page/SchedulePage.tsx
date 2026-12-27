@@ -20,7 +20,6 @@ import {
   myPagePaths,
   reservationPaths,
 } from '@/constants/common/paths';
-import { isDemoRoom } from '@/constants/demoRoom';
 import { roleLabels } from '@/constants/interview/roleLabels';
 import {
   refreshBooking,
@@ -32,7 +31,12 @@ import { useAuthStore } from '@/stores/authStore';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
 import type { InterviewRole } from '@/types/interview/interview';
 import {
-  canPrepareQuestions,
+  activeMemberBookings,
+  isOnDemand,
+  memberBookingState,
+  roomTimestamp,
+} from '@/utils/memberBooking';
+import {
   formatRoomDate,
   formatRoomTime,
   interviewDuration,
@@ -56,7 +60,7 @@ type ScheduleItem = {
   cancelUntil: number;
   status: MemberReservation['status'];
   confirmed?: boolean;
-  demo?: boolean;
+  member?: MemberReservation;
 };
 const labels = {
   RESERVED: '예약',
@@ -70,15 +74,20 @@ function memberItem(item: MemberReservation): ScheduleItem {
     roomId: String(item.room.id),
     title: item.room.title,
     role: item.role === 'INTERVIEWEE' ? 'interviewee' : 'interviewer',
-    startsAt: Date.parse(item.room.startsAt),
-    endsAt: Date.parse(item.room.endsAt),
-    opensAt: Date.parse(item.waitingRoomOpensAt),
-    cancelUntil: Date.parse(item.cancelableUntil),
+    // 자유방의 달력 날짜는 대기실 공개 시각으로만 표시한다.
+    startsAt:
+      roomTimestamp(item.room.startsAt) ??
+      roomTimestamp(item.waitingRoomOpensAt) ??
+      0,
+    endsAt: roomTimestamp(item.room.endsAt) ?? 0,
+    opensAt: roomTimestamp(item.waitingRoomOpensAt) ?? 0,
+    cancelUntil: roomTimestamp(item.cancelableUntil) ?? 0,
     status: item.room.status === 'CANCELED' ? 'CANCELED' : item.status,
-    demo: isDemoRoom(item.room.id),
+    member: item,
   };
 }
 function canCancel(item: ScheduleItem, now: number) {
+  if (item.member) return memberBookingState(item.member, now).canCancel;
   return (
     item.status === 'RESERVED' &&
     !item.confirmed &&
@@ -87,6 +96,16 @@ function canCancel(item: ScheduleItem, now: number) {
   );
 }
 function statusLabel(item: ScheduleItem, now: number) {
+  if (item.member) {
+    const state = memberBookingState(item.member, now);
+    if (state.active) {
+      if (state.inProgress) return '진행 중';
+      if (state.canEnter) return '대기 중';
+      return item.status === 'ATTENDED' ? '출석 완료' : '예약';
+    }
+    if (item.status === 'ATTENDED' && item.member.room.status === 'FINISHED')
+      return '진행 완료';
+  }
   if (item.status !== 'RESERVED') return labels[item.status];
   if (item.startsAt <= now) return item.endsAt > now ? '진행 중' : '종료';
   return item.confirmed ? '예약 확정' : '예약';
@@ -100,7 +119,7 @@ const monthLabel = new Intl.DateTimeFormat('ko-KR', {
 });
 
 export function SchedulePage() {
-  const apiBookings = useMemberReservations();
+  const apiBookings = useMemberReservations(true);
   const { now } = useReservationSchedule();
   const rooms = useReservationStore((state) => state.rooms);
   const reservations = useReservationStore((state) => state.reservations);
@@ -145,9 +164,9 @@ export function SchedulePage() {
       })
     : (apiBookings.data ?? []).map(memberItem);
   items.sort((a, b) => a.startsAt - b.startsAt);
-  const upcoming = items.filter(
-    (item) => item.status === 'RESERVED' && (item.endsAt > now || item.demo),
-  );
+  const upcoming = offlineAuth
+    ? items.filter((item) => item.status === 'RESERVED' && item.endsAt > now)
+    : activeMemberBookings(apiBookings.data ?? [], now).map(memberItem);
   const selected = items.find((item) => item.id === selectedId);
   const cancellation = useMutation(
     {
@@ -210,8 +229,16 @@ export function SchedulePage() {
         {ready &&
           upcoming.map((item, index) => {
             const { role, startsAt, roomId } = item;
-            const entry = item.demo || now >= item.opensAt;
-            const ongoing = offlineAuth && startsAt <= now;
+            const memberState = item.member
+              ? memberBookingState(item.member, now)
+              : undefined;
+            const entry = memberState
+              ? memberState.canEnter
+              : now >= item.opensAt;
+            const ongoing = memberState
+              ? memberState.inProgress
+              : startsAt <= now;
+            const free = memberState?.free;
             const locked = !canCancel(item, now);
             const confirmed = item.confirmed && now < item.cancelUntil;
             return (
@@ -225,8 +252,9 @@ export function SchedulePage() {
                   <div className={styles.row}>
                     <div>
                       <strong>
-                        {recordDate(startsAt).slice(5)}{' '}
-                        {formatRoomTime(startsAt)}
+                        {free
+                          ? '자유방'
+                          : `${recordDate(startsAt).slice(5)} ${formatRoomTime(startsAt)}`}
                       </strong>
                       <p>
                         {roleLabels[role]} · {item.title} ·{' '}
@@ -258,27 +286,10 @@ export function SchedulePage() {
                               : interviewPaths.waitingRoom(roomId)
                           }
                         >
-                          {offlineAuth && ongoing
-                            ? '면접방 입장'
-                            : '대기실 입장'}
+                          {memberState?.entryLabel ??
+                            (ongoing ? '면접방 입장' : '대기실 입장')}
                         </Link>
-                      ) : (
-                        canPrepareQuestions(role, startsAt, now) && (
-                          <Link
-                            className={button({
-                              variant: index === 0 ? 'tinted' : 'dark',
-                              size: 'small',
-                            })}
-                            to={
-                              offlineAuth
-                                ? reservationPaths.questionSheet(roomId)
-                                : `${reservationPaths.room(roomId)}/preparation`
-                            }
-                          >
-                            {offlineAuth ? '질문 카드 만들기' : '면접 준비'}
-                          </Link>
-                        )
-                      )}
+                      ) : null}
                     </div>
                   </div>
                   <div
@@ -291,12 +302,14 @@ export function SchedulePage() {
                       ? ongoing
                         ? '면접이 진행 중이에요.'
                         : '대기실이 열렸어요.'
-                      : locked
-                        ? '예약이 확정되어 취소할 수 없어요. ' +
-                          formatRoomTime(item.opensAt) +
-                          '부터 입장할 수 있어요.'
-                        : formatRoomTime(item.cancelUntil) +
-                          ' 전까지 취소할 수 있어요.'}
+                      : memberState?.active && now >= item.opensAt
+                        ? '입장 가능 시간이 지났어요.'
+                        : locked
+                          ? '예약이 확정되어 취소할 수 없어요. ' +
+                            formatRoomTime(item.opensAt) +
+                            '부터 입장할 수 있어요.'
+                          : formatRoomTime(item.cancelUntil) +
+                            ' 전까지 취소할 수 있어요.'}
                   </div>
                 </article>
               </section>
@@ -357,7 +370,11 @@ export function SchedulePage() {
             const date = Date.UTC(year, monthIndex, index + 1) - seoulOffset;
 
             const events = dayItems(date);
-            const status = events.some((item) => item.status === 'RESERVED')
+            const status = events.some((item) =>
+              item.member
+                ? memberBookingState(item.member, now).active
+                : item.status === 'RESERVED',
+            )
               ? 'reserved'
               : events.some((item) => item.status === 'ATTENDED')
                 ? 'complete'
@@ -393,19 +410,25 @@ export function SchedulePage() {
               <article key={item.id} className={styles.card}>
                 <strong>{formatRoomDate(item.startsAt)}</strong>
                 <p>
-                  {formatRoomTime(item.startsAt)} · {statusLabel(item, now)}
+                  {item.member && isOnDemand(item.member.room)
+                    ? '자유방'
+                    : formatRoomTime(item.startsAt)}{' '}
+                  · {statusLabel(item, now)}
                 </p>
                 <p className={styles.muted}>
                   {roleLabels[item.role]} · {item.title}
                 </p>
-                {item.status === 'ATTENDED' && item.role === 'interviewee' && (
-                  <Link
-                    className={button({ variant: 'outline', size: 'small' })}
-                    to={myPagePaths.record(item.id)}
-                  >
-                    면접 기록 보기
-                  </Link>
-                )}
+                {item.status === 'ATTENDED' &&
+                  item.role === 'interviewee' &&
+                  (!item.member ||
+                    !memberBookingState(item.member, now).active) && (
+                    <Link
+                      className={button({ variant: 'outline', size: 'small' })}
+                      to={myPagePaths.record(item.id)}
+                    >
+                      면접 기록 보기
+                    </Link>
+                  )}
               </article>
             ))}
           </div>
@@ -418,12 +441,20 @@ export function SchedulePage() {
         onCancel={() => !cancellation.isPending && select(null)}
       >
         <Dialog.Header>
-          {selected && formatRoomTime(selected.startsAt)} 면접 예약을
-          취소할까요?
+          {selected &&
+            (selected.member && isOnDemand(selected.member.room)
+              ? '자유방'
+              : formatRoomTime(selected.startsAt))}{' '}
+          면접 예약을 취소할까요?
         </Dialog.Header>
         <Dialog.Description>
           {selected && (
-            <>{formatRoomTime(selected.cancelUntil)} 전까지 취소할 수 있어요.</>
+            <>
+              {selected.member && isOnDemand(selected.member.room)
+                ? '면접 시작 전까지'
+                : `${formatRoomTime(selected.cancelUntil)} 전까지`}{' '}
+              취소할 수 있어요.
+            </>
           )}
         </Dialog.Description>
         {selected && !canCancel(selected, now) ? (

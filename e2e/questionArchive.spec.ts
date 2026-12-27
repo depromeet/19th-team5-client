@@ -14,6 +14,24 @@ test('shows the member archive by period and recovers from a denied request', as
     )
       errors.push(message.text());
   });
+  const startsAt = Date.now() + 30 * 60_000;
+  const reservation = {
+    id: 10,
+    role: 'INTERVIEWER',
+    status: 'RESERVED',
+    room: {
+      id: 19,
+      title: 'Upcoming',
+      scheduleType: 'REGULAR',
+      status: 'LOCKED',
+      startsAt: new Date(startsAt).toISOString(),
+      endsAt: new Date(startsAt + 50 * 60_000).toISOString(),
+      intervieweeSeats: { total: 2, remaining: 1 },
+      interviewerSeats: { total: 2, remaining: 1 },
+    },
+    waitingRoomOpensAt: new Date(startsAt).toISOString(),
+    cancelableUntil: new Date(startsAt - 60 * 60_000).toISOString(),
+  };
   let deny = true;
   await page.route('**/api/v1/**', (route) => {
     const request = route.request();
@@ -34,18 +52,7 @@ test('shows the member archive by period and recovers from a denied request', as
     if (url.pathname.endsWith('/reservations'))
       return route.fulfill({
         json: {
-          items: [
-            {
-              id: 10,
-              role: 'INTERVIEWER',
-              status: 'RESERVED',
-              room: {
-                id: 19,
-                title: 'Upcoming',
-                startsAt: new Date(Date.now() + 1800000).toISOString(),
-              },
-            },
-          ],
+          items: [reservation],
         },
       });
     expect(url.pathname).toBe('/api/v1/members/me/questions');
@@ -92,8 +99,11 @@ test('shows the member archive by period and recovers from a denied request', as
   await page.goto('/my-page/questions');
   await expect(page.getByText(/Candidate A/)).toBeVisible();
   await expect(
+    page.getByText('사전 질문은 대기실 입장 후 작성할 수 있어요.'),
+  ).toBeVisible();
+  await expect(
     page.getByRole('link', { name: '질문 카드 만들기' }),
-  ).toHaveAttribute('href', '/reservations/rooms/19/preparation');
+  ).toHaveCount(0);
   await page
     .locator('summary')
     .filter({ hasText: /Q2\s*Describe a project/ })

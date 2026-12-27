@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from './support/contract.ts';
-import { mockRoomAccess } from './support/memberRoom.ts';
+import { mockReservationSeats, mockRoomAccess } from './support/memberRoom.ts';
 import { disableWebGL } from './support/webgl.ts';
 
 type Send = (type: string, payload: object) => void;
@@ -46,10 +46,7 @@ async function enterSeating(page: Page) {
   // GPU가 있는 기기에서도 3D 대신 대체 화면을 띄워, 내 자리 앞에 선 채로 시작한다.
   await disableWebGL(page);
   await mockRoomAccess(page);
-  // 면접이 끝나 로비로 가면 내 예약을 불러온다.
-  await page.route('**/api/v1/reservations', (route) =>
-    route.fulfill({ json: { items: [] } }),
-  );
+  await mockReservationSeats(page, 2, 2);
   const received: string[] = [];
   let send: Send = () => {};
   await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {

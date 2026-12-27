@@ -92,3 +92,12 @@ globalStyle(`${questionCounts} dd`, {
   fontWeight: 'bold',
   color: color.sky[600],
 });
+
+export const notice = style({
+  position: 'absolute',
+  right: 0,
+  bottom: `calc(100% + ${space[8]})`,
+  width: 'max-content',
+  maxWidth: 'calc(100vw - 32px)',
+  zIndex: 1,
+});
