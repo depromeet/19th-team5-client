@@ -1,6 +1,6 @@
 import { IconHorizline2VerticalChatbubbleRectangularRightFill } from '@karrotmarket/react-monochrome-icon';
 import type { Candidate } from '@/types/question-sheet/candidate';
-import { DocumentPeek } from './DocumentPeek';
+import { DocumentCounts, DocumentPeek } from './DocumentPeek';
 import * as styles from './InterviewerQuestionPeek.css';
 
 export function InterviewerQuestionPeek({
@@ -47,14 +47,14 @@ export function InterviewerQuestionPeek({
       preview={
         !status &&
         candidates.length > 0 && (
-          <div className={styles.counts}>
-            {candidates.map(({ id, label }) => (
-              <div className={styles.row} key={id}>
-                <span>{label}</span>
-                <strong>질문 {counts[id] ?? 0}개</strong>
-              </div>
-            ))}
-          </div>
+          <DocumentCounts
+            tone='sky'
+            items={candidates.map(({ id, label }) => ({
+              id,
+              label,
+              value: `질문 ${counts[id] ?? 0}개`,
+            }))}
+          />
         )
       }
       onOpenDetail={onOpen}

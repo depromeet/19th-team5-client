@@ -94,13 +94,21 @@ export function ResumePanel({
         <hr className={styles.divider} />
         <div className={styles.content}>
           {isHistory ? (
-            <History candidate={candidate} preview={variant !== 'default'} />
+            <History
+              candidate={candidate}
+              preview={variant !== 'default'}
+              isOwn={variant === 'interviewee'}
+            />
           ) : candidate.resume.length === 0 ? (
             <div className={styles.empty}>
               <strong>
-                {candidate.label}가 자기소개서를 등록하지 않았어요
+                {variant === 'interviewee'
+                  ? '등록한 자기소개서가 없어요'
+                  : `${candidate.label}가 자기소개서를 등록하지 않았어요`}
               </strong>
-              <p>공통 질문을 바탕으로 질문을 작성해주세요.</p>
+              {variant !== 'interviewee' && (
+                <p>공통 질문을 바탕으로 질문을 작성해주세요.</p>
+              )}
             </div>
           ) : (
             <dl className={styles.answers}>
@@ -126,9 +134,11 @@ export function ResumePanel({
 function History({
   candidate,
   preview,
+  isOwn,
 }: {
   candidate: Candidate;
   preview: boolean;
+  isOwn: boolean;
 }) {
   const experiences = candidate.experiences ?? [];
   const portfolios = candidate.portfolios ?? [];
@@ -140,9 +150,11 @@ function History({
           <IconPaperclipLine size={24} />
         </span>
         <strong>
-          {candidate.label}가 이력서,포트폴리오를 등록하지 않았어요
+          {isOwn
+            ? '등록한 이력 · 포트폴리오가 없어요'
+            : `${candidate.label}가 이력서,포트폴리오를 등록하지 않았어요`}
         </strong>
-        <p>자소서를 바탕으로 질문을 작성해주세요.</p>
+        {!isOwn && <p>자소서를 바탕으로 질문을 작성해주세요.</p>}
       </div>
     );
   return (

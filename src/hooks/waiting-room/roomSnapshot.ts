@@ -7,15 +7,26 @@ export type RoomParticipant = {
 };
 export type Movement = { x: number; z: number; yawRad: number; pose: string };
 export type AvatarPosition = Movement & { participantId: string };
+export type InterviewCancelReason = 'INSUFFICIENT_PARTICIPANTS' | 'ROLE_EMPTY';
 type InterviewSnapshot = {
   stage: string;
   seatedParticipantIds: string[];
   currentQuestion?: { targetParticipantId: string; text: string };
   endsAt: number | null;
+  cancelReason?: InterviewCancelReason;
 };
 
 function object(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object';
+}
+// Go의 빈 착석 목록은 nil slice라 JSON null로 전달될 수 있다.
+export function isSeatedParticipantIds(
+  value: unknown,
+): value is string[] | null {
+  return (
+    value === null ||
+    (Array.isArray(value) && value.every((id) => typeof id === 'string'))
+  );
 }
 function participant(value: unknown): value is RoomParticipant {
   return (
@@ -96,11 +107,11 @@ export function roomSnapshot(
         currentQuestion,
         serverTime,
         stageEndTime,
+        cancelReason,
       } = payload;
       if (
         typeof stage !== 'string' ||
-        !Array.isArray(seatedParticipantIds) ||
-        !seatedParticipantIds.every((id) => typeof id === 'string')
+        !isSeatedParticipantIds(seatedParticipantIds)
       )
         return room;
       const remaining =
@@ -121,9 +132,15 @@ export function roomSnapshot(
         notice: '',
         interview: {
           stage,
-          seatedParticipantIds,
+          seatedParticipantIds: seatedParticipantIds ?? [],
           currentQuestion: question,
           endsAt: Number.isFinite(remaining) ? Date.now() + remaining : null,
+          cancelReason:
+            stage === 'CANCELED' &&
+            (cancelReason === 'INSUFFICIENT_PARTICIPANTS' ||
+              cancelReason === 'ROLE_EMPTY')
+              ? cancelReason
+              : undefined,
         },
       };
     }

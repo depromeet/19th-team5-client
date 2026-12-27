@@ -1,5 +1,12 @@
 import { IconXmarkLine } from '@karrotmarket/react-monochrome-icon';
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { Button } from '@/components/common/Button';
 import {
   FloatingButton,
@@ -26,6 +33,9 @@ type DocumentPeekProps = {
   /** 자세히 보기를 누르면 부른다. */
   onOpenDetail: () => void;
   defaultExpanded?: boolean;
+  /** 실제 면접자 대기실은 마우스를 올렸을 때도 요약을 표시한다. */
+  expandOnHover?: boolean;
+  isDetailOpen?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
   className?: string;
 };
@@ -45,6 +55,8 @@ export function DocumentPeek({
   preview,
   onOpenDetail,
   defaultExpanded = false,
+  expandOnHover = false,
+  isDetailOpen = false,
   onExpandedChange,
   className,
 }: DocumentPeekProps) {
@@ -53,7 +65,15 @@ export function DocumentPeek({
   const toggleRef = useRef<HTMLButtonElement>(null);
   const detailButtonRef = useRef<HTMLButtonElement>(null);
   const cardRef = useRef<HTMLElement>(null);
-  const [isExpanded, setIsExpanded] = useState(defaultExpanded);
+  const [expandedBy, setExpandedBy] = useState<'hover' | 'activate' | null>(
+    defaultExpanded ? 'activate' : null,
+  );
+  const isExpanded = expandedBy !== null;
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  const hovered = useRef(false);
+  const detailWasOpen = useRef(isDetailOpen);
   const [hasExpanded, setHasExpanded] = useState(defaultExpanded);
   // 펼치거나 접은 뒤 포커스를 옮길 곳
   const focusTarget = useRef<'card' | 'toggle' | null>(null);
@@ -65,21 +85,48 @@ export function DocumentPeek({
     if (target === 'toggle' && !isExpanded) toggleRef.current?.focus();
   }, [isExpanded]);
 
-  function expand() {
-    focusTarget.current = 'card';
+  useEffect(() => () => clearTimeout(hoverTimer.current), []);
+
+  useEffect(() => {
+    const wasOpen = detailWasOpen.current;
+    detailWasOpen.current = isDetailOpen;
+    if (!wasOpen || isDetailOpen) return;
+    // 전체 서류 모달이 닫힌 뒤 원래 버튼으로 복귀한다.
+    const frame = requestAnimationFrame(() => toggleRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [isDetailOpen]);
+
+  function expand(mode: 'hover' | 'activate') {
+    clearTimeout(hoverTimer.current);
+    if (mode === 'activate') focusTarget.current = 'card';
     onExpandedChange?.(true);
-    setIsExpanded(true);
+    setExpandedBy(mode);
     setHasExpanded(true);
   }
 
-  function collapse() {
+  const collapse = useCallback(() => {
+    clearTimeout(hoverTimer.current);
     // 카드 안에 있던 포커스가 사라지지 않게 버튼으로 돌려준다.
     if (cardRef.current?.contains(document.activeElement)) {
       focusTarget.current = 'toggle';
     }
-    setIsExpanded(false);
+    setExpandedBy(null);
     onExpandedChange?.(false);
-  }
+  }, [onExpandedChange]);
+
+  // 마우스로만 펼쳐서 포커스가 카드 밖에 있어도 Escape로 닫을 수 있다.
+  useEffect(() => {
+    if (expandedBy !== 'hover') return;
+    function dismiss(event: KeyboardEvent) {
+      if (
+        event.key === 'Escape' &&
+        !cardRef.current?.contains(document.activeElement)
+      )
+        collapse();
+    }
+    document.addEventListener('keydown', dismiss);
+    return () => document.removeEventListener('keydown', dismiss);
+  }, [expandedBy, collapse]);
 
   function openDetail() {
     collapse();
@@ -90,6 +137,28 @@ export function DocumentPeek({
     <section
       aria-label={label}
       className={[styles.peek, className].filter(Boolean).join(' ')}
+      onPointerEnter={(event) => {
+        if (!expandOnHover || event.pointerType !== 'mouse') return;
+        hovered.current = true;
+        if (
+          isExpanded ||
+          isDetailOpen ||
+          document.activeElement === toggleRef.current
+        )
+          return;
+        // 클릭 동작을 먼저 처리할 수 있게 짧은 유예를 둔다.
+        hoverTimer.current = setTimeout(() => expand('hover'), 180);
+      }}
+      onPointerLeave={(event) => {
+        if (!expandOnHover || event.pointerType !== 'mouse') return;
+        hovered.current = false;
+        clearTimeout(hoverTimer.current);
+        if (
+          expandedBy === 'hover' &&
+          !cardRef.current?.contains(document.activeElement)
+        )
+          collapse();
+      }}
     >
       <FloatingButton
         ref={toggleRef}
@@ -100,7 +169,7 @@ export function DocumentPeek({
         aria-expanded={isExpanded}
         aria-controls={cardId}
         hidden={isExpanded}
-        onClick={expand}
+        onClick={() => expand('activate')}
       />
       {isExpanded && (
         <FloatingCard
@@ -109,7 +178,18 @@ export function DocumentPeek({
           className={styles.card}
           aria-labelledby={titleId}
           onKeyDown={(event) => {
-            if (event.key === 'Escape') collapse();
+            if (event.key === 'Escape') {
+              event.stopPropagation();
+              collapse();
+            }
+          }}
+          onBlur={(event) => {
+            if (
+              expandedBy === 'hover' &&
+              !hovered.current &&
+              !event.currentTarget.contains(event.relatedTarget)
+            )
+              collapse();
           }}
         >
           <FloatingCard.Body>
@@ -161,5 +241,29 @@ export function ResumePreview({
       <p className={styles.resumeQuestion}>{question}</p>
       <p className={styles.resumeAnswer}>{answer}</p>
     </div>
+  );
+}
+
+/** 서류·질문 요약 카드에서 공통으로 사용하는 항목별 수량 목록. */
+export function DocumentCounts({
+  items,
+  tone = 'neutral',
+}: {
+  items: readonly { id: string; label: string; value: string }[];
+  tone?: 'neutral' | 'sky';
+}) {
+  return (
+    <dl
+      className={
+        tone === 'neutral' ? styles.resumeCounts : styles.questionCounts
+      }
+    >
+      {items.map(({ id, label, value }) => (
+        <div key={id}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

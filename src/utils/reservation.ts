@@ -9,6 +9,8 @@ import type {
 export const minute = 60_000;
 export const preparationLeadTime = 60 * minute;
 export const waitingRoomLeadTime = 15 * minute;
+/** 실제 회원 예약의 startsAt(대기실 오픈)부터 면접 시작까지. */
+export const memberWaitingRoomDuration = 20 * minute;
 export const interviewDuration = 30 * minute;
 export const seatsPerRole = 2;
 const day = 24 * 60 * minute;
@@ -125,7 +127,7 @@ export function seoulDayStart(timestamp: number) {
   return Math.floor((timestamp + seoulOffset) / day) * day - seoulOffset;
 }
 
-export function requestWeekStart(timestamp: number) {
+function requestWeekStart(timestamp: number) {
   const weekday = new Date(timestamp + seoulOffset).getUTCDay();
   return seoulDayStart(timestamp) - ((weekday + 6) % 7) * day;
 }

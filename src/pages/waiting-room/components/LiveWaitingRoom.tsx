@@ -1,5 +1,5 @@
 import { IconBracketLeftArrowRightLine } from '@karrotmarket/react-monochrome-icon';
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { CountDown } from '@/components/common/CountDown';
@@ -20,7 +20,7 @@ import {
 import { npc, npcQuestions } from '@/mocks/waiting-room/npc';
 import { useRecordingConsentStore } from '@/stores/waiting-room/recordingConsentStore';
 import type { Participant } from '@/types/waiting-room/participant';
-import { seatsPerRole } from '@/utils/reservation';
+import { memberWaitingRoomDuration, seatsPerRole } from '@/utils/reservation';
 import * as styles from '../WaitingRoomPage.css';
 import { ConnectionLostDialog } from './ConnectionLostDialog';
 import { MemberResume } from './MemberResume';
@@ -49,11 +49,15 @@ export function LiveWaitingRoom({
   const isInterviewer = self.role === 'INTERVIEWER';
   const role = isInterviewer ? 'interviewer' : 'interviewee';
   const booking = useMemberReservations().data?.find(
-    (item) => item.room.id === Number(roomId) && item.status === 'RESERVED',
+    (item) =>
+      item.room.id === Number(roomId) &&
+      (item.status === 'RESERVED' || item.status === 'ATTENDED'),
   );
+  // RSV-05: startsAt은 대기실 오픈 시각이며, 면접 시작은 20분 뒤다.
+  // 시연방 WAITING에는 종료 시각이 없으므로 예약 시각으로 대체하지 않는다.
   const scheduledStart =
     booking && !isDemoRoom(roomId)
-      ? Date.parse(booking.room.startsAt)
+      ? Date.parse(booking.room.startsAt) + memberWaitingRoomDuration
       : undefined;
   const startsAt = room.interview?.endsAt ?? scheduledStart;
   const now = useNow(startsAt !== undefined);
@@ -61,18 +65,38 @@ export function LiveWaitingRoom({
     startsAt !== undefined && Number.isFinite(startsAt)
       ? Math.max(0, Math.ceil((startsAt - now) / 1000))
       : undefined;
-  const starting = seconds !== undefined && seconds > 0 && seconds <= 3;
+  // 0초가 되어도 서버의 SEATING 신호 전까지 대기실을 다시 열지 않는다.
+  const starting = seconds !== undefined && seconds <= 3;
   const navigate = useNavigate();
   const [panel, setPanel] = useState<Panel>('mic');
+  const headerRef = useRef<HTMLElement>(null);
+  const [headerHeight, setHeaderHeight] = useState(80);
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const measure = () =>
+      setHeaderHeight(Math.ceil(header.getBoundingClientRect().height));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
   // 확인을 누르면 이번 끊김 동안에는 끊김 안내를 다시 띄우지 않는다.
   const [isLostNoticeClosed, setIsLostNoticeClosed] = useState(false);
   if (!isReconnecting && isLostNoticeClosed) setIsLostNoticeClosed(false);
   if (starting && panel !== null) setPanel(null);
+  if (isReconnecting && panel === 'practice') setPanel(null);
   // 마이크는 입장하자마자 켜서 테스트를 바로 시작하고, 대기실에 있는 동안 유지한다. 테스트 중에만 소리를 받고
   // 테스트를 마치면 꺼진(음소거) 채로 들어와 하단 독에서 켜고 끈다.
   const mic = useRoomMicrophone({ isTesting: panel === 'mic' });
   // 마이크 확인을 마쳤는지는 나만 안다. 서버가 다른 참가자의 상태를 보내지 않아 배지는 내 것만 띄운다.
   const [isMicChecked, setIsMicChecked] = useState(false);
+  // 최신 서버는 입장이 아니라 마이크 체크 완료를 출석으로 인정한다.
+  // 재접속 시 같은 이벤트를 다시 보내도 서버에서 멱등 처리한다.
+  useEffect(() => {
+    if (isMicChecked && channel?.readyState === WebSocket.OPEN)
+      channel.send(JSON.stringify({ type: 'room.completeMicCheck' }));
+  }, [channel, isMicChecked]);
   // 패널에는 면접자와 면접관을 모두 나를 맨 앞, 면접자, 면접관 순으로 보여 주고, 3D 장면에는 같은 역할만 둔다.
   const roster = room.participants
     .map(
@@ -99,6 +123,7 @@ export function LiveWaitingRoom({
   return (
     <WaitingRoomSpace
       interviewRole={role}
+      headerRef={headerRef}
       participants={participants}
       roster={roster}
       capacity={seatsPerRole * 2}
@@ -106,12 +131,12 @@ export function LiveWaitingRoom({
       remainingSeconds={seconds}
       positions={room.positions}
       onMove={(move) => send('space.move', move)}
-      isRoomFocused={!starting && panel === null}
+      isRoomFocused={!starting && !isReconnecting && panel === null}
       openNpc={() => setPanel('practice')}
       countdown={
         starting ? (
           <div className={styles.startCountdown}>
-            <CountDown seconds={seconds} />
+            <CountDown seconds={Math.max(1, seconds)} />
           </div>
         ) : undefined
       }
@@ -155,6 +180,7 @@ export function LiveWaitingRoom({
           ) : (
             <MemberResume
               nickname={self.nickname}
+              headerHeight={headerHeight}
               isOpen={panel === 'document'}
               remainingSeconds={seconds}
               onOpen={() => setPanel('document')}
@@ -176,6 +202,7 @@ export function LiveWaitingRoom({
               isOpen
               npc={npc}
               questions={npcQuestions}
+              localTimedPractice
               onClose={() => setPanel(null)}
             />
           )}
