@@ -109,23 +109,19 @@ function SamplePlayer() {
 export function RecordDetail({
   title,
   start,
-  unassignedKeywords,
   interviewers,
   questions = [],
   recording,
   children,
   pending,
-  level,
 }: {
   title: string;
   start: number;
-  unassignedKeywords?: boolean;
   interviewers: Interviewer[];
   questions?: Question[];
   recording?: boolean;
   children?: ReactNode;
   pending?: boolean;
-  level?: string;
 }) {
   const [selected, select] = useState(0);
   const index = interviewers[selected] ? selected : 0;
@@ -179,8 +175,6 @@ export function RecordDetail({
                 <Glyph name='chat' />
                 피드백을 기다리는 중이에요.
               </div>
-            ) : unassignedKeywords && !active?.keywords.length ? (
-              <p className={styles.muted}>면접관별 키워드 정보가 없어요.</p>
             ) : (
               <KeywordList keywords={active?.keywords ?? []} />
             )}
@@ -263,7 +257,7 @@ export function RecordDetail({
           <p className={styles.muted}>
             {pending
               ? '피드백을 기다리는 중이에요'
-              : !interviewers.length && !unassignedKeywords
+              : !interviewers.length
                 ? '받은 피드백이 없어요'
                 : '피드백 도착'}
           </p>
@@ -290,7 +284,6 @@ export function RecordDetail({
             </div>
           </>
         )}
-        {level && <p>활동 레벨 · {level}</p>}
       </aside>
     </div>
   );
