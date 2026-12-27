@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBlocker, useLocation, useNavigate } from 'react-router';
 import { useStore } from 'zustand';
 import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
@@ -76,8 +76,18 @@ export function useFeedbackEditor(sheet: InterviewFeedback, api: FeedbackApi) {
   const drafts = useStore(store, (state) => state.drafts);
   const attempted = useStore(store, (state) => state.attempted);
   const expired = useStore(store, (state) => state.seconds === 0);
-  const [submittedIds, setSubmittedIds] = useState<ReadonlySet<string>>(
-    () => new Set(interviewees.filter((p) => p.submitted).map((p) => p.id)),
+  // 이 편집기에서 서버가 받아 준 면접자. 서버 현황이 늦게 갱신돼도 제출 완료로 둔다.
+  const [acceptedIds, setAcceptedIds] = useState<ReadonlySet<string>>(
+    new Set(),
+  );
+  // 다른 탭에서 낸 평가표도 반영되도록 최신 서버 현황과 합친다.
+  const submittedIds = useMemo<ReadonlySet<string>>(
+    () =>
+      new Set([
+        ...interviewees.filter((p) => p.submitted).map((p) => p.id),
+        ...acceptedIds,
+      ]),
+    [interviewees, acceptedIds],
   );
   const [failedIds, setFailedIds] = useState<ReadonlySet<string>>(new Set());
   const [dialog, setDialog] = useState<FeedbackDialog>();
@@ -200,7 +210,7 @@ export function useFeedbackEditor(sheet: InterviewFeedback, api: FeedbackApi) {
         }
       }
     }
-    setSubmittedIds(done);
+    setAcceptedIds(done);
     setFailedIds(failed);
     persist(store.getState().drafts, done);
     setBusy(false);

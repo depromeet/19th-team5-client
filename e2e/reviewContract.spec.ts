@@ -344,3 +344,68 @@ test('strips control characters left in a saved draft before sending', async ({
     { intervieweeId: 501, ...expectedBody, comment: '전달력 좋아요' },
   ]);
 });
+
+test('follows evaluations submitted in another tab after refetching', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('moing:session', 'test');
+  });
+  const deadline = new Date(Date.now() + 240_000).toISOString();
+  let secondSubmitted = false;
+  await page.route('**/api/v1/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/reissue'))
+      return route.fulfill({ json: { accessToken: 'token' } });
+    if (path.endsWith('/members/me'))
+      return route.fulfill({
+        json: {
+          email: 'reader@example.test',
+          nickname: 'Member',
+          avatarId: 1,
+          createdAt: deadline,
+          ticketBalance: 3,
+        },
+      });
+    if (path === '/api/v1/reservations')
+      return route.fulfill({ json: { items: [] } });
+    expect(path).toBe('/api/v1/interview-rooms/31/evaluations');
+    return route.fulfill({
+      json: {
+        deadline,
+        interviewees: [
+          {
+            intervieweeId: 501,
+            nickname: 'Candidate',
+            avatarId: 1,
+            submitted: false,
+          },
+          {
+            intervieweeId: 502,
+            nickname: 'Second',
+            avatarId: 2,
+            submitted: secondSubmitted,
+          },
+        ],
+      },
+    });
+  });
+  await page.goto('/write-review?roomId=31');
+  const first = page.getByRole('region', { name: 'Candidate', exact: true });
+  await first.getByText('구체적인 사례', { exact: true }).click();
+  await first.getByText('근거가 부족해요', { exact: true }).click();
+  // 다른 탭에서 Second의 평가표를 냈고, 이 탭으로 돌아와 현황을 다시 받는다.
+  secondSubmitted = true;
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event('visibilitychange')),
+  );
+  await expect(
+    page
+      .getByRole('region', { name: 'Second', exact: true })
+      .getByText('제출 완료'),
+  ).toBeVisible();
+  await page.getByRole('button', { name: '제출하기' }).click();
+  await expect(
+    page.getByRole('dialog', { name: '평가를 모두 마쳤나요?' }),
+  ).toBeVisible();
+});
