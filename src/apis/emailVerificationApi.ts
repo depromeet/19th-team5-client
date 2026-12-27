@@ -17,7 +17,9 @@ export async function sendEmailCode(
     await sessionClient.post(endpoint, { email, purpose }, { signal });
     return { status: 'sent' } as const;
   } catch (error) {
-    const { code } = getApiErrorInfo(error);
+    const { status, code } = getApiErrorInfo(error);
+    if (status === 429 && code === 'TOO_MANY_REQUESTS')
+      return { status: 'rate-limited' } as const;
     if (code === 'EMAIL_CODE_COOLDOWN' && isAxiosError(error)) {
       const retry = Number(error.response?.headers['retry-after']);
       return {

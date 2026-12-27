@@ -267,6 +267,40 @@ test('비밀번호 재설정은 해당 용도의 인증 토큰과 새 비밀번�
   expect(attempts).toBe(2);
 });
 
+for (const [path, purpose] of [
+  ['/signup', 'SIGNUP'],
+  ['/forgot-password', 'PASSWORD_RESET'],
+]) {
+  test(`${path}에서 요청이 많으면 초 단위 대기 없이 재시도를 안내한다`, async ({
+    page,
+  }) => {
+    const email = 'tester@example.test';
+    await mockVerification(page, email, purpose);
+    await page.route(
+      '**/api/v1/auth/email-verifications',
+      (route) =>
+        route.fulfill({
+          status: 429,
+          headers: { 'Retry-After': '86400' },
+          json: { code: 'TOO_MANY_REQUESTS' },
+        }),
+      { times: 1 },
+    );
+    await page.goto(path);
+    await page.getByRole('textbox', { name: '이메일' }).fill(email);
+    const send = page.getByRole('button', { name: '인증하기' });
+    await send.click();
+    await expect(
+      page.getByText('요청이 많아요. 잠시 후 다시 시도해 주세요.', {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(page.getByRole('timer')).toHaveCount(0);
+    await send.click();
+    await expect(page.getByRole('textbox', { name: '인증번호' })).toBeVisible();
+  });
+}
+
 test('발송 제한 응답과 유효기간 만료를 반영한다', async ({ page }) => {
   await page.clock.install();
   let requests = 0;
