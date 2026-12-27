@@ -62,12 +62,7 @@ export function AvatarSelectionPage() {
     <SignupStep
       title='이력서 사진 골라볼까요?'
       notice='아바타는 마이페이지에서 수정 가능해요.'
-      preview={
-        <AvatarPreview
-          key={draft.avatar ?? 'girl'}
-          avatar={draft.avatar ?? 'girl'}
-        />
-      }
+      preview={<AvatarPreview avatar={draft.avatar ?? 'girl'} />}
     >
       <form className={styles.controls} onSubmit={confirm}>
         <label className={styles.label} htmlFor='nickname'>

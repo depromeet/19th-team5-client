@@ -10,17 +10,18 @@ import type { ScreenAnchor } from '@/utils/space/screenAnchor';
  */
 export function useScreenAnchorTracking(
   anchor: ScreenAnchor,
-  point: Vector3Tuple,
+  point: Vector3Tuple | (() => Vector3Tuple | null),
 ) {
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
   const projected = useMemo(() => new Vector3(), []);
-  const [x, y, z] = point;
 
   // 카메라를 옮기는 컴포넌트(FollowCamera 등)보다 나중에 등록되도록, 씬 조립 컴포넌트에서 부른다.
   useFrame(() => {
+    const position = typeof point === 'function' ? point() : point;
+    if (!position) return anchor.set(null);
     camera.updateMatrixWorld();
-    projected.set(x, y, z).project(camera);
+    projected.fromArray(position).project(camera);
     anchor.set({
       x: ((projected.x + 1) / 2) * size.width,
       y: ((1 - projected.y) / 2) * size.height,

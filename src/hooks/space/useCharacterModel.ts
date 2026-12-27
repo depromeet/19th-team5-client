@@ -1,5 +1,10 @@
 import { useMemo } from 'react';
-import { Mesh, MeshPhysicalMaterial, type Object3D } from 'three';
+import {
+  AnimationMixer,
+  Mesh,
+  MeshPhysicalMaterial,
+  type Object3D,
+} from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { characterModels } from '@/constants/space/characterModels';
 import { useSpaceGltf } from '@/hooks/space/useSpaceGltf';
@@ -29,13 +34,18 @@ function prepareModel(model: Object3D) {
  * 캐릭터 GLB를 뼈대째 복제하고, 자세를 바꿀 수 있는 rig를 함께 만든다.
  * 같은 모델을 여러 명이 써도 GLB는 한 번만 받고, 복제본마다 따로 움직인다.
  */
-export function useCharacterModel(kind: CharacterKind) {
-  const { url, originOffset = [0, 0, 0] } = characterModels[kind];
-  const { scene } = useSpaceGltf(url);
-  const { model, rig } = useMemo(() => {
+export function useCharacterModel(
+  kind: CharacterKind,
+  motion?: 'Walk • In Place' | 'Lobby Idle' | 'Welcome • This way',
+) {
+  const { scene, animations } = useSpaceGltf(characterModels[kind]);
+  return useMemo(() => {
     const copy = cloneSkinned(scene);
     prepareModel(copy);
-    return { model: copy, rig: createCharacterRig(copy) };
-  }, [scene]);
-  return { model, rig, originOffset };
+    const clip = animations.find((item) => item.name === motion);
+    const action = clip && new AnimationMixer(copy).clipAction(clip).play();
+    // 김대리의 안내 클립은 전 프레임이 같은 자세다. 앉히기 전에 기본 자세로 잡는다.
+    if (motion === 'Welcome • This way') action?.getMixer().update(0);
+    return { model: copy, rig: createCharacterRig(copy), action };
+  }, [scene, animations, motion]);
 }

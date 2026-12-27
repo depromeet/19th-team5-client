@@ -1,14 +1,21 @@
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate, useOutletContext } from 'react-router';
 import { interviewPaths } from '@/constants/common/paths';
+import { useSignupProgress } from '@/hooks/signup/useSignupProgress';
+import { useAuthStore } from '@/stores/authStore';
 import type { InterviewRole } from '@/types/interview/interview';
 import { TutorialHub } from './components/TutorialHub';
 import { TutorialInterview } from './components/TutorialInterview';
 import { TutorialTransition } from './components/TutorialTransition';
 import { TutorialWaitingRoom } from './components/TutorialWaitingRoom';
-import { markTutorialEntered } from './tutorialEntry';
+import {
+  markTutorialEntered,
+  readCompletedRole,
+  saveCompletedRole,
+  type TutorialOwner,
+} from './tutorialEntry';
 
-type Stage =
+export type TutorialStage =
   | 'hub'
   | 'toWaiting'
   | 'waiting'
@@ -17,25 +24,38 @@ type Stage =
   | { completed: InterviewRole };
 
 export function TutorialPage() {
+  const email = useAuthStore((state) => state.email);
+  const signup = useSignupProgress(email);
+  if (email && signup.isPending) return null;
+  const owner = email ? signup.data?.pass?.issuedAt : 'guest';
+  return <Tutorial key={owner ?? email} owner={owner} />;
+}
+
+function Tutorial({ owner }: { owner: TutorialOwner }) {
   const navigate = useNavigate();
   const { state } = useLocation();
-  // 새로고침해도 완료한 역할이 유지되도록 현재 방문 기록에만 남긴다.
-  const completed = state?.completedRole;
+  const { stage, setStage } = useOutletContext<{
+    stage: TutorialStage;
+    setStage: (stage: TutorialStage) => void;
+  }>();
+  const [completed, setCompleted] = useState(() => readCompletedRole(owner));
+  function updateProgress(role: InterviewRole | null) {
+    saveCompletedRole(role, owner);
+    setCompleted(role);
+  }
   const role: InterviewRole | null =
     completed === 'interviewer'
       ? null
       : completed === 'interviewee'
         ? 'interviewer'
         : 'interviewee';
-  const [stage, setStage] = useState<Stage>('hub');
   const passIssuedAt = state?.passIssuedAt;
   useEffect(() => {
-    if (typeof passIssuedAt === 'number') markTutorialEntered(passIssuedAt);
-  }, [passIssuedAt]);
+    if (typeof owner === 'number' && passIssuedAt === owner)
+      markTutorialEntered(owner);
+  }, [passIssuedAt, owner]);
 
-  const backToHub = () => {
-    setStage('hub');
-  };
+  const backToHub = () => setStage('hub');
   if (typeof stage === 'object') {
     return (
       <TutorialTransition
@@ -49,11 +69,15 @@ export function TutorialPage() {
     return (
       <TutorialHub
         role={role}
+        fromPracticeRoom={state?.fromPracticeRoom === true}
+        onRestart={() => updateProgress(null)}
         onStart={() => setStage('toWaiting')}
         onExit={() =>
           navigate(interviewPaths.lobbyHome, {
             replace: true,
-            state: { lobbyTutorial: true },
+            state: state?.fromPracticeRoom
+              ? { fromPracticeRoom: true }
+              : { lobbyTutorial: true },
           })
         }
       />
@@ -74,15 +98,13 @@ export function TutorialPage() {
         role={role}
         onSkip={backToHub}
         onFinish={() => {
+          updateProgress(role);
           setStage({ completed: role });
-          navigate(interviewPaths.tutorial, {
-            replace: true,
-            state: { ...state, completedRole: role },
-          });
         }}
       />
     );
   }
+
   return (
     <TutorialTransition
       role={role}
