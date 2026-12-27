@@ -8,6 +8,7 @@ import { useRoomConnection } from '@/hooks/waiting-room/useRoomConnection';
 import { useRoomVoice } from '@/hooks/waiting-room/useRoomVoice';
 import { useAuthStore } from '@/stores/authStore';
 import { visuallyHidden } from '@/styles/a11y.css';
+import { useInterviewRoomScheduleType } from '../hooks/useInterviewRoomScheduleType';
 import { InterviewCanceledDialog } from './InterviewCanceledDialog';
 import { IntervieweeLeaveDialog } from './IntervieweeLeaveDialog';
 import { LiveInterview } from './LiveInterview';
@@ -51,7 +52,10 @@ function ConnectedRoom({
   retry: () => void;
 }) {
   const navigate = useNavigate();
-  const { state, room, channel } = useRoomConnection(roomId);
+  const isOnDemandRoom = useInterviewRoomScheduleType(roomId) === 'ON_DEMAND';
+  const { state, room, channel } = useRoomConnection(roomId, {
+    isOnDemandRoom,
+  });
   const [isLeaveDialogOpen, setIsLeaveDialogOpen] = useState(false);
   const [hasAutoJoinedVoice, setHasAutoJoinedVoice] = useState(false);
   // 대기실에서는 아무도 서로의 목소리를 듣지 않도록, 면접 단계를 알고 대기 중이 아닐 때만 음성을 연다.

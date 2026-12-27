@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { apiClient } from '@/apis/client';
 import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 
@@ -22,11 +22,27 @@ export const rejoinGraceSeconds = 5 * 60;
 const entryRetryLimit = 3;
 const maxRetryDelay = 10_000;
 
-export function useRoomConnection(roomId: string) {
+export function useRoomConnection(
+  roomId: string,
+  {
+    isOnDemandRoom = false,
+  }: {
+    /** 자유방(RSV-12)이면 면접실에서 끊겨도 유예 없이 면접이 끝날 때까지 다시 연결한다. 대기실은 그대로다. */
+    isOnDemandRoom?: boolean;
+  } = {},
+) {
   const [state, setState] = useState<ConnectionState>('connecting');
 
   const [room, setRoom] = useState(emptyRoom);
   const [channel, setChannel] = useState<WebSocket | null>(null);
+  const stage = room.interview?.stage;
+  const rejoinUntilEnd =
+    isOnDemandRoom && (stage === 'SEATING' || stage === 'INTERVIEWING');
+  // 연결은 roomId가 바뀔 때만 다시 만들므로, 끊긴 순간의 값을 ref로 읽는다.
+  const rejoinUntilEndRef = useRef(rejoinUntilEnd);
+  useEffect(() => {
+    rejoinUntilEndRef.current = rejoinUntilEnd;
+  }, [rejoinUntilEnd]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -41,7 +57,8 @@ export function useRoomConnection(roomId: string) {
       const canRetry =
         lostAt === null
           ? retries < entryRetryLimit
-          : Date.now() - lostAt < rejoinGraceSeconds * 1000;
+          : rejoinUntilEndRef.current ||
+            Date.now() - lostAt < rejoinGraceSeconds * 1000;
       if (!canRetry) {
         setState('unavailable');
         return;
