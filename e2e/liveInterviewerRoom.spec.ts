@@ -247,7 +247,7 @@ test('참가자 목록은 면접자, 면접관 순서로 두고 나는 내 역�
   ]);
 });
 
-test('면접 시작 후 15분 전에 나가기를 누르면 경고 확인창을 띄우고, 종료하면 면접을 끝낸다', async ({
+test('면접 시작 후 15분 전에 나가기를 누르면 종료를 확인하고, 종료하면 면접을 끝낸다', async ({
   page,
 }) => {
   const { sentOf } = await enterInterview(page, { remainingMs: 20 * 60_000 });
@@ -260,7 +260,14 @@ test('면접 시작 후 15분 전에 나가기를 누르면 경고 확인창을 
   const dialog = page.getByRole('dialog', {
     name: '면접 시작 후 15분이 지나지 않았어요',
   });
-  await expect(dialog).toContainText('지금 종료하면 면접 취소로 처리돼요.');
+  await expect(dialog).toContainText(
+    '모든 참가자의 면접이 끝나고 피드백을 작성합니다.',
+  );
+  await expect(dialog).not.toContainText(/취소로 처리|면접권|경고/);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  expect(sentOf('interview.advanceStage')).toEqual([]);
+  await exit.click();
   await dialog.getByRole('button', { name: '계속 진행하기' }).click();
   await expect(dialog).toHaveCount(0);
   expect(sentOf('interview.advanceStage')).toEqual([]);

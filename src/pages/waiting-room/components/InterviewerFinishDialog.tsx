@@ -20,6 +20,7 @@ export function InterviewerFinishDialog({
   return (
     <Dialog
       isOpen={isOpen}
+      closedby='closerequest'
       onCancel={(event) => {
         // Esc는 계속하기와 같게 다룬다. 닫힘은 isOpen으로만 정한다.
         event.preventDefault();
@@ -30,15 +31,7 @@ export function InterviewerFinishDialog({
         {isEarly ? '면접 시작 후 15분이 지나지 않았어요' : '면접을 종료할까요?'}
       </Dialog.Header>
       <Dialog.Description className={styles.centeredText}>
-        {isEarly ? (
-          <>
-            지금 종료하면 면접 취소로 처리돼요.
-            <br />
-            면접권은 돌아오지 않고 경고가 1회 쌓여요.
-          </>
-        ) : (
-          '모든 참가자의 면접이 끝나고 피드백을 작성합니다.'
-        )}
+        모든 참가자의 면접이 끝나고 피드백을 작성합니다.
       </Dialog.Description>
       <Dialog.Footer className={styles.actions}>
         <Button variant='secondary' size='large' onClick={onContinue}>
