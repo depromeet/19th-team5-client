@@ -158,6 +158,7 @@ function ConnectedRoom({
           {/* 화면을 떠나면 연결을 닫으며 서버에 room.leave를 보낸다. */}
           <IntervieweeLeaveDialog
             isOpen={isLeaveDialogOpen}
+            isOnDemandRoom={isOnDemandRoom}
             onContinue={() => setIsLeaveDialogOpen(false)}
             onLeave={() =>
               navigate(interviewPaths.lobbyHome, { replace: true })
