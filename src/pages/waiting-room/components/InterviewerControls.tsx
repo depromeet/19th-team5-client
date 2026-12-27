@@ -4,7 +4,7 @@ import {
   IconChevronRightLine,
 } from '@karrotmarket/react-monochrome-icon';
 import { useQuery } from '@tanstack/react-query';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import { Button } from '@/components/common/Button';
@@ -25,6 +25,7 @@ import {
 import type { InterviewMemo } from '@/types/interview-room/memo';
 import {
   getNextStoredFreeMemoNumber,
+  markAmbiguousNicknames,
   saveInterviewMemo,
 } from '@/utils/interviewMemoStorage';
 import * as styles from './InterviewerControls.css';
@@ -61,6 +62,16 @@ export function InterviewerControls({
   const selection = selections[id] ?? first;
   const { source } = selection;
   const email = useAuthStore((s) => s.email);
+  // 평가표는 메모를 닉네임으로 잇는다. 면접 중 닉네임이 겹치면 누구의 메모인지 알 수 없다.
+  const duplicated = candidates
+    .map((p) => p.nickname)
+    .filter((nickname, index, all) => all.indexOf(nickname) !== index);
+  const duplicatedKey = JSON.stringify([...new Set(duplicated)].sort());
+  useEffect(() => {
+    const nicknames: string[] = JSON.parse(duplicatedKey);
+    if (email && nicknames.length > 0)
+      markAmbiguousNicknames(email, roomId, nicknames);
+  }, [email, roomId, duplicatedKey]);
   const sheet = useQuery(
     {
       queryKey: ['waiting-room', email, Number(roomId), 'written-questions'],
@@ -167,8 +178,8 @@ export function InterviewerControls({
             onSave={() => {
               const memo: InterviewMemo = { part, questionNumber, text: draft };
               save(book, id, memo);
-              // 평가표 화면에서 다시 보도록 브라우저에도 남긴다.
-              if (email && person)
+              // 평가표 화면에서 다시 보도록 브라우저에도 남긴다. 닉네임이 겹치면 남기지 않는다.
+              if (email && person && !duplicated.includes(person.nickname))
                 saveInterviewMemo(email, roomId, person.nickname, {
                   ...memo,
                   title: memoTab ? partLabels.free.title : question?.text,

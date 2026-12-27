@@ -13,6 +13,8 @@ type StoredMemos = {
   savedAt: number;
   /** 면접자 닉네임별 메모. 실시간 참가자 ID와 예약 ID를 잇는 값이 없어 닉네임으로 묶는다. */
   byNickname: Record<string, Record<string, StoredInterviewMemo>>;
+  /** 면접 중 두 사람 이상이 함께 쓴 닉네임. 누구의 메모인지 알 수 없어 평가표에 붙이지 않는다. */
+  ambiguous: string[];
 };
 
 const parts: readonly string[] = ['common', 'custom', 'free'];
@@ -46,7 +48,7 @@ function read(key: string): StoredMemos | undefined {
   if (raw === null) return;
   const parsed: unknown = JSON.parse(raw);
   if (!parsed || typeof parsed !== 'object') return;
-  const { savedAt, byNickname } = parsed as Record<string, unknown>;
+  const { savedAt, byNickname, ambiguous } = parsed as Record<string, unknown>;
   if (
     typeof savedAt !== 'number' ||
     !byNickname ||
@@ -67,7 +69,15 @@ function read(key: string): StoredMemos | undefined {
         ),
       ]),
     ),
+    // 겹친 닉네임 목록이 없던 예전 저장본은 겹친 닉네임이 없는 것으로 본다.
+    ambiguous: Array.isArray(ambiguous)
+      ? ambiguous.filter((name): name is string => typeof name === 'string')
+      : [],
   };
+}
+
+function write(key: string, stored: StoredMemos) {
+  localStorage.setItem(key, JSON.stringify({ ...stored, savedAt: Date.now() }));
 }
 
 function pruneExpired(now: number) {
@@ -96,20 +106,45 @@ export function saveInterviewMemo(
 ) {
   try {
     const key = storageKey(email, roomId);
-    const stored = read(key) ?? { savedAt: Date.now(), byNickname: {} };
+    const stored = read(key) ?? {
+      savedAt: Date.now(),
+      byNickname: {},
+      ambiguous: [],
+    };
     const memoKey = getMemoKey(memo);
     const { [memoKey]: _, ...others } = stored.byNickname[nickname] ?? {};
     const text = memo.text.trim();
     const memos = text ? { ...others, [memoKey]: { ...memo, text } } : others;
-    localStorage.setItem(
-      key,
-      JSON.stringify({
-        savedAt: Date.now(),
-        byNickname: { ...stored.byNickname, [nickname]: memos },
-      }),
-    );
+    write(key, {
+      ...stored,
+      byNickname: { ...stored.byNickname, [nickname]: memos },
+    });
   } catch {
     // 저장소가 막혀 있으면 면접 중 화면의 메모만 남는다.
+  }
+}
+
+/**
+ * 면접 중 같은 닉네임의 면접자가 둘 이상 보였다고 남긴다. 한 번 겹친 닉네임은
+ * 나중에 한 명만 남아도 그 메모를 평가표에 붙이지 않는다.
+ */
+export function markAmbiguousNicknames(
+  email: string,
+  roomId: string,
+  nicknames: readonly string[],
+) {
+  try {
+    const key = storageKey(email, roomId);
+    const stored = read(key) ?? {
+      savedAt: Date.now(),
+      byNickname: {},
+      ambiguous: [],
+    };
+    const added = nicknames.filter((name) => !stored.ambiguous.includes(name));
+    if (added.length === 0) return;
+    write(key, { ...stored, ambiguous: [...stored.ambiguous, ...added] });
+  } catch {
+    // 저장소가 막혀 있으면 평가표에도 메모가 남지 않는다.
   }
 }
 
@@ -147,10 +182,9 @@ export function loadInterviewMemos(
     pruneExpired(Date.now());
     const stored = read(storageKey(email, roomId));
     return Object.fromEntries(
-      Object.entries(stored?.byNickname ?? {}).map(([nickname, memos]) => [
-        nickname,
-        Object.values(memos),
-      ]),
+      Object.entries(stored?.byNickname ?? {})
+        .filter(([nickname]) => !stored?.ambiguous.includes(nickname))
+        .map(([nickname, memos]) => [nickname, Object.values(memos)]),
     );
   } catch {
     return {};

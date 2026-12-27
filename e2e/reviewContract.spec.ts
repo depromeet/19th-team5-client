@@ -286,9 +286,9 @@ type Outcome = 'created' | 'duplicate' | 'closed' | 'partial' | 'unscheduled';
 async function openSheet(
   page: Page,
   outcome: Outcome,
-  { fillKeywords = true } = {},
+  { fillKeywords = true, ambiguous = [] as string[] } = {},
 ) {
-  await page.addInitScript(() => {
+  await page.addInitScript((ambiguous) => {
     localStorage.setItem('moing:session', 'test');
     // 면접 중 남긴 메모는 같은 계정·면접방의 닉네임으로 이어 붙인다.
     localStorage.setItem(
@@ -305,9 +305,11 @@ async function openSheet(
             },
           },
         },
+        // 면접 중 닉네임이 겹친 면접자
+        ambiguous,
       }),
     );
-  });
+  }, ambiguous);
   const deadline = new Date(Date.now() + 240_000).toISOString();
   const submitted = new Set<number>();
   const posts: unknown[] = [];
@@ -436,6 +438,14 @@ test('shows the schedule and memos from the interview', async ({ page }) => {
   await expect(memos).toContainText('1부 Q2');
   await expect(memos).toContainText('몰입했던 경험');
   await expect(memos).toContainText('결론부터 말했음');
+});
+
+test('does not attach memos for a nickname shared during the interview', async ({
+  page,
+}) => {
+  await openSheet(page, 'closed', { ambiguous: ['Candidate'] });
+  await expect(page.getByText('면접 중에 남긴 메모가 없어요.')).toBeVisible();
+  await expect(page.getByText('결론부터 말했음')).toHaveCount(0);
 });
 
 test('treats an already submitted evaluation as done', async ({ page }) => {
