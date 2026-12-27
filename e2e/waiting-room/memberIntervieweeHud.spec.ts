@@ -122,13 +122,16 @@ test('실제 면접자 대기실에서 마이크를 재생하고 내 서류·연
   await sheet.getByRole('button', { name: '대기실로 돌아가기' }).click();
   await page.getByRole('button', { name: /김대리에게 말 걸기/ }).click();
   await page.getByRole('button', { name: '연습하기', exact: true }).click();
+  // 대기실에서는 음성에 참여하지 않는다.
+  expect(room.sent).not.toContain('voice.join');
   room.seat();
   await expect(page.getByRole('button', { name: '앉기' })).toBeVisible();
   await expect(page.getByRole('button', { name: '연습 끝내기' })).toHaveCount(
     0,
   );
   expect(room.sent).not.toContain('room.setReady');
-  expect(room.sent).not.toContain('voice.join');
+  // 착석 단계가 되면 마이크를 끈 채로 음성에 참여한다.
+  await expect.poll(() => room.sent).toContain('voice.join');
   expect(errors).toEqual([]);
 });
 

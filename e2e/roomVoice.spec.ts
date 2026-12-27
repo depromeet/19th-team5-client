@@ -320,8 +320,7 @@ test('면접자의 대기실 마이크와 김대리 연습은 방 음성에 참�
       page.evaluate(() => Reflect.get(window, '__waitingTrack').readyState),
     )
     .toBe('ended');
-  expect(sent.filter((type) => type.startsWith('voice.'))).toEqual([]);
-  await mic.click();
+  // 면접실(#167)에서는 착석 단계가 되면 면접자가 마이크를 끈 채로 음성에 자동 참여한다.
   await expect
     .poll(() => sent.filter((type) => type === 'voice.join'))
     .toHaveLength(1);

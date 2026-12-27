@@ -20,3 +20,12 @@ export const avatarImage = style({
   width: '120px',
   height: 'auto',
 });
+
+/** 면접 완료 그림(480×316)을 Figma의 312×205 칸에 맞춰 가운데에 둔다. */
+export const illustration = style({
+  display: 'block',
+  width: '312px',
+  height: '205px',
+  marginInline: 'auto',
+  objectFit: 'contain',
+});

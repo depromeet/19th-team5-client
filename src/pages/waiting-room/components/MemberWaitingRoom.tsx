@@ -1,9 +1,9 @@
 import { IconBracketLeftArrowRightLine } from '@karrotmarket/react-monochrome-icon';
 import { useEffect, useState } from 'react';
-import { Link, Navigate } from 'react-router';
+import { Link, Navigate, useNavigate } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { iconButton } from '@/components/common/IconButton.css';
-import { reservationPaths } from '@/constants/common/paths';
+import { interviewPaths, reservationPaths } from '@/constants/common/paths';
 import {
   rememberFinishedInterview,
   useMemberRoomBooking,
@@ -14,6 +14,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { visuallyHidden } from '@/styles/a11y.css';
 import { isOnDemand } from '@/utils/memberBooking';
 import { InterviewCanceled } from './InterviewCanceled';
+import { IntervieweeLeaveDialog } from './IntervieweeLeaveDialog';
 import { LiveInterview } from './LiveInterview';
 import { LiveWaitingRoom } from './LiveWaitingRoom';
 import * as styles from './MemberWaitingRoom.css';
@@ -54,12 +55,15 @@ function ConnectedRoom({
   roomId: string;
   retry: () => void;
 }) {
+  const navigate = useNavigate();
   const { booking, capacity, isLoading } = useMemberRoomBooking(roomId);
   const free = !!booking && isOnDemand(booking.room);
   const { state, room, channel } = useRoomConnection(roomId, free);
   const stage = room.interview?.stage;
   const running = stage === 'SEATING' || stage === 'INTERVIEWING';
   const [isMicChecked, setIsMicChecked] = useState(false);
+  const [isLeaveDialogOpen, setIsLeaveDialogOpen] = useState(false);
+  const [hasAutoJoinedVoice, setHasAutoJoinedVoice] = useState(false);
   // 자유방은 진행 중에도 출석할 수 있다. 대기실이 닫혀도 완료 신호를 보내고 재접속 시 재전송한다.
   const attendanceChannel =
     stage === 'WAITING' || (free && running) ? channel : null;
@@ -82,6 +86,7 @@ function ConnectedRoom({
   const voice = useRoomVoice(voiceChannel);
   const inInterview = running || stage === 'FINISHED';
   const hasHud = inInterview && !!self;
+  const isInterviewee = self?.role === 'INTERVIEWEE';
   const hasSheet =
     self?.role === 'INTERVIEWER' && stage === 'INTERVIEWING' && !!channel;
   const isFinished = stage === 'FINISHED';
@@ -97,6 +102,19 @@ function ConnectedRoom({
   }
   const needsMicCheck =
     running && free && booking?.status === 'RESERVED' && !isMicChecked;
+  // 면접자는 대기실에서 마이크를 확인했으므로, 면접실 화면이 열리면 마이크를 끈 채로 음성에 바로 참여한다.
+  // 자유방에서 아직 마이크 체크 중이면(needsMicCheck) 녹음과 마이크가 겹치지 않도록 마친 뒤에 참여한다.
+  if (
+    isInterviewee &&
+    voiceChannel &&
+    !isLoading &&
+    !needsMicCheck &&
+    !voice.enabled &&
+    !hasAutoJoinedVoice
+  ) {
+    setHasAutoJoinedVoice(true);
+    voice.join({ muted: true });
+  }
   // 예약 종류와 내 참가자 정보가 오기 전에 면접 화면을 먼저 열지 않는다.
   if (
     state === 'joined' &&
@@ -165,7 +183,31 @@ function ConnectedRoom({
         </Button>
       )}
       {/* 면접이 끝나면 면접자는 종료 카드의 로비로 돌아가기로 나간다. */}
-      {!isFinished && !hasSheet && (
+      {!isFinished && isInterviewee && (
+        <>
+          <button
+            type='button'
+            aria-label='면접 나가기'
+            className={[
+              iconButton({ variant: 'filled', size: 'large' }),
+              styles.exit,
+            ].join(' ')}
+            onClick={() => setIsLeaveDialogOpen(true)}
+          >
+            <IconBracketLeftArrowRightLine aria-hidden='true' />
+          </button>
+          {/* 화면을 떠나면 연결을 닫으며 서버에 room.leave를 보낸다. */}
+          <IntervieweeLeaveDialog
+            isOpen={isLeaveDialogOpen}
+            isOnDemandRoom={free}
+            onContinue={() => setIsLeaveDialogOpen(false)}
+            onLeave={() =>
+              navigate(interviewPaths.lobbyHome, { replace: true })
+            }
+          />
+        </>
+      )}
+      {!isFinished && !isInterviewee && !hasSheet && (
         <Link
           to={reservationPaths.mine}
           aria-label='내 예약으로 나가기'
