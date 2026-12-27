@@ -9,6 +9,11 @@ import { receivedReviewData } from '@/mocks/review/receivedReviewData';
 import { useAuthStore } from '@/stores/authStore';
 import { recordingKey } from '@/stores/reservation/reservationStore';
 import type { InterviewRoom } from '@/types/reservation';
+import {
+  interviewerName,
+  resultStart,
+  toReceivedKeyword,
+} from '@/utils/receivedResult';
 import { RecordDetail } from './components/RecordDetail';
 import { MemberRecords, RecordList } from './MemberRecords';
 import * as styles from './MyPage.css';
@@ -59,34 +64,22 @@ function MemberRecordDetail() {
         <div className={styles.empty}>{notice}</div>
       </section>
     );
-  // EVL-03에 따라 면접관을 특정할 수 없는 기존 합산 키워드는 탭에 배정하지 않는다.
-  const labels = new Set(data.comments.map((c) => c.interviewerLabel));
-  for (const keyword of data.keywords) {
-    if (keyword.interviewerLabel) labels.add(keyword.interviewerLabel);
-  }
+  // EVL-03: 키워드와 한 줄 평은 평가표를 낸 면접관별로 온다.
   return (
     <RecordDetail
       key={recordId}
-      level={data.activityLevel?.name}
       title={data.room.title}
-      start={Date.parse(data.room.startsAt)}
-      unassignedKeywords={data.keywords.some((k) => !k.interviewerLabel)}
-      interviewers={Array.from(labels)
-        .sort()
-        .map((label) => ({
-          label,
-          comment: data.comments.find((c) => c.interviewerLabel === label)
-            ?.text,
-          keywords: data.keywords
-            .filter((k) => k.interviewerLabel === label)
-            .map((k) => ({
-              label: k.label,
-              positive: k.type === 'GOOD',
-              icon: k.type === 'GOOD' ? 'example' : 'improvement',
-            })),
-          questions: [],
-        }))}
-      questions={data.questions}
+      start={resultStart(data)}
+      interviewers={data.interviewers.map((interviewer) => ({
+        label: interviewerName(interviewer),
+        comment: interviewer.comment ?? undefined,
+        keywords: interviewer.keywords.map(toReceivedKeyword),
+        questions: [],
+      }))}
+      questions={data.questions.map(({ text }) => ({
+        question: text,
+        intent: '',
+      }))}
     />
   );
 }

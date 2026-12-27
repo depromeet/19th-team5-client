@@ -1,47 +1,122 @@
-import { useSearchParams } from 'react-router';
-import { localReview } from '@/apis/reviewApi';
+import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
+import {
+  getResult,
+  type InterviewResult,
+  localReview,
+  setInterviewerLike,
+} from '@/apis/reviewApi';
 import { GNB } from '@/components/common/GNB';
-import { MemberResult } from '@/components/review/MemberReview';
-import { PageHeading } from '@/components/review/PageHeading';
+import { useMemberReview } from '@/components/review/MemberReview';
 import { ReviewLayout } from '@/components/review/ReviewLayout';
 import * as styles from '@/components/review/ReviewLayout.css';
 import { gnbLabels } from '@/constants/common/gnbLabels';
-import { receivedReviewData as review } from '@/mocks/review/receivedReviewData';
-import { ResultComments } from './components/ResultComments';
-import { ResultKeywords } from './components/ResultKeywords';
+import {
+  interviewPaths,
+  myPagePaths,
+  reservationPaths,
+} from '@/constants/common/paths';
+import { useTicketBalance } from '@/hooks/reservation/useMemberReservations';
+import { resultData } from '@/mocks/review/resultData';
+import { queryClient } from '@/queries/queryClient';
+import { resultScheduleLabel } from '@/utils/receivedResult';
+import { type LikeHandler, ResultFeedback } from './components/ResultFeedback';
 import { ResultQuestions } from './components/ResultQuestions';
 import { ResultSummary } from './components/ResultSummary';
 import { reviewSheet } from './ReceivedReviewPage.css';
 
 export function ReceivedReviewPage() {
+  return localReview ? <LocalResult /> : <MemberResult />;
+}
+
+function withLike(
+  result: InterviewResult,
+  interviewerId: number,
+  liked: boolean,
+): InterviewResult {
+  return {
+    ...result,
+    interviewers: result.interviewers.map((item) =>
+      item.interviewerId === interviewerId ? { ...item, liked } : item,
+    ),
+  };
+}
+
+function ResultHeader({ ticketCount }: { ticketCount?: number }) {
+  const navigate = useNavigate();
+  return (
+    <GNB
+      variant='member'
+      labels={gnbLabels.member}
+      ticketCount={ticketCount}
+      lobbyTo={interviewPaths.lobbyHome}
+      myPageTo={myPagePaths.profile}
+      notificationsTo={reservationPaths.notifications}
+      onBookInterview={() => navigate(reservationPaths.rooms)}
+    />
+  );
+}
+
+/** 결과 봉투(EVL-03). 면접관별 키워드·한 줄 평, 받은 질문, 좋아요 */
+function ResultView({
+  result,
+  onLike,
+}: {
+  result: InterviewResult;
+  onLike: LikeHandler;
+}) {
+  return (
+    <>
+      <article className={reviewSheet}>
+        <h1 className={styles.heading}>수고했어요! 결과를 확인해요</h1>
+        <ResultFeedback interviewers={result.interviewers} onLike={onLike} />
+        <ResultQuestions questions={result.questions} />
+      </article>
+      <ResultSummary scheduleLabel={resultScheduleLabel(result)} />
+    </>
+  );
+}
+
+function LocalResult() {
+  const [result, setResult] = useState(resultData);
+  return (
+    <ReviewLayout header={<ResultHeader ticketCount={result.ticketBalance} />}>
+      <main className={styles.layout}>
+        <ResultView
+          result={result}
+          onLike={async ({ interviewerId }, liked) =>
+            setResult((current) => withLike(current, interviewerId, liked))
+          }
+        />
+      </main>
+    </ReviewLayout>
+  );
+}
+
+function MemberResult() {
   const [params] = useSearchParams();
-  if (!localReview)
-    return (
-      <ReviewLayout>
-        <main className={styles.layout}>
-          <MemberResult id={params.get('reservationId') ?? ''} />
-        </main>
-      </ReviewLayout>
-    );
+  const id = params.get('reservationId') ?? '';
+  const { data, notice, email } = useMemberReview(id, 'result', getResult);
+  const balance = useTicketBalance();
   return (
     <ReviewLayout
-      header={
-        <GNB variant='member' labels={gnbLabels.member} {...review.viewer} />
-      }
+      header={<ResultHeader ticketCount={balance ?? data?.ticketBalance} />}
     >
       <main className={styles.layout}>
-        <article className={reviewSheet}>
-          <PageHeading title='수고했어요! 결과를 확인해요'>
-            받은 키워드와 한 줄 평은 나만 볼 수 있어요.
-          </PageHeading>
-          <ResultKeywords keywords={review.keywords} />
-          <ResultComments comments={review.comments} />
-          <ResultQuestions questionGroups={review.questionGroups} />
-        </article>
-        <ResultSummary
-          scheduleLabel={review.scheduleLabel}
-          levelLabel={review.levelLabel}
-        />
+        {notice || !data ? (
+          <section className={styles.card}>{notice}</section>
+        ) : (
+          <ResultView
+            result={data}
+            onLike={async ({ interviewerId }, liked) => {
+              await setInterviewerLike(id, interviewerId, liked);
+              queryClient.setQueryData<InterviewResult>(
+                ['review', email, 'result', id],
+                (current) => current && withLike(current, interviewerId, liked),
+              );
+            }}
+          />
+        )}
       </main>
     </ReviewLayout>
   );
