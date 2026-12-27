@@ -43,11 +43,8 @@ const myStart = standingPlacement(
   yawToward(visitorSpot, staffSeat),
 );
 
-/**
- * 내 캐릭터를 따라가는 카메라 각도. 북서쪽 위에서 김대리 테이블 쪽(동남동)을 본다.
- * pitch를 낮출수록 옆에서 보고, distance를 줄일수록 가까이서 본다.
- */
-const cameraAngle: CameraAngle = { heading: 63, pitch: 45, distance: 9.2 };
+/** 면접관 대기실과 같은 방향에서 김대리 데스크를 정면으로 내려다본다. */
+const cameraAngle: CameraAngle = { heading: 0, pitch: 45, distance: 9.2 };
 const cameraLookHeight = 1;
 const cameraOffset = orbitOffset(cameraAngle);
 
