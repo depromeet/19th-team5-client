@@ -49,7 +49,7 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER']) {
           case 'interview.askQuestion':
             expect(payload).toEqual({
               targetParticipantId: 'other',
-              text: 'Example question',
+              text: '간단하게 자기소개 부탁드려요.',
             });
             stage('INTERVIEWING', { currentQuestion: payload });
             break;
@@ -77,14 +77,15 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER']) {
         page.getByRole('button', { name: '면접 종료하기' }),
       ).toHaveCount(0);
     } else {
-      await page
-        .getByRole('textbox', { name: '질문' })
-        .fill('Example question');
       await page.getByRole('button', { name: '질문 보내기' }).click();
       await expect(
-        scene.getByText('Candidate · Example question'),
+        page.getByText('질문을 소리 내어 읽어 주세요'),
       ).toBeVisible();
       await page.getByRole('button', { name: '면접 종료하기' }).click();
+      await page
+        .getByRole('dialog', { name: '면접을 종료할까요?' })
+        .getByRole('button', { name: '예', exact: true })
+        .click();
       await expect(scene).toHaveCount(0);
       await expect(
         page.getByRole('link', { name: '평가표 작성하기' }),
@@ -136,14 +137,14 @@ test('uses the realtime-dev interview stage for questions and completion', async
         page.getByRole('button', { name: '앉기' }).click({ timeout: 45_000 }),
       ),
     );
-    await interviewer
-      .getByRole('textbox', { name: '질문' })
-      .fill('Example question');
     await interviewer.getByRole('button', { name: '질문 보내기' }).click();
     await expect(
-      candidates[0].getByRole('heading', { name: 'Example question' }),
+      candidates[0].getByRole('heading', {
+        name: '간단하게 자기소개 부탁드려요.',
+      }),
     ).toBeVisible();
     await interviewer.getByRole('button', { name: '면접 종료하기' }).click();
+    await interviewer.getByRole('button', { name: /^(예|종료하기)$/ }).click();
     await expect(
       interviewer.getByRole('link', { name: '평가표 작성하기' }),
     ).toHaveAttribute('href', `/write-review?roomId=${roomId}`);
@@ -153,7 +154,7 @@ test('uses the realtime-dev interview stage for questions and completion', async
   }
 });
 
-test('선택한 면접자의 개별 질문을 메모 탭에서도 전송하고 개인 퇴장한다', async ({
+test('선택한 면접자의 개별 질문을 메모 탭에서도 전송하고, 종료 확인창에서 계속 진행한다', async ({
   page,
 }, testInfo) => {
   await mockRoomAccess(page);
@@ -250,9 +251,13 @@ test('선택한 면접자의 개별 질문을 메모 탭에서도 전송하고 �
     contentType: 'image/png',
   });
   expect(errors).toEqual([]);
-  await page.getByRole('link', { name: '내 예약으로 나가기' }).click();
-  await expect
-    .poll(() => messages.some((m) => m.type === 'room.leave'))
-    .toBe(true);
+  // 질문 카드에는 혼자 나가는 링크 없이 종료 확인창을 여는 아이콘만 있다.
+  await expect(
+    page.getByRole('link', { name: '내 예약으로 나가기' }),
+  ).toHaveCount(0);
+  await page.getByRole('button', { name: '면접 종료하기' }).click();
+  const confirm = page.getByRole('dialog', { name: '면접을 종료할까요?' });
+  await confirm.getByRole('button', { name: '아니오' }).click();
+  await expect(confirm).toHaveCount(0);
   expect(messages.some((m) => m.type === 'interview.advanceStage')).toBe(false);
 });
