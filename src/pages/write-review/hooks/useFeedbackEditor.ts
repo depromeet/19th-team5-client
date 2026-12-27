@@ -1,3 +1,4 @@
+import { isCancel } from 'axios';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBlocker, useLocation, useNavigate } from 'react-router';
 import { useStore } from 'zustand';
@@ -97,6 +98,8 @@ export function useFeedbackEditor(sheet: InterviewFeedback, api: FeedbackApi) {
   const sheetRef = useRef<HTMLElement>(null);
   // 제출을 마쳤거나 마감 안내에서 로비로 갈 때는 이탈 확인 없이 나간다.
   const isLeavingRef = useRef(false);
+  // 화면을 떠난 뒤 끝난 제출이 새 편집기의 초안을 내거나 지우지 않게 한다.
+  const activeRef = useRef(true);
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
@@ -120,6 +123,13 @@ export function useFeedbackEditor(sheet: InterviewFeedback, api: FeedbackApi) {
   // 낼 평가표가 남은 채 마감되면 마감 안내가 다른 팝업보다 먼저 뜬다.
   const showExpired =
     expired && pending.length > 0 && dialog?.type !== 'complete';
+
+  useEffect(() => {
+    activeRef.current = true;
+    return () => {
+      activeRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!focusInvalid) return;
@@ -186,12 +196,23 @@ export function useFeedbackEditor(sheet: InterviewFeedback, api: FeedbackApi) {
     const failed = new Set<string>();
     let ticketGranted = false;
     let closed = false;
+    let accepted = false;
+    let canceled = false;
     for (const { id } of pending) {
       try {
         const result = await api.submit(id, store.getState().drafts[id]);
+        accepted = true;
+        if (!activeRef.current) break;
         ticketGranted ||= result.ticketGranted;
         done.add(id);
       } catch (error) {
+        if (!activeRef.current) break;
+        // 계정이 바뀌면 이전 응답은 취소된다. 다음 요청에는 새 계정의 인증이 붙으므로 멈춘다.
+        if (isCancel(error)) {
+          canceled = true;
+          failed.add(id);
+          break;
+        }
         const { code } = getApiErrorInfo(error);
         if (code === 'ALREADY_EVALUATED') done.add(id);
         else if (code === 'EVALUATION_CLOSED') {
@@ -200,9 +221,15 @@ export function useFeedbackEditor(sheet: InterviewFeedback, api: FeedbackApi) {
         } else failed.add(id);
       }
     }
-    if (failed.size > 0) {
+    if (!activeRef.current) {
+      // 이미 받아 준 평가표는 제출 현황을 다시 받아 다음 편집기에 넘긴다.
+      if (accepted) void api.refresh().catch(() => undefined);
+      return;
+    }
+    if (failed.size > 0 && !canceled) {
       // 응답만 잃고 서버에는 저장됐을 수 있어 제출 현황으로 다시 맞춘다.
       const recorded = await api.refresh().catch(() => undefined);
+      if (!activeRef.current) return;
       for (const id of failed) {
         if (recorded?.has(id)) {
           done.add(id);
