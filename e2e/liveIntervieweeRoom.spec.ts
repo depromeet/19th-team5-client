@@ -43,26 +43,58 @@ function sendStage(send: Send, stage: string, extra: object = {}) {
   });
 }
 
+/** 운영자가 시작한 자유방(RSV-12)의 내 예약. 자유방은 `startsAt`이 없다. */
+const onDemandReservation = {
+  id: 701,
+  role: 'INTERVIEWEE',
+  status: 'ATTENDED',
+  cancelableUntil: null,
+  waitingRoomOpensAt: '2026-12-27T00:00:00Z',
+  room: {
+    id: 31,
+    title: '자유방',
+    scheduleType: 'ON_DEMAND',
+    status: 'IN_PROGRESS',
+    startsAt: null,
+    endsAt: null,
+  },
+};
+
 /** 면접자로 면접방에 들어와 착석 단계를 받는다. 서버로 보낸 메시지와 서버 역할을 돌려준다. */
-async function enterSeating(page: Page) {
+async function enterSeating(
+  page: Page,
+  {
+    reservations = [],
+    refuseRejoin = false,
+  }: {
+    reservations?: object[];
+    /** 두 번째 연결부터는 입장시키지 않고 곧바로 끊어, 다시 연결하는 동안의 화면을 본다. */
+    refuseRejoin?: boolean;
+  } = {},
+) {
   // GPU가 있는 기기에서도 3D 대신 대체 화면을 띄워, 내 자리 앞에 선 채로 시작한다.
   await disableWebGL(page);
   await mockRoomAccess(page);
-  // 면접이 끝나 로비로 가면 내 예약을 불러온다.
+  // 방 종류는 내 예약으로 알고, 면접이 끝나 로비로 가면 내 예약을 다시 불러온다.
   await page.route('**/api/v1/reservations', (route) =>
-    route.fulfill({ json: { items: [] } }),
+    route.fulfill({ json: { items: reservations } }),
   );
+  let connections = 0;
+  let close: (code: number) => void = () => {};
   const received: string[] = [];
   const messages: { type: string; payload?: unknown }[] = [];
   let send: Send = () => {};
   await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {
+    const isFirst = ++connections === 1;
     send = (type, payload) => ws.send(JSON.stringify({ type, payload }));
+    close = (code) => ws.close({ code });
     ws.onMessage((raw) => {
       const message = JSON.parse(String(raw));
       const { type } = message;
       received.push(type);
       messages.push(message);
       if (type !== 'room.join') return;
+      if (!isFirst && refuseRejoin) return ws.close({ code: 4000 });
       send('room.joined', { participantId: 'self' });
       send('room.participants', { participants: [self, ...others] });
       sendStage(send, 'SEATING');
@@ -73,7 +105,11 @@ async function enterSeating(page: Page) {
   return {
     received,
     messages,
-    server: { send: (...args: Parameters<Send>) => send(...args) },
+    connections: () => connections,
+    server: {
+      send: (...args: Parameters<Send>) => send(...args),
+      close: (code: number) => close(code),
+    },
   };
 }
 
@@ -276,6 +312,62 @@ test('면접 도중 나가기를 누르면 확인한 뒤 로비로 나간다', a
   await dialog.getByRole('button', { name: '나가기', exact: true }).click();
   await expect(page).toHaveURL('/lobby');
   await expect.poll(() => received).toContain('room.leave');
+});
+
+test('자유방에서는 나가도 면접이 끝나기 전까지 다시 들어올 수 있다고 안내한다', async ({
+  page,
+}) => {
+  const { received } = await enterSeating(page, {
+    reservations: [onDemandReservation],
+  });
+  const dialog = page.getByRole('dialog', { name: '면접을 나갈까요?' });
+
+  await page.getByRole('button', { name: '면접 나가기' }).click();
+  await expect(dialog).toHaveText(
+    /지금 나가도 면접이 끝나기 전까지 다시 들어올 수 있어요\./,
+  );
+  await expect(dialog).not.toContainText('경고');
+  await expect(dialog).not.toContainText('면접권');
+  await dialog.getByRole('button', { name: '계속하기' }).click();
+  await expect(dialog).toBeHidden();
+  expect(received).not.toContain('room.leave');
+});
+
+test('정규방 면접 중 연결이 끊기면 5분 유예가 지난 뒤 다시 연결을 멈춘다', async ({
+  page,
+}) => {
+  await page.clock.install();
+  const { server } = await enterSeating(page, { refuseRejoin: true });
+  server.close(4000);
+  await expect(
+    page.getByRole('status').filter({ hasText: '다시 연결하고 있어요' }),
+  ).toBeVisible();
+
+  await page.clock.fastForward('06:00');
+  await expect(page.getByRole('button', { name: '다시 연결' })).toBeVisible();
+});
+
+test('자유방 면접 중 연결이 끊기면 5분이 지나도 계속 다시 연결한다', async ({
+  page,
+}) => {
+  await page.clock.install();
+  const { server, connections } = await enterSeating(page, {
+    reservations: [onDemandReservation],
+    refuseRejoin: true,
+  });
+  server.close(4000);
+  await expect(
+    page.getByRole('status').filter({ hasText: '다시 연결하고 있어요' }),
+  ).toBeVisible();
+
+  await page.clock.fastForward('06:00');
+  const tried = connections();
+  await page.clock.fastForward('00:30');
+  await expect.poll(connections).toBeGreaterThan(tried);
+  await expect(
+    page.getByRole('status').filter({ hasText: '다시 연결하고 있어요' }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: '다시 연결' })).toHaveCount(0);
 });
 
 test('면접 도중 한쪽 참가자가 모두 나가 취소되면 사유와 돌려받은 면접권을 안내하고 로비로 보낸다', async ({
