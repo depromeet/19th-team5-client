@@ -4,13 +4,12 @@ import { Button } from '@/components/common/Button';
 import { Tabs } from '@/components/common/Tabs';
 import type { Candidate } from '@/types/question-sheet/candidate';
 import { isPortfolioLinkAvailable } from '@/utils/portfolioLink';
-import { AvatarPortrait } from './AvatarPortrait';
+import { CandidateAvatar } from './CandidateAvatar';
 import { PortfolioPreview } from './PortfolioPreview';
 import * as styles from './ResumePanel.css';
 
 type ResumePanelProps = {
   candidate: Candidate;
-  portrait?: ReactNode;
   /** 프로필 오른쪽에 붙는 안내. 예) 면접관에게 공유됨 · 읽기 전용 */
   badge?: ReactNode;
   className?: string;
@@ -25,7 +24,6 @@ type ResumePanelProps = {
  */
 export function ResumePanel({
   candidate,
-  portrait = <AvatarPortrait size='small' />,
   badge,
   className,
   variant = 'default',
@@ -83,7 +81,7 @@ export function ResumePanel({
         aria-labelledby={isHistory ? historyTabId : coverLetterTabId}
       >
         <div className={styles.profile}>
-          {portrait}
+          <CandidateAvatar avatar={candidate.avatar} />
           <div className={styles.profileText}>
             <p className={styles.name}>{candidate.label}</p>
             <p className={styles.summary}>{candidate.summary}</p>

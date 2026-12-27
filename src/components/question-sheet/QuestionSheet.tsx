@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
-import { AvatarPortrait } from '@/components/interview/AvatarPortrait';
+import { CandidateAvatar } from '@/components/interview/CandidateAvatar';
 import { ResumePanel } from '@/components/interview/ResumePanel';
 import { SheetCountdown } from '@/components/interview/SheetCountdown';
 import { useCandidateQuestions } from '@/hooks/question-sheet/useCandidateQuestions';
@@ -169,10 +169,7 @@ export function QuestionSheet({
                       selectCandidate((candidateIndex + 1) % candidates.length)
                     }
                   >
-                    <AvatarPortrait
-                      size='small'
-                      className={styles.nextAvatar}
-                    />
+                    <CandidateAvatar avatar={nextCandidate.avatar} />
                     {nextCandidate.label} 질문 작성하기
                   </Button>
                 )}

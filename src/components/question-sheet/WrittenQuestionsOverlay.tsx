@@ -1,12 +1,10 @@
 import { type ComponentProps, useState } from 'react';
-import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/common/Button';
+import { CandidateAvatar } from '@/components/interview/CandidateAvatar';
 import { DocumentOverlay } from '@/components/interview/DocumentOverlay';
 import { ResumePanel } from '@/components/interview/ResumePanel';
-import { getCharacterPortrait } from '@/constants/space/characterModels';
 import type { Candidate } from '@/types/question-sheet/candidate';
 import * as panelStyles from './QuestionPanel.css';
-import * as sheetStyles from './QuestionSheet.css';
 import * as styles from './QuestionSheetLayout.css';
 import { WrittenQuestionPanel } from './WrittenQuestionPanel';
 
@@ -54,15 +52,6 @@ export function WrittenQuestionsOverlay({
   );
 }
 
-function CandidateAvatar({ avatar }: Pick<Candidate, 'avatar'>) {
-  return (
-    <Avatar
-      className={sheetStyles.candidateAvatar}
-      imageUrl={avatar && getCharacterPortrait('interviewee', avatar)}
-    />
-  );
-}
-
 function WrittenQuestions({
   questionsByCandidate,
   candidates,
@@ -84,7 +73,6 @@ function WrittenQuestions({
       <ResumePanel
         key={candidate.id}
         candidate={candidate}
-        portrait={<CandidateAvatar avatar={candidate.avatar} />}
         variant='interviewer'
       />
       <WrittenQuestionPanel

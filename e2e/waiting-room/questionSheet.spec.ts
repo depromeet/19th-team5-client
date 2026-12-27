@@ -14,6 +14,15 @@ test('면접관은 마이크 체크 이후 대기실에서만 질문을 작성�
   await finishMicTest(page);
   await page.getByRole('button', { name: '사전질문을 작성해 주세요' }).click();
   const editor = page.getByRole('dialog', { name: '면접 준비해볼까요?' });
+  await expect(editor.getByRole('tabpanel').locator('img')).toHaveAttribute(
+    'src',
+    '/images/signup/girlProfile.png',
+  );
+  await expect(
+    editor
+      .getByRole('button', { name: '면접자 B 질문 작성하기' })
+      .locator('img'),
+  ).toHaveAttribute('src', '/images/signup/boyProfile.png');
   await editor
     .getByRole('button', { name: '+ 서류를 읽으며 질문 만들기' })
     .click();
