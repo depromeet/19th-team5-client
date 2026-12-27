@@ -1,44 +1,76 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import * as interview from '@/components/review/ReviewLayout.css';
-import { color, radius, space, typography } from '@/styles/token';
+import { color, gradient, radius, space, typography } from '@/styles/token';
 
-export const reviewSheet = style([interview.sheet, {}]);
-globalStyle(`${reviewSheet} ${interview.info}`, { marginTop: space[8] });
+const mobile = '(max-width: 760px)';
+
+export const reviewSheet = style([
+  interview.sheet,
+  { display: 'grid', gap: space[32] },
+]);
+export const panel = style({ display: 'grid', gap: space[32], minWidth: 0 });
+export const section = style({ display: 'grid', gap: space[24], minWidth: 0 });
 export const sectionHeading = style([interview.stack, { gap: space[4] }]);
+export const sectionTitle = style({ ...typography.title });
 export const keywordCaption = style([
   interview.stack,
   { gap: space[4], marginTop: space[4] },
 ]);
-export const level = style([
-  interview.inline,
-  {
-    justifyContent: 'flex-end',
-    gap: space[8],
-    ...typography.bodySStrong,
-  },
-]);
-export const reserveButton = style({
-  selectors: {
-    'button&:disabled': {
-      background: color.neutral[900],
-      color: color.neutral[0],
-    },
-  },
+
+export const interviewer = style({
+  display: 'grid',
+  gap: space[12],
+  padding: `${space[16]} ${space[24]}`,
+  background: color.neutral[25],
+  borderRadius: radius[12],
+  '@media': { [mobile]: { padding: space[16] } },
 });
-export const lobbyButton = style({
-  selectors: {
-    'button&:disabled': {
-      background: color.neutral[100],
-      color: color.neutral[900],
-    },
-  },
+export const profileRow = style([interview.row, { flexWrap: 'wrap' }]);
+export const profile = style([interview.inline, { minWidth: 0 }]);
+export const avatar = style({ width: 40, height: 40, flexShrink: 0 });
+export const profileText = style({ display: 'grid', minWidth: 0 });
+export const profileName = style({
+  ...typography.bodyMStrong,
+  overflowWrap: 'anywhere',
+});
+export const profileRole = style({
+  ...typography.bodyS,
+  color: color.neutral[500],
+});
+export const likeButton = style({ gap: space[4] });
+export const comment = style({
+  ...typography.bodyM,
+  color: color.neutral[800],
+  overflowWrap: 'anywhere',
 });
 
-export const section = style({
-  display: 'grid',
-  gap: space[16],
-  marginTop: space[32],
+export const questions = style([section, { marginTop: space[16] }]);
+export const questionList = style({
+  margin: 0,
+  padding: `${space[8]} ${space[20]}`,
+  listStyle: 'none',
+  border: `1px solid ${color.neutral[400]}`,
+  borderRadius: radius[16],
 });
+export const questionItem = style({
+  ...typography.bodyLStrong,
+  paddingBlock: space[16],
+  overflowWrap: 'anywhere',
+  selectors: { '& + &': { borderTop: `1px solid ${color.neutral[100]}` } },
+});
+
+export const envelope = style({
+  width: '100%',
+  height: 'auto',
+  display: 'block',
+});
+export const cardTitle = style({ ...typography.bodyLStrong });
+export const nextCard = style([
+  interview.card,
+  { background: gradient.background.auroraSoft },
+]);
+globalStyle(`${nextCard} > a`, { textDecoration: 'none' });
+
 export const keywords = style({
   display: 'grid',
   gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
@@ -71,16 +103,6 @@ export const keyword = style({
   },
 });
 export const keywordIcon = style({ marginTop: space[8] });
-export const envelope = style({
-  width: '100%',
-  height: 'auto',
-  display: 'block',
-});
-export const details = style({
-  background: color.neutral[50],
-  borderRadius: radius[12],
-  padding: `${space[16]} ${space[24]}`,
-});
 export const summary = style({
   ...typography.bodyMStrong,
   display: 'flex',
@@ -116,11 +138,6 @@ export const groupTag = style({
     },
   },
 });
-export const answer = style({
-  display: 'grid',
-  gap: space[12],
-  marginTop: space[12],
-});
 export const question = style({ marginTop: space[12] });
 export const questionSummary = style([
   summary,
@@ -137,11 +154,6 @@ globalStyle(`${questionSummary} > svg`, {
 globalStyle(`${question}[open] > ${questionSummary} > svg`, {
   transform: 'none',
 });
-export const questionAnswer = style([answer, { paddingLeft: space[24] }]);
-export const questionIntent = style({
-  ...typography.bodyS,
-  color: color.neutral[700],
-});
 export const guide = style({
   background: color.primary[50],
   border: `1px solid ${color.primary[300]}`,
@@ -149,12 +161,4 @@ export const guide = style({
   padding: `${space[12]} ${space[16]}`,
   display: 'grid',
   gap: space[4],
-});
-export const guideText = style({
-  ...typography.bodyS,
-  color: color.neutral[700],
-});
-export const guideTitle = style({
-  ...typography.bodySStrong,
-  color: color.primary[600],
 });

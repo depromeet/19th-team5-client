@@ -6,38 +6,65 @@ test('받은 평가는 직접 열어 조회할 수 있고 작성 시간을 시�
   await page.clock.install();
   await page.goto('/received-review');
   await expect(
-    page.getByRole('heading', { name: '받은 키워드' }),
+    page.getByRole('heading', { name: '수고했어요! 결과를 확인해요' }),
   ).toBeVisible();
   await expect(page.getByRole('textbox')).toHaveCount(0);
   const menu = page.getByRole('navigation', { name: '주 메뉴' });
-  await expect(menu.getByRole('button', { name: '로비' })).toBeDisabled();
-  await expect(menu.getByRole('button', { name: '마이페이지' })).toBeDisabled();
-  await expect(menu.getByRole('button', { name: /알림/ })).toBeDisabled();
+  await expect(menu.getByRole('link', { name: '로비' })).toHaveAttribute(
+    'href',
+    '/lobby',
+  );
   await expect(
-    page.getByRole('button', { name: '면접방 예약' }),
-  ).toBeDisabled();
+    page.getByRole('link', { name: '로비로 돌아가기' }),
+  ).toHaveAttribute('href', '/lobby');
   await expect(
-    page.getByRole('button', { name: '다른 면접 예약' }),
-  ).toBeDisabled();
+    page.getByRole('link', { name: '다른 면접 예약' }),
+  ).toHaveAttribute('href', '/reservations');
+  await expect(page.getByText('11.20 (금) 14:00 · 면접자')).toBeVisible();
+  await expect(page.getByText('레벨', { exact: true })).toHaveCount(0);
+
+  // 면접관별 탭: 키워드와 한 줄 평이 면접관마다 바뀐다(EVL-03).
+  const first = page.getByRole('tab', { name: '면접관 1' });
+  const second = page.getByRole('tab', { name: '면접관 2' });
+  await expect(first).toHaveAttribute('aria-selected', 'true');
+  const panel = page.getByRole('tabpanel');
+  await expect(panel.getByText('구체적인 사례')).toBeVisible();
+  await expect(panel.getByText('근거가 부족해요')).toBeVisible();
+  await expect(panel.getByRole('heading', { name: '한 줄 평' })).toBeVisible();
+  await expect(panel.getByText('단단한 곰')).toBeVisible();
   await expect(
-    page.getByRole('button', { name: '로비로 돌아가기' }),
-  ).toBeDisabled();
-  const firstComment = page.getByText(/사례가 구체적이라 이해가 쉬웠어요/);
-  const secondComment = page.getByText(/다음에는 선택의 근거도/);
-  const secondCommentToggle = page.getByText('면접관 2', { exact: true });
-  await expect(firstComment).toBeVisible();
-  await expect(secondComment).toBeVisible();
-  await secondCommentToggle.click();
-  await expect(secondComment).toBeHidden();
-  await secondCommentToggle.click();
-  await expect(secondComment).toBeVisible();
-  const questions = page.locator('section').filter({
-    has: page.getByRole('heading', { name: '내가 받은 질문' }),
-  });
-  await expect(questions.locator('details[open]')).toHaveCount(0);
-  await page.getByText('2부 커스텀 질문', { exact: true }).click();
-  await page.getByText(/Q1\. A\/B 테스트의 결과/).click();
-  await expect(page.getByText(/가설 → 성공 지표/)).toBeVisible();
+    panel.getByText(/사례가 구체적이라 이해가 쉬웠어요/),
+  ).toBeVisible();
+  const like = panel.getByRole('button', { name: '좋아요 보내기' });
+  await expect(like).toHaveAttribute('aria-pressed', 'false');
+  await like.click();
+  await expect(like).toHaveAttribute('aria-pressed', 'true');
+
+  await second.click();
+  await expect(second).toHaveAttribute('aria-selected', 'true');
+  // 한 줄 평이 없으면 면접관과 좋아요만 보여 준다.
+  await expect(
+    panel.getByRole('heading', { name: '면접관 평가' }),
+  ).toBeVisible();
+  await expect(panel.getByText('차분한 수달')).toBeVisible();
+  await expect(panel.getByText('논리적인 답변')).toBeVisible();
+  await expect(panel.getByText('없어요', { exact: true })).toBeVisible();
+  await expect(panel.getByText('구체적인 사례')).toHaveCount(0);
+  await expect(panel.getByText(/사례가 구체적이라/)).toHaveCount(0);
+  await expect(
+    panel.getByRole('button', { name: '좋아요 보내기' }),
+  ).toHaveAttribute('aria-pressed', 'false');
+  await first.click();
+  await expect(
+    panel.getByRole('button', { name: '좋아요 보내기' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+
+  const questions = page.getByRole('list').filter({ hasText: 'Q1.' });
+  await expect(questions.getByRole('listitem')).toHaveText([
+    'Q1. 다른 사람에게 도움을 받아 성과를 낸 경험이 있나요?',
+    'Q2. 팀원과 의견이 달랐을 때 어떻게 조율했나요?',
+    'Q3. 팀의 성과에 어떤 기여를 했나요?',
+  ]);
   await page.clock.fastForward(6 * 60_000);
   await page.goto('/write-review');
   await expect(page.getByRole('textbox')).toBeEditable();
