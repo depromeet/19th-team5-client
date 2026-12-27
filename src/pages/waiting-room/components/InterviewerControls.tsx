@@ -23,7 +23,10 @@ import {
   useInterviewMemoStore,
 } from '@/stores/interview-room/interviewMemoStore';
 import type { InterviewMemo } from '@/types/interview-room/memo';
-import { saveInterviewMemo } from '@/utils/interviewMemoStorage';
+import {
+  getNextStoredFreeMemoNumber,
+  saveInterviewMemo,
+} from '@/utils/interviewMemoStorage';
 import * as styles from './InterviewerControls.css';
 import { getWrittenQuestions } from './MemberWrittenQuestions';
 
@@ -88,8 +91,20 @@ export function InterviewerControls({
   const save = useInterviewMemoStore((s) => s.saveMemo);
   const history = Object.values(memos ?? {});
   const part = memoTab ? 'free' : source;
+  // 자유 메모는 늘 새로 쓴다. 브라우저에 남은 번호와 겹치지 않게 둘 중 큰 번호 다음으로 둔다.
   const questionNumber = memoTab
-    ? 1 + history.filter((m) => m.part === 'free').length
+    ? Math.max(
+        1 +
+          Math.max(
+            0,
+            ...history
+              .filter((m) => m.part === 'free')
+              .map((m) => m.questionNumber),
+          ),
+        email && person
+          ? getNextStoredFreeMemoNumber(email, roomId, person.nickname)
+          : 1,
+      )
     : index + 1;
   const key = getMemoKey({ part, questionNumber });
   const draftKey = JSON.stringify([id, key]);

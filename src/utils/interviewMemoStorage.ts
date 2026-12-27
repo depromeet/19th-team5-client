@@ -113,6 +113,31 @@ export function saveInterviewMemo(
   }
 }
 
+/**
+ * 이 브라우저에 남긴 자유 메모 다음 번호. 새로고침하면 면접 중 메모 목록은 비지만
+ * 저장한 자유 메모는 남아 있으므로, 같은 번호로 덮어쓰지 않게 이어서 센다.
+ */
+export function getNextStoredFreeMemoNumber(
+  email: string,
+  roomId: string,
+  nickname: string,
+) {
+  try {
+    const memos = read(storageKey(email, roomId))?.byNickname[nickname] ?? {};
+    return (
+      1 +
+      Math.max(
+        0,
+        ...Object.values(memos)
+          .filter((memo) => memo.part === 'free')
+          .map((memo) => memo.questionNumber),
+      )
+    );
+  } catch {
+    return 1;
+  }
+}
+
 /** 면접자 닉네임별 메모. 읽을 수 없으면 빈 객체 */
 export function loadInterviewMemos(
   email: string,
