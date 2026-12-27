@@ -107,11 +107,14 @@ function MemberResult() {
           <section className={styles.card}>{notice}</section>
         ) : (
           <ResultView
+            key={JSON.stringify([email, id])}
             result={data}
             onLike={async ({ interviewerId }, liked) => {
               await setInterviewerLike(id, interviewerId, liked);
+              const queryKey = ['review', email, 'result', id];
+              await queryClient.cancelQueries({ queryKey, exact: true });
               queryClient.setQueryData<InterviewResult>(
-                ['review', email, 'result', id],
+                queryKey,
                 (current) => current && withLike(current, interviewerId, liked),
               );
             }}

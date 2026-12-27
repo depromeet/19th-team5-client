@@ -22,6 +22,8 @@ export type LikeHandler = (
   liked: boolean,
 ) => Promise<void>;
 
+type LikeStatus = 'pending' | 'send-error' | 'remove-error';
+
 /** 면접관별로 받은 키워드와 한 줄 평을 탭으로 나눠 보여 준다(EVL-03). */
 export function ResultFeedback({
   interviewers,
@@ -31,9 +33,26 @@ export function ResultFeedback({
   onLike: LikeHandler;
 }) {
   const [selected, select] = useState(0);
+  const [likeStatuses, setLikeStatuses] = useState<
+    Partial<Record<number, LikeStatus>>
+  >({});
   const getTabProps = useTabNavigation(interviewers.length, select);
   const index = interviewers[selected] ? selected : 0;
   const active = interviewers[index];
+
+  async function toggleLike(interviewer: ResultInterviewer) {
+    const { interviewerId, liked } = interviewer;
+    if (likeStatuses[interviewerId] === 'pending') return;
+    setLikeStatuses((current) => ({ ...current, [interviewerId]: 'pending' }));
+    let status: LikeStatus | undefined;
+    try {
+      await onLike(interviewer, !liked);
+    } catch {
+      status = liked ? 'remove-error' : 'send-error';
+    }
+    setLikeStatuses((current) => ({ ...current, [interviewerId]: status }));
+  }
+
   if (!active)
     return (
       <section className={resultStyles.section}>
@@ -73,10 +92,10 @@ export function ResultFeedback({
           <KeywordList keywords={active.keywords.map(toReceivedKeyword)} />
         </section>
         <InterviewerReview
-          key={active.interviewerId}
           interviewer={active}
           order={index + 1}
-          onLike={onLike}
+          likeStatus={likeStatuses[active.interviewerId]}
+          onToggleLike={() => void toggleLike(active)}
         />
       </div>
     </>
@@ -86,33 +105,17 @@ export function ResultFeedback({
 function InterviewerReview({
   interviewer,
   order,
-  onLike,
+  likeStatus,
+  onToggleLike,
 }: {
   interviewer: ResultInterviewer;
   order: number;
-  onLike: LikeHandler;
+  likeStatus?: LikeStatus;
+  onToggleLike: () => void;
 }) {
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
   const { liked, comment } = interviewer;
   // 탈퇴한 면접관에게는 좋아요를 보낼 수 없다(서버 404).
   const likable = interviewer.nickname !== null;
-
-  async function toggleLike() {
-    setPending(true);
-    setError('');
-    try {
-      await onLike(interviewer, !liked);
-    } catch {
-      setError(
-        liked
-          ? '좋아요를 거두지 못했어요. 다시 시도해 주세요.'
-          : '좋아요를 보내지 못했어요. 다시 시도해 주세요.',
-      );
-    } finally {
-      setPending(false);
-    }
-  }
 
   return (
     <section className={resultStyles.section}>
@@ -140,8 +143,8 @@ function InterviewerReview({
               variant={liked ? 'tinted' : 'outline'}
               size='small'
               aria-pressed={liked}
-              disabled={pending}
-              onClick={() => void toggleLike()}
+              disabled={likeStatus === 'pending'}
+              onClick={onToggleLike}
             >
               {liked ? (
                 <IconThumbUpFill size={16} aria-hidden />
@@ -154,9 +157,11 @@ function InterviewerReview({
         </div>
         {comment && <p className={resultStyles.comment}>{comment}</p>}
       </div>
-      {error && (
+      {(likeStatus === 'send-error' || likeStatus === 'remove-error') && (
         <p className={styles.error} role='alert'>
-          {error}
+          {likeStatus === 'remove-error'
+            ? '좋아요를 거두지 못했어요. 다시 시도해 주세요.'
+            : '좋아요를 보내지 못했어요. 다시 시도해 주세요.'}
         </p>
       )}
     </section>

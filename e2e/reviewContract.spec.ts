@@ -1,6 +1,14 @@
 import { expect } from '@playwright/test';
 import { test } from './support/contract.ts';
 
+function delayResponse() {
+  let release = () => {};
+  const promise = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { promise, release };
+}
+
 test('Member retries pending results and reads room evaluation status', async ({
   page,
 }) => {
@@ -137,6 +145,136 @@ test('Member retries pending results and reads room evaluation status', async ({
     await page.goto(`/received-review?reservationId=${status}`);
     await expect(page.getByRole('status')).toContainText(notice);
   }
+});
+
+test('keeps like requests across tabs and cancels stale result refreshes', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('moing:session', 'test'));
+  await page.route('**/api/v1/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/reissue'))
+      return route.fulfill({ json: { accessToken: 'test' } });
+    if (path.endsWith('/members/me'))
+      return route.fulfill({
+        json: {
+          email: 'member@example.test',
+          nickname: 'Member',
+          avatarId: 1,
+          careerLevel: 'UNDER_1Y',
+          createdAt: '2026-12-01T00:00:00Z',
+        },
+      });
+    return route.fulfill({ json: { items: [], ticketBalance: 2 } });
+  });
+  const resultPath = '/api/v1/reservations/112/result';
+  let refreshGate: Promise<void> | undefined;
+  let liked = false;
+  await page.route(`**${resultPath}`, async (route) => {
+    const result = {
+      room: {
+        title: '디자인 면접',
+        scheduleType: 'REGULAR',
+        startsAt: '2026-12-08T10:00:00Z',
+        startedAt: null,
+        endedAt: '2026-12-08T10:50:00Z',
+        durationMinutes: 30,
+      },
+      resultOpenedAt: '2026-12-08T11:00:00Z',
+      interviewers: [
+        {
+          interviewerId: 701,
+          liked,
+          nickname: '단단한 곰',
+          avatarId: 1,
+          keywords: [],
+          comment: null,
+        },
+        {
+          interviewerId: 702,
+          liked: false,
+          nickname: '차분한 수달',
+          avatarId: 2,
+          keywords: [],
+          comment: null,
+        },
+      ],
+      questions: [],
+      intervieweeCount: 1,
+      interviewerCount: 0,
+      ticketBalance: 2,
+    };
+    await refreshGate;
+    await route.fulfill({ json: result });
+  });
+  const firstLike = delayResponse();
+  const methods: string[] = [];
+  await page.route('**/api/v1/reservations/112/likes/701', async (route) => {
+    const method = route.request().method();
+    methods.push(method);
+    if (methods.length === 1) {
+      await firstLike.promise;
+      return route.fulfill({ status: 500, json: {} });
+    }
+    liked = method === 'PUT';
+    return route.fulfill({ status: 204 });
+  });
+  const resultUrl = '/received-review?reservationId=112';
+  await page.goto(resultUrl);
+  const tab1 = page.getByRole('tab', { name: '면접관 1' });
+  const tab2 = page.getByRole('tab', { name: '면접관 2' });
+  const button = page.getByRole('button', { name: '좋아요 보내기' });
+  const alert = page.getByRole('alert');
+  const firstResponse = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/likes/701') && response.status() === 500,
+  );
+  await button.click();
+  try {
+    await tab2.click();
+    await expect(button).toBeEnabled();
+    await tab1.click();
+    await expect(button).toBeDisabled();
+    await tab2.click();
+  } finally {
+    firstLike.release();
+  }
+  await firstResponse;
+  await expect(alert).toHaveCount(0);
+  await tab1.click();
+  await expect(alert).toContainText('좋아요를 보내지 못했어요.');
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+
+  for (const pressed of ['true', 'false']) {
+    const refresh = delayResponse();
+    await page.getByRole('link', { name: '다른 면접 예약' }).click();
+    await expect(page).toHaveURL('/reservations');
+    await expect(
+      page.getByRole('heading', { name: '오늘, 어떤 면접을 해볼까요?' }),
+    ).toBeVisible();
+    refreshGate = refresh.promise;
+    try {
+      const requested = page.waitForRequest((request) =>
+        request.url().endsWith(resultPath),
+      );
+      await page.goBack();
+      await expect(page).toHaveURL(resultUrl);
+      const staleRequest = await requested;
+      const cancelled = page.waitForEvent(
+        'requestfailed',
+        (request) => request === staleRequest,
+      );
+      await button.click();
+      await expect(button).toHaveAttribute('aria-pressed', pressed);
+      await cancelled;
+      await expect(alert).toHaveCount(0);
+    } finally {
+      refreshGate = undefined;
+      refresh.release();
+    }
+    await expect(button).toHaveAttribute('aria-pressed', pressed);
+  }
+  expect(methods).toEqual(['PUT', 'PUT', 'DELETE']);
 });
 
 for (const outcome of ['created', 'duplicate', 'closed'] as const) {
