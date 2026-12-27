@@ -253,8 +253,10 @@ test('자유방 예약 확인은 면접권 차감이나 노쇼 제한을 안내�
     waitingRoomOpensAt: opens,
     cancelableUntil: null,
   };
-  await page.route('**/api/v1/interview-rooms/196', (route) =>
-    route.fulfill({ json: { ...room, myReservationId: booked ? 233 : null } }),
+  await page.route('**/api/v1/interview-rooms?*', (route) =>
+    route.fulfill({
+      json: { items: [{ ...room, myReservationId: booked ? 233 : null }] },
+    }),
   );
   await page.route('**/api/v1/reservations', (route) => {
     if (route.request().method() === 'POST') {
@@ -268,10 +270,13 @@ test('자유방 예약 확인은 면접권 차감이나 노쇼 제한을 안내�
     return route.fulfill({ json: { items: booked ? [receipt] : [] } });
   });
   await page.goto('/reservations/rooms/196');
-  await expect(page.getByText('99:99 (자유방)')).toBeVisible();
-  await page.getByRole('button', { name: '면접자로 예약' }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('면접권을 사용하지 않아요');
+  await expect(page).toHaveURL('/lobby/booking');
+  await page.getByRole('button', { name: '역할 선택 완료' }).click();
+  const row = page.getByRole('row', { name: /운영자 자유방/ });
+  await expect(row).toContainText('99:99');
+  await row.getByRole('button', { name: '예약하기' }).click();
+  const dialog = page.getByRole('dialog').last();
+  await expect(dialog).toContainText('면접권 없이 참여해요');
   await dialog.getByRole('button', { name: '예약하기' }).click();
   await expect(dialog).toContainText('면접 예약이 완료됐어요');
   await expect(dialog).toContainText('면접 종료 전까지 입장할 수 있어요');
