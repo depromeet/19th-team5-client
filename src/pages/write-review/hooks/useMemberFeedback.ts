@@ -16,6 +16,7 @@ import type {
   FeedbackMemo,
   InterviewFeedback,
 } from '@/types/review';
+import { toSingleLineComment } from '@/utils/feedbackComment';
 import { getFeedbackDraftKey } from '@/utils/feedbackDraftStorage';
 import {
   loadInterviewMemos,
@@ -105,7 +106,8 @@ export function useMemberFeedback(roomId: string) {
           intervieweeId: Number(id),
           goodKeywords: draft.strengths,
           improvementKeywords: draft.improvements,
-          comment: draft.comment.trim() || null,
+          // 예전에 저장한 작성 중 평가표에는 제어 문자가 남아 있을 수 있다.
+          comment: toSingleLineComment(draft.comment).trim() || null,
         });
         return { ticketGranted: result.ticketGranted === 1 };
       },

@@ -9,7 +9,10 @@ import type {
   FeedbackDraft,
   InterviewFeedback,
 } from '@/types/review';
-import { getFeedbackCommentError } from '@/utils/feedbackComment';
+import {
+  getFeedbackCommentError,
+  toSingleLineComment,
+} from '@/utils/feedbackComment';
 import { emptyFeedback, hasValidFeedbackKeywords } from '@/utils/feedbackDraft';
 import {
   clearFeedbackDrafts,
@@ -135,8 +138,7 @@ export function useFeedbackEditor(sheet: InterviewFeedback, api: FeedbackApi) {
   }
 
   function edit(id: string, draft: FeedbackDraft) {
-    // 서버는 한 줄 평의 줄바꿈을 받지 않는다. 붙여 넣은 줄바꿈은 띄어쓰기로 바꾼다.
-    const next = { ...draft, comment: draft.comment.replace(/[\r\n]+/g, ' ') };
+    const next = { ...draft, comment: toSingleLineComment(draft.comment) };
     store.getState().editDraft(id, next);
     setNotice(undefined);
     persist(store.getState().drafts);

@@ -103,6 +103,8 @@ test('키워드 규칙과 한 줄 평을 검사한다', async ({ page }) => {
   await expect(comment).toBeFocused();
   await comment.fill('첫 줄\n둘째 줄');
   await expect(comment).toHaveValue('첫 줄 둘째 줄');
+  await comment.fill('전달력\t좋아요');
+  await expect(comment).toHaveValue('전달력 좋아요');
 });
 
 test('작성 중인 평가표는 브라우저에 자동 저장하고 이탈 전에 확인한다', async ({

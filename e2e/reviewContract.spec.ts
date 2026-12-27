@@ -94,7 +94,11 @@ test('Member retries pending results and reads room evaluation status', async ({
 
 type Outcome = 'created' | 'duplicate' | 'closed' | 'partial' | 'unscheduled';
 
-async function openSheet(page: Page, outcome: Outcome) {
+async function openSheet(
+  page: Page,
+  outcome: Outcome,
+  { fillKeywords = true } = {},
+) {
   await page.addInitScript(() => {
     localStorage.setItem('moing:session', 'test');
     // 면접 중 남긴 메모는 같은 계정·면접방의 닉네임으로 이어 붙인다.
@@ -203,7 +207,7 @@ async function openSheet(page: Page, outcome: Outcome) {
   });
   await page.goto('/write-review?roomId=31');
   if (outcome === 'unscheduled') return posts;
-  for (const { nickname } of interviewees) {
+  for (const { nickname } of fillKeywords ? interviewees : []) {
     const section = page.getByRole('region', { name: nickname, exact: true });
     await section.getByText('구체적인 사례', { exact: true }).click();
     await section.getByText('근거가 부족해요', { exact: true }).click();
@@ -310,4 +314,33 @@ test('waits for the deadline before a free room starts', async ({ page }) => {
   await expect(page.getByRole('timer')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '제출하기' })).toHaveCount(0);
   expect(posts).toHaveLength(0);
+});
+
+test('strips control characters left in a saved draft before sending', async ({
+  page,
+}) => {
+  // 탭을 거르기 전에 이 브라우저에 저장된 작성 중 평가표
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'moing:feedback-drafts:v1:["reader@example.test","31"]',
+      JSON.stringify({
+        deadline: Date.now() + 600_000,
+        drafts: {
+          501: {
+            strengths: ['SPECIFIC_EXAMPLE'],
+            improvements: ['LACKS_EVIDENCE'],
+            comment: '전달력\t좋아요',
+          },
+        },
+      }),
+    );
+  });
+  // 고치지 않고 그대로 내야 저장된 값이 제출 경로로 간다.
+  const posts = await openSheet(page, 'created', { fillKeywords: false });
+  await expect(
+    page.getByRole('dialog', { name: /면접권 1장을 지급합니다/ }),
+  ).toBeVisible();
+  expect(posts).toEqual([
+    { intervieweeId: 501, ...expectedBody, comment: '전달력 좋아요' },
+  ]);
 });
