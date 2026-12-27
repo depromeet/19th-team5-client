@@ -248,12 +248,17 @@ test('Member profile, experience, free-text letter and PDF follow the member con
       json: {
         room: {
           title: '참석한 디자인 면접',
+          scheduleType: 'REGULAR',
           startsAt: new Date().toISOString(),
+          startedAt: null,
+          endedAt: new Date().toISOString(),
+          durationMinutes: 30,
         },
-        keywords: [],
-        comments: [],
+        resultOpenedAt: new Date().toISOString(),
+        interviewers: [],
         questions: [],
-        activityLevel: { current: 1, name: '새싹' },
+        intervieweeCount: 1,
+        interviewerCount: 0,
         ticketBalance: 1,
       },
     }),
@@ -271,28 +276,46 @@ test('Member profile, experience, free-text letter and PDF follow the member con
       json: {
         room: {
           title: '참석한 디자인 면접',
+          scheduleType: 'REGULAR',
           startsAt: new Date().toISOString(),
+          startedAt: null,
+          endedAt: new Date().toISOString(),
+          durationMinutes: 30,
         },
-        comments: [
-          { interviewerLabel: '면접관 2', text: '두 번째 평가' },
-          { interviewerLabel: '면접관 1', text: '첫 번째 평가' },
-        ],
-        keywords: [
-          { label: '합산 키워드', type: 'GOOD', count: 2 },
+        resultOpenedAt: new Date().toISOString(),
+        interviewers: [
           {
-            label: '구체적인 사례',
-            type: 'GOOD',
-            count: 1,
-            interviewerLabel: '면접관 1',
+            interviewerId: 801,
+            liked: false,
+            nickname: '첫 면접관',
+            avatarId: 1,
+            keywords: [
+              {
+                code: 'SPECIFIC_EXAMPLE',
+                label: '구체적인 사례',
+                type: 'GOOD',
+              },
+            ],
+            comment: '첫 번째 평가',
           },
           {
-            label: '근거가 부족해요',
-            type: 'IMPROVEMENT',
-            count: 1,
-            interviewerLabel: '면접관 2',
+            interviewerId: 802,
+            liked: false,
+            nickname: null,
+            avatarId: null,
+            keywords: [
+              {
+                code: 'LACKS_EVIDENCE',
+                label: '근거가 부족해요',
+                type: 'IMPROVEMENT',
+              },
+            ],
+            comment: '두 번째 평가',
           },
         ],
         questions: [],
+        intervieweeCount: 1,
+        interviewerCount: 0,
         ticketBalance: 1,
       },
     }),
@@ -300,9 +323,10 @@ test('Member profile, experience, free-text letter and PDF follow the member con
   await page.reload();
   await expect(page.getByText('첫 번째 평가')).toBeVisible();
   await expect(page.getByText('구체적인 사례')).toBeVisible();
-  await expect(page.getByText('합산 키워드')).toHaveCount(0);
   await page.getByRole('tab', { name: '면접관 B' }).click();
   await expect(page.getByText('두 번째 평가')).toBeVisible();
+  // 탈퇴한 면접관은 닉네임이 없어 기본 이름으로 보여 준다.
+  await expect(page.getByText('탈퇴한 면접관')).toBeVisible();
   await expect(page.getByText('근거가 부족해요')).toBeVisible();
   await expect(page.getByText('구체적인 사례')).toHaveCount(0);
   await expect(page.getByText(/명이 체크했어요/)).toHaveCount(0);
