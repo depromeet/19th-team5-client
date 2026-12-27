@@ -86,10 +86,9 @@ const seatPromptInset: ScreenInset = {
   left: 24,
 };
 
-/** 참가자 목록은 나, 다른 면접자, 면접관 순서로 둔다. */
+/** 참가자 목록은 면접자, 면접관 순서로 두고 같은 역할 안에서는 나를 앞에 둔다. */
 function listOrder({ isMe, role }: LiveParticipant) {
-  if (isMe) return 0;
-  return role === 'interviewee' ? 1 : 2;
+  return (role === 'interviewee' ? 0 : 2) + (isMe ? 0 : 1);
 }
 
 /** 회원 면접실의 3D 장면과 역할별 진행 화면. */
