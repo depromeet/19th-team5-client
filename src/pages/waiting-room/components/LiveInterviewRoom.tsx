@@ -12,9 +12,10 @@ import { interviewPaths } from '@/constants/common/paths';
 import { shortcuts } from '@/constants/space/shortcuts';
 import { useNow } from '@/hooks/common/useNow';
 import { useKeyboardShortcut } from '@/hooks/space/useKeyboardShortcut';
-import type {
-  emptyRoom,
-  RoomParticipant,
+import {
+  type emptyRoom,
+  getRoomAvatar,
+  type RoomParticipant,
 } from '@/hooks/waiting-room/roomSnapshot';
 import { InterviewEndDialog } from '@/pages/interview-room/components/InterviewEndDialog';
 import {
@@ -338,7 +339,11 @@ export function LiveInterviewRoom({
         )
       )}
       {isFinished && interviewer && (
-        <InterviewerEnd roomId={roomId} free={free} />
+        <InterviewerEnd
+          roomId={roomId}
+          free={free}
+          avatar={getRoomAvatar(self)}
+        />
       )}
       {isFinished && !interviewer && (
         <InterviewEndDialog

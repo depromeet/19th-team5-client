@@ -1,3 +1,5 @@
+import type { Avatar } from '@/types/signup';
+
 /** 자기소개서 한 문항. 서버 자기소개서는 문항 제목 없이 본문만 온다. */
 export type ResumeAnswer = { question?: string; answer: string };
 
@@ -26,6 +28,7 @@ export type CandidatePortfolio =
 export type Candidate = {
   id: string;
   label: string;
+  avatar?: Avatar;
   summary: string;
   resume: readonly ResumeAnswer[];
   /** 서버에서 받은 서류에만 있다. 있으면 이력·포트폴리오 탭을 연다. */

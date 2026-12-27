@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { test } from '../support/contract.ts';
 import { installFakeMicrophone } from '../support/fakeMicrophone.ts';
 import { mockRoomAccess, passMicTest } from '../support/memberRoom.ts';
@@ -26,6 +26,7 @@ const interviewees = [
   {
     intervieweeId: 7,
     nickname: '차분한 수달',
+    avatarId: 2,
     careerLevel: 'UNDER_1Y',
     activityLevel: { name: 'Lv.2' },
     coverLetters: [{ content: '사용자 인터뷰로 예약 완료율을 높였어요.' }],
@@ -56,6 +57,7 @@ const interviewees = [
   {
     intervieweeId: 9,
     nickname: '단단한 곰',
+    avatarId: 1,
     careerLevel: 'OVER_3Y',
     coverLetters: [{ content: '디자인 시스템을 처음부터 만들었어요.' }],
     experiences: [],
@@ -127,6 +129,15 @@ async function mockDocuments(page: Page, status = 200) {
   return requested;
 }
 
+async function expectPortraits(dialog: Locator, current: string, next: string) {
+  const profile = dialog.getByRole('tabpanel').locator('img');
+  const switcher = dialog.getByRole('button', {
+    name: /로 변경$|질문 작성하기$/,
+  });
+  await expect(profile).toHaveAttribute('src', current);
+  await expect(switcher.locator('img')).toHaveAttribute('src', next);
+}
+
 test('실시간 면접관 대기실에서 작성한 질문지와 면접자 서류를 읽고 편집 진입할 수 있다', async ({
   browser,
   baseURL,
@@ -163,6 +174,9 @@ test('실시간 면접관 대기실에서 작성한 질문지와 면접자 서�
     await summary.getByRole('button', { name: '상세보기' }).click();
     const sheet = interviewer.getByRole('dialog', { name: '작성한 질문지' });
     await expect(sheet).toBeVisible();
+    const otter = '/images/signup/girlProfile.png';
+    const bear = '/images/signup/boyProfile.png';
+    await expectPortraits(sheet, otter, bear);
     await expect(sheet.getByText('면접 시작까지')).toBeVisible();
     await expect(sheet.getByText('신입 · Lv.2')).toBeVisible();
     await expect(sheet.getByText('자기소개서 1')).toBeVisible();
@@ -216,6 +230,7 @@ test('실시간 면접관 대기실에서 작성한 질문지와 면접자 서�
     expect(expiredRequested).toBe(false);
     await expired.getByRole('button', { name: '포트폴리오 닫기' }).click();
     await sheet.getByRole('button', { name: '단단한 곰로 변경' }).click();
+    await expectPortraits(sheet, bear, otter);
     await expect(sheet.getByText('3년 이상', { exact: true })).toBeVisible();
     await sheet.getByRole('tab', { name: '이력 · 포트폴리오' }).click();
     await expect(
@@ -241,6 +256,11 @@ test('실시간 면접관 대기실에서 작성한 질문지와 면접자 서�
     await expect(
       editor.getByText('디자인 시스템을 처음부터 만들었어요.'),
     ).toBeVisible();
+    await expectPortraits(editor, bear, otter);
+    await editor
+      .getByRole('button', { name: '차분한 수달 질문 작성하기' })
+      .click();
+    await expectPortraits(editor, otter, bear);
     await interviewer.keyboard.press('Escape');
     await interviewer
       .getByRole('dialog', { name: '작성한 질문은 저장돼요' })

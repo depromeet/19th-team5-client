@@ -3,6 +3,7 @@ import { apiClient } from './client';
 export type CandidateDocument = {
   intervieweeId: number;
   nickname: string;
+  avatarId: 1 | 2 | null;
   careerLevel: string;
   activityLevel?: { name: string };
   coverLetters: { content: string }[];

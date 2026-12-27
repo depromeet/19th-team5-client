@@ -33,10 +33,3 @@ export const title = style({
 
 /** Figma의 다이얼로그는 제목과 보조 문구를 가운데 정렬한다. */
 export const centeredText = style({ textAlign: 'center' });
-
-export const nextAvatar = style({
-  width: space[32],
-  height: space[32],
-  backgroundSize: '101.36px 50.69px',
-  backgroundPosition: '-4.66px -6px',
-});

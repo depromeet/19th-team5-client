@@ -7,18 +7,22 @@ import { centeredText } from '@/components/common/Dialog.css';
 import { InterviewSummary } from '@/components/interview/InterviewSummary';
 import { interviewPaths, myPagePaths } from '@/constants/common/paths';
 import { isDemoRoom } from '@/constants/demoRoom';
+import { getCharacterPortrait } from '@/constants/space/characterModels';
 import { useNow } from '@/hooks/common/useNow';
 import * as styles from '@/pages/interview-room/components/InterviewEndDialog.css';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
+import type { Avatar } from '@/types/signup';
 import { formatTime } from '@/utils/formatTime';
 
 export function InterviewerEnd({
   roomId,
   free,
+  avatar,
 }: {
   roomId: string;
   free: boolean;
+  avatar: Avatar;
 }) {
   const demo = !free && isDemoRoom(roomId);
   const email = useAuthStore((s) => s.email);
@@ -38,7 +42,7 @@ export function InterviewerEnd({
       <div className={styles.avatar}>
         <img
           className={styles.avatarImage}
-          src='/images/kimDaeriProfile.png'
+          src={getCharacterPortrait('interviewer', avatar)}
           alt=''
         />
       </div>
