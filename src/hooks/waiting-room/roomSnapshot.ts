@@ -7,6 +7,7 @@ export type RoomParticipant = {
 };
 export type Movement = { x: number; z: number; yawRad: number; pose: string };
 export type AvatarPosition = Movement & { participantId: string };
+export type InterviewCancelReason = 'INSUFFICIENT_PARTICIPANTS' | 'ROLE_EMPTY';
 type InterviewSnapshot = {
   stage: string;
   seatedParticipantIds: string[];
@@ -23,11 +24,20 @@ type InterviewSnapshot = {
   /** 착석 시간 1분이 지나 아직 앉지 않은 면접자를 서버가 앉혔는지 */
   autoSeated: boolean;
   /** 면접이 취소된 사유. `CANCELED` 단계에서만 서버가 알려 준다. */
-  cancelReason?: string;
+  cancelReason?: InterviewCancelReason;
 };
 
 function object(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object';
+}
+// Go의 빈 착석 목록은 nil slice라 JSON null로 전달될 수 있다.
+export function isSeatedParticipantIds(
+  value: unknown,
+): value is string[] | null {
+  return (
+    value === null ||
+    (Array.isArray(value) && value.every((id) => typeof id === 'string'))
+  );
 }
 function participant(value: unknown): value is RoomParticipant {
   return (
@@ -114,8 +124,7 @@ export function roomSnapshot(
       } = payload;
       if (
         typeof stage !== 'string' ||
-        !Array.isArray(seatedParticipantIds) ||
-        !seatedParticipantIds.every((id) => typeof id === 'string')
+        !isSeatedParticipantIds(seatedParticipantIds)
       )
         return room;
       // 서버 시각과 이 기기 시계의 차이를 빼서 이 기기 시계 기준 시각으로 바꾼다.
@@ -144,13 +153,17 @@ export function roomSnapshot(
         notice: '',
         interview: {
           stage,
-          seatedParticipantIds,
+          seatedParticipantIds: seatedParticipantIds ?? [],
           currentQuestion: question,
           startedAt: toLocalTime(stageStartTime),
           endsAt: toLocalTime(stageEndTime),
           autoSeated: autoSeated === true,
           cancelReason:
-            typeof cancelReason === 'string' ? cancelReason : undefined,
+            stage === 'CANCELED' &&
+            (cancelReason === 'INSUFFICIENT_PARTICIPANTS' ||
+              cancelReason === 'ROLE_EMPTY')
+              ? cancelReason
+              : undefined,
         },
       };
     }

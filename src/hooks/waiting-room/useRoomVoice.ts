@@ -198,6 +198,10 @@ export function useRoomVoice(channel: WebSocket | null) {
       if (options?.muted !== undefined) setMuted(options.muted);
       setAttempt((n) => n + 1);
     },
+    joinMuted: () => {
+      setMuted(true);
+      setAttempt((n) => n + 1);
+    },
     leave: () => {
       setAttempt(0);
       setMuted(false);

@@ -157,7 +157,13 @@ export const questionHint = style({
   display: 'none',
   margin: 0,
   color: color.primary[600],
-  selectors: { [`${questionField}:focus-within &`]: { display: 'block' } },
+  selectors: {
+    [`${questionField}:focus-within &`]: { display: 'block' },
+    [`${questionField}[data-invalid] &`]: {
+      display: 'block',
+      color: color.danger[500],
+    },
+  },
 });
 export const field = style({ marginBottom: space[8] });
 globalStyle(`${field}:not(:focus-within):not([data-invalid]) > p`, {

@@ -2,6 +2,7 @@ import { useReducer, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { offlineAuth } from '@/apis/client';
 import { CountDown } from '@/components/common/CountDown';
+import { QuestionSheetOverlay } from '@/components/question-sheet/QuestionSheetOverlay';
 import { WrittenQuestionsOverlay } from '@/components/question-sheet/WrittenQuestionsOverlay';
 import { interviewPaths, reservationPaths } from '@/constants/common/paths';
 import { useNetworkStatus } from '@/hooks/common/useNetworkStatus';
@@ -39,6 +40,7 @@ type WaitingRoomProps = {
   interviewRole: InterviewRole;
   title: string;
   untilStart: number;
+  startsAt: number;
   lobbyPath: string;
 };
 type WaitingRoomEntryProps = Pick<WaitingRoomProps, 'interviewId'>;
@@ -72,6 +74,7 @@ function ReservedWaitingRoom({ interviewId }: WaitingRoomEntryProps) {
       interviewRole={reservation.role}
       title={`${formatRoomTime(room.startsAt)} ${room.title}`}
       untilStart={Math.ceil((room.startsAt - now) / 1000)}
+      startsAt={room.startsAt}
       lobbyPath='/lobby'
     />
   );
@@ -87,6 +90,7 @@ function WaitingRoom({
   interviewRole: role,
   title,
   untilStart,
+  startsAt,
   lobbyPath,
 }: WaitingRoomProps) {
   const navigate = useNavigate();
@@ -100,7 +104,9 @@ function WaitingRoom({
   const setConsent = useRecordingConsentStore((state) => state.setConsent);
   // 다시 연결하기: 실시간 연결이 없는 프로토타입에서는 연결 상태를 다시 읽기만 한다.
   const [, recheckConnection] = useReducer((count: number) => count + 1, 0);
-  const [panel, setPanel] = useState<'npc' | 'document' | null>(null);
+  const [panel, setPanel] = useState<'npc' | 'document' | 'editor' | null>(
+    null,
+  );
   // 카운트다운은 한 번 시작하면 남은 시간이 다시 늘어도 멈추지 않는다.
   const [countdownFrom, setCountdownFrom] = useState<number | null>(null);
   if (countdownFrom === null && untilStart <= startCountdownSeconds) {
@@ -109,6 +115,13 @@ function WaitingRoom({
   const isStarting = countdownFrom !== null;
 
   const isInterviewer = role === 'interviewer';
+  const canEdit = isInterviewer && isMicReady && !isStarting && isOnline;
+  const [editingCandidateId, setEditingCandidateId] = useState<string>();
+  const openEditor = (candidateId?: string) => {
+    if (!canEdit) return;
+    setEditingCandidateId(candidateId);
+    setPanel('editor');
+  };
   // 대기실이 역할마다 따로 있어서 같은 역할 참가자만 보여준다.
   const participants = getRoomParticipants(role, isMicReady).filter(
     (participant) => participant.role === role,
@@ -179,6 +192,11 @@ function WaitingRoom({
                 ]),
               )}
               onOpen={openDocument}
+              onEdit={canEdit ? () => openEditor() : undefined}
+              missingQuestions={candidates.some(
+                ({ id }) => !questionsByCandidate[id].length,
+              )}
+              isDetailOpen={panel === 'document' || panel === 'editor'}
             />
           ) : (
             <ResumePeek resume={myResume} onOpenDetail={openDocument} />
@@ -214,12 +232,27 @@ function WaitingRoom({
           candidates={candidates}
           remainingSeconds={untilStart}
           onClose={closePanel}
+          onEdit={canEdit ? openEditor : undefined}
         />
       ) : (
         <MyResumeOverlay
           isOpen={!isStarting && panel === 'document'}
           resume={myResume}
           remainingSeconds={untilStart}
+          onClose={closePanel}
+        />
+      )}
+      {canEdit && panel === 'editor' && (
+        <QuestionSheetOverlay
+          isOpen
+          interviewId={interviewId}
+          candidates={candidates}
+          initialCandidateId={editingCandidateId}
+          closesAt={startsAt - startCountdownSeconds * 1000}
+          timerLabel='면접 시작까지'
+          remainingSeconds={untilStart}
+          exitLabel='대기실로 돌아가기'
+          finishDescription='면접 시작 전까지 질문을 수정하거나 추가할 수 있어요.'
           onClose={closePanel}
         />
       )}

@@ -82,7 +82,7 @@ export const document = style({
   '@media': { '(max-height: 700px)': { bottom: space[16] } },
 });
 
-globalStyle(`${document} .${preview.counts}`, {
+globalStyle(`${document} .${peek.questionCounts}`, {
   background: `${color.sky[300]}21`,
   color: color.neutral[500],
   paddingTop: space[12],
@@ -90,11 +90,11 @@ globalStyle(`${document} .${preview.counts}`, {
     '(max-height: 540px) and (max-width: 767px)': { display: 'none' },
   },
 });
-globalStyle(`${document} .${preview.row} strong`, {
+globalStyle(`${document} .${peek.questionCounts} dd`, {
   ...typography.bodySStrong,
 });
 globalStyle(
-  `${document} section:not(.${preview.root}) .${preview.row} strong`,
+  `${document} section:not(.${preview.root}) .${peek.questionCounts} dd`,
   {
     color: color.periwinkle[700],
   },

@@ -1,11 +1,14 @@
 import { IconChevronLeftLine } from '@karrotmarket/react-monochrome-icon';
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import type { RoomRole } from '@/apis/roomApi';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
+import { interviewPaths } from '@/constants/common/paths';
 import { useCurrentMember } from '@/hooks/reservation/useMemberReservations';
+import { TicketImage } from '@/pages/reservation/components/BookingTicket';
+import * as ticket from '@/pages/reservation/components/BookingTicket.css';
 import { MemberRoomList } from '@/pages/reservation/components/MemberRooms';
-import { RoomRequestQuota } from '@/pages/reservation/components/RoomRequestQuota';
 import * as roles from '@/pages/reservation/RoleSelectionPage.css';
 import * as s from './LobbyBooking.css';
 
@@ -19,14 +22,16 @@ const choices = {
   },
   INTERVIEWER: {
     name: '면접관',
-    description: '좋은 답변을 듣는 눈을 길러요.',
+    description: '답변을 평가하고 사고하는 능력을 길러요.',
     hint: '질문 카드를 고르고 피드백 남기기',
     detail: '질문을 고르고 면접자의 답변에 피드백을 남겨요.',
     portrait: '/images/kimDaeriProfile.png',
   },
 };
 
-export function LobbyBooking({ close }: { close: () => void }) {
+export function LobbyBooking() {
+  const navigate = useNavigate();
+  const close = () => navigate(interviewPaths.lobbyHome, { replace: true });
   const [role, setRole] = useState<RoomRole>('INTERVIEWEE');
   const member = useCurrentMember();
   const [prompt, setPrompt] = useState<'tickets' | 'interviewer' | null>(null);
@@ -36,12 +41,8 @@ export function LobbyBooking({ close }: { close: () => void }) {
     else setConfirmed(true);
   }
   const [confirmed, setConfirmed] = useState(false);
-  const [request, setRequest] = useState<{ date: string; hour: string } | null>(
-    null,
-  );
   function back() {
-    if (request) setRequest(null);
-    else if (confirmed) setConfirmed(false);
+    if (confirmed) setConfirmed(false);
     else close();
   }
   return (
@@ -53,34 +54,18 @@ export function LobbyBooking({ close }: { close: () => void }) {
           className={s.back}
           onClick={back}
         >
-          <IconChevronLeftLine size={22} />
+          <IconChevronLeftLine size={32} />
         </button>
-        {request
-          ? '시간대와 방 제목을 입력해주세요.'
-          : confirmed
-            ? '원하는 시간대에 방을 예약해요'
-            : '어느 역할로 참여해볼까요?'}
+        {confirmed
+          ? '원하는 시간대에 방을 예약해요'
+          : '어느 역할로 참여해볼까요?'}
       </Dialog.Header>
       <Dialog.Body>
         {confirmed ? (
-          <>
-            <div hidden={!!request}>
-              <MemberRoomList
-                selectedRole={role}
-                onRequest={(date, hour) => setRequest({ date, hour })}
-              />
-            </div>
-            {request && (
-              <RoomRequestQuota
-                onDone={back}
-                initialDate={request.date}
-                initialHour={request.hour}
-              />
-            )}
-          </>
+          <MemberRoomList selectedRole={role} />
         ) : (
-          <div className={roles.layout}>
-            <fieldset className={roles.choices} aria-label='역할 선택'>
+          <div className={s.layout}>
+            <fieldset className={s.choices} aria-label='역할 선택'>
               {(['INTERVIEWEE', 'INTERVIEWER'] as const).map((value) => {
                 const option = choices[value];
                 return (
@@ -94,12 +79,12 @@ export function LobbyBooking({ close }: { close: () => void }) {
                   >
                     <span className={roles.copy}>
                       <span>
-                        <strong className={roles.name}>{option.name}</strong>
+                        <strong className={s.name}>{option.name}</strong>
                         <span className={s.description}>
                           {option.description}
                         </span>
                       </span>
-                      <span className={roles.hint}>{option.hint}</span>
+                      <span className={s.hint}>{option.hint}</span>
                     </span>
                     <img src={option.portrait} className={s.portrait} alt='' />
                   </button>
@@ -111,10 +96,10 @@ export function LobbyBooking({ close }: { close: () => void }) {
                 {role === 'INTERVIEWEE' ? '면접자로' : '면접관으로'} 참여할게요
               </h3>
               <p>{choices[role].detail}</p>
-              <Button variant='dark' onClick={confirmRole}>
+              <Button size='large' variant='dark' onClick={confirmRole}>
                 역할 선택 완료
               </Button>
-              <Button variant='outline' onClick={close}>
+              <Button size='large' variant='outline' onClick={close}>
                 닫기
               </Button>
             </aside>
@@ -124,21 +109,22 @@ export function LobbyBooking({ close }: { close: () => void }) {
       {prompt && (
         <Dialog
           isOpen
-          className={s.rolePrompt}
+          className={ticket.dialog}
           onCancel={() => setPrompt(null)}
           closedby='closerequest'
         >
+          {prompt === 'tickets' && <TicketImage shortage />}
           <Dialog.Header>
             {prompt === 'tickets'
-              ? '면접권이 똑 떨어졌어요'
+              ? '면접권이 다 떨어졌어요'
               : '이번엔 내가 면접관이에요'}
           </Dialog.Header>
           {prompt === 'tickets' ? (
             <Dialog.Description>
-              면접관으로 참여하고 면접권을 받아 보세요.
+              면접관으로 참여해 담당 평가를 모두 제출하면 면접권 1장을 받아요.
             </Dialog.Description>
           ) : (
-            <Dialog.Body>
+            <Dialog.Body className={s.promptContent}>
               <div className={s.preview}>
                 <span>
                   <img
@@ -154,17 +140,27 @@ export function LobbyBooking({ close }: { close: () => void }) {
                 <b aria-hidden>→</b>
                 <span>
                   <img alt='' src={choices.INTERVIEWER.portrait} />
-                  면접관에게 보이는 모습
+                  면접자에게 보여질 모습
                 </span>
               </div>
-              <p>면접 참여 완료 후 면접권 1장 지급 예정</p>
+              <dl className={ticket.facts}>
+                <dt>면접권</dt>
+                <dd data-balance>담당 평가를 모두 제출하면 1장 지급</dd>
+                <dt>취소</dt>
+                <dd>면접 1시간 전까지</dd>
+              </dl>
             </Dialog.Body>
           )}
-          <Dialog.Footer className={s.promptActions}>
-            <Button variant='secondary' onClick={() => setPrompt(null)}>
+          <Dialog.Footer className={ticket.actions}>
+            <Button
+              size='large'
+              variant='secondary'
+              onClick={() => setPrompt(null)}
+            >
               {prompt === 'tickets' ? '닫기' : '뒤로'}
             </Button>
             <Button
+              size='large'
               variant='dark'
               onClick={() => {
                 if (prompt === 'tickets') {

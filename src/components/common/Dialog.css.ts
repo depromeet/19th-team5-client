@@ -54,3 +54,6 @@ export const footer = style([
     gap: space[8],
   },
 ]);
+
+/** 제목과 안내 문구를 중앙 정렬하는 다이얼로그에 사용한다. */
+export const centeredText = style({ textAlign: 'center' });

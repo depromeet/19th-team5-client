@@ -18,6 +18,9 @@ type WrittenQuestionsOverlayProps = {
   remainingSeconds?: number;
   closeAction?: ComponentProps<typeof DocumentOverlay>['closeAction'];
   onClose: () => void;
+  onEdit?: (candidateId: string) => void;
+  topOffset?: number;
+  background?: 'aurora';
 };
 
 export function WrittenQuestionsOverlay({
@@ -27,11 +30,16 @@ export function WrittenQuestionsOverlay({
   remainingSeconds,
   closeAction,
   onClose,
+  onEdit,
+  topOffset,
+  background,
 }: WrittenQuestionsOverlayProps) {
   return (
     <DocumentOverlay
       isOpen={isOpen}
       title='작성한 질문지'
+      topOffset={topOffset}
+      background={background}
       remainingSeconds={remainingSeconds}
       closeAction={closeAction}
       onClose={onClose}
@@ -39,6 +47,7 @@ export function WrittenQuestionsOverlay({
       <WrittenQuestions
         questionsByCandidate={questionsByCandidate}
         candidates={candidates}
+        onEdit={onEdit}
       />
     </DocumentOverlay>
   );
@@ -47,8 +56,16 @@ export function WrittenQuestionsOverlay({
 function WrittenQuestions({
   questionsByCandidate,
   candidates,
-}: Pick<WrittenQuestionsOverlayProps, 'questionsByCandidate' | 'candidates'>) {
-  const [index, setIndex] = useState(0);
+  onEdit,
+}: Pick<
+  WrittenQuestionsOverlayProps,
+  'questionsByCandidate' | 'candidates' | 'onEdit'
+>) {
+  const [candidateId, setCandidateId] = useState(candidates[0]?.id);
+  const index = Math.max(
+    0,
+    candidates.findIndex(({ id }) => id === candidateId),
+  );
   const candidate = candidates[index];
   const next = candidates[(index + 1) % candidates.length];
   if (!candidate) return null;
@@ -61,15 +78,24 @@ function WrittenQuestions({
       />
       <WrittenQuestionPanel
         candidateLabel={candidate.label}
+        canEdit={!!onEdit}
         questions={questionsByCandidate[candidate.id] ?? []}
         footer={
-          next &&
-          candidates.length > 1 && (
-            <div className={panelStyles.footer}>
+          <div className={panelStyles.footer}>
+            {onEdit && (
+              <Button
+                variant='secondary'
+                size='large'
+                onClick={() => onEdit(candidate.id)}
+              >
+                사전질문 작성
+              </Button>
+            )}
+            {next && candidates.length > 1 && (
               <Button
                 variant='dark'
                 size='large'
-                onClick={() => setIndex((n) => (n + 1) % candidates.length)}
+                onClick={() => setCandidateId(next.id)}
               >
                 <AvatarPortrait
                   size='small'
@@ -77,8 +103,8 @@ function WrittenQuestions({
                 />
                 {next.label}로 변경
               </Button>
-            </div>
-          )
+            )}
+          </div>
         }
       />
     </div>

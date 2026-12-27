@@ -11,12 +11,14 @@ import { ResumePeek } from './ResumePeek';
 
 export function MemberResume({
   nickname,
+  headerHeight,
   isOpen,
   remainingSeconds,
   onOpen,
   onClose,
 }: {
   nickname: string;
+  headerHeight?: number;
   isOpen: boolean;
   remainingSeconds?: number;
   onOpen: () => void;
@@ -55,6 +57,8 @@ export function MemberResume({
     <>
       <ResumePeek
         resume={resume}
+        variant='member'
+        isDetailOpen={isOpen}
         failed={query.isError}
         onExpandedChange={setExpanded}
         onOpenDetail={onOpen}
@@ -62,6 +66,7 @@ export function MemberResume({
       {resume ? (
         <MyResumeOverlay
           isOpen={isOpen}
+          headerHeight={headerHeight}
           remainingSeconds={remainingSeconds}
           resume={resume}
           onClose={onClose}
@@ -70,6 +75,8 @@ export function MemberResume({
         <DocumentOverlay
           isOpen={isOpen}
           title='내 자소서'
+          background='aurora'
+          topOffset={headerHeight}
           remainingSeconds={remainingSeconds}
           onClose={onClose}
         >

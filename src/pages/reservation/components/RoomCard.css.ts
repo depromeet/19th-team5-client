@@ -80,40 +80,153 @@ export const filter = style({
     '&[aria-pressed=true]': { background: color.neutral[900], color: 'white' },
   },
 });
-export const dateFilter = style({
-  font: 'inherit',
-  color: color.neutral[600],
-  border: '1px solid #dfe5ef',
-  borderRadius: 8,
-  padding: 6,
-  background: 'white',
-});
 export const lobbyGrid = style({
-  display: 'grid',
-  gap: 16,
-  gridTemplateColumns: 'repeat(3,minmax(0,1fr))',
+  height: 'min(626px, 100dvh - 240px)',
+  minHeight: 210,
+  boxShadow: `inset 0 0 0 1px ${color.neutral[100]}`,
+  overflow: 'auto',
+  scrollPaddingBlock: '44px 114px',
+  scrollbarGutter: 'stable',
   '@media': {
-    '(max-width:880px)': { gridTemplateColumns: 'repeat(2,minmax(0,1fr))' },
-    '(max-width:600px)': { gridTemplateColumns: '1fr' },
+    '(max-width:760px)': { background: 'white', scrollPaddingTop: 0 },
+  },
+  background: `linear-gradient(${color.neutral[100]} 44px, white 44px)`,
+  selectors: {
+    '&[data-more]:not(:has(:focus-visible))::after': {
+      content: '""',
+      display: 'block',
+      position: 'sticky',
+      bottom: 0,
+      height: 114,
+      marginTop: -114,
+      pointerEvents: 'none',
+      background: 'linear-gradient(transparent, white)',
+      borderRadius: '0 0 16px 16px',
+    },
+    '&::-webkit-scrollbar': { width: 16 },
+    '&::-webkit-scrollbar-track': {
+      marginBlock: '52px 8px',
+      background: color.neutral[50],
+      borderInline: 'solid transparent',
+      borderInlineWidth: '4px 6px',
+      backgroundClip: 'padding-box',
+      borderRadius: 8,
+    },
+    '&::-webkit-scrollbar-thumb': {
+      background: color.neutral[300],
+      borderInline: 'solid transparent',
+      borderInlineWidth: '4px 6px',
+      backgroundClip: 'padding-box',
+      borderRadius: 8,
+    },
+  },
+  overscrollBehavior: 'contain',
+  borderRadius: radius[16],
+});
+export const rooms = style({
+  ...typography.bodyM,
+  borderSpacing: 0,
+  width: '100%',
+  tableLayout: 'fixed',
+  textAlign: 'left',
+});
+globalStyle(`${rooms} :is(th, td)`, {
+  textAlign: 'left',
+  padding: '0 8px',
+  overflowWrap: 'anywhere',
+});
+globalStyle(`${rooms} thead th`, {
+  ...typography.bodySStrong,
+  color: color.neutral[500],
+  position: 'sticky',
+  top: 0,
+  zIndex: 1,
+  height: 44,
+  background: color.neutral[100],
+});
+globalStyle(`${rooms} tr > :first-child`, {
+  width: '18.62%',
+  paddingLeft: 'clamp(12px, 2vw, 32px)',
+});
+globalStyle(`${rooms} tr > :nth-child(3)`, { width: '18.44%' });
+globalStyle(`${rooms} tr > :last-child`, {
+  width: 184,
+  textAlign: 'center',
+  paddingRight: 32,
+});
+globalStyle(`${rooms} tbody :is(th, td)`, {
+  height: 85,
+  borderTop: `1px solid ${color.neutral[100]}`,
+});
+globalStyle(`${rooms} time`, { ...typography.h3 });
+globalStyle(`${rooms} tbody th`, { ...typography.title });
+globalStyle(`${rooms} td > :is(button, a)`, {
+  width: '100%',
+  textDecoration: 'none',
+});
+globalStyle(`${rooms} td > button:enabled`, { background: color.primary[500] });
+globalStyle(`${rooms} tr`, {
+  '@media': {
+    '(max-width: 760px)': {
+      display: 'grid',
+      gridTemplateColumns: 'minmax(0,1fr) auto',
+      alignItems: 'center',
+      gap: 8,
+      padding: 12,
+      borderBottom: `1px solid ${color.neutral[100]}`,
+    },
   },
 });
-export const lobbyRoom = style({
-  display: 'grid',
-  gap: 16,
-  alignContent: 'space-between',
-  padding: 'clamp(16px,1.6vw,24px)',
-  borderRadius: 16,
-  border: '1px solid #dce1f4',
-  background: 'linear-gradient(125deg,#f1f7ff,#fff)',
+globalStyle(`${rooms} thead`, {
+  '@media': { '(max-width: 760px)': { display: 'none' } },
+});
+globalStyle(`${rooms} tbody tr > :is(td,th):nth-child(n)`, {
+  '@media': {
+    '(max-width: 760px)': {
+      width: 'auto',
+      height: 'auto',
+      padding: 0,
+      border: 0,
+    },
+  },
+});
+globalStyle(`${rooms} tbody tr > th`, {
+  '@media': {
+    '(max-width: 760px)': { ...typography.bodyMStrong, gridArea: '2 / 1' },
+  },
+});
+export const accent = style({ color: color.primary[500] });
+globalStyle(`${rooms} ${availableSeat}`, {
+  vars: { '--glyph-paint': color.neutral[300] },
+});
+globalStyle(`${rooms} ${seatGroup}`, { color: color.neutral[600], gap: 5 });
+globalStyle(`${rooms} ${seatGroup} strong`, {
+  ...typography.bodyMStrong,
+  color: '#5445BC',
+  marginLeft: 5,
 });
 export const lobbyEmpty = style({
-  minHeight: 'clamp(270px,45vh,550px)',
-  display: 'grid',
-  placeContent: 'center',
-  justifyItems: 'center',
-  gap: 12,
-  textAlign: 'center',
+  selectors: {
+    'tbody tr > td&:only-child': {
+      height: 'max(166px, min(582px, 100dvh - 284px))',
+      border: 0,
+      padding: 0,
+      gridColumn: '1 / -1',
+      width: 'auto',
+      textAlign: 'center',
+      verticalAlign: 'middle',
+    },
+  },
 });
-globalStyle(`${lobbyEmpty} h3`, { ...typography.h2, margin: 0 });
-globalStyle(`${lobbyEmpty} p`, { color: color.neutral[500], margin: 0 });
-globalStyle(`${lobbyEmpty} button`, { width: 'min(280px,100%)', marginTop: 8 });
+globalStyle(`${lobbyEmpty} h3`, {
+  ...typography.title,
+  margin: 0,
+  color: color.neutral[900],
+});
+
+globalStyle(`${rooms} ${seatGroup} svg + svg`, { marginLeft: 3 });
+globalStyle(`${rooms} td > button:enabled:hover`, {
+  background: color.periwinkle[500],
+});
+
+globalStyle(`${rooms} ${seatGroup} svg`, { transform: 'scale(1.2)' });

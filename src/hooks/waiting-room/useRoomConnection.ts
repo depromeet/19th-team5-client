@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { apiClient } from '@/apis/client';
 import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 
 import { isDemoRoom } from '@/constants/demoRoom';
-import { emptyRoom, roomSnapshot } from './roomSnapshot';
+import {
+  emptyRoom,
+  isSeatedParticipantIds,
+  roomSnapshot,
+} from './roomSnapshot';
 
 type ConnectionState =
   | 'connecting'
@@ -22,33 +26,19 @@ export const rejoinGraceSeconds = 5 * 60;
 const entryRetryLimit = 3;
 const maxRetryDelay = 10_000;
 
-export function useRoomConnection(
-  roomId: string,
-  {
-    isOnDemandRoom = false,
-  }: {
-    /** 자유방(RSV-12)이면 면접실에서 끊겨도 유예 없이 면접이 끝날 때까지 다시 연결한다. 대기실은 그대로다. */
-    isOnDemandRoom?: boolean;
-  } = {},
-) {
+export function useRoomConnection(roomId: string, free = false) {
+  const isFreeRoom = useEffectEvent(() => free);
   const [state, setState] = useState<ConnectionState>('connecting');
 
   const [room, setRoom] = useState(emptyRoom);
   const [channel, setChannel] = useState<WebSocket | null>(null);
-  const stage = room.interview?.stage;
-  const rejoinUntilEnd =
-    isOnDemandRoom && (stage === 'SEATING' || stage === 'INTERVIEWING');
-  // 연결은 roomId가 바뀔 때만 다시 만들므로, 끊긴 순간의 값을 ref로 읽는다.
-  const rejoinUntilEndRef = useRef(rejoinUntilEnd);
-  useEffect(() => {
-    rejoinUntilEndRef.current = rejoinUntilEnd;
-  }, [rejoinUntilEnd]);
 
   useEffect(() => {
     const controller = new AbortController();
     let socket: WebSocket | undefined;
     let timer: number | undefined;
     let joined = false;
+    let canceled = false;
     let retries = 0;
     // 입장한 뒤 연결이 끊긴 시각. 이때부터 유예 시간 동안 다시 연결한다.
     let lostAt: number | null = null;
@@ -57,8 +47,7 @@ export function useRoomConnection(
       const canRetry =
         lostAt === null
           ? retries < entryRetryLimit
-          : rejoinUntilEndRef.current ||
-            Date.now() - lostAt < rejoinGraceSeconds * 1000;
+          : isFreeRoom() || Date.now() - lostAt < rejoinGraceSeconds * 1000;
       if (!canRetry) {
         setState('unavailable');
         return;
@@ -122,15 +111,18 @@ export function useRoomConnection(
             } else if (event.type === 'room.error' && !joined) {
               invalidMessage();
             }
-            if (joined)
+            if (joined) {
+              if (
+                event.type === 'interview.state' &&
+                event.payload?.stage === 'CANCELED' &&
+                isSeatedParticipantIds(event.payload.seatedParticipantIds)
+              )
+                canceled = true;
+              const demo = !isFreeRoom() && isDemoRoom(roomId);
               setRoom((previous) =>
-                roomSnapshot(
-                  previous,
-                  event.type,
-                  event.payload,
-                  isDemoRoom(roomId),
-                ),
+                roomSnapshot(previous, event.type, event.payload, demo),
               );
+            }
           } catch {
             invalidMessage();
           }
@@ -141,6 +133,11 @@ export function useRoomConnection(
           joined = false;
           setChannel(null);
           if (signal.aborted) return;
+          // 취소가 확정된 방에는 다시 연결하지 않고 취소 안내를 유지한다.
+          if (canceled) {
+            setState('closed');
+            return;
+          }
           switch (code) {
             case 1000:
               setState('closed');

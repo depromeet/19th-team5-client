@@ -29,6 +29,3 @@ export const illustration = style({
   marginInline: 'auto',
   objectFit: 'contain',
 });
-
-/** Figma의 다이얼로그는 제목과 보조 문구를 가운데 정렬한다. */
-export const centeredText = style({ textAlign: 'center' });

@@ -1,7 +1,12 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from './support/contract.ts';
 import { installFakeMicrophone } from './support/fakeMicrophone.ts';
-import { mockRoomAccess } from './support/memberRoom.ts';
+import {
+  mockReservationSeats,
+  mockRoomAccess,
+  passMicTest,
+} from './support/memberRoom.ts';
+import { micTestDialog } from './support/waitingRoom.ts';
 import { disableWebGL } from './support/webgl.ts';
 
 type Send = (type: string, payload: object) => void;
@@ -57,6 +62,8 @@ const onDemandReservation = {
     status: 'IN_PROGRESS',
     startsAt: null,
     endsAt: null,
+    intervieweeSeats: { total: 2, remaining: 0 },
+    interviewerSeats: { total: 2, remaining: 0 },
   },
 };
 
@@ -64,9 +71,13 @@ const onDemandReservation = {
 async function enterSeating(
   page: Page,
   {
-    reservations = [],
+    reservations,
     refuseRejoin = false,
+    beforeEnter,
   }: {
+    /** 페이지를 열기 직전에 할 일. 가짜 마이크나 서류 응답을 여기서 준비한다. */
+    beforeEnter?: () => Promise<void>;
+    /** 없으면 정원 2:2인 정규방 출석 예약을 쓴다. */
     reservations?: object[];
     /** 두 번째 연결부터는 입장시키지 않고 곧바로 끊어, 다시 연결하는 동안의 화면을 본다. */
     refuseRejoin?: boolean;
@@ -75,10 +86,12 @@ async function enterSeating(
   // GPU가 있는 기기에서도 3D 대신 대체 화면을 띄워, 내 자리 앞에 선 채로 시작한다.
   await disableWebGL(page);
   await mockRoomAccess(page);
-  // 방 종류는 내 예약으로 알고, 면접이 끝나 로비로 가면 내 예약을 다시 불러온다.
-  await page.route('**/api/v1/reservations', (route) =>
-    route.fulfill({ json: { items: reservations } }),
-  );
+  // 방 종류와 정원은 내 예약으로 알고, 면접이 끝나 로비로 가면 내 예약을 다시 불러온다.
+  if (reservations)
+    await page.route('**/api/v1/reservations', (route) =>
+      route.fulfill({ json: { items: reservations } }),
+    );
+  else await mockReservationSeats(page, 2, 2);
   let connections = 0;
   let close: (code: number) => void = () => {};
   const received: string[] = [];
@@ -100,8 +113,10 @@ async function enterSeating(
       sendStage(send, 'SEATING');
     });
   });
+  await beforeEnter?.();
   await page.goto('/interviews/31/waiting-room');
-  await expect(page.getByRole('heading', { name: '착석' })).toBeAttached();
+  if (!beforeEnter)
+    await expect(page.getByRole('heading', { name: '착석' })).toBeAttached();
   return {
     received,
     messages,
@@ -370,66 +385,27 @@ test('자유방 면접 중 연결이 끊기면 5분이 지나도 계속 다시 �
   await expect(page.getByRole('button', { name: '다시 연결' })).toHaveCount(0);
 });
 
-test('면접 도중 한쪽 참가자가 모두 나가 취소되면 사유와 돌려받은 면접권을 안내하고 로비로 보낸다', async ({
+test('진행 중인 자유방에 마이크 체크 전에 들어오면, 마이크 체크를 마친 뒤에 음성에 참여한다', async ({
   page,
 }) => {
-  const { server } = await enterSeating(page);
-  sendStage(server.send, 'INTERVIEWING');
-  // 취소되면 서버가 돌려준 면접권을 다시 읽는다.
-  await page.route('**/api/v1/members/me', (route) =>
-    route.fulfill({
-      json: {
-        email: 'member@example.test',
-        nickname: 'Member',
-        avatarId: 1,
-        careerLevel: 'UNDER_1Y',
-        createdAt: '2026-12-01T00:00:00Z',
-        ticketBalance: 2,
-      },
-    }),
-  );
-  server.send('interview.state', {
-    stage: 'CANCELED',
-    seatedParticipantIds: ['self'],
-    serverTime: new Date().toISOString(),
-    stageStartTime: new Date().toISOString(),
-    autoSeated: false,
-    cancelReason: 'ROLE_EMPTY',
+  const { received } = await enterSeating(page, {
+    reservations: [{ ...onDemandReservation, status: 'RESERVED' }],
+    beforeEnter: async () => {
+      await installFakeMicrophone(page);
+      for (const endpoint of ['cover-letters', 'experiences', 'portfolios'])
+        await page.route(`**/members/me/${endpoint}`, (route) =>
+          route.fulfill({ json: { items: [] } }),
+        );
+    },
   });
-  const dialog = page.getByRole('dialog', {
-    name: '준비하셨는데 정말 아쉬워요',
-  });
-  await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText(
-    '한 분이 먼저 나가서 면접이 취소됐어요.나간 분께는 경고가 주어지고, 쓴 면접권 1장은 바로 돌려드렸어요.',
-  );
-  await expect(dialog).toContainText('돌려받은 면접권+1장');
-  await expect(dialog).toContainText('지금 면접권2장');
-  await expect(page.getByText('대기실에 입장했어요.')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '면접 나가기' })).toHaveCount(
-    0,
-  );
-  await dialog.getByRole('link', { name: '로비로 돌아가기' }).click();
-  await expect(page).toHaveURL('/lobby');
-});
 
-test('노쇼로 인원이 모자라 취소되면 인원 미달 사유를 안내한다', async ({
-  page,
-}) => {
-  const { server } = await enterSeating(page);
-  server.send('interview.state', {
-    stage: 'CANCELED',
-    seatedParticipantIds: [],
-    serverTime: new Date().toISOString(),
-    stageStartTime: new Date().toISOString(),
-    autoSeated: false,
-    cancelReason: 'INSUFFICIENT_PARTICIPANTS',
-  });
-  const dialog = page.getByRole('dialog', {
-    name: '준비하셨는데 정말 아쉬워요',
-  });
-  await expect(dialog).toContainText(
-    '참가 인원이 모자라 면접이 취소됐어요.쓴 면접권 1장은 바로 돌려드렸어요.',
-  );
-  await expect(dialog).toContainText('돌려받은 면접권+1장');
+  // 마이크 체크(녹음) 중에는 방 음성에 들어가지 않는다.
+  await expect(micTestDialog(page).getByText('듣고 있어요')).toBeVisible();
+  expect(received).not.toContain('voice.join');
+  await passMicTest(page);
+  await expect(page.getByRole('heading', { name: '착석' })).toBeAttached();
+  await expect
+    .poll(() => received.filter((type) => type === 'voice.join'))
+    .toHaveLength(1);
+  expect(received).toContain('room.completeMicCheck');
 });

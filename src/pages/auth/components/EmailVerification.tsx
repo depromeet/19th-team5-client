@@ -87,6 +87,10 @@ export function EmailVerification({
     try {
       const result = await sendEmailCode(email, purpose, request.signal);
       if (request.signal.aborted) return;
+      if (result.status === 'rate-limited') {
+        setEmailError('요청이 많아요. 잠시 후 다시 시도해 주세요.');
+        return;
+      }
       if (result.status === 'limited') {
         setLimited(true);
         setEmailError(

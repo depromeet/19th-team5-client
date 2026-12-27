@@ -226,6 +226,7 @@ test('Member profile, experience, free-text letter and PDF follow the member con
             room: {
               id: 40,
               title: '참석한 디자인 면접',
+              status: 'FINISHED',
               startsAt: new Date().toISOString(),
             },
           },
@@ -236,6 +237,7 @@ test('Member profile, experience, free-text letter and PDF follow the member con
             room: {
               id: 41,
               title: '면접관 기록',
+              status: 'FINISHED',
               startsAt: new Date().toISOString(),
             },
           },

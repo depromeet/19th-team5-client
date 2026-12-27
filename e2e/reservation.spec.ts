@@ -157,7 +157,7 @@ test('잔액 0장에서도 빈 면접관 자리를 예약하고 예약 시점에
   await expect(page).toHaveURL('/reservations');
 });
 
-test('면접관은 60분 전부터 질문을 작성하고 15분 전부터는 대기실에서 조회한다', async ({
+test('면접관은 대기실 전 질문 작성 경로가 없고 체크 후에만 작성한다', async ({
   page,
 }) => {
   await installFakeMicrophone(page);
@@ -200,11 +200,38 @@ test('면접관은 60분 전부터 질문을 작성하고 15분 전부터는 대
     0,
   );
   await page.clock.fastForward(60_000);
-  await expect(page.getByRole('button', { name: '질문지 작성' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /질문지 작성/ })).toHaveCount(
+    0,
+  );
   await page.clock.resume();
-  await page.goto('/notifications');
-  await page.getByRole('button', { name: '질문지 작성' }).click();
+  for (const path of [
+    '/notifications',
+    '/my-page/schedule',
+    '/my-page/questions',
+    `/lobby?questionSheet=${roomId}`,
+  ]) {
+    await page.goto(path);
+    await expect(
+      page.getByRole('button', { name: /질문지 작성|사전질문 작성/ }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole('link', { name: '질문 카드 만들기' }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole('dialog', { name: '면접 준비해볼까요?' }),
+    ).toHaveCount(0);
+  }
+  await moveToReservedRoomTime(page, -15 * 60_000);
+  await page.goto(`/lobby?questionSheet=${roomId}`);
   const sheet = page.getByRole('dialog', { name: '면접 준비해볼까요?' });
+  await expect(sheet).toHaveCount(0);
+  await card.getByRole('button', { name: '대기실 입장' }).click();
+  await expect(page).toHaveURL(`/interviews/${roomId}/waiting-room`);
+  await expect(
+    page.getByRole('button', { name: '사전질문을 작성해 주세요' }),
+  ).toHaveCount(0);
+  await finishMicTest(page);
+  await page.getByRole('button', { name: '사전질문을 작성해 주세요' }).click();
   await sheet
     .getByRole('button', { name: '+ 서류를 읽으며 질문 만들기' })
     .click();
@@ -212,21 +239,11 @@ test('면접관은 60분 전부터 질문을 작성하고 15분 전부터는 대
     .getByRole('textbox', { name: '질문', exact: true })
     .fill('지원한 직무를 선택한 이유는 무엇인가요?');
   await sheet.getByRole('button', { name: '저장', exact: true }).click();
-  await moveToReservedRoomTime(page, -16 * 60_000, { pause: true });
-  await expect(sheet).toBeVisible();
-  await page.clock.fastForward(60_000);
-  await expect(sheet).toHaveCount(0);
-  await expect(card.getByRole('button', { name: /질문지 작성/ })).toHaveCount(
-    0,
-  );
-  await page.clock.resume();
-  await page.goto(`/lobby?questionSheet=${roomId}`);
-  await expect(card.getByRole('button', { name: '대기실 입장' })).toBeVisible();
-  await expect(sheet).toHaveCount(0);
-  await card.getByRole('button', { name: '대기실 입장' }).click();
-  await expect(page).toHaveURL(`/interviews/${roomId}/waiting-room`);
-  await finishMicTest(page);
-  // 대기실에서는 쓴 질문지를 읽기만 한다.
+  await sheet.getByRole('button', { name: '대기실로 돌아가기' }).click();
+  await page
+    .getByRole('dialog', { name: '작성한 질문은 저장돼요' })
+    .getByRole('button', { name: '대기실로 돌아가기' })
+    .click();
   await page.getByRole('button', { name: '내 사전 질문 펼치기' }).click();
   await page.getByRole('button', { name: '상세보기' }).click();
   await expect(
@@ -234,6 +251,10 @@ test('면접관은 60분 전부터 질문을 작성하고 15분 전부터는 대
       .getByRole('dialog', { name: '작성한 질문지' })
       .getByText('지원한 직무를 선택한 이유는 무엇인가요?'),
   ).toBeVisible();
+  await page
+    .getByRole('dialog', { name: '작성한 질문지' })
+    .getByRole('button', { name: '대기실로 돌아가기' })
+    .click();
   await page.goto('/lobby');
   await page.clock.fastForward(15 * 60_000);
   const laterCard = page.getByRole('complementary', {

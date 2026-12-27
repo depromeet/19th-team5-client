@@ -12,11 +12,15 @@ export function LiveInterview({
   room,
   channel,
   roomId,
+  capacity,
+  free,
   voice,
 }: {
   room: typeof emptyRoom;
   channel: WebSocket;
   roomId: string;
+  capacity: number | undefined;
+  free: boolean;
   voice: RoomVoiceState;
 }) {
   const self = room.participants.find((p) => p.participantId === room.selfId);
@@ -46,6 +50,8 @@ export function LiveInterview({
   return (
     <LiveInterviewRoom
       roomId={roomId}
+      capacity={capacity}
+      free={free}
       onQuestion={(targetParticipantId, text) =>
         send('interview.askQuestion', { targetParticipantId, text })
       }

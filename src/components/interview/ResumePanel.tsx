@@ -2,10 +2,7 @@ import { IconPaperclipLine } from '@karrotmarket/react-monochrome-icon';
 import { type ReactNode, useId, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Tabs } from '@/components/common/Tabs';
-import type {
-  Candidate,
-  CandidatePortfolio,
-} from '@/types/question-sheet/candidate';
+import type { Candidate } from '@/types/question-sheet/candidate';
 import { isPortfolioLinkAvailable } from '@/utils/portfolioLink';
 import { AvatarPortrait } from './AvatarPortrait';
 import { PortfolioPreview } from './PortfolioPreview';
@@ -94,13 +91,21 @@ export function ResumePanel({
         <hr className={styles.divider} />
         <div className={styles.content}>
           {isHistory ? (
-            <History candidate={candidate} preview={variant !== 'default'} />
+            <History
+              candidate={candidate}
+              preview={variant !== 'default'}
+              isOwn={variant === 'interviewee'}
+            />
           ) : candidate.resume.length === 0 ? (
             <div className={styles.empty}>
               <strong>
-                {candidate.label}가 자기소개서를 등록하지 않았어요
+                {variant === 'interviewee'
+                  ? '등록한 자기소개서가 없어요'
+                  : `${candidate.label}가 자기소개서를 등록하지 않았어요`}
               </strong>
-              <p>공통 질문을 바탕으로 질문을 작성해주세요.</p>
+              {variant !== 'interviewee' && (
+                <p>공통 질문을 바탕으로 질문을 작성해주세요.</p>
+              )}
             </div>
           ) : (
             <dl className={styles.answers}>
@@ -126,13 +131,23 @@ export function ResumePanel({
 function History({
   candidate,
   preview,
+  isOwn,
 }: {
   candidate: Candidate;
   preview: boolean;
+  isOwn: boolean;
 }) {
   const experiences = candidate.experiences ?? [];
-  const portfolios = candidate.portfolios ?? [];
-  const [openedFile, setOpenedFile] = useState<CandidatePortfolio | null>(null);
+  // 타인의 서류에는 파일 ID가 없다. 같은 이름의 파일을 구분하고 갱신된 임시 주소를 사용한다.
+  const portfolios = (candidate.portfolios ?? []).map((file, index) => ({
+    file,
+    key:
+      'memberFileId' in file
+        ? String(file.memberFileId)
+        : `${index}:${file.fileName}`,
+  }));
+  const [openedKey, setOpenedKey] = useState<string>();
+  const openedFile = portfolios.find(({ key }) => key === openedKey)?.file;
   if (experiences.length === 0 && portfolios.length === 0)
     return (
       <div className={styles.empty}>
@@ -140,9 +155,11 @@ function History({
           <IconPaperclipLine size={24} />
         </span>
         <strong>
-          {candidate.label}가 이력서,포트폴리오를 등록하지 않았어요
+          {isOwn
+            ? '등록한 이력 · 포트폴리오가 없어요'
+            : `${candidate.label}가 이력서,포트폴리오를 등록하지 않았어요`}
         </strong>
-        <p>자소서를 바탕으로 질문을 작성해주세요.</p>
+        {!isOwn && <p>자소서를 바탕으로 질문을 작성해주세요.</p>}
       </div>
     );
   return (
@@ -181,8 +198,8 @@ function History({
           <p className={styles.answerText}>등록한 포트폴리오가 없어요</p>
         ) : (
           <ul className={styles.list}>
-            {portfolios.map((file) => (
-              <li key={file.fileName} className={styles.portfolio}>
+            {portfolios.map(({ file, key }) => (
+              <li key={key} className={styles.portfolio}>
                 {preview ? (
                   <>
                     <span className={styles.pdf}>PDF</span>
@@ -190,7 +207,7 @@ function History({
                     <Button
                       variant='secondary'
                       size='small'
-                      onClick={() => setOpenedFile(file)}
+                      onClick={() => setOpenedKey(key)}
                     >
                       열어보기
                     </Button>
@@ -222,7 +239,7 @@ function History({
         <PortfolioPreview
           file={openedFile}
           candidateLabel={candidate.label}
-          onClose={() => setOpenedFile(null)}
+          onClose={() => setOpenedKey(undefined)}
         />
       )}
     </div>
