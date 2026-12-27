@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useEffectEvent, useState } from 'react';
 import { SceneBoundary } from '@/components/space/SceneBoundary';
 import { ScenePlaceholder } from '@/components/space/ScenePlaceholder';
-import { waitingRoomStage } from '@/constants/space/stages';
 import type {
   AvatarPosition,
   Movement,
@@ -35,14 +34,7 @@ type WaitingRoomSceneProps = {
   onMove?: (movement: Movement) => void;
 };
 
-const { backgroundImage } = waitingRoomStage;
-
-const unavailable = (
-  <ScenePlaceholder
-    backgroundImage={backgroundImage}
-    label='3D 대기실을 표시할 수 없어요'
-  />
-);
+const unavailable = <ScenePlaceholder label='3D 대기실을 표시할 수 없어요' />;
 
 /**
  * 3D 대기실. 나는 김대리 앞 대화 자리에서 시작하므로 들어오자마자 'npc'를 알리고,
@@ -70,14 +62,7 @@ export function WaitingRoomScene({
 
   return (
     <SceneBoundary fallback={unavailable}>
-      <Suspense
-        fallback={
-          <ScenePlaceholder
-            backgroundImage={backgroundImage}
-            label='3D 대기실을 불러오는 중'
-          />
-        }
-      >
+      <Suspense fallback={<ScenePlaceholder label='3D 대기실을 불러오는 중' />}>
         <WaitingRoomCanvas
           participants={participants}
           canMove={canMove}
