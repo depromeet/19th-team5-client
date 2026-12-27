@@ -24,8 +24,9 @@ const applicants = members
   .filter(({ role }) => role === 'interviewee')
   .map((member, index) => ({ ...member, id: candidates[index].id }));
 const interviewers = members.filter(({ role }) => role === 'interviewer');
-export const tutorialCandidates = applicants.map(({ nickname }, index) => ({
+export const tutorialCandidates = applicants.map((member, index) => ({
   ...candidates[index],
+  avatar: member.avatar,
   experiences:
     index === 0
       ? myResume.experiences
@@ -39,7 +40,7 @@ export const tutorialCandidates = applicants.map(({ nickname }, index) => ({
               '공통 컴포넌트를 정리하고 주간 디자인 리뷰를 운영해 화면 제작 시간을 절반으로 줄였어요.',
           },
         ],
-  label: nickname,
+  label: member.nickname,
 }));
 export const interviewees = tutorialCandidates.map(({ label, id }) => ({
   id,

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
-import { AvatarPortrait } from '@/components/interview/AvatarPortrait';
+import { CandidateAvatar } from '@/components/interview/CandidateAvatar';
 import { ResumePanel } from '@/components/interview/ResumePanel';
 import { SheetCountdown } from '@/components/interview/SheetCountdown';
 import { useCandidateQuestions } from '@/hooks/question-sheet/useCandidateQuestions';
@@ -24,6 +24,7 @@ import { QuestionSuggestions } from './QuestionSuggestions';
 export type QuestionSheetProps = {
   interviewId: string;
   candidates: readonly Candidate[];
+  initialCandidateId?: string;
   titleId?: string;
   timerLabel: string;
   remainingSeconds: number;
@@ -36,6 +37,7 @@ export type QuestionSheetProps = {
 export function QuestionSheet({
   interviewId,
   candidates,
+  initialCandidateId,
   titleId,
   timerLabel,
   remainingSeconds,
@@ -44,7 +46,12 @@ export function QuestionSheet({
   finishDescription,
   onExit,
 }: QuestionSheetProps) {
-  const [candidateIndex, setCandidateIndex] = useState(0);
+  const [candidateIndex, setCandidateIndex] = useState(() =>
+    Math.max(
+      0,
+      candidates.findIndex(({ id }) => id === initialCandidateId),
+    ),
+  );
   const [selection, setSelection] = useState<QuestionSelection>(null);
   const [history, setHistory] = useState(false);
   const [dialog, setDialog] = useState<'unsaved' | 'exit' | 'soon' | null>(
@@ -162,10 +169,7 @@ export function QuestionSheet({
                       selectCandidate((candidateIndex + 1) % candidates.length)
                     }
                   >
-                    <AvatarPortrait
-                      size='small'
-                      className={styles.nextAvatar}
-                    />
+                    <CandidateAvatar avatar={nextCandidate.avatar} />
                     {nextCandidate.label} 질문 작성하기
                   </Button>
                 )}
@@ -230,7 +234,7 @@ export function QuestionSheet({
         onCancel={() => setDialog(null)}
       >
         <Dialog.Header className={styles.centeredText}>
-          곧 대기실 입장이 시작돼요
+          곧 면접이 시작돼요
         </Dialog.Header>
         <Dialog.Description className={styles.centeredText}>
           {missingCandidate?.label} 질문을 작성하고 나가주세요.

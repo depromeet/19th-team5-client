@@ -5,6 +5,7 @@ import {
 import { useEffect, useId, useState } from 'react';
 import { Avatar } from '@/components/common/Avatar';
 import { roleLabels } from '@/constants/interview/roleLabels';
+import { getCharacterPortrait } from '@/constants/space/characterModels';
 import type { Participant } from '@/types/waiting-room/participant';
 import * as styles from './LiveParticipantsPanel.css';
 
@@ -21,7 +22,7 @@ export type LiveParticipant = Pick<
 type LiveParticipantsPanelProps = {
   participants: readonly LiveParticipant[];
   /** 면접실 정원(면접자와 면접관 자리 수) */
-  capacity: number;
+  capacity: number | undefined;
   className?: string;
 };
 
@@ -65,19 +66,6 @@ function ParticipantMic({
   );
 }
 
-/**
- * 참가자 얼굴. Figma(면접자 UT 수정안)처럼 면접관은 면접관 캐릭터 얼굴로, 면접자는 고른 아바타 얼굴로 보여준다.
- * 면접관 캐릭터 얼굴은 예약의 역할 선택 화면에서 면접관을 나타내는 이미지와 같다.
- */
-function portraitUrl({
-  role,
-  avatar,
-}: Pick<LiveParticipant, 'role' | 'avatar'>) {
-  return role === 'interviewer'
-    ? '/images/kimDaeriProfile.png'
-    : `/images/signup/${avatar}Profile.png`;
-}
-
 /** 면접자 면접방 왼쪽 위 참가자 목록. 아바타, 닉네임, 역할과 마이크 켜짐·꺼짐을 보여준다. */
 export function LiveParticipantsPanel({
   participants,
@@ -95,7 +83,7 @@ export function LiveParticipantsPanel({
           참가자
         </h2>
         <span className={styles.count}>
-          {participants.length} / {capacity}
+          {participants.length} / {capacity ?? '–'}
         </span>
       </div>
       <ul className={styles.list}>
@@ -114,7 +102,7 @@ export function LiveParticipantsPanel({
               <li key={id} className={styles.participant}>
                 <Avatar
                   className={styles.avatar}
-                  imageUrl={portraitUrl({ role, avatar })}
+                  imageUrl={getCharacterPortrait(role, avatar)}
                 />
                 <span className={styles.text}>
                   <span className={styles.name}>

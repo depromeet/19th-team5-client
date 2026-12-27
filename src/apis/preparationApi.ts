@@ -3,6 +3,7 @@ import { apiClient } from './client';
 export type CandidateDocument = {
   intervieweeId: number;
   nickname: string;
+  avatarId: 1 | 2 | null;
   careerLevel: string;
   activityLevel?: { name: string };
   coverLetters: { content: string }[];
@@ -13,7 +14,12 @@ export type CandidateDocument = {
     endMonth: string | null;
     description: string;
   }[];
-  portfolios: { fileName: string; downloadUrl: string; expiresAt: string }[];
+  portfolios: {
+    fileName: string;
+    sizeBytes: number;
+    url: string;
+    expiresAt: string;
+  }[];
 };
 export type PreparationQuestion = {
   question: string;

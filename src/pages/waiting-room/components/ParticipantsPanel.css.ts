@@ -49,7 +49,8 @@ export const participant = style({
 });
 
 export const participantIcon = style({
-  flexShrink: 0,
+  width: space[40],
+  height: space[40],
   backgroundColor: 'transparent',
 });
 

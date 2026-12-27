@@ -8,7 +8,7 @@ import { getQuestionArchive } from '@/apis/questionArchiveApi';
 import { Button } from '@/components/common/Button';
 import { button } from '@/components/common/Button.css';
 import { Glyph } from '@/components/common/Glyph';
-import { reservationPaths } from '@/constants/common/paths';
+import { interviewPaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
 import { useMemberReservations } from '@/hooks/reservation/useMemberReservations';
 import { useReservationSchedule } from '@/hooks/reservation/useReservationSchedule';
@@ -17,11 +17,15 @@ import { useAuthStore } from '@/stores/authStore';
 import { useQuestionSheetStore } from '@/stores/question-sheet/questionSheetStore';
 import { useReservationStore } from '@/stores/reservation/reservationStore';
 import {
-  canPrepareQuestions,
+  activeMemberBookings,
+  memberBookingState,
+} from '@/utils/memberBooking';
+import {
   formatRoomDate,
   formatRoomTime,
   interviewDuration,
   recordDate,
+  reservationPhase,
 } from '@/utils/reservation';
 import { QuestionAnswer } from './components/QuestionAnswer';
 import { RecordPeriodSelect } from './components/RecordPeriodSelect';
@@ -29,8 +33,7 @@ import * as styles from './MyPage.css';
 import { periodStart } from './PeriodSelect';
 import * as archiveStyles from './QuestionsPage.css';
 
-const preparationTimeNotice =
-  '질문 작성 시간은 면접 시작 60분 전부터 15분 전까지예요.';
+const preparationTimeNotice = '사전 질문은 대기실 입장 후 작성할 수 있어요.';
 
 export function QuestionsPage() {
   return (
@@ -72,20 +75,14 @@ function OfflineQuestions() {
             {formatRoomDate(next.room.startsAt)}{' '}
             {formatRoomTime(next.room.startsAt)} · {next.room.job} · 면접관
           </h2>
-          <p className={styles.muted}>
-            {canPrepareQuestions(next.role, next.room.startsAt, now)
-              ? '면접자별 질문을 최대 3개까지 만들 수 있어요.'
-              : preparationTimeNotice}
-          </p>
-          {canPrepareQuestions(next.role, next.room.startsAt, now) && (
-            <div>
-              <Link
-                className={button()}
-                to={reservationPaths.questionSheet(next.room.id)}
-              >
-                질문 카드 만들기
-              </Link>
-            </div>
+          <p className={styles.muted}>{preparationTimeNotice}</p>
+          {reservationPhase(next.room.startsAt, now) === 'open' && (
+            <Link
+              className={button()}
+              to={interviewPaths.waitingRoom(next.room.id)}
+            >
+              대기실 입장
+            </Link>
           )}
         </div>
       )}
@@ -132,43 +129,37 @@ function MemberQuestions() {
     },
     queryClient,
   );
-  const reservations = useMemberReservations();
+  const reservations = useMemberReservations(true);
   const now = useNow();
   const next = reservations.isSuccess
-    ? reservations.data
-        .filter(
-          (item) =>
-            item.status === 'RESERVED' &&
-            item.role === 'INTERVIEWER' &&
-            item.room.status !== 'CANCELED' &&
-            Date.parse(item.room.startsAt) > now,
-        )
-        .sort(
-          (a, b) => Date.parse(a.room.startsAt) - Date.parse(b.room.startsAt),
-        )[0]
+    ? activeMemberBookings(reservations.data, now).find(
+        (item) => memberBookingState(item, now).canPrepare,
+      )
     : undefined;
+  const state = next ? memberBookingState(next, now) : undefined;
   return (
     <>
       {next && (
         <div className={styles.banner}>
           <h2>
-            {formatRoomDate(Date.parse(next.room.startsAt))}{' '}
-            {formatRoomTime(Date.parse(next.room.startsAt))} · {next.room.title}{' '}
-            · 면접관
+            {state?.free
+              ? '자유방'
+              : state?.start !== undefined
+                ? `${formatRoomDate(state.start)} ${formatRoomTime(state.start)}`
+                : ''}{' '}
+            · {next.room.title} · 면접관
           </h2>
-          {canPrepareQuestions(
-            'interviewer',
-            Date.parse(next.room.startsAt),
-            now,
-          ) ? (
+          {state?.canEnter ? (
             <Link
               className={button()}
-              to={`${reservationPaths.room(String(next.room.id))}/preparation`}
+              to={interviewPaths.waitingRoom(String(next.room.id))}
             >
-              질문 카드 만들기
+              {state.entryLabel}
             </Link>
           ) : (
-            <p className={styles.muted}>{preparationTimeNotice}</p>
+            <p className={styles.muted}>
+              사전 질문은 대기실 입장 후 작성할 수 있어요.
+            </p>
           )}
         </div>
       )}

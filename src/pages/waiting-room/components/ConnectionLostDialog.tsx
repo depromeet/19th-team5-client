@@ -7,7 +7,7 @@ import * as styles from './ConnectionLostDialog.css';
 
 type ConnectionLostDialogProps = {
   /** 연결이 끊긴 뒤 다시 들어올 수 있는 시간(초) */
-  rejoinSeconds: number;
+  rejoinSeconds?: number;
   onLeave: () => void;
   /** 팝업을 닫고 연결을 기다린다. */
   onConfirm: () => void;
@@ -23,7 +23,11 @@ export function ConnectionLostDialog({
   onConfirm,
 }: ConnectionLostDialogProps) {
   const [openedAt] = useState(Date.now);
-  const remainingSeconds = useCountdown(rejoinSeconds, openedAt);
+  const remainingSeconds = useCountdown(
+    rejoinSeconds ?? 0,
+    openedAt,
+    rejoinSeconds !== undefined,
+  );
 
   return (
     <Dialog isOpen className={styles.dialog}>
@@ -33,12 +37,14 @@ export function ConnectionLostDialog({
       <Dialog.Description className={styles.centeredText}>
         연결되면 이전 화면으로 다시 돌아가요.
       </Dialog.Description>
-      <Dialog.Body>
-        <div className={styles.rejoin}>
-          <span>다시 들어올 수 있는 시간</span>
-          <Timer tone='live' seconds={remainingSeconds} />
-        </div>
-      </Dialog.Body>
+      {rejoinSeconds !== undefined && (
+        <Dialog.Body>
+          <div className={styles.rejoin}>
+            <span>다시 들어올 수 있는 시간</span>
+            <Timer tone='live' seconds={remainingSeconds} />
+          </div>
+        </Dialog.Body>
+      )}
       <Dialog.Footer>
         <Button
           variant='secondary'

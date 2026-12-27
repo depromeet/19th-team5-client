@@ -37,15 +37,23 @@ globalStyle(`${topCenter} > *`, {
   pointerEvents: 'auto',
 });
 
-/** 참여 안내에서 내 닉네임을 강조하는 색 */
+/** 참여 안내에서 내 닉네임을 강조하는 색. 튜토리얼의 면접 연습 화면이 쓴다. */
 export const myName = style({ color: color.primary[500] });
 
-/** 질문 카드 위 한 줄. 예) 면접관 → 나에게 */
+/** Figma(면접자 면접실): 면접자 화면은 참여 안내와 질문 카드를 위에서 34px에 둔다. */
+export const intervieweeTopCenter = style({ top: '34px' });
+
+/** 질문 카드 위 한 줄. 예) 면접관 느긋한 여우 → 나에게 질문 */
 export const recipient = style({
   display: 'inline-flex',
   alignItems: 'center',
   gap: space[8],
 });
+
+export const arrow = style({ color: color.neutral[400] });
+
+/** 질문 카드 위 한 줄에서 '나'를 강조하는 색 */
+export const me = style({ color: color.primary[500] });
 
 /**
  * 앉기 안내의 기본 위치. 3D 씬이 내 자리 위 좌표를 알려주면 그 위로 옮겨 가고,

@@ -142,9 +142,24 @@ async function openSheet(page: Page, outcome: Outcome) {
           ticketBalance: 3,
         },
       });
-    if (path === '/api/v1/interview-rooms/31')
+    if (path === '/api/v1/reservations')
       return route.fulfill({
-        json: { id: 31, title: '인성면접', startsAt: '2026-11-20T05:00:00Z' },
+        json: {
+          items: [
+            {
+              id: 701,
+              status: 'ATTENDED',
+              role: 'INTERVIEWER',
+              room: {
+                id: 31,
+                title: '인성면접',
+                status: 'FINISHED',
+                startsAt: '2026-11-20T05:00:00Z',
+                endsAt: '2026-11-20T06:00:00Z',
+              },
+            },
+          ],
+        },
       });
     expect(path).toBe('/api/v1/interview-rooms/31/evaluations');
     if (req.method() === 'GET')

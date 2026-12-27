@@ -1,8 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { getMember } from '@/apis/memberApi';
 import { getEvaluationStatus, submitEvaluation } from '@/apis/reviewApi';
-import { getRoom } from '@/apis/roomApi';
 import { useMemberReview } from '@/components/review/MemberReview';
 import { interviewParts, partLabels } from '@/constants/interview-room/parts';
 import { feedbackKeywords } from '@/constants/review/feedbackKeywords';
@@ -10,7 +8,10 @@ import {
   defaultIntervieweeImage,
   interviewerProfileImage,
 } from '@/constants/review/feedbackProfile';
-import { useCurrentMember } from '@/hooks/reservation/useMemberReservations';
+import {
+  useCurrentMember,
+  useMemberRoomBooking,
+} from '@/hooks/reservation/useMemberReservations';
 import { queryClient } from '@/queries/queryClient';
 import type {
   FeedbackApi,
@@ -67,15 +68,7 @@ export function useMemberFeedback(roomId: string) {
     'evaluations',
     getEvaluationStatus,
   );
-  const room = useQuery(
-    {
-      queryKey: ['review', email, 'room', roomId],
-      enabled: !!email && !!data,
-      retry: false,
-      queryFn: ({ signal }) => getRoom(roomId, signal),
-    },
-    queryClient,
-  ).data;
+  const startsAt = useMemberRoomBooking(roomId).booking?.room.startsAt;
   const member = useCurrentMember();
 
   const sheet = useMemo((): InterviewFeedback | undefined => {
@@ -138,9 +131,8 @@ export function useMemberFeedback(roomId: string) {
       ...sheet,
       // 방·내 정보는 늦게 와도 되므로 평가표를 기다리게 하지 않는다.
       interviewer: { ...sheet.interviewer, nickname: member?.nickname ?? '' },
-      scheduleLabel: room?.startsAt
-        ? formatSchedule(Date.parse(room.startsAt))
-        : '',
+      // 시작 전 자유방은 일정이 없어 비워 둔다.
+      scheduleLabel: startsAt ? formatSchedule(Date.parse(startsAt)) : '',
     },
     api,
     notice,

@@ -48,11 +48,13 @@ export const micBox = style({
 
 /** 입력 중에는 파란빛, 목소리 확인 중에는 초록빛으로 상태를 구분한다. */
 export const avatar = style({
-  boxShadow: `0 0 0 4px ${color.neutral[0]}, 0 0 24px 8px ${color.periwinkle[500]}99`,
-});
-
-export const playbackAvatar = style({
+  width: '140px',
+  height: '140px',
+  backgroundColor: color.neutral[0],
   selectors: {
+    '&[data-playback="false"]': {
+      boxShadow: `0 0 0 4px ${color.neutral[0]}, 0 0 24px 8px ${color.periwinkle[500]}99`,
+    },
     [`${micBox}:has([data-state="playing"], [data-state="ended"]) &`]: {
       boxShadow: `0 0 0 4px ${color.neutral[0]}, 0 0 24px 8px ${color.success[400]}66`,
     },

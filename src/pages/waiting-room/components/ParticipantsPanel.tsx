@@ -1,14 +1,15 @@
 import { useId } from 'react';
+import { Avatar } from '@/components/common/Avatar';
 import { Tag } from '@/components/common/Tag';
-import { AvatarPortrait } from '@/components/interview/AvatarPortrait';
 import { largeTag } from '@/components/interview/LargeTag.css';
 import { roleLabels } from '@/constants/interview/roleLabels';
+import { getCharacterPortrait } from '@/constants/space/characterModels';
 import type { Participant } from '@/types/waiting-room/participant';
 import * as styles from './ParticipantsPanel.css';
 
 type ParticipantsPanelProps = {
   participants: readonly Participant[];
-  capacity: number;
+  capacity: number | undefined;
   className?: string;
 };
 
@@ -30,16 +31,16 @@ export function ParticipantsPanel({
           참가자
         </h2>
         <span className={styles.participantsCount}>
-          {participants.length} / {capacity}
+          {participants.length} / {capacity ?? '–'}
         </span>
       </div>
       <ul className={styles.participantList}>
         {participants.map(
-          ({ id, nickname, role, isMe, isReady, isReconnecting }) => {
+          ({ id, nickname, role, avatar, isMe, isReady, isReconnecting }) => {
             return (
               <li key={id} className={styles.participant}>
-                <AvatarPortrait
-                  size='small'
+                <Avatar
+                  imageUrl={getCharacterPortrait(role, avatar)}
                   className={styles.participantIcon}
                 />
                 <span className={styles.participantText}>

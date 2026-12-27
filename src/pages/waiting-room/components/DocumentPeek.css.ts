@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { color, radius, space, typography } from '@/styles/token';
 
 /** 카드는 접힌 버튼 자리에서 왼쪽 위로 펼친다. */
@@ -57,4 +57,47 @@ export const resumeAnswer = style({
   WebkitLineClamp: 2,
   wordBreak: 'keep-all',
   overflowWrap: 'anywhere',
+});
+
+export const resumeCounts = style([previewBox, { gap: space[12] }]);
+globalStyle(`${resumeCounts} > div`, {
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  gap: space[8],
+});
+globalStyle(`${resumeCounts} dd`, {
+  ...typography.bodySStrong,
+  margin: 0,
+});
+
+export const questionCounts = style({
+  ...typography.bodyS,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: space[8],
+  margin: 0,
+  borderRadius: radius[12],
+  padding: space[16],
+  background: color.sky[50],
+  color: color.neutral[600],
+});
+globalStyle(`${questionCounts} > div`, {
+  display: 'flex',
+  justifyContent: 'space-between',
+  gap: space[12],
+});
+globalStyle(`${questionCounts} dd`, {
+  margin: 0,
+  fontWeight: 'bold',
+  color: color.sky[600],
+});
+
+export const notice = style({
+  position: 'absolute',
+  right: 0,
+  bottom: `calc(100% + ${space[8]})`,
+  width: 'max-content',
+  maxWidth: 'calc(100vw - 32px)',
+  zIndex: 1,
 });

@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { apiClient } from '@/apis/client';
 import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 
 import { isDemoRoom } from '@/constants/demoRoom';
-import { emptyRoom, roomSnapshot } from './roomSnapshot';
+import {
+  emptyRoom,
+  isSeatedParticipantIds,
+  roomSnapshot,
+} from './roomSnapshot';
 
 type ConnectionState =
   | 'connecting'
@@ -22,7 +26,8 @@ export const rejoinGraceSeconds = 5 * 60;
 const entryRetryLimit = 3;
 const maxRetryDelay = 10_000;
 
-export function useRoomConnection(roomId: string) {
+export function useRoomConnection(roomId: string, free = false) {
+  const isFreeRoom = useEffectEvent(() => free);
   const [state, setState] = useState<ConnectionState>('connecting');
 
   const [room, setRoom] = useState(emptyRoom);
@@ -33,6 +38,7 @@ export function useRoomConnection(roomId: string) {
     let socket: WebSocket | undefined;
     let timer: number | undefined;
     let joined = false;
+    let canceled = false;
     let retries = 0;
     // 입장한 뒤 연결이 끊긴 시각. 이때부터 유예 시간 동안 다시 연결한다.
     let lostAt: number | null = null;
@@ -41,7 +47,7 @@ export function useRoomConnection(roomId: string) {
       const canRetry =
         lostAt === null
           ? retries < entryRetryLimit
-          : Date.now() - lostAt < rejoinGraceSeconds * 1000;
+          : isFreeRoom() || Date.now() - lostAt < rejoinGraceSeconds * 1000;
       if (!canRetry) {
         setState('unavailable');
         return;
@@ -105,15 +111,18 @@ export function useRoomConnection(roomId: string) {
             } else if (event.type === 'room.error' && !joined) {
               invalidMessage();
             }
-            if (joined)
+            if (joined) {
+              if (
+                event.type === 'interview.state' &&
+                event.payload?.stage === 'CANCELED' &&
+                isSeatedParticipantIds(event.payload.seatedParticipantIds)
+              )
+                canceled = true;
+              const demo = !isFreeRoom() && isDemoRoom(roomId);
               setRoom((previous) =>
-                roomSnapshot(
-                  previous,
-                  event.type,
-                  event.payload,
-                  isDemoRoom(roomId),
-                ),
+                roomSnapshot(previous, event.type, event.payload, demo),
               );
+            }
           } catch {
             invalidMessage();
           }
@@ -124,6 +133,11 @@ export function useRoomConnection(roomId: string) {
           joined = false;
           setChannel(null);
           if (signal.aborted) return;
+          // 취소가 확정된 방에는 다시 연결하지 않고 취소 안내를 유지한다.
+          if (canceled) {
+            setState('closed');
+            return;
+          }
           switch (code) {
             case 1000:
               setState('closed');
