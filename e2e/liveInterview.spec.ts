@@ -51,7 +51,9 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER']) {
               targetParticipantId: 'other',
               text: '간단하게 자기소개 부탁드려요.',
             });
-            stage('INTERVIEWING', { currentQuestion: payload });
+            stage('INTERVIEWING', {
+              currentQuestion: { ...payload, interviewerParticipantId: 'self' },
+            });
             break;
           case 'interview.advanceStage':
             expect(payload.expectedStage).toBe('INTERVIEWING');

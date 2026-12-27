@@ -108,6 +108,7 @@ async function enterInterview(
   return {
     messages,
     sentOf: (type: string) => messages.filter((m) => m.type === type),
+    send: (type: string, payload: object) => send(type, payload),
     stage,
   };
 }
@@ -157,6 +158,76 @@ test('보낸 질문을 서버가 저장하는 동안에는 다음 질문을 보�
   });
   await expect(send).toBeEnabled();
   expect(sentOf('interview.askQuestion')).toHaveLength(1);
+});
+
+test('다른 면접관의 질문이 저장돼도 거절된 질문의 읽기 안내는 다시 뜨지 않는다', async ({
+  page,
+}) => {
+  const { send, sentOf, stage } = await enterInterview(page, {
+    remainingMs: 20 * 60_000,
+    replyToQuestion: false,
+  });
+  const button = page.getByRole('button', { name: '질문 보내기' });
+  const toast = page.getByText('질문을 소리 내어 읽어 주세요');
+  const alert = page.getByText('요청을 적용하지 못했어요.');
+  await button.click();
+  await expect(toast).toBeVisible();
+
+  send('interview.error', {
+    reason: 'FAILED_PRECONDITION',
+    metadata: { cause: 'question-pending' },
+  });
+  await expect(alert).toBeVisible();
+  await expect(toast).toHaveCount(0);
+  await expect(button).toBeEnabled();
+  stage('INTERVIEWING', {
+    currentQuestion: {
+      targetParticipantId: 'c1',
+      interviewerParticipantId: 'i2',
+      text: '간단하게 자기소개 부탁드려요.',
+    },
+  });
+
+  await expect(alert).toHaveCount(0);
+  await expect(toast).toHaveCount(0);
+  expect(sentOf('interview.askQuestion')).toHaveLength(1);
+});
+
+test('이전 오류 안내가 남았어도 재전송한 질문은 내 질문이 저장될 때까지 잠근다', async ({
+  page,
+}) => {
+  const { send, sentOf, stage } = await enterInterview(page, {
+    remainingMs: 20 * 60_000,
+    replyToQuestion: false,
+  });
+  const button = page.getByRole('button', { name: '질문 보내기' });
+  const toast = page.getByText('질문을 소리 내어 읽어 주세요');
+  await button.click();
+  await expect(button).toBeDisabled();
+  send('interview.error', {
+    reason: 'FAILED_PRECONDITION',
+    metadata: { cause: 'question-pending' },
+  });
+  await expect(page.getByText('요청을 적용하지 못했어요.')).toBeVisible();
+  await expect(button).toBeEnabled();
+
+  await button.click();
+  await expect(button).toBeDisabled();
+  await expect(toast).toBeVisible();
+  const question = {
+    targetParticipantId: 'c1',
+    text: '간단하게 자기소개 부탁드려요.',
+  };
+  stage('INTERVIEWING', {
+    currentQuestion: { ...question, interviewerParticipantId: 'i2' },
+  });
+  await expect(page.getByText('요청을 적용하지 못했어요.')).toHaveCount(0);
+  await expect(button).toBeDisabled();
+  stage('INTERVIEWING', {
+    currentQuestion: { ...question, interviewerParticipantId: 'i1' },
+  });
+  await expect(button).toBeEnabled();
+  expect(sentOf('interview.askQuestion')).toHaveLength(2);
 });
 
 test('참가자 목록은 면접자, 면접관 순서로 두고 나는 내 역할 맨 앞에 둔다', async ({

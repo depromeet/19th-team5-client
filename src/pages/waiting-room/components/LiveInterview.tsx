@@ -44,8 +44,9 @@ export function LiveInterview({
     self.role === 'INTERVIEWER' ||
     interview.seatedParticipantIds.includes(self.participantId);
   function send(type: string, payload?: object) {
-    if (channel.readyState === WebSocket.OPEN)
-      channel.send(JSON.stringify({ type, payload }));
+    if (channel.readyState !== WebSocket.OPEN) return false;
+    channel.send(JSON.stringify({ type, payload }));
+    return true;
   }
   return (
     <LiveInterviewRoom
@@ -58,6 +59,7 @@ export function LiveInterview({
       onFinish={() => send('interview.advanceStage', { expectedStage: stage })}
       heading={stages[stage] ?? '면접 진행 중'}
       interview={interview}
+      interviewErrorCount={room.interviewErrorCount}
       self={self}
       members={room.participants}
       participants={participants}

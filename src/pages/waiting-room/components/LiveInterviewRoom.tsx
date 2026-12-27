@@ -45,10 +45,11 @@ type LiveInterviewRoomProps = {
   roomId: string;
   capacity: number | undefined;
   free: boolean;
-  onQuestion: (id: string, text: string) => void;
+  onQuestion: (id: string, text: string) => boolean;
   onFinish: () => void;
   heading: string;
   interview: InterviewState;
+  interviewErrorCount: number;
   self: RoomParticipant;
   /** 서버가 알려준 면접방 사람들. 질문 받은 사람의 닉네임과 재접속 상태를 읽는다. */
   members: readonly RoomParticipant[];
@@ -100,6 +101,7 @@ export function LiveInterviewRoom({
   onFinish,
   heading,
   interview,
+  interviewErrorCount,
   self,
   members,
   participants,
@@ -117,10 +119,14 @@ export function LiveInterviewRoom({
   const [sawStanding, setSawStanding] = useState(false);
   const [requestedSit, setRequestedSit] = useState(false);
   const [autoSeatedAt, setAutoSeatedAt] = useState<number | null>(null);
-  // 면접관이 질문을 보낸 시각과 그때의 진행 상태. 서버가 새 상태를 보내거나 거절할 때까지 다음 질문을 막는다.
+  // 이번 질문의 저장 결과를 기다리는 동안 다음 질문을 막는다.
   const [sent, setSent] = useState<{
     at: number;
-    interview: InterviewState;
+    targetParticipantId: string;
+    text: string;
+    previousQuestion: InterviewState['currentQuestion'];
+    errorCount: number;
+    pending: boolean;
   } | null>(null);
   const [isFinishDialogOpen, setIsFinishDialogOpen] = useState(false);
 
@@ -154,18 +160,42 @@ export function LiveInterviewRoom({
     !question &&
     !isFinished;
   const interviewer = self.role === 'INTERVIEWER';
-  const isSending = sent?.interview === interview && !notice;
+  if (sent && stage !== 'INTERVIEWING') {
+    setSent(null);
+  } else if (sent?.pending) {
+    if (sent.errorCount !== interviewErrorCount) {
+      setSent(null);
+    } else if (
+      question &&
+      question !== sent.previousQuestion &&
+      (!question.askTime ||
+        question.askTime !== sent.previousQuestion?.askTime) &&
+      question.interviewerParticipantId === self.participantId &&
+      question.targetParticipantId === sent.targetParticipantId &&
+      question.text === sent.text
+    ) {
+      setSent({ ...sent, pending: false });
+    }
+  }
+  const isSending = sent?.pending ?? false;
   const isReadAloudToastShown =
-    sent !== null && now - sent.at < readAloudToastDuration && !notice;
+    sent !== null && now - sent.at < readAloudToastDuration;
   // 면접 종료 시각은 시작 시각 + 30분으로 고정이므로, 남은 시간이 15분보다 많으면 15분이 지나지 않은 것이다.
-  // 자유방은 경고·면접권이 없어 늘 일반 종료 확인창을 띄운다.
+  // 자유방은 늘 일반 종료 확인창을 띄운다.
   const isEarlyFinish =
     !free &&
     interview.endsAt !== null &&
     interview.endsAt - now > interviewDuration - earlyFinishWindow;
   const sendQuestion = (id: string, text: string) => {
-    setSent({ at: Date.now(), interview });
-    onQuestion(id, text);
+    if (isSending || !onQuestion(id, text)) return;
+    setSent({
+      at: Date.now(),
+      targetParticipantId: id,
+      text,
+      previousQuestion: question,
+      errorCount: interviewErrorCount,
+      pending: true,
+    });
   };
   // 면접자는 착석 단계부터 면접이 끝날 때까지 남은 시간을 본다.
   const interviewEndsAt =
