@@ -95,6 +95,7 @@ export function LobbyCanvas(props: LobbySceneProps) {
  */
 function LobbyWorld({
   playerKind,
+  playerAnchor,
   canMove,
   location,
   doorAnchor,
@@ -140,6 +141,21 @@ function LobbyWorld({
     enter: 2.1,
     exit: 2.4,
     onChange: (near) => onNearbyChange('practice', !powder && near),
+  });
+  useScreenAnchorTracking(playerAnchor, () => {
+    const body = myBody.current;
+    if (!body || powder) return null;
+    const { x, y, z } = body.position;
+    // 45도 시점에서 보이는 머리끝을 모델별로 보정한다. 묶은 머리는 방향에 따라 높이가 달라진다.
+    const facing = Math.cos(body.rotation.y);
+    let offset = 0.17 + 0.01 * facing;
+    if (playerKind === 'interviewee-female')
+      offset = 0.13 + facing * (facing > 0 ? 0.26 : 0.14);
+    if (playerKind === 'interviewer-male')
+      offset = 0.11 + 0.02 * Math.abs(facing);
+    if (playerKind === 'interviewer-female')
+      offset = 0.07 + 0.1 * Math.max(0, -facing);
+    return [x, y + characterHeight + offset, z];
   });
   useScreenAnchorTracking(kioskAnchor, kioskPromptPoint);
   useScreenAnchorTracking(doorAnchor, doorPromptPoint);

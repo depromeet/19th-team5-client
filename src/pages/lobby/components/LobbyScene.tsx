@@ -31,6 +31,7 @@ export type LobbySceneProps = {
   location: LobbyLocation;
   doorAnchor: ScreenAnchor;
   practiceAnchor: ScreenAnchor;
+  playerAnchor: ScreenAnchor;
   /** 회원 정보와 예약을 처음 확인하는 동안에는 공간만 그린다. */
   playerKind: CharacterKind | null;
   /** 내 캐릭터를 방향키로 움직일 수 있는지. 질문지·다이얼로그가 열려 있으면 false */

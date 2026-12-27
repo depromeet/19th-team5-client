@@ -1,6 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import * as gnb from '@/components/common/GNB.css';
-import { color, gradient, space } from '@/styles/token';
+import { color, gradient, radius, space, typography } from '@/styles/token';
 
 /** HUD 위치는 Figma(1920×1080, GNB 80px 아래 기준) 값을 따른다. */
 const sideInset = '68px';
@@ -139,6 +139,21 @@ globalStyle(`${memberHeader} ${gnb.ticketCount}`, {
 globalStyle(`${memberHeader} button${gnb.filledButton}:enabled`, {
   background: gradient.button.primary,
 });
+
+export const nameplate = style({
+  ...typography.bodySStrong,
+  display: 'flex',
+  alignItems: 'center',
+  height: 44,
+  paddingInline: space[16],
+  borderRadius: radius[12],
+  background: color.neutral[0],
+  color: color.primary[500],
+  whiteSpace: 'nowrap',
+  userSelect: 'none',
+});
+
+globalStyle(`div:has(> .${nameplate})`, { pointerEvents: 'none' });
 
 export const hiddenDoor = style({ display: 'none' });
 

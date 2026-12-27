@@ -24,6 +24,7 @@ import {
   useMemberReservations,
 } from '@/hooks/reservation/useMemberReservations';
 import { useReservationSchedule } from '@/hooks/reservation/useReservationSchedule';
+import { useSignupProgress } from '@/hooks/signup/useSignupProgress';
 import { useKeyboardShortcut } from '@/hooks/space/useKeyboardShortcut';
 import { candidates } from '@/mocks/question-sheet/candidates';
 import { myAvatar } from '@/mocks/waiting-room/participants';
@@ -38,7 +39,10 @@ import {
   preparationLeadTime,
   waitingRoomLeadTime,
 } from '@/utils/reservation';
-import { createScreenAnchor } from '@/utils/space/screenAnchor';
+import {
+  createScreenAnchor,
+  type ScreenAnchor,
+} from '@/utils/space/screenAnchor';
 import { secondsBetween } from '@/utils/time';
 import { BookedInterviewCard } from './components/BookedInterviewCard';
 import { EmptyInterviewCard } from './components/EmptyInterviewCard';
@@ -80,6 +84,8 @@ function Lobby() {
   const { now, upcoming, notices } = useReservationSchedule();
   const memberQuery = useCurrentMemberQuery();
   const member = memberQuery.data;
+  const signup = useSignupProgress(offlineAuth ? email : null);
+  const nickname = offlineAuth ? signup.data?.pass?.nickname : member?.nickname;
   const balance = member?.ticketBalance;
   const apiBookings = useMemberReservations();
   // 재시도 중에도 팝업을 유지하고, 이전 조회 결과가 있으면 캐릭터를 그대로 둔다.
@@ -128,7 +134,8 @@ function Lobby() {
   const readNoticeIds = useReservationStore((state) => state.readNoticeIds);
   const readNotices = useReservationStore((state) => state.readNotices);
   const [nearby, setNearby] = useState<LobbyInteractable | null>(null);
-  // 3D 씬이 키오스크 위 화면 좌표를 알려주면, 키오스크 사용 안내를 그 위에 띄운다.
+  // 이동 중에는 로비를 다시 렌더링하지 않고 이름표와 안내의 화면 좌표만 갱신한다.
+  const [playerAnchor] = useState(createScreenAnchor);
   const [kioskAnchor] = useState(createScreenAnchor);
   const [doorAnchor] = useState(createScreenAnchor);
   const [practiceAnchor] = useState(createScreenAnchor);
@@ -197,6 +204,12 @@ function Lobby() {
   const showLobbyPrompts = !inPowder && (hasPosition || nearby === 'fallback');
   const isNearKiosk =
     !inPowder && (nearby === 'kiosk' || nearby === 'fallback');
+  // 활성 안내는 머리 위 24px에 놓인 이름표(44px)와 8px 간격을 둔다.
+  function promptPosition(target: LobbyInteractable, anchor: ScreenAnchor) {
+    return nearby === target
+      ? { anchor: playerAnchor, gap: 24 + 44 + 8 }
+      : { anchor };
+  }
   const hasTouch = navigator.maxTouchPoints > 0;
   const openPractice = () =>
     navigate(interviewPaths.tutorial, { state: { fromPracticeRoom: true } });
@@ -248,6 +261,7 @@ function Lobby() {
             doorAnchor={doorAnchor}
             practiceAnchor={practiceAnchor}
             playerKind={playerKind}
+            playerAnchor={playerAnchor}
             canMove={isLobbyFocused}
             onNearbyChange={updateNearby}
             kioskAnchor={kioskAnchor}
@@ -257,6 +271,18 @@ function Lobby() {
         {!preview && (
           <>
             <h1 className={visuallyHidden}>{inPowder ? '파우더룸' : '로비'}</h1>
+            {!inPowder &&
+              playerKind &&
+              !(offlineAuth && email && signup.isPending) && (
+                <ScreenAnchored
+                  anchor={playerAnchor}
+                  fallbackClassName={styles.hiddenDoor}
+                >
+                  <span className={styles.nameplate}>
+                    {nickname || '게스트'}
+                  </span>
+                </ScreenAnchored>
+              )}
             {isLobbyFocused && inPowder && (
               <InteractionPrompt
                 className={styles.exitPowder}
@@ -279,7 +305,7 @@ function Lobby() {
                 </Button>
               ) : (
                 <ScreenAnchored
-                  anchor={practiceAnchor}
+                  {...promptPosition('practice', practiceAnchor)}
                   fallbackClassName={styles.hiddenDoor}
                   inset={{ top: 24, right: 24, bottom: 104, left: 24 }}
                 >
@@ -295,7 +321,7 @@ function Lobby() {
               showLobbyPrompts &&
               (hasTouch ? nearby === 'powder' : nearby !== 'practice') && (
                 <ScreenAnchored
-                  anchor={doorAnchor}
+                  {...promptPosition('powder', doorAnchor)}
                   fallbackClassName={styles.hiddenDoor}
                   inset={{ top: 24, right: 24, bottom: 104, left: 24 }}
                 >
@@ -310,7 +336,7 @@ function Lobby() {
             {showLobbyPrompts &&
               (showTour || (isLobbyFocused && (!hasTouch || isNearKiosk))) && (
                 <KioskPrompt
-                  anchor={kioskAnchor}
+                  {...promptPosition('kiosk', kioskAnchor)}
                   isNear={isNearKiosk}
                   onUse={openRooms}
                 />
