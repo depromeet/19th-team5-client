@@ -92,7 +92,7 @@ test('Member retries pending results and reads room evaluation status', async ({
   }
 });
 
-type Outcome = 'created' | 'duplicate' | 'closed' | 'partial';
+type Outcome = 'created' | 'duplicate' | 'closed' | 'partial' | 'unscheduled';
 
 async function openSheet(page: Page, outcome: Outcome) {
   await page.addInitScript(() => {
@@ -165,7 +165,8 @@ async function openSheet(page: Page, outcome: Outcome) {
     if (req.method() === 'GET')
       return route.fulfill({
         json: {
-          deadline,
+          // 시작 전 자유방은 마감이 정해지지 않았다.
+          deadline: outcome === 'unscheduled' ? null : deadline,
           interviewees: interviewees.map((person) => ({
             ...person,
             submitted: submitted.has(person.intervieweeId),
@@ -201,6 +202,7 @@ async function openSheet(page: Page, outcome: Outcome) {
     });
   });
   await page.goto('/write-review?roomId=31');
+  if (outcome === 'unscheduled') return posts;
   for (const { nickname } of interviewees) {
     const section = page.getByRole('region', { name: nickname, exact: true });
     await section.getByText('구체적인 사례', { exact: true }).click();
@@ -300,4 +302,12 @@ test('shows each interviewee with their own avatar', async ({ page }) => {
     'src',
     '/images/signup/girlProfile.png',
   );
+});
+
+test('waits for the deadline before a free room starts', async ({ page }) => {
+  const posts = await openSheet(page, 'unscheduled');
+  await expect(page.getByText('아직 평가할 수 없어요.')).toBeVisible();
+  await expect(page.getByRole('timer')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '제출하기' })).toHaveCount(0);
+  expect(posts).toHaveLength(0);
 });

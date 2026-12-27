@@ -70,7 +70,8 @@ export function useMemberFeedback(roomId: string) {
   const member = useCurrentMember();
 
   const sheet = useMemo((): InterviewFeedback | undefined => {
-    if (!data || !email) return;
+    const deadline = data?.deadline;
+    if (!data || !deadline || !email) return;
     // 실시간 참가자와 예약을 잇는 값이 없어, 닉네임이 겹치지 않을 때만 메모를 붙인다.
     const memos = loadInterviewMemos(email, roomId);
     const unique = (nickname: string) =>
@@ -79,7 +80,7 @@ export function useMemberFeedback(roomId: string) {
       draftKey: getFeedbackDraftKey(email, roomId),
       interviewer: { nickname: '', imageUrl: interviewerProfileImage },
       scheduleLabel: '',
-      deadline: Date.parse(data.deadline),
+      deadline: Date.parse(deadline),
       keywords: feedbackKeywords,
       interviewees: data.interviewees.map((person) => ({
         id: String(person.intervieweeId),
@@ -136,7 +137,12 @@ export function useMemberFeedback(roomId: string) {
       scheduleLabel: startsAt ? formatSchedule(Date.parse(startsAt)) : '',
     },
     api,
-    notice,
+    // 일정처럼 마감도 자유방이 시작돼야 정해진다. 그 전에는 서버가 제출을 받지 않는다.
+    notice:
+      notice ??
+      (data?.deadline === null
+        ? '아직 평가할 수 없어요. 면접을 마치면 평가표를 작성할 수 있어요.'
+        : undefined),
     email,
   };
 }
