@@ -9,6 +9,7 @@ import * as styles from './MyResumeOverlay.css';
 type MyResumeOverlayProps = {
   isOpen: boolean;
   isExample?: boolean;
+  headerHeight?: number;
   resume: Candidate;
   remainingSeconds?: number;
   onClose: () => void;
@@ -18,6 +19,7 @@ type MyResumeOverlayProps = {
 export function MyResumeOverlay({
   isOpen,
   isExample = false,
+  headerHeight,
   resume,
   remainingSeconds,
   onClose,
@@ -25,6 +27,8 @@ export function MyResumeOverlay({
   return (
     <DocumentOverlay
       isOpen={isOpen}
+      topOffset={headerHeight}
+      background={isExample ? undefined : 'aurora'}
       title={isExample ? '예시 자기소개서' : '내 자소서'}
       remainingSeconds={remainingSeconds}
       onClose={onClose}

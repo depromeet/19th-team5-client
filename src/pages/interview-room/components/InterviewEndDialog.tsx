@@ -1,12 +1,15 @@
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
+import { centeredText } from '@/components/common/Dialog.css';
 import { formatDurationLabel } from '@/utils/formatTime';
 import { EvaluationSummary } from './EvaluationSummary';
 import * as styles from './InterviewEndDialog.css';
 
 type InterviewEndDialogProps = {
-  /** 내 아바타 전신 이미지 */
+  /** 내 아바타 전신 이미지, 또는 illustration일 때 보여줄 그림 */
   avatarImageUrl: string;
+  /** avatar: 전신 이미지를 머리부터 허리까지 자른다. illustration: 그림 전체를 312×205 칸에 맞춘다. */
+  imageFit?: 'avatar' | 'illustration';
 } & (
   | {
       myRole: 'interviewee';
@@ -29,15 +32,27 @@ type InterviewEndDialogProps = {
 export function InterviewEndDialog(props: InterviewEndDialogProps) {
   return (
     <Dialog isOpen>
-      <div className={styles.avatar}>
-        <img className={styles.avatarImage} src={props.avatarImageUrl} alt='' />
-      </div>
-      <Dialog.Header className={styles.centeredText}>
+      {props.imageFit === 'illustration' ? (
+        <img
+          className={styles.illustration}
+          src={props.avatarImageUrl}
+          alt=''
+        />
+      ) : (
+        <div className={styles.avatar}>
+          <img
+            className={styles.avatarImage}
+            src={props.avatarImageUrl}
+            alt=''
+          />
+        </div>
+      )}
+      <Dialog.Header className={centeredText}>
         수고했어요, 면접 끝!
       </Dialog.Header>
       {props.myRole === 'interviewee' ? (
         <>
-          <Dialog.Description className={styles.centeredText}>
+          <Dialog.Description className={centeredText}>
             면접결과는 면접관 피드백 이후 알림으로 전송돼요.
             {props.onEvaluateInterviewers && (
               <>
@@ -67,7 +82,7 @@ export function InterviewEndDialog(props: InterviewEndDialogProps) {
         </>
       ) : (
         <>
-          <Dialog.Description className={styles.centeredText}>
+          <Dialog.Description className={centeredText}>
             {formatDurationLabel(props.evaluationSeconds)} 안에 면접자 평가표를
             남겨 주세요.
           </Dialog.Description>

@@ -9,7 +9,7 @@ import * as styles from './ParticipantsPanel.css';
 
 type ParticipantsPanelProps = {
   participants: readonly Participant[];
-  capacity: number;
+  capacity: number | undefined;
   className?: string;
 };
 
@@ -31,7 +31,7 @@ export function ParticipantsPanel({
           참가자
         </h2>
         <span className={styles.participantsCount}>
-          {participants.length} / {capacity}
+          {participants.length} / {capacity ?? '–'}
         </span>
       </div>
       <ul className={styles.participantList}>

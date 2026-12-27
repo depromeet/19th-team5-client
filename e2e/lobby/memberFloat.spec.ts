@@ -4,6 +4,46 @@ import { mockRoomAccess } from '../support/memberRoom.ts';
 
 test.use({ demoRoomIds: '19,30,31' });
 
+test('로비 캐릭터 조회 실패 시 팝업을 유지하고 실패한 요청만 다시 보낸다', async ({
+  page,
+}) => {
+  await mockRoomAccess(page);
+  let members = 0;
+  let bookings = 0;
+  let resume: (() => void) | undefined;
+  const retry = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  await page.route('**/api/v1/members/me', (route) => {
+    members++;
+    return route.fallback();
+  });
+  await page.route('**/api/v1/reservations', async (route) => {
+    if (++bookings === 1) return route.fulfill({ status: 503, json: {} });
+    await retry;
+    return route.fallback();
+  });
+  await page.goto('/lobby');
+  const dialog = page.getByRole('dialog', {
+    name: '캐릭터를 불러오지 못했어요',
+  });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.mouse.click(5, 5);
+  await expect(dialog.getByRole('button')).toHaveCount(1);
+  const before = members;
+  const button = dialog.getByRole('button', { name: '다시 시도' });
+  try {
+    await button.click();
+    await expect(button).toBeDisabled();
+  } finally {
+    resume?.();
+  }
+  await expect(dialog).toHaveCount(0);
+  expect(bookings).toBe(2);
+  expect(members).toBe(before);
+});
+
 test('shows the next start time, acknowledges the changed action, and opens the waiting room', async ({
   page,
 }) => {

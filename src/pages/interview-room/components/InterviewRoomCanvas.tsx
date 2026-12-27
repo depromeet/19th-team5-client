@@ -67,9 +67,6 @@ const followFov = 50;
 /** 위쪽 방향키가 가리킬 바닥 방향. 카메라가 바라보는 방향과 같다. */
 const viewForward = headingForward(cameraAngle.heading);
 
-/** 카메라가 서쪽 벽 밖에서 보므로 그 벽을 걷어 낸다. 앉아서 1인칭이 되면 다시 세운다. */
-const cutaway = { area: stage.area, edges: ['west'] } as const;
-
 const roomCenter = toThreePosition({
   x: stage.area.x + stage.area.width / 2,
   y: stage.area.y + stage.area.depth / 2,
@@ -81,22 +78,20 @@ const sitRange = { enter: 1.7, exit: 2 };
 /** 앉기 안내를 띄울 높이(m). 의자 등받이(약 0.9m) 바로 위 */
 const seatPromptHeight = 1.2;
 
-/** 1인칭 세로 시야각(도). 3인칭보다 넓혀서 맞은편 두 사람과 테이블이 함께 들어온다. */
-const firstPersonFov = 60;
-
-/** 눈을 머리 가운데에서 얼굴 앞쪽으로 내민 거리(m). 디자이너 웹 시뮬레이션 값 */
-const eyeForward = 0.35;
+// 좌석 간격이 4.41m에서 2.48m로 좁아져, 앉았을 때만 카메라를 뒤로 빼고 기존 화면 배율을 맞춘다.
+const cameraSetback = 1;
+const firstPersonFov = 67;
 
 /**
  * 1인칭에서 맞은편 두 사람 사이를 바라보는 높이(m).
  * 면접관은 화면 아래쪽을 질문 카드가 덮으므로 더 낮은 곳을 봐서, 맞은편 얼굴이 카드 위로 올라오게 한다.
  */
 const lookHeights = {
-  interviewee: 1.2,
-  interviewer: 0.8,
+  interviewee: 1.35,
+  interviewer: 0.4,
 } as const satisfies Record<InterviewRole, number>;
 
-/** 역할별 내 자리에 앉았을 때의 눈 위치와, 맞은편 두 자리 사이에서 바라보는 점(three.js 좌표) */
+/** 역할별 착석 후 카메라 위치와, 맞은편 두 자리 사이에서 바라보는 점(three.js 좌표) */
 function getSeatedView(role: InterviewRole) {
   const [mySeat] = seatsByRole[role];
   const {
@@ -104,9 +99,9 @@ function getSeatedView(role: InterviewRole) {
     yaw,
   } = sittingPlacement(stage.seats[mySeat]);
   const eye: Vector3Tuple = [
-    x + Math.sin(yaw) * eyeForward,
+    x - Math.sin(yaw) * cameraSetback,
     y + characterEyeHeight,
-    z + Math.cos(yaw) * eyeForward,
+    z - Math.cos(yaw) * cameraSetback,
   ];
   const [leftSeat, rightSeat] = seatsByRole[facingRole[role]];
   const [leftX, , leftZ] = toThreePosition(stage.seats[leftSeat]);
@@ -125,7 +120,7 @@ const seatedViews = {
 } as const satisfies Record<InterviewRole, ReturnType<typeof getSeatedView>>;
 
 /**
- * 처음 그릴 때의 카메라. 앉아 있으면 1인칭 눈 위치에서, 서 있으면 따라가는 카메라와 같은 자리에서 시작해
+ * 처음 그릴 때의 카메라. 앉아 있으면 1인칭 위치에서, 서 있으면 따라가는 카메라와 같은 자리에서 시작해
  * 첫 화면이 튀지 않는다.
  */
 function getInitialCamera(role: InterviewRole, isSeated: boolean): SpaceCamera {
@@ -199,7 +194,7 @@ export function InterviewRoomCanvas(props: InterviewRoomCanvasProps) {
 
 /**
  * 3D 면접장 장면. 면접자 둘은 서쪽 의자에, 면접관 둘은 동쪽 테이블 뒤에 마주 앉는다.
- * 서 있는 나는 방향키로 걸어 내 자리로 가고, 앉으면 카메라가 내 눈 위치로 들어가 1인칭이 된다.
+ * 서 있는 나는 방향키로 걸어 내 자리로 가고, 앉으면 카메라가 내 좌석 뒤로 이동해 1인칭이 된다.
  */
 function InterviewRoomWorld({
   participants,
@@ -210,8 +205,8 @@ function InterviewRoomWorld({
   seatAnchor,
 }: InterviewRoomCanvasProps & { myRole: InterviewRole }) {
   const myBody = useRef<Group>(null);
-  const mySeatedBody = useRef<Group>(null);
-  // 1인칭 카메라가 방 안 눈 위치에 닿기 전까지는 벽을 걷어 낸 채로 두어, 들어가는 동안 벽에 가리지 않는다.
+  const nearRow = useRef<Group>(null);
+  // 1인칭 카메라가 1인칭 위치에 닿기 전까지는 벽을 걷어 낸 채로 두어, 들어가는 동안 벽에 가리지 않는다.
   const [isCameraInside, setIsCameraInside] = useState(isSeated);
   const walkGrid = useWalkGrid(stage.walkGrid, characterRadius);
   const me = participants.find((participant) => participant.isMe);
@@ -229,47 +224,50 @@ function InterviewRoomWorld({
   });
   useScreenAnchorTracking(seatAnchor, [seatX, seatPromptHeight, seatZ]);
 
-  return (
-    <>
-      <StageLighting center={roomCenter} reach={8} />
-      <StageModel
-        url={stage.url}
-        showCeiling={isCameraInside}
-        cutaway={isCameraInside ? undefined : cutaway}
-      />
-      {others.map(({ participant, seat }) => (
+  const renderRow = (role: InterviewRole) =>
+    others
+      .filter(({ participant }) => participant.role === role)
+      .map(({ participant, seat }) => (
         <Character
           key={participant.id}
-          kind={characterKinds[participant.role][participant.avatar]}
+          kind={characterKinds[role][participant.avatar]}
           placement={sittingPlacement(seat)}
           pose='sit'
         />
-      ))}
-      {me &&
-        (isSeated ? (
-          <group ref={mySeatedBody}>
-            <Character
-              kind={characterKinds[me.role][me.avatar]}
-              placement={sittingPlacement(mySeat)}
-              pose='sit'
-            />
-          </group>
-        ) : (
-          <PlayerCharacter
+      ));
+
+  return (
+    <>
+      <StageLighting center={roomCenter} reach={8} />
+      <StageModel url={stage.url} showCeiling={isCameraInside} />
+      {renderRow(facingRole[myRole])}
+      {/* 1인칭 전환 중 내 캐릭터를 숨길 때 시야를 가리는 옆자리도 함께 숨긴다. */}
+      <group ref={nearRow}>
+        {renderRow(myRole)}
+        {me && isSeated && (
+          <Character
             kind={characterKinds[me.role][me.avatar]}
-            start={myStart}
-            walkGrid={walkGrid}
-            forward={viewForward}
-            enabled={canMove}
-            bodyRef={myBody}
+            placement={sittingPlacement(mySeat)}
+            pose='sit'
           />
-        ))}
+        )}
+      </group>
+      {me && !isSeated && (
+        <PlayerCharacter
+          kind={characterKinds[me.role][me.avatar]}
+          start={myStart}
+          walkGrid={walkGrid}
+          forward={viewForward}
+          enabled={canMove}
+          bodyRef={myBody}
+        />
+      )}
       {isSeated ? (
         <FirstPersonCamera
           eye={seatedView.eye}
           target={seatedView.target}
           fov={firstPersonFov}
-          body={mySeatedBody}
+          body={nearRow}
           onArrive={() => setIsCameraInside(true)}
         />
       ) : (

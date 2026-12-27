@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber';
-import { useLayoutEffect } from 'react';
+import { Suspense, useLayoutEffect } from 'react';
 import { Character } from '@/components/space/Character';
 import { characterKinds } from '@/constants/space/characterModels';
 import type { Avatar } from '@/types/signup';
@@ -26,7 +26,9 @@ export default function AvatarModel(props: Props) {
     >
       <hemisphereLight args={['#ffffff', '#fff2ee', 3.8]} />
       <directionalLight position={[3, 5, 4]} intensity={3.1} />
-      <Model {...props} />
+      <Suspense fallback={null}>
+        <Model {...props} />
+      </Suspense>
     </Canvas>
   );
 }

@@ -16,8 +16,9 @@ export function AvatarPreview({ avatar }: { avatar: Avatar }) {
     gl.getExtension('WEBGL_lose_context')?.loseContext();
     return true;
   });
-  const [ready, setReady] = useState(false);
-  const onReady = useCallback(() => setReady(true), []);
+  const [loaded, setLoaded] = useState<Avatar | null>(null);
+  const ready = loaded === avatar;
+  const onReady = useCallback(() => setLoaded(avatar), [avatar]);
   const portrait = (
     <img
       className={styles.avatarPreview}

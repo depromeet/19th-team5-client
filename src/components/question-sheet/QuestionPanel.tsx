@@ -4,6 +4,10 @@ import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
 import { useCandidateQuestions } from '@/hooks/question-sheet/useCandidateQuestions';
 import { useQuestionSheetStore } from '@/stores/question-sheet/questionSheetStore';
+import type {
+  QuestionDraft,
+  QuestionPatch,
+} from '@/types/question-sheet/questionDraft';
 import {
   isBlankQuestion,
   maxQuestions,
@@ -34,24 +38,74 @@ export function QuestionPanel({
   onSelect,
   footer,
 }: QuestionPanelProps) {
-  const headingId = useId();
   const questions = useCandidateQuestions(interviewId, candidateId);
   const addQuestion = useQuestionSheetStore((state) => state.addQuestion);
   const updateQuestion = useQuestionSheetStore((state) => state.updateQuestion);
   const removeQuestion = useQuestionSheetStore((state) => state.removeQuestion);
+  return (
+    <QuestionPanelContent
+      candidateLabel={candidateLabel}
+      closesAt={closesAt}
+      completedCount={completedCount}
+      candidateCount={candidateCount}
+      selection={selection}
+      onSelect={onSelect}
+      footer={footer}
+      questions={questions}
+      onAdd={() => addQuestion(interviewId, candidateId)}
+      onChange={(id, patch) =>
+        updateQuestion(interviewId, candidateId, id, patch)
+      }
+      onRemove={(id) => removeQuestion(interviewId, candidateId, id)}
+      onSave={() => onSelect(null)}
+    />
+  );
+}
+
+type ContentProps = Omit<QuestionPanelProps, 'interviewId' | 'candidateId'> & {
+  questions: readonly QuestionDraft[];
+  onAdd: () => string | null | undefined;
+  onChange: (id: string, patch: QuestionPatch) => void;
+  onRemove: (id: string) => void;
+  onSave: () => void;
+  requireIntent?: boolean;
+  disabled?: boolean;
+  saving?: boolean;
+  canAdd?: boolean;
+};
+
+export function QuestionPanelContent({
+  candidateLabel,
+  closesAt,
+  completedCount,
+  candidateCount,
+  selection,
+  onSelect,
+  footer,
+  questions,
+  onAdd,
+  onChange,
+  onRemove,
+  onSave,
+  requireIntent = false,
+  disabled = false,
+  saving = false,
+  canAdd = true,
+}: ContentProps) {
+  const headingId = useId();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const activeQuestion = questions.find(({ id }) => id === selection?.id);
   const isEmpty = questions.length === 0;
 
   function add() {
-    if (Date.now() >= closesAt) return;
+    if (disabled || !canAdd || Date.now() >= closesAt) return;
     if (activeQuestion && isBlankQuestion(activeQuestion)) return;
-    const id = addQuestion(interviewId, candidateId);
+    const id = onAdd();
     if (id) onSelect({ id, mode: 'editing' });
   }
   function remove() {
-    if (!deletingId || Date.now() >= closesAt) return;
-    removeQuestion(interviewId, candidateId, deletingId);
+    if (!deletingId || disabled || Date.now() >= closesAt) return;
+    onRemove(deletingId);
     if (selection?.id === deletingId) onSelect(null);
     setDeletingId(null);
   }
@@ -89,10 +143,13 @@ export function QuestionPanel({
                 )
               }
               onEdit={() => onSelect({ id: question.id, mode: 'editing' })}
-              onSave={() => onSelect(null)}
+              onSave={onSave}
+              requireIntent={requireIntent}
+              disabled={disabled}
+              saving={saving}
               onChange={(patch) => {
-                if (Date.now() < closesAt)
-                  updateQuestion(interviewId, candidateId, question.id, patch);
+                if (!disabled && Date.now() < closesAt)
+                  onChange(question.id, patch);
               }}
               onRemove={() => setDeletingId(question.id)}
             />
@@ -102,6 +159,7 @@ export function QuestionPanel({
           aria-label={
             isEmpty ? '+ 서류를 읽으며 질문 만들기' : '+ 질문 추가하기'
           }
+          disabled={disabled || !canAdd}
           limited={questions.length >= maxQuestions}
           description={`질문은 ${maxQuestions}개까지 만들 수 있어요.`}
           onClick={add}
@@ -134,6 +192,7 @@ export function QuestionPanel({
             variant='danger'
             size='large'
             display='block'
+            disabled={disabled}
             onClick={remove}
           >
             삭제하기
