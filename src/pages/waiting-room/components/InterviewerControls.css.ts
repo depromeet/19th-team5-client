@@ -40,21 +40,21 @@ export const dock = style({
   alignSelf: 'center',
   maxWidth: '100%',
 });
+/** 메모 카드 목록. 줄바꿈한 메모는 그대로 보여 준다. */
 export const history = style({
-  maxHeight: '160px',
-  overflowY: 'auto',
   whiteSpace: 'pre-wrap',
-  overflowWrap: 'anywhere',
 });
 
 export const header = style({});
-globalStyle(`${header} fieldset button`, {
+/** 시안처럼 면접자 선택은 둥근 칩으로, 고른 면접자는 짙은 색으로 채운다. */
+globalStyle(`${header} fieldset input + span`, {
+  ...typography.bodySStrong,
   borderRadius: radius.full,
   background: color.neutral[0],
-  boxShadow: `inset 0 0 0 1px ${color.neutral[200]}`,
+  boxShadow: `inset 0 0 0 1px ${color.neutral[100]}`,
 });
-globalStyle(`${header} fieldset button[aria-pressed=true]:enabled`, {
-  background: color.neutral[900],
+globalStyle(`${header} fieldset input:checked:enabled + span`, {
+  background: color.neutral[800],
   color: color.neutral[0],
   boxShadow: 'none',
 });

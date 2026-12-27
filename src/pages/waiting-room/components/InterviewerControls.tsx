@@ -9,9 +9,11 @@ import { BottomSheet } from '@/components/common/BottomSheet';
 import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
 import { Tabs } from '@/components/common/Tabs';
+import { Tag } from '@/components/common/Tag';
 import type { RoomParticipant } from '@/hooks/waiting-room/roomSnapshot';
 import { commonQuestions } from '@/mocks/interview-room/questions';
 import { MemoEditor } from '@/pages/interview-room/components/MemoEditor';
+import * as memoStyles from '@/pages/interview-room/components/MemoHistory.css';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import {
@@ -24,6 +26,11 @@ import { getWrittenQuestions } from './MemberWrittenQuestions';
 type Source = 'common' | 'custom';
 type Selection = { source: Source; index: number };
 const first: Selection = { source: 'common', index: 0 };
+const memoLabels = {
+  common: '공통 질문',
+  custom: '개별 질문',
+  free: '자유 메모',
+};
 
 /**
  * 면접관 질문 카드. 공통·개별 질문을 골라 면접자에게 보내고 메모를 남긴다.
@@ -154,23 +161,20 @@ export function InterviewerControls({
       >
         <BottomSheet.Panel className={styles.panel}>
           {memoTab ? (
-            <div className={styles.history}>
-              {history.length
-                ? history.map((m) => (
-                    <p key={getMemoKey(m)}>
-                      <strong>
-                        {m.part === 'common'
-                          ? '공통 질문'
-                          : m.part === 'custom'
-                            ? '개별 질문'
-                            : '메모'}{' '}
-                        {m.questionNumber}
-                      </strong>{' '}
-                      {m.text}
-                    </p>
-                  ))
-                : '아직 저장한 메모가 없어요.'}
-            </div>
+            history.length ? (
+              <ul className={[memoStyles.list, styles.history].join(' ')}>
+                {history.map((m) => (
+                  <li key={getMemoKey(m)} className={memoStyles.item}>
+                    <Tag tone='gray'>
+                      {memoLabels[m.part]} {m.questionNumber}
+                    </Tag>
+                    <p className={memoStyles.text}>{m.text}</p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className={memoStyles.empty}>아직 저장한 메모가 없어요.</p>
+            )
           ) : question ? (
             <>
               <div className={styles.row}>
