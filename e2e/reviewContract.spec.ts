@@ -345,7 +345,7 @@ test('strips control characters left in a saved draft before sending', async ({
   ]);
 });
 
-test('follows evaluations submitted in another tab after refetching', async ({
+test('follows evaluations submitted in another tab when coming back', async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -353,6 +353,7 @@ test('follows evaluations submitted in another tab after refetching', async ({
   });
   const deadline = new Date(Date.now() + 240_000).toISOString();
   let secondSubmitted = false;
+  let evaluationReads = 0;
   await page.route('**/api/v1/**', (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('/reissue'))
@@ -369,7 +370,10 @@ test('follows evaluations submitted in another tab after refetching', async ({
       });
     if (path === '/api/v1/reservations')
       return route.fulfill({ json: { items: [] } });
-    expect(path).toBe('/api/v1/interview-rooms/31/evaluations');
+    // 로비가 부르는 다른 API는 이 검사와 관계없다.
+    if (path !== '/api/v1/interview-rooms/31/evaluations')
+      return route.fulfill({ status: 404, json: {} });
+    evaluationReads++;
     return route.fulfill({
       json: {
         deadline,
@@ -391,19 +395,29 @@ test('follows evaluations submitted in another tab after refetching', async ({
     });
   });
   await page.goto('/write-review?roomId=31');
-  const first = page.getByRole('region', { name: 'Candidate', exact: true });
-  await first.getByText('구체적인 사례', { exact: true }).click();
-  await first.getByText('근거가 부족해요', { exact: true }).click();
-  // 다른 탭에서 Second의 평가표를 냈고, 이 탭으로 돌아와 현황을 다시 받는다.
+  await expect(
+    page.getByRole('region', { name: 'Second', exact: true }),
+  ).toBeVisible();
+  // 다른 탭에서 Second의 평가표를 낸 사이 이 탭은 로비에 다녀온다.
   secondSubmitted = true;
-  await page.evaluate(() =>
-    document.dispatchEvent(new Event('visibilitychange')),
-  );
+  await page.getByRole('button', { name: '로비로 돌아가기' }).click();
+  await page
+    .getByRole('dialog', { name: '피드백을 나중에 남길까요?' })
+    .getByRole('button', { name: '로비로 가기' })
+    .click();
+  await expect(page).toHaveURL('/lobby');
+  // 앱 안에서 돌아오면 이전 현황(캐시)으로 먼저 열고 다시 조회해 맞춘다.
+  await page.goBack();
+  await expect(page).toHaveURL('/write-review?roomId=31');
+  await expect.poll(() => evaluationReads).toBeGreaterThan(1);
   await expect(
     page
       .getByRole('region', { name: 'Second', exact: true })
       .getByText('제출 완료'),
   ).toBeVisible();
+  const first = page.getByRole('region', { name: 'Candidate', exact: true });
+  await first.getByText('구체적인 사례', { exact: true }).click();
+  await first.getByText('근거가 부족해요', { exact: true }).click();
   await page.getByRole('button', { name: '제출하기' }).click();
   await expect(
     page.getByRole('dialog', { name: '평가를 모두 마쳤나요?' }),
