@@ -1,33 +1,49 @@
 import { useLoaderData, useSearchParams } from 'react-router';
 import { localReview } from '@/apis/reviewApi';
-import { MemberEvaluations } from '@/components/review/MemberReview';
 import { ReviewLayout } from '@/components/review/ReviewLayout';
 import * as styles from '@/components/review/ReviewLayout.css';
-import { loadWriteReview } from '@/mocks/review/writeReviewSession';
+import {
+  loadWriteReview,
+  writeReviewApi,
+} from '@/mocks/review/writeReviewSession';
 import { FeedbackEditor } from './components/FeedbackEditor';
+import { useMemberFeedback } from './hooks/useMemberFeedback';
 
 export const loader = () => (localReview ? loadWriteReview() : null);
 
 export function FeedbackPage() {
   const sheet = useLoaderData<typeof loader>();
-  const [params] = useSearchParams();
-  if (!sheet)
-    return (
-      <ReviewLayout>
-        <main className={styles.layout}>
-          <MemberEvaluations id={params.get('roomId') ?? ''} />
-        </main>
-      </ReviewLayout>
-    );
   return (
     <ReviewLayout>
-      {sheet.candidates.length === 0 ? (
-        <main className={styles.layout}>
-          <p>평가할 면접자가 없어요.</p>
-        </main>
+      {sheet ? (
+        <FeedbackContent sheet={sheet} api={writeReviewApi} />
       ) : (
-        <FeedbackEditor sheet={sheet} />
+        <MemberFeedbackPage />
       )}
     </ReviewLayout>
   );
+}
+
+function MemberFeedbackPage() {
+  const [params] = useSearchParams();
+  const roomId = params.get('roomId') ?? '';
+  const { sheet, api, notice, email } = useMemberFeedback(roomId);
+  if (notice || !sheet)
+    return (
+      <main className={styles.layout}>
+        <section>{notice}</section>
+      </main>
+    );
+  // 계정이나 면접방이 바뀌면 새 평가표로 시작한다.
+  return <FeedbackContent key={`${email}:${roomId}`} sheet={sheet} api={api} />;
+}
+
+function FeedbackContent({ sheet, api }: Parameters<typeof FeedbackEditor>[0]) {
+  if (sheet.interviewees.length === 0)
+    return (
+      <main className={styles.layout}>
+        <p>평가할 면접자가 없어요.</p>
+      </main>
+    );
+  return <FeedbackEditor sheet={sheet} api={api} />;
 }

@@ -256,3 +256,137 @@ test('선택한 면접자의 개별 질문을 메모 탭에서도 전송하고 �
     .toBe(true);
   expect(messages.some((m) => m.type === 'interview.advanceStage')).toBe(false);
 });
+
+test('새로고침 뒤 남긴 자유 메모가 이전에 저장한 자유 메모를 덮어쓰지 않는다', async ({
+  page,
+}) => {
+  await mockRoomAccess(page);
+  const memoKey = 'moing:interview-memos:v1:["member@example.test","31"]';
+  // 새로고침 전에 남긴 자유 메모. 면접 중 메모 목록은 새로고침하면 비어 있다.
+  await page.addInitScript((key) => {
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        savedAt: Date.now(),
+        byNickname: {
+          '차분한 수달': {
+            'free-1': {
+              part: 'free',
+              questionNumber: 1,
+              text: '첫 자유 메모',
+              title: '자유 질문',
+            },
+          },
+        },
+      }),
+    );
+  }, memoKey);
+  await page.route('**/interviewees', (r) =>
+    r.fulfill({ json: { items: [] } }),
+  );
+  await page.routeWebSocket(/\/ws\?ticket=/, (ws) =>
+    ws.onMessage((raw) => {
+      const msg = JSON.parse(String(raw));
+      if (msg.type !== 'room.join') return;
+      const send = (type: string, payload: object) =>
+        ws.send(JSON.stringify({ type, payload }));
+      send('room.joined', { participantId: 'i1' });
+      send('room.participants', {
+        participants: [
+          ['i1', '면접관', 'INTERVIEWER'],
+          ['c1', '차분한 수달', 'INTERVIEWEE'],
+        ].map(([participantId, nickname, role]) => ({
+          participantId,
+          nickname,
+          role,
+          avatar: '1',
+          state: 'CONNECTED',
+        })),
+      });
+      const now = Date.now();
+      send('interview.state', {
+        stage: 'INTERVIEWING',
+        seatedParticipantIds: [],
+        serverTime: new Date(now).toISOString(),
+        stageEndTime: new Date(now + 600000).toISOString(),
+      });
+    }),
+  );
+  await page.goto('/interviews/31/waiting-room');
+  await page.getByRole('tab', { name: '메모', exact: true }).click();
+  await page.getByRole('textbox', { name: '면접 메모' }).fill('둘째 자유 메모');
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await expect
+    .poll(async () => {
+      const raw = await page.evaluate(
+        (key) => localStorage.getItem(key),
+        memoKey,
+      );
+      const memos = raw ? JSON.parse(raw).byNickname['차분한 수달'] : {};
+      return Object.fromEntries(
+        Object.entries(memos as Record<string, { text: string }>).map(
+          ([key, memo]) => [key, memo.text],
+        ),
+      );
+    })
+    .toEqual({ 'free-1': '첫 자유 메모', 'free-2': '둘째 자유 메모' });
+});
+
+test('면접 중 닉네임이 겹친 면접자의 메모는 평가표용으로 남기지 않는다', async ({
+  page,
+}) => {
+  await mockRoomAccess(page);
+  const memoKey = 'moing:interview-memos:v1:["member@example.test","31"]';
+  await page.route('**/interviewees', (r) =>
+    r.fulfill({ json: { items: [] } }),
+  );
+  await page.routeWebSocket(/\/ws\?ticket=/, (ws) =>
+    ws.onMessage((raw) => {
+      const msg = JSON.parse(String(raw));
+      if (msg.type !== 'room.join') return;
+      const send = (type: string, payload: object) =>
+        ws.send(JSON.stringify({ type, payload }));
+      send('room.joined', { participantId: 'i1' });
+      send('room.participants', {
+        participants: [
+          ['i1', '면접관', 'INTERVIEWER'],
+          ['c1', '차분한 수달', 'INTERVIEWEE'],
+          ['c2', '차분한 수달', 'INTERVIEWEE'],
+        ].map(([participantId, nickname, role]) => ({
+          participantId,
+          nickname,
+          role,
+          avatar: '1',
+          state: 'CONNECTED',
+        })),
+      });
+      const now = Date.now();
+      send('interview.state', {
+        stage: 'INTERVIEWING',
+        seatedParticipantIds: [],
+        serverTime: new Date(now).toISOString(),
+        stageEndTime: new Date(now + 600000).toISOString(),
+      });
+    }),
+  );
+  await page.goto('/interviews/31/waiting-room');
+  await page.getByRole('tab', { name: '메모', exact: true }).click();
+  await page.getByRole('textbox', { name: '면접 메모' }).fill('누구 메모인지');
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  // 면접 중 화면에는 남고, 평가표용 저장본에는 겹친 닉네임만 기록한다.
+  await expect(page.getByText('누구 메모인지', { exact: false })).toBeVisible();
+  await expect
+    .poll(async () => {
+      const raw = await page.evaluate(
+        (key) => localStorage.getItem(key),
+        memoKey,
+      );
+      const stored = raw ? JSON.parse(raw) : {};
+      return {
+        ambiguous: stored.ambiguous ?? [],
+        memos: Object.keys(stored.byNickname?.['차분한 수달'] ?? {}),
+      };
+    })
+    .toEqual({ ambiguous: ['차분한 수달'], memos: [] });
+});

@@ -1,25 +1,13 @@
+import {
+  defaultIntervieweeImage,
+  interviewerProfileImage,
+} from '@/constants/review/feedbackProfile';
 import type { InterviewFeedback } from '@/types/review';
 
-const candidates = [
-  { id: 'a', label: '면접자 A', name: '차분한 수달' },
-  { id: 'b', label: '면접자 B', name: '씩씩한 토끼' },
+const interviewees = [
+  { id: 'a', nickname: '차분한 수달' },
+  { id: 'b', nickname: '씩씩한 토끼' },
 ] as const;
-
-const profileImage = '/images/kimDaeriProfile.png';
-const strengths = [
-  '구체적인 사례',
-  '논리적인 답변',
-  '명확한 전달',
-  '자신감 있는 태도',
-  '직무 이해도',
-];
-const improvements = [
-  '답변이 길어요',
-  '근거가 부족해요',
-  '말이 빨라요',
-  '결론이 늦어요',
-  '없어요',
-];
 
 const memos = {
   a: [
@@ -63,26 +51,26 @@ const memos = {
   ],
 };
 
-const sheetCandidates = candidates.map((person) => ({
-  ...person,
-  imageUrl: profileImage,
-  memos: memos[person.id].map(([part, title, body]) => ({ part, title, body })),
-}));
-const keywords = {
-  strengths: strengths.map((label) => ({ value: label, label })),
-  improvements: improvements.map((label) => ({
-    value: label,
-    label,
-    exclusive: label === '없어요',
-  })),
-};
-
 export const writeReviewData: Pick<
   InterviewFeedback,
-  'candidates' | 'keywords' | 'durationMinutes' | 'scheduleLabel'
-> = {
-  candidates: sheetCandidates,
-  keywords,
+  'interviewees' | 'interviewer' | 'scheduleLabel'
+> & { durationMinutes: number; ticketBalance: number } = {
+  interviewees: interviewees.map((person) => ({
+    ...person,
+    imageUrl: defaultIntervieweeImage,
+    submitted: false,
+    memos: memos[person.id].map(([tag, title, body]) => ({
+      id: tag,
+      tag,
+      title,
+      body,
+    })),
+  })),
+  interviewer: {
+    nickname: '단단한 곰',
+    imageUrl: interviewerProfileImage,
+  },
   durationMinutes: 5,
   scheduleLabel: '11.20 (월) 14:00',
+  ticketBalance: 3,
 };

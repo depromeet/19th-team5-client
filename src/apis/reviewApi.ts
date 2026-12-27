@@ -40,10 +40,13 @@ export type InterviewResult = {
   ticketBalance: number;
 };
 type EvaluationStatus = {
-  deadline: string;
+  /** 시작 전 자유방은 종료 예정 시각이 없어 마감도 null이다 */
+  deadline: string | null;
   interviewees: {
     intervieweeId: number;
     nickname: string;
+    /** 면접자가 가입 때 고른 아바타 */
+    avatarId: 1 | 2;
     submitted: boolean;
   }[];
 };
