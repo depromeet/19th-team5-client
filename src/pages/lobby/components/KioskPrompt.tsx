@@ -8,8 +8,9 @@ import type { ScreenAnchor } from '@/utils/space/screenAnchor';
 import * as styles from '../LobbyPage.css';
 
 type KioskPromptProps = {
-  /** 3D 씬이 알려주는 키오스크 위 화면 좌표 */
+  /** 멀리서는 키오스크, 가까이서는 내 캐릭터를 기준으로 안내를 배치한다. */
   anchor: ScreenAnchor;
+  gap?: number;
   /** 내 캐릭터가 키오스크 앞에 있는지. 멀리 있으면 흐리게 보여 어디로 가면 되는지만 알려준다. */
   isNear: boolean;
   onUse: () => void;
@@ -26,11 +27,12 @@ const kioskPromptInset: ScreenInset = {
   left: 24,
 };
 
-/** 예약 키오스크 사용 안내. 키오스크를 지나치지 않도록 늘 키오스크 위에 두고, 가까이 가야 누를 수 있다. */
-export function KioskPrompt({ anchor, isNear, onUse }: KioskPromptProps) {
+/** 예약 키오스크 안내는 가까이 가야 누를 수 있다. */
+export function KioskPrompt({ anchor, gap, isNear, onUse }: KioskPromptProps) {
   return (
     <ScreenAnchored
       anchor={anchor}
+      gap={gap}
       fallbackClassName={styles.kioskPrompt}
       inset={kioskPromptInset}
     >

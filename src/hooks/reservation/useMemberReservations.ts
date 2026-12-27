@@ -85,18 +85,20 @@ export function useMemberRoomBooking(roomId: string) {
       : undefined;
   return { booking, capacity, isLoading: reservations.isLoading };
 }
-export function useCurrentMember() {
+export function useCurrentMemberQuery() {
   const email = useAuthStore((s) => s.email);
   return useQuery(
     {
       queryKey: ['ticket-balance', email],
       enabled: !!email && !offlineAuth,
       queryFn: ({ signal }) => getMember(signal),
-
       retry: false,
     },
     queryClient,
-  ).data;
+  );
+}
+export function useCurrentMember() {
+  return useCurrentMemberQuery().data;
 }
 export function useTicketBalance() {
   return useCurrentMember()?.ticketBalance;

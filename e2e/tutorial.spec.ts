@@ -10,6 +10,7 @@ import {
   finishLobbyTour,
   skipLobbyTour,
   skipTutorial,
+  submitSignup,
 } from './support/signup.ts';
 import { disableWebGL } from './support/webgl.ts';
 
@@ -183,6 +184,93 @@ test('회원의 튜토리얼 전체 건너뛰기는 이전 로비 안내 완료 
   await expectLobby(page);
   await page.reload();
   await expectLobby(page);
+});
+
+test('로비 면접 연습장에서 재연습을 중단하고 나와도 가입 안내를 반복하지 않는다', async ({
+  page,
+}) => {
+  await disableWebGL(page);
+  await issueVisitorPass(page);
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto('/lobby');
+  await skipLobbyTour(page);
+  const practice = button(page, '면접 연습장');
+  await expect(practice).toBeVisible();
+  const card = page.getByRole('complementary', {
+    name: '예약된 면접이 없습니다',
+  });
+  await expect(card).toBeVisible();
+  expect(
+    await practice.evaluate((el) => el.getBoundingClientRect().bottom),
+  ).toBeLessThanOrEqual(
+    await card.evaluate((el) => el.getBoundingClientRect().top),
+  );
+  await practice.click();
+  await expect(page).toHaveURL('/tutorial');
+  await button(page, '시작하기').click();
+  await returnToHub(page);
+  await button(page, '건너뛰기').click();
+  await button(page, '건너뛰기').click();
+  await expectLobby(page);
+  await page.goto('/signup/pass');
+  await expect(
+    page.getByRole('link', { name: '로비로 입장하기' }),
+  ).toHaveAttribute('href', '/tutorial');
+});
+
+test('출입증에서 면접자 연습을 마치고 로비에서 면접관 연습을 이어간다', async ({
+  page,
+}) => {
+  await installFakeMicrophone(page);
+  await startPractice(page, { member: true });
+  await button(page, '연습 끝내기').click();
+  await button(page, '종료하기').click();
+  await expect(page.getByText('먼저 자리에 앉아주세요')).toBeVisible();
+  await page.keyboard.press('Space');
+  await button(page, '다음').click();
+  const mic = button(page, '마이크');
+  await mic.click();
+  await expect(
+    page.getByText('최근에 크게 의견이 달랐던 적이 있나요?'),
+  ).toBeVisible();
+  await mic.click();
+  await expect(mic).toHaveAttribute('aria-pressed', 'true');
+  await mic.click();
+  await expect(page.getByText('다음은 면접관이에요')).toBeVisible();
+  await button(page, '건너뛰기').click();
+  await button(page, '건너뛰기').click();
+  await skipLobbyTour(page);
+  await page.reload();
+  const scene = await page
+    .getByText(/3D 로비를 표시할 수 없어요/)
+    .evaluateHandle((node) => node);
+  await button(page, '면접 연습장').click();
+  await expect(page.getByText('다음은 면접관이에요')).toBeVisible();
+  await expect(page.getByText('완료', { exact: true })).toHaveCount(1);
+  expect(await scene.evaluate((node) => node.isConnected)).toBe(true);
+  await button(page, '건너뛰기').click();
+  await button(page, '건너뛰기').click();
+  await expectLobby(page);
+  expect(await scene.evaluate((node) => node.isConnected)).toBe(true);
+  await button(page, '면접 연습장').click();
+  await button(page, '시작하기').click();
+  await expect(page.getByText('사전 질문을 확인해주세요')).toBeVisible();
+});
+
+test('출입증 발급 전 회원에게 비회원의 완료 기록을 표시하지 않는다', async ({
+  page,
+}) => {
+  await disableWebGL(page);
+  await page.goto('/tutorial');
+  await page.evaluate(() =>
+    sessionStorage.setItem('moing:tutorial:guest:role', 'interviewee'),
+  );
+  await page.reload();
+  await expect(page.getByText('다음은 면접관이에요')).toBeVisible();
+  await page.goto('/signup');
+  await submitSignup(page);
+  await page.goto('/tutorial');
+  await expect(page.getByText('미완료', { exact: true })).toHaveCount(2);
 });
 
 test('비회원이 연습을 건너뛰면 로비 투어 없이 비회원 메뉴가 유지된다', async ({
@@ -600,6 +688,14 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await expect(button(page, '면접방 예약')).toBeEnabled();
   await page.reload();
   await expectLobby(page);
+  await button(page, '면접 연습장').click();
+  await expect(page.getByText('튜토리얼을 모두 마쳤어요!')).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expectAction(button(page, '처음부터 다시 연습'));
+  await expectAction(button(page, '로비 둘러보기'));
+  await button(page, '처음부터 다시 연습').click();
+  await page.reload();
+  await expect(page.getByText('미완료', { exact: true })).toHaveCount(2);
   expect(errors).toEqual([]);
 });
 

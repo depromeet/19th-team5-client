@@ -32,24 +32,11 @@ import {
 
 const stage = intWait01Stage;
 
-/**
- * 다른 면접관이 앉는 순서. 얼굴이 카메라 쪽을 향하는 소파 가운데부터 채우고,
- * 그다음은 붙어 앉지 않도록 안락의자를 쓴다.
- */
-const seatOrder = [
-  'Seat_IwSofa_1',
-  'Seat_IwArm_1',
-  'Seat_IwArm_0',
-  'Seat_IwSofa_0',
-  'Seat_IwSofa_2',
-] as const satisfies readonly (keyof typeof stage.seats)[];
-
-/** 나는 북서쪽 문 안쪽에서 방 안쪽(남쪽)을 보고 시작한다. */
+/** 나는 입구에서 방 안쪽(남쪽)을 보고 시작한다. */
 const myStart = standingPlacement(stage.spawn, toThreeYaw(stage.spawn.rotz));
 
 /**
  * 내 캐릭터를 따라가는 카메라 각도. 북쪽 위에서 방 안쪽(남쪽)을 본다.
- * 동쪽이나 서쪽에서 보면 그쪽 벽을 걷어 내야 해서, 서쪽 벽의 TV나 동쪽 벽의 탕비 공간이 사라진다.
  */
 const cameraAngle: CameraAngle = { heading: 0, pitch: 45, distance: 9.2 };
 const cameraLookHeight = 1;
@@ -70,19 +57,12 @@ const initialCamera: SpaceCamera = (() => {
   return { position, target, fov: 50 };
 })();
 
-/** 카메라가 북쪽에서 보므로, 그쪽 유리 칸막이를 걷어 내야 캐릭터가 가려지지 않는다. */
-const cutaway = { area: stage.area, edges: ['north'] } as const;
-
 const roomCenter = toThreePosition({
   x: stage.area.x + stage.area.width / 2,
   y: stage.area.y + stage.area.depth / 2,
 });
 
-/**
- * 방 기준 좌표의 원점(방의 남서쪽 모서리, three.js 좌표).
- * 실시간 서버는 x·z가 −100~100인 위치만 받는데 이 방은 월드 x 112~123.5에 있어서,
- * 위치를 주고받을 때는 이 원점을 뺀 방 기준 좌표를 쓴다.
- */
+/** 실시간 위치는 방의 남서쪽 모서리를 원점으로 주고받는다. */
 const [originX, , originZ] = toThreePosition({
   x: stage.area.x,
   y: stage.area.y,
@@ -148,13 +128,13 @@ function InterviewerWaitingRoomWorld({
   const me = participants.find((participant) => participant.isMe);
   const others = participants
     .filter((participant) => !participant.isMe)
-    .slice(0, seatOrder.length);
+    .slice(0, stage.seats.length);
   const myPosition = me && positions?.[me.id];
 
   return (
     <>
       <StageLighting center={roomCenter} reach={8} />
-      <StageModel url={stage.url} cutaway={cutaway} />
+      <StageModel url={stage.url} />
       {others.map((participant, index) => {
         const position = positions?.[participant.id];
         return (
@@ -164,7 +144,7 @@ function InterviewerWaitingRoomWorld({
             placement={
               position
                 ? placementFrom(position)
-                : sittingPlacement(stage.seats[seatOrder[index]])
+                : sittingPlacement(stage.seats[index])
             }
             pose={position?.pose === 'STAND' ? 'stand' : 'sit'}
           />

@@ -99,6 +99,7 @@ test('Guest kiosk, server onboarding, token refresh and returning member login',
   expect(refreshCount).toBe(2);
   await expect(page).toHaveURL('/lobby');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  const lobby = await page.getByRole('main').evaluateHandle((node) => node);
   await page
     .getByRole('button', { name: 'Space 예약 키오스크 사용하기' })
     .press('Space');
@@ -108,6 +109,7 @@ test('Guest kiosk, server onboarding, token refresh and returning member login',
   await expect(
     page.getByRole('heading', { name: '오늘 열린 면접방이 없어요' }),
   ).toBeVisible();
+  expect(await lobby.evaluate((node) => node.isConnected)).toBe(true);
   await page.goto('/');
   await expect(page).toHaveURL('/lobby');
   await page.evaluate(() => localStorage.removeItem('moing:session'));
