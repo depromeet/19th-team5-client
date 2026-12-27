@@ -1,14 +1,16 @@
+import { feedbackKeywords } from '@/constants/review/feedbackKeywords';
 import { writeReviewData } from '@/mocks/review/writeReviewData';
-import type { FeedbackDraft, InterviewFeedback } from '@/types/review';
-import { emptyFeedback } from '@/utils/feedbackDraft';
+import type { FeedbackApi, InterviewFeedback } from '@/types/review';
+import {
+  clearFeedbackDrafts,
+  getFeedbackDraftKey,
+} from '@/utils/feedbackDraftStorage';
 
-type WriteReviewSession = {
-  deadline: number;
-  feedback: Record<string, FeedbackDraft>;
-};
+type WriteReviewSession = { deadline: number; submitted?: string[] };
 
 const storageKey = 'moing:example-interview:v1';
-let fallbackDeadline: number | undefined;
+const draftKey = getFeedbackDraftKey('local', 'example-interview');
+let fallback: WriteReviewSession | undefined;
 
 function restoreSession(): WriteReviewSession | undefined {
   try {
@@ -23,53 +25,70 @@ function restoreSession(): WriteReviewSession | undefined {
 }
 
 function persistSession(state: WriteReviewSession) {
-  sessionStorage.setItem(storageKey, JSON.stringify({ state, version: 0 }));
+  fallback = state;
+  try {
+    sessionStorage.setItem(storageKey, JSON.stringify({ state, version: 0 }));
+  } catch {
+    // 저장소가 차단된 경우에도 현재 탭에서는 기존 마감 시각을 유지한다.
+  }
 }
 
-export function loadWriteReview(): InterviewFeedback {
-  const session = restoreSession();
-  const deadline =
-    session?.deadline ??
-    fallbackDeadline ??
-    Date.now() + writeReviewData.durationMinutes * 60_000;
-  fallbackDeadline = deadline;
-  if (!session) {
-    try {
-      persistSession({ deadline, feedback: {} });
-    } catch {
-      // 저장소가 차단된 경우에도 현재 탭에서는 기존 마감 시각을 유지한다.
-    }
-  }
+function currentSession() {
+  const session = restoreSession() ?? fallback;
+  if (session) return session;
+  const created: WriteReviewSession = {
+    deadline: Date.now() + writeReviewData.durationMinutes * 60_000,
+  };
+  persistSession(created);
+  return created;
+}
 
+/** 로컬 모의 모드의 평가표. 마감은 처음 연 때부터 정해진 분 뒤다. */
+export function loadWriteReview(): InterviewFeedback {
+  const { deadline, submitted = [] } = currentSession();
+  const { durationMinutes: _, ticketBalance: __, ...data } = writeReviewData;
   return {
-    ...writeReviewData,
+    ...data,
+    draftKey,
     deadline,
-    drafts: Object.fromEntries(
-      writeReviewData.candidates.map(({ id }) => {
-        const { strengths, improvements, comment } =
-          session?.feedback?.[id] ?? emptyFeedback();
-        return [id, { strengths, improvements, comment }];
-      }),
-    ),
+    keywords: feedbackKeywords,
+    interviewees: data.interviewees.map((person) => ({
+      ...person,
+      submitted: submitted.includes(person.id),
+    })),
   };
 }
 
-export function saveWriteReviewDrafts(
-  deadline: number,
-  drafts: Record<string, FeedbackDraft>,
-) {
-  if (Date.now() >= deadline) {
-    throw new Error('피드백 작성 시간이 종료됐어요.');
-  }
-  persistSession({ deadline, feedback: drafts });
-}
+/** 서버 대신 이 탭에 제출 기록을 남긴다. 마지막 면접자를 내면 면접권을 준다. */
+export const writeReviewApi: FeedbackApi = {
+  async submit(id) {
+    const session = currentSession();
+    if (Date.now() > session.deadline)
+      throw Object.assign(new Error('closed'), {
+        isAxiosError: true,
+        response: { status: 409, data: { code: 'EVALUATION_CLOSED' } },
+      });
+    const submitted = [...new Set([...(session.submitted ?? []), id])];
+    persistSession({ ...session, submitted });
+    return {
+      ticketGranted: submitted.length === writeReviewData.interviewees.length,
+    };
+  },
+  async refresh() {
+    return new Set(currentSession().submitted ?? []);
+  },
+  async ticketBalance() {
+    return writeReviewData.ticketBalance + 1;
+  },
+};
 
 /**
  * 면접이 끝나 평가 화면으로 넘어갈 때 부른다. 같은 탭에서 면접을 다시 해도
  * 지난 면접의 마감 시각과 작성 내용이 아닌 새 평가표로 시작한다.
  */
 export function startWriteReviewSession() {
-  fallbackDeadline = undefined;
+  fallback = undefined;
+  clearFeedbackDrafts(draftKey);
   try {
     sessionStorage.removeItem(storageKey);
   } catch {

@@ -12,11 +12,23 @@ export const characterModels: Record<CharacterKind, string> = {
   hamster: '/models/moing/lobby-npc-hamster.glb',
 };
 
-/** 참가 역할과 가입 때 고른 아바타로 캐릭터 모델을 고른다. */
+/** 방에서 받은 참가 역할과 아바타로 캐릭터 모델을 고른다. */
 export const characterKinds = {
   interviewee: { boy: 'interviewee-male', girl: 'interviewee-female' },
   interviewer: { boy: 'interviewer-male', girl: 'interviewer-female' },
 } as const satisfies Record<InterviewRole, Record<Avatar, CharacterKind>>;
+
+/** 참가자 목록의 사진도 3D 모델과 같은 캐릭터 ID로 찾는다. */
+const characterPortraits = {
+  'interviewee-male': '/images/signup/boyProfile.png',
+  'interviewee-female': '/images/signup/girlProfile.png',
+  'interviewer-male': '/images/kimDaeriProfile.png',
+  'interviewer-female': '/images/interviewerFemaleProfile.png',
+} as const;
+
+export function getCharacterPortrait(role: InterviewRole, avatar: Avatar) {
+  return characterPortraits[characterKinds[role][avatar]];
+}
 
 // 새 인물 모델은 발밑이 원점이고 키가 약 6 유닛이다.
 export const characterScale = 1 / 3;

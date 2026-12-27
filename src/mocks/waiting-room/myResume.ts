@@ -1,10 +1,11 @@
 import { sampleHistory } from '@/mocks/question-sheet/sampleHistory';
 import type { Candidate } from '@/types/question-sheet/candidate';
-import { myNickname } from './participants';
+import { myAvatar, myNickname } from './participants';
 
 /** 대기실에서 면접자가 읽기 전용으로 보는 내 자소서. 가입 때 등록한 서류를 API로 받으면 바꾼다. */
 export const myResume: Candidate = {
   id: 'me',
+  avatar: myAvatar,
   label: `${myNickname} (나)`,
   summary: '신입 · Lv.2 서류 합격자',
   ...sampleHistory,

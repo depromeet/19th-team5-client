@@ -1,11 +1,10 @@
 import { type ComponentProps, useState } from 'react';
 import { Button } from '@/components/common/Button';
-import { AvatarPortrait } from '@/components/interview/AvatarPortrait';
+import { CandidateAvatar } from '@/components/interview/CandidateAvatar';
 import { DocumentOverlay } from '@/components/interview/DocumentOverlay';
 import { ResumePanel } from '@/components/interview/ResumePanel';
 import type { Candidate } from '@/types/question-sheet/candidate';
 import * as panelStyles from './QuestionPanel.css';
-import * as sheetStyles from './QuestionSheet.css';
 import * as styles from './QuestionSheetLayout.css';
 import { WrittenQuestionPanel } from './WrittenQuestionPanel';
 
@@ -97,10 +96,7 @@ function WrittenQuestions({
                 size='large'
                 onClick={() => setCandidateId(next.id)}
               >
-                <AvatarPortrait
-                  size='small'
-                  className={sheetStyles.nextAvatar}
-                />
+                <CandidateAvatar avatar={next.avatar} />
                 {next.label}로 변경
               </Button>
             )}

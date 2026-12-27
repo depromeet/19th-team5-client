@@ -10,7 +10,7 @@ import { useNow } from '@/hooks/common/useNow';
 import { useBookedRoom } from '@/hooks/reservation/useBookedRoom';
 import { useRoomMicrophone } from '@/hooks/waiting-room/useRoomMicrophone';
 import { interviewMock, mockCountdowns } from '@/mocks/interview/interview';
-import { candidates } from '@/mocks/question-sheet/candidates';
+import { candidates as mockCandidates } from '@/mocks/question-sheet/candidates';
 import { myResume } from '@/mocks/waiting-room/myResume';
 import { npc, npcQuestions } from '@/mocks/waiting-room/npc';
 import { getRoomParticipants } from '@/mocks/waiting-room/participants';
@@ -123,9 +123,17 @@ function WaitingRoom({
     setPanel('editor');
   };
   // 대기실이 역할마다 따로 있어서 같은 역할 참가자만 보여준다.
-  const participants = getRoomParticipants(role, isMicReady).filter(
+  const roster = getRoomParticipants(role, isMicReady);
+  const participants = roster.filter(
     (participant) => participant.role === role,
   );
+  // 모의 면접자 A·B는 면접장에 앉는 순서와 같다.
+  const interviewees = roster.filter((p) => p.role === 'interviewee');
+  const candidates = mockCandidates.map((candidate, index) => ({
+    ...candidate,
+    avatar: interviewees[index]?.avatar,
+  }));
+  const me = participants.find((participant) => participant.isMe);
   const isMicOn = microphone.status === 'live' && !microphone.isMuted;
   // 다이얼로그·시트가 하나도 없을 때만 단축키와 상호작용 안내를 쓴다.
   const isRoomFocused = isMicReady && panel === null && isOnline && !isStarting;
@@ -204,13 +212,16 @@ function WaitingRoom({
       </WaitingRoomSpace>
 
       {/* 카운트다운이 시작되면 다이얼로그·시트를 모두 닫아 숫자가 가려지지 않게 한다. */}
-      <MicTestDialog
-        isOpen={!isStarting && !isMicReady && !microphone.isPermissionDenied}
-        microphone={microphone}
-        onComplete={() => setIsMicReady(true)}
-        recordingSelected={recordingSelected}
-        onRecordingChange={(selected) => setConsent(interviewId, selected)}
-      />
+      {me && (
+        <MicTestDialog
+          isOpen={!isStarting && !isMicReady && !microphone.isPermissionDenied}
+          me={me}
+          microphone={microphone}
+          onComplete={() => setIsMicReady(true)}
+          recordingSelected={recordingSelected}
+          onRecordingChange={(selected) => setConsent(interviewId, selected)}
+        />
+      )}
       <MicPermissionDialog
         isOpen={!isStarting && !isMicReady && microphone.isPermissionDenied}
         isChecking={microphone.status === 'requesting'}

@@ -7,6 +7,7 @@ import { WrittenQuestionsOverlay } from '@/components/question-sheet/WrittenQues
 import { InteractionPrompt } from '@/components/space/InteractionPrompt';
 import { SpaceShell } from '@/components/space/SpaceShell';
 import { roleLabels } from '@/constants/interview/roleLabels';
+import { getCharacterPortrait } from '@/constants/space/characterModels';
 import { shortcuts } from '@/constants/space/shortcuts';
 import { usePracticeCountdown } from '@/hooks/waiting-room/usePracticeCountdown';
 import { customQuestions } from '@/mocks/interview-room/questions';
@@ -27,7 +28,6 @@ import type { InterviewRole } from '@/types/interview/interview';
 import type { Participant } from '@/types/waiting-room/participant';
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
 import {
-  portraits,
   practiceNpc,
   practiceResume,
   tutorialCandidates,
@@ -59,9 +59,12 @@ function WaitingParticipants({ people }: { people: Participant[] }) {
         </span>
       </div>
       <ul className={panel.list}>
-        {people.map(({ id, nickname, role, isMe, isReady }) => (
+        {people.map(({ id, nickname, role, avatar, isMe, isReady }) => (
           <li key={id} className={panel.participant}>
-            <Avatar className={panel.avatar} imageUrl={portraits[role]} />
+            <Avatar
+              className={panel.avatar}
+              imageUrl={getCharacterPortrait(role, avatar)}
+            />
             <span className={panel.text}>
               <span className={panel.name}>
                 {nickname}

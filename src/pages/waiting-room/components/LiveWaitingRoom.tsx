@@ -14,9 +14,10 @@ import { iconButton } from '@/components/common/IconButton.css';
 import { MicButton } from '@/components/common/MicButton';
 import { interviewPaths, reservationPaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
-import type {
-  emptyRoom,
-  RoomParticipant,
+import {
+  type emptyRoom,
+  getRoomAvatar,
+  type RoomParticipant,
 } from '@/hooks/waiting-room/roomSnapshot';
 import { rejoinGraceSeconds } from '@/hooks/waiting-room/useRoomConnection';
 import {
@@ -140,7 +141,7 @@ export function LiveWaitingRoom({
         id: p.participantId,
         nickname: p.nickname,
         role: p.role === 'INTERVIEWER' ? 'interviewer' : 'interviewee',
-        avatar: p.avatar === '2' || p.avatar === 'girl' ? 'girl' : 'boy',
+        avatar: getRoomAvatar(p),
         isMe: p.participantId === room.selfId,
         isReady: p.participantId === room.selfId ? isMicChecked : undefined,
         isReconnecting: p.state === 'RECONNECTING',
@@ -152,6 +153,7 @@ export function LiveWaitingRoom({
         Number(a.role === 'interviewer') - Number(b.role === 'interviewer'),
     );
   const participants = roster.filter((p) => p.role === role);
+  const me = participants.find((p) => p.isMe);
   function send(type: string, payload: object) {
     if (channel?.readyState === WebSocket.OPEN)
       channel.send(JSON.stringify({ type, payload }));
@@ -215,6 +217,7 @@ export function LiveWaitingRoom({
           {!isInterviewer && (
             <MemberResume
               nickname={self.nickname}
+              avatar={getRoomAvatar(self)}
               headerHeight={headerHeight}
               isOpen={panel === 'document'}
               remainingSeconds={seconds}
@@ -222,9 +225,10 @@ export function LiveWaitingRoom({
               onClose={() => setPanel(null)}
             />
           )}
-          {panel === 'mic' && (
+          {panel === 'mic' && me && (
             <LocalMicTest
               roomId={roomId}
+              me={me}
               mic={mic}
               onClose={() => {
                 onMicChecked();
@@ -300,10 +304,12 @@ export function LiveWaitingRoom({
 /** 테스트 음성은 브라우저에서만 재생한다. 닫거나 서버 단계가 바뀌면 녹음을 정리한다. */
 function LocalMicTest({
   roomId,
+  me,
   mic,
   onClose,
 }: {
   roomId: string;
+  me: Participant;
   mic: RoomMicrophone;
   onClose: () => void;
 }) {
@@ -321,6 +327,7 @@ function LocalMicTest({
   ) : (
     <MicTestDialog
       isOpen
+      me={me}
       microphone={mic}
       onComplete={onClose}
       recordingSelected={recordingSelected}

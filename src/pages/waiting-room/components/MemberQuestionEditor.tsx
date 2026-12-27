@@ -9,7 +9,7 @@ import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 import { putQuestions } from '@/apis/preparationApi';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
-import { AvatarPortrait } from '@/components/interview/AvatarPortrait';
+import { CandidateAvatar } from '@/components/interview/CandidateAvatar';
 import { DocumentOverlay } from '@/components/interview/DocumentOverlay';
 import { ResumePanel } from '@/components/interview/ResumePanel';
 import type { QuestionSelection } from '@/components/question-sheet/QuestionCard';
@@ -308,10 +308,7 @@ export function MemberQuestionEditor({
                     disabled={saving || disabled}
                     onClick={() => void selectCandidate(next.id)}
                   >
-                    <AvatarPortrait
-                      size='small'
-                      className={styles.nextAvatar}
-                    />
+                    <CandidateAvatar avatar={next.avatar} />
                     {next.label} 질문 작성하기
                   </Button>
                 )}

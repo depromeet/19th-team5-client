@@ -4,12 +4,13 @@ import {
   IconChevronRightLine,
 } from '@karrotmarket/react-monochrome-icon';
 import { useQuery } from '@tanstack/react-query';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
 import { Tabs } from '@/components/common/Tabs';
 import { Tag } from '@/components/common/Tag';
+import { partLabels } from '@/constants/interview-room/parts';
 import type { RoomParticipant } from '@/hooks/waiting-room/roomSnapshot';
 import { commonQuestions } from '@/mocks/interview-room/questions';
 import { MemoEditor } from '@/pages/interview-room/components/MemoEditor';
@@ -20,6 +21,12 @@ import {
   getMemoKey,
   useInterviewMemoStore,
 } from '@/stores/interview-room/interviewMemoStore';
+import type { InterviewMemo } from '@/types/interview-room/memo';
+import {
+  getNextStoredFreeMemoNumber,
+  markAmbiguousNicknames,
+  saveInterviewMemo,
+} from '@/utils/interviewMemoStorage';
 import * as styles from './InterviewerControls.css';
 import { getWrittenQuestions } from './MemberWrittenQuestions';
 
@@ -67,6 +74,16 @@ export function InterviewerControls({
   const selection = selections[id] ?? first;
   const { source } = selection;
   const email = useAuthStore((s) => s.email);
+  // 평가표는 메모를 닉네임으로 잇는다. 면접 중 닉네임이 겹치면 누구의 메모인지 알 수 없다.
+  const duplicated = candidates
+    .map((p) => p.nickname)
+    .filter((nickname, index, all) => all.indexOf(nickname) !== index);
+  const duplicatedKey = JSON.stringify([...new Set(duplicated)].sort());
+  useEffect(() => {
+    const nicknames: string[] = JSON.parse(duplicatedKey);
+    if (email && nicknames.length > 0)
+      markAmbiguousNicknames(email, roomId, nicknames);
+  }, [email, roomId, duplicatedKey]);
   const sheet = useQuery(
     {
       queryKey: ['waiting-room', email, Number(roomId), 'written-questions'],
@@ -96,8 +113,20 @@ export function InterviewerControls({
   const save = useInterviewMemoStore((s) => s.saveMemo);
   const history = Object.values(memos ?? {});
   const part = memoTab ? 'free' : source;
+  // 자유 메모는 늘 새로 쓴다. 브라우저에 남은 번호와 겹치지 않게 둘 중 큰 번호 다음으로 둔다.
   const questionNumber = memoTab
-    ? 1 + history.filter((m) => m.part === 'free').length
+    ? Math.max(
+        1 +
+          Math.max(
+            0,
+            ...history
+              .filter((m) => m.part === 'free')
+              .map((m) => m.questionNumber),
+          ),
+        email && person
+          ? getNextStoredFreeMemoNumber(email, roomId, person.nickname)
+          : 1,
+      )
     : index + 1;
   const key = getMemoKey({ part, questionNumber });
   const draftKey = JSON.stringify([id, key]);
@@ -155,7 +184,16 @@ export function InterviewerControls({
             onChange={(value) =>
               setDrafts((d) => ({ ...d, [draftKey]: value }))
             }
-            onSave={() => save(book, id, { part, questionNumber, text: draft })}
+            onSave={() => {
+              const memo: InterviewMemo = { part, questionNumber, text: draft };
+              save(book, id, memo);
+              // 평가표 화면에서 다시 보도록 브라우저에도 남긴다. 닉네임이 겹치면 남기지 않는다.
+              if (email && person && !duplicated.includes(person.nickname))
+                saveInterviewMemo(email, roomId, person.nickname, {
+                  ...memo,
+                  title: memoTab ? partLabels.free.title : question?.text,
+                });
+            }}
           />
         }
       >

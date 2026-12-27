@@ -9,17 +9,7 @@ const keywordIcons = {
   delivery: 'delivery',
   improvement: 'insufficientEvidence',
 } satisfies Record<ReceivedKeyword['icon'], GlyphName>;
-export function ResultKeywords({ keywords }: { keywords: ReceivedKeyword[] }) {
-  return (
-    <section className={resultStyles.section}>
-      <div className={resultStyles.sectionHeading}>
-        <h2 className={styles.subtitle}>받은 키워드</h2>
-        <p className={styles.note}>면접관이 느낀 나의 면접 키워드예요.</p>
-      </div>
-      <KeywordList keywords={keywords} />
-    </section>
-  );
-}
+
 export function KeywordList({
   keywords,
 }: {

@@ -4,7 +4,7 @@ import { Button } from '@/components/common/Button';
 import { Tabs } from '@/components/common/Tabs';
 import type { Candidate } from '@/types/question-sheet/candidate';
 import { isPortfolioLinkAvailable } from '@/utils/portfolioLink';
-import { AvatarPortrait } from './AvatarPortrait';
+import { CandidateAvatar } from './CandidateAvatar';
 import { PortfolioPreview } from './PortfolioPreview';
 import * as styles from './ResumePanel.css';
 
@@ -81,7 +81,7 @@ export function ResumePanel({
         aria-labelledby={isHistory ? historyTabId : coverLetterTabId}
       >
         <div className={styles.profile}>
-          <AvatarPortrait size='small' />
+          <CandidateAvatar avatar={candidate.avatar} />
           <div className={styles.profileText}>
             <p className={styles.name}>{candidate.label}</p>
             <p className={styles.summary}>{candidate.summary}</p>

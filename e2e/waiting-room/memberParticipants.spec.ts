@@ -68,6 +68,19 @@ test('대기실 참가자 목록은 모든 역할을 보여 주고, 상태 배�
     /^느긋한 여우\s*면접관\s*재접속 중$/,
   ]);
 
+  const portraits = [
+    '/images/signup/boyProfile.png',
+    '/images/signup/girlProfile.png',
+    '/images/kimDaeriProfile.png',
+    '/images/interviewerFemaleProfile.png',
+  ];
+  for (const [index, src] of portraits.entries()) {
+    const image = panel.getByRole('listitem').nth(index).locator('img');
+    await expect(image).toHaveAttribute('src', src);
+    await expect(image).toHaveJSProperty('complete', true);
+    await expect(image).not.toHaveJSProperty('naturalWidth', 0);
+  }
+
   await passMicTest(page);
   await expect(panel.getByRole('listitem').first()).toHaveText(
     /^차분한 수달 \(나\)\s*면접자\s*준비 완료$/,

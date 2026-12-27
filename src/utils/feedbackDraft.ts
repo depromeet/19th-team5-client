@@ -6,7 +6,7 @@ export function emptyFeedback(): FeedbackDraft {
 
 export function hasValidFeedbackKeywords(
   selected: string[],
-  options: KeywordOption[],
+  options: readonly KeywordOption[],
 ) {
   return (
     selected.length > 0 &&
@@ -23,7 +23,7 @@ export function hasValidFeedbackKeywords(
 export function toggleFeedbackKeyword(
   selected: string[],
   option: KeywordOption,
-  options: KeywordOption[],
+  options: readonly KeywordOption[],
 ) {
   if (selected.includes(option.value)) {
     return selected.filter((value) => value !== option.value);
