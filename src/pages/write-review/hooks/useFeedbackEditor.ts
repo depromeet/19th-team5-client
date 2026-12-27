@@ -74,7 +74,15 @@ export function useFeedbackEditor(sheet: InterviewFeedback, api: FeedbackApi) {
       getSecondsRemaining(deadline),
     );
   });
-  const drafts = useStore(store, (state) => state.drafts);
+  const storedDrafts = useStore(store, (state) => state.drafts);
+  // 다시 들어온 뒤 재조회로 면접자가 늘면 그 사람의 초안은 아래 효과에서 채운다. 그 전에는 빈 평가표로 그린다.
+  const drafts = useMemo(
+    () =>
+      Object.fromEntries(
+        interviewees.map(({ id }) => [id, storedDrafts[id] ?? emptyFeedback()]),
+      ),
+    [interviewees, storedDrafts],
+  );
   const attempted = useStore(store, (state) => state.attempted);
   const expired = useStore(store, (state) => state.seconds === 0);
   // 이 편집기에서 서버가 받아 준 면접자. 서버 현황이 늦게 갱신돼도 제출 완료로 둔다.
@@ -104,6 +112,21 @@ export function useFeedbackEditor(sheet: InterviewFeedback, api: FeedbackApi) {
   const { pathname } = useLocation();
 
   useFeedbackClock(store, deadline);
+
+  // 새로 생긴 면접자는 이 브라우저에 남은 초안이 있으면 이어 쓰고, 없으면 빈 평가표로 시작한다.
+  useEffect(() => {
+    const current = store.getState().drafts;
+    const missing = interviewees.filter(({ id }) => !current[id]);
+    if (missing.length === 0) return;
+    const saved = loadFeedbackDrafts(draftKey);
+    store
+      .getState()
+      .addMissingDrafts(
+        Object.fromEntries(
+          missing.map(({ id }) => [id, saved[id] ?? emptyFeedback()]),
+        ),
+      );
+  }, [store, interviewees, draftKey]);
 
   const pending = interviewees.filter(({ id }) => !submittedIds.has(id));
   const checks = Object.fromEntries(
@@ -200,7 +223,10 @@ export function useFeedbackEditor(sheet: InterviewFeedback, api: FeedbackApi) {
     let canceled = false;
     for (const { id } of pending) {
       try {
-        const result = await api.submit(id, store.getState().drafts[id]);
+        const result = await api.submit(
+          id,
+          store.getState().drafts[id] ?? emptyFeedback(),
+        );
         accepted = true;
         if (!activeRef.current) break;
         ticketGranted ||= result.ticketGranted;

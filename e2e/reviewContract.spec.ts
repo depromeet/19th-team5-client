@@ -612,3 +612,70 @@ test('follows evaluations submitted in another tab when coming back', async ({
     page.getByRole('dialog', { name: '평가를 모두 마쳤나요?' }),
   ).toBeVisible();
 });
+
+test('keeps my drafts and adds an empty sheet for a newly added interviewee', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('moing:session', 'test');
+  });
+  const deadline = new Date(Date.now() + 240_000).toISOString();
+  const candidate = {
+    intervieweeId: 501,
+    nickname: 'Candidate',
+    avatarId: 1,
+    submitted: false,
+  };
+  const added = {
+    intervieweeId: 503,
+    nickname: 'Added',
+    avatarId: 2,
+    submitted: false,
+  };
+  let interviewees = [candidate];
+  let evaluationReads = 0;
+  await page.route('**/api/v1/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/reissue'))
+      return route.fulfill({ json: { accessToken: 'token' } });
+    if (path.endsWith('/members/me'))
+      return route.fulfill({
+        json: {
+          email: 'reader@example.test',
+          nickname: 'Member',
+          avatarId: 1,
+          createdAt: deadline,
+          ticketBalance: 3,
+        },
+      });
+    if (path === '/api/v1/reservations')
+      return route.fulfill({ json: { items: [] } });
+    // 로비가 부르는 다른 API는 이 검사와 관계없다.
+    if (path !== '/api/v1/interview-rooms/31/evaluations')
+      return route.fulfill({ status: 404, json: {} });
+    evaluationReads++;
+    return route.fulfill({ json: { deadline, interviewees } });
+  });
+  await page.goto('/write-review?roomId=31');
+  const first = page.getByRole('region', { name: 'Candidate', exact: true });
+  await first.getByText('구체적인 사례', { exact: true }).click();
+  // 로비에 다녀오는 사이 평가할 면접자가 한 명 늘었다.
+  interviewees = [candidate, added];
+  await page.getByRole('button', { name: '로비로 돌아가기' }).click();
+  await page
+    .getByRole('dialog', { name: '피드백을 나중에 남길까요?' })
+    .getByRole('button', { name: '로비로 가기' })
+    .click();
+  await expect(page).toHaveURL('/lobby');
+  await page.goBack();
+  await expect(page).toHaveURL('/write-review?roomId=31');
+  await expect.poll(() => evaluationReads).toBeGreaterThan(1);
+  const second = page.getByRole('region', { name: 'Added', exact: true });
+  await expect(second).toBeVisible();
+  await expect(
+    second.getByLabel('구체적인 사례', { exact: true }),
+  ).not.toBeChecked();
+  await expect(
+    first.getByLabel('구체적인 사례', { exact: true }),
+  ).toBeChecked();
+});
