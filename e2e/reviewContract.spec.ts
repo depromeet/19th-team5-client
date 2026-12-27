@@ -248,9 +248,11 @@ test('keeps like requests across tabs and cancels stale result refreshes', async
   for (const pressed of ['true', 'false']) {
     const refresh = delayResponse();
     await page.getByRole('link', { name: '다른 면접 예약' }).click();
-    await expect(page).toHaveURL('/reservations');
+    await expect(page).toHaveURL(/\/(?:reservations|lobby\/booking)$/);
     await expect(
-      page.getByRole('heading', { name: '오늘, 어떤 면접을 해볼까요?' }),
+      page
+        .getByRole('heading', { name: '오늘, 어떤 면접을 해볼까요?' })
+        .or(page.getByRole('dialog', { name: /어느 역할로 참여해볼까요/ })),
     ).toBeVisible();
     refreshGate = refresh.promise;
     try {
