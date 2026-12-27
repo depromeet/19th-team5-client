@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Toast } from '@/components/common/Toast';
 import { SpaceShell } from '@/components/space/SpaceShell';
-import { myAvatar } from '@/mocks/waiting-room/participants';
 import {
   type InterviewRoomInteractable,
   InterviewRoomScene,
@@ -88,7 +87,6 @@ export function TutorialInterview({
               capacity={participants.length}
               participants={participants.map((person) => ({
                 ...person,
-                avatar: myAvatar,
                 isMuted: person.isMe ? !mic.on : person.id !== speaker,
                 isReconnecting: false,
               }))}

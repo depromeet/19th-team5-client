@@ -13,6 +13,7 @@ async function openWaitingRoom(
   page: Page,
   mic: FakeMicMode,
   role: 'INTERVIEWEE' | 'INTERVIEWER' = 'INTERVIEWEE',
+  avatar: '1' | '2' = '1',
 ) {
   await disableWebGL(page);
   await mockRoomAccess(page);
@@ -29,7 +30,7 @@ async function openWaitingRoom(
             participantId: 'self',
             nickname: '회원',
             role,
-            avatar: '1',
+            avatar,
             state: 'CONNECTED',
           },
         ],
@@ -39,6 +40,20 @@ async function openWaitingRoom(
   });
   await page.goto('/interviews/31/waiting-room');
 }
+
+test('마이크 테스트와 목소리 확인, 다시 하기에서 내 대기실 캐릭터 사진을 유지한다', async ({
+  page,
+}) => {
+  await openWaitingRoom(page, 'granted', 'INTERVIEWER', '2');
+  const portrait = '/images/interviewerFemaleProfile.png';
+  const capture = micTestDialog(page);
+  const review = voiceReviewDialog(page);
+  await expect(capture.locator('img')).toHaveAttribute('src', portrait);
+  await capture.getByRole('button', { name: '완료', exact: true }).click();
+  await expect(review.locator('img')).toHaveAttribute('src', portrait);
+  await review.getByRole('button', { name: '다시 하기' }).click();
+  await expect(capture.locator('img')).toHaveAttribute('src', portrait);
+});
 
 test('입장하면 마이크 체크가 바로 시작되고, 건너뛸 수 없으며 완료로 녹음을 끝낸 뒤 다시 하거나 완료한다', async ({
   page,

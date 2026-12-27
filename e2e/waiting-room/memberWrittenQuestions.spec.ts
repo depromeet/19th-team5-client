@@ -26,6 +26,7 @@ const interviewees = [
   {
     intervieweeId: 7,
     nickname: '차분한 수달',
+    avatarId: 2,
     careerLevel: 'UNDER_1Y',
     activityLevel: { name: 'Lv.2' },
     coverLetters: [{ content: '사용자 인터뷰로 예약 완료율을 높였어요.' }],
@@ -54,6 +55,7 @@ const interviewees = [
   {
     intervieweeId: 9,
     nickname: '단단한 곰',
+    avatarId: 1,
     careerLevel: 'OVER_3Y',
     coverLetters: [{ content: '디자인 시스템을 처음부터 만들었어요.' }],
     experiences: [],
@@ -144,6 +146,18 @@ test('실시간 대기실의 면접관은 면접 준비에서 작성한 질문�
     await summary.getByRole('button', { name: '상세보기' }).click();
     const sheet = interviewer.getByRole('dialog', { name: '작성한 질문지' });
     await expect(sheet).toBeVisible();
+    const currentPortrait = sheet.getByRole('tabpanel').locator('img');
+    const nextPortrait = sheet
+      .getByRole('button', { name: /로 변경$/ })
+      .locator('img');
+    await expect(currentPortrait).toHaveAttribute(
+      'src',
+      '/images/signup/girlProfile.png',
+    );
+    await expect(nextPortrait).toHaveAttribute(
+      'src',
+      '/images/signup/boyProfile.png',
+    );
     await expect(sheet.getByText('면접 시작까지')).toBeVisible();
     await expect(sheet.getByText('신입 · Lv.2')).toBeVisible();
     await expect(sheet.getByText('자기소개서 1')).toBeVisible();
@@ -197,6 +211,14 @@ test('실시간 대기실의 면접관은 면접 준비에서 작성한 질문�
     expect(expiredRequested).toBe(false);
     await expired.getByRole('button', { name: '포트폴리오 닫기' }).click();
     await sheet.getByRole('button', { name: '단단한 곰로 변경' }).click();
+    await expect(currentPortrait).toHaveAttribute(
+      'src',
+      '/images/signup/boyProfile.png',
+    );
+    await expect(nextPortrait).toHaveAttribute(
+      'src',
+      '/images/signup/girlProfile.png',
+    );
     await expect(sheet.getByText('3년 이상', { exact: true })).toBeVisible();
     await sheet.getByRole('tab', { name: '이력 · 포트폴리오' }).click();
     await expect(

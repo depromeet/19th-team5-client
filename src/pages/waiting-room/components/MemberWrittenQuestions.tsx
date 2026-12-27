@@ -25,6 +25,12 @@ function toCandidate(person: CandidateDocument): Candidate {
   return {
     id: String(person.intervieweeId),
     label: person.nickname,
+    avatar:
+      person.avatarId === 1
+        ? 'boy'
+        : person.avatarId === 2
+          ? 'girl'
+          : undefined,
     summary: [careers[person.careerLevel], person.activityLevel?.name]
       .filter(Boolean)
       .join(' · '),

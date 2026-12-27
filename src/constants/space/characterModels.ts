@@ -26,6 +26,18 @@ export const characterKinds = {
   interviewer: { boy: 'interviewer-male', girl: 'interviewer-female' },
 } as const satisfies Record<InterviewRole, Record<Avatar, CharacterKind>>;
 
+/** 참가자 목록의 사진도 3D 모델과 같은 캐릭터 ID로 찾는다. */
+const characterPortraits: Record<CharacterKind, string> = {
+  'interviewee-male': '/images/signup/boyProfile.png',
+  'interviewee-female': '/images/signup/girlProfile.png',
+  'interviewer-male': '/images/kimDaeriProfile.png',
+  'interviewer-female': '/images/interviewerFemaleProfile.png',
+};
+
+export function getCharacterPortrait(role: InterviewRole, avatar: Avatar) {
+  return characterPortraits[characterKinds[role][avatar]];
+}
+
 /** GLB 키가 3.6 유닛이라 이만큼 줄이면 2m가 된다. scene_data.json의 char.scale */
 export const characterScale = 0.5555555555555556;
 

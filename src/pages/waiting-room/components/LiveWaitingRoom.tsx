@@ -92,6 +92,7 @@ export function LiveWaitingRoom({
         Number(a.role === 'interviewer') - Number(b.role === 'interviewer'),
     );
   const participants = roster.filter((p) => p.role === role);
+  const me = participants.find((p) => p.isMe);
   function send(type: string, payload: object) {
     if (channel?.readyState === WebSocket.OPEN)
       channel.send(JSON.stringify({ type, payload }));
@@ -161,9 +162,10 @@ export function LiveWaitingRoom({
               onClose={() => setPanel(null)}
             />
           )}
-          {panel === 'mic' && (
+          {panel === 'mic' && me && (
             <LocalMicTest
               roomId={roomId}
+              me={me}
               mic={mic}
               onClose={() => {
                 setIsMicChecked(true);
@@ -200,10 +202,12 @@ export function LiveWaitingRoom({
 /** 테스트 음성은 브라우저에서만 재생한다. 닫거나 서버 단계가 바뀌면 녹음을 정리한다. */
 function LocalMicTest({
   roomId,
+  me,
   mic,
   onClose,
 }: {
   roomId: string;
+  me: Participant;
   mic: RoomMicrophone;
   onClose: () => void;
 }) {
@@ -221,6 +225,7 @@ function LocalMicTest({
   ) : (
     <MicTestDialog
       isOpen
+      me={me}
       microphone={mic}
       onComplete={onClose}
       recordingSelected={recordingSelected}
