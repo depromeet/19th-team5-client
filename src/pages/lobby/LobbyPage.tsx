@@ -17,9 +17,10 @@ import {
   signupPaths,
 } from '@/constants/common/paths';
 import { isDemoRoom } from '@/constants/demoRoom';
+import { characterKinds } from '@/constants/space/characterModels';
 import { shortcuts } from '@/constants/space/shortcuts';
 import {
-  useCurrentMember,
+  useCurrentMemberQuery,
   useMemberReservations,
 } from '@/hooks/reservation/useMemberReservations';
 import { useReservationSchedule } from '@/hooks/reservation/useReservationSchedule';
@@ -77,9 +78,16 @@ function Lobby() {
   const location = useLocation();
   const email = useAuthStore((state) => state.email);
   const { now, upcoming, notices } = useReservationSchedule();
-  const member = useCurrentMember();
+  const memberQuery = useCurrentMemberQuery();
+  const member = memberQuery.data;
   const balance = member?.ticketBalance;
   const apiBookings = useMemberReservations();
+  // 재시도 중에도 팝업을 유지하고, 이전 조회 결과가 있으면 캐릭터를 그대로 둔다.
+  const failedQueries = [memberQuery, apiBookings].filter(
+    (query) => query.isFetched && query.data === undefined,
+  );
+  const showRetry =
+    location.pathname === interviewPaths.lobbyHome && failedQueries.length > 0;
   const reserved = apiBookings.data?.filter(
     (item) => item.status === 'RESERVED',
   );
@@ -101,6 +109,14 @@ function Lobby() {
   const booking =
     offlineAuth && reservations.find((item) => item.roomId === room?.id);
   const next = upcoming[0];
+  const role =
+    nextBooking?.role === 'INTERVIEWER' ? 'interviewer' : 'interviewee';
+  const avatar = member?.avatarId === 2 ? 'girl' : 'boy';
+  const playerKind = offlineAuth
+    ? characterKinds[next?.role ?? 'interviewee'][myAvatar]
+    : email && (!member || !apiBookings.data)
+      ? null
+      : characterKinds[role][avatar];
   const sheetRoomId = new URLSearchParams(location.search).get('questionSheet');
   const sheet =
     offlineAuth &&
@@ -167,6 +183,7 @@ function Lobby() {
       : navigate(reservationPaths.rooms);
   // 출입증·질문지·튜토리얼이 떠 있는 동안에는 로비 이동과 상호작용을 막는다.
   const isLobbyFocused =
+    !showRetry &&
     !showTour &&
     !booking &&
     !sheet &&
@@ -230,16 +247,7 @@ function Lobby() {
             location={place}
             doorAnchor={doorAnchor}
             practiceAnchor={practiceAnchor}
-            role={
-              offlineAuth
-                ? (next?.role ?? 'interviewee')
-                : nextBooking?.role === 'INTERVIEWER'
-                  ? 'interviewer'
-                  : 'interviewee'
-            }
-            avatar={
-              offlineAuth ? myAvatar : member?.avatarId === 2 ? 'girl' : 'boy'
-            }
+            playerKind={playerKind}
             canMove={isLobbyFocused}
             onNearbyChange={updateNearby}
             kioskAnchor={kioskAnchor}
@@ -360,7 +368,30 @@ function Lobby() {
           </>
         )}
       </SpaceShell>
-      {showTour && <LobbyTutorial close={finishLobbyTutorial} />}
+      {showRetry ? (
+        <Dialog isOpen>
+          <Dialog.Header>캐릭터를 불러오지 못했어요</Dialog.Header>
+          <Dialog.Description>
+            회원 정보나 예약 내역을 확인할 수 없어요. 잠시 후 다시 시도해
+            주세요.
+          </Dialog.Description>
+          <Dialog.Footer>
+            <Button
+              variant='dark'
+              size='large'
+              display='block'
+              disabled={failedQueries.some((query) => query.isFetching)}
+              onClick={() => {
+                for (const query of failedQueries) void query.refetch();
+              }}
+            >
+              다시 시도
+            </Button>
+          </Dialog.Footer>
+        </Dialog>
+      ) : (
+        showTour && <LobbyTutorial close={finishLobbyTutorial} />
+      )}
       {sheet && (
         <QuestionSheetOverlay
           isOpen

@@ -1,5 +1,5 @@
 import { useThree } from '@react-three/fiber';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import type { Group, Vector3Tuple } from 'three';
 import { Character } from '@/components/space/Character';
 import { FollowCamera } from '@/components/space/FollowCamera';
@@ -10,7 +10,6 @@ import { StageLighting } from '@/components/space/StageLighting';
 import { StageModel } from '@/components/space/StageModel';
 import {
   characterHeight,
-  characterKinds,
   characterRadius,
 } from '@/constants/space/characterModels';
 import { lobbyStage, powderStage } from '@/constants/space/stages';
@@ -95,8 +94,7 @@ export function LobbyCanvas(props: LobbySceneProps) {
  * 리셉션 데스크의 예약 키오스크 앞에 가까이 가면 면접을 예약할 수 있다.
  */
 function LobbyWorld({
-  role,
-  avatar,
+  playerKind,
   canMove,
   location,
   doorAnchor,
@@ -167,14 +165,18 @@ function LobbyWorld({
           />
         </>
       )}
-      <PlayerCharacter
-        kind={characterKinds[role][avatar]}
-        start={starts[location]}
-        walkGrid={walkGrid}
-        forward={viewForward}
-        enabled={canMove}
-        bodyRef={myBody}
-      />
+      {playerKind && (
+        <Suspense fallback={null}>
+          <PlayerCharacter
+            kind={playerKind}
+            start={starts[location]}
+            walkGrid={walkGrid}
+            forward={viewForward}
+            enabled={canMove}
+            bodyRef={myBody}
+          />
+        </Suspense>
+      )}
       <FollowCamera
         target={myBody}
         angle={cameraAngle}

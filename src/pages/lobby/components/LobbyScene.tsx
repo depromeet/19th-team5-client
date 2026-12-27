@@ -8,8 +8,7 @@ import {
 } from 'react';
 import { SceneBoundary } from '@/components/space/SceneBoundary';
 import { ScenePlaceholder } from '@/components/space/ScenePlaceholder';
-import type { InterviewRole } from '@/types/interview/interview';
-import type { Avatar } from '@/types/signup';
+import type { CharacterKind } from '@/types/space/character';
 import type { ScreenAnchor } from '@/utils/space/screenAnchor';
 import { canRenderSpaceScene } from '@/utils/space/webgl';
 import * as styles from '../LobbyPage.css';
@@ -32,10 +31,8 @@ export type LobbySceneProps = {
   location: LobbyLocation;
   doorAnchor: ScreenAnchor;
   practiceAnchor: ScreenAnchor;
-  /** 내 캐릭터 모습을 고를 역할. 다가오는 면접에서 맡은 역할이고, 예약이 없으면 면접자다. */
-  role: InterviewRole;
-  /** 가입 때 고른 아바타 */
-  avatar: Avatar;
+  /** 회원 정보와 예약을 처음 확인하는 동안에는 공간만 그린다. */
+  playerKind: CharacterKind | null;
   /** 내 캐릭터를 방향키로 움직일 수 있는지. 질문지·다이얼로그가 열려 있으면 false */
   canMove: boolean;
   /** 내 아바타가 상호작용 범위에 들어오거나 나갈 때 알린다. */

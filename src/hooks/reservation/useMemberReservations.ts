@@ -17,18 +17,20 @@ export function useMemberReservations() {
     queryClient,
   );
 }
-export function useCurrentMember() {
+export function useCurrentMemberQuery() {
   const email = useAuthStore((s) => s.email);
   return useQuery(
     {
       queryKey: ['ticket-balance', email],
       enabled: !!email && !offlineAuth,
       queryFn: ({ signal }) => getMember(signal),
-
       retry: false,
     },
     queryClient,
-  ).data;
+  );
+}
+export function useCurrentMember() {
+  return useCurrentMemberQuery().data;
 }
 export function useTicketBalance() {
   return useCurrentMember()?.ticketBalance;

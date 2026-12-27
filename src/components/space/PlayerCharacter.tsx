@@ -60,6 +60,7 @@ export function PlayerCharacter({
     walking: 0,
   });
 
+  // 로비에서 캐릭터가 뒤늦게 로드돼도 카메라와 거리 판정보다 먼저 위치를 갱신한다.
   useFrame((_, delta) => {
     const body = bodyRef.current;
     if (!body) return;
@@ -108,7 +109,7 @@ export function PlayerCharacter({
     body.rotation.y = state.yaw;
 
     if (moved || turning || state.walking > 0) invalidate();
-  });
+  }, -1);
 
   return (
     <group ref={bodyRef}>
