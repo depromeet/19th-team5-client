@@ -36,6 +36,7 @@ export function InterviewerControls({
   roomId,
   selfId,
   members,
+  isSending,
   onQuestion,
   onFinish,
   dock,
@@ -43,6 +44,8 @@ export function InterviewerControls({
   roomId: string;
   selfId: string;
   members: readonly RoomParticipant[];
+  /** 보낸 질문을 서버가 저장하는 중이면 다음 질문을 보낼 수 없다. */
+  isSending: boolean;
   onQuestion: (id: string, text: string) => void;
   onFinish: () => void;
   dock: (button: ReactNode) => ReactNode;
@@ -216,7 +219,7 @@ export function InterviewerControls({
             {dock(
               <Button
                 className={styles.sendButton}
-                disabled={person?.state !== 'CONNECTED' || !text}
+                disabled={person?.state !== 'CONNECTED' || !text || isSending}
                 onClick={() => onQuestion(id, text)}
               >
                 질문 보내기
