@@ -5,13 +5,10 @@ import {
 } from '@karrotmarket/react-monochrome-icon';
 import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
-import { Link } from 'react-router';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
-import { iconButton } from '@/components/common/IconButton.css';
 import { Tabs } from '@/components/common/Tabs';
-import { reservationPaths } from '@/constants/common/paths';
 import type { RoomParticipant } from '@/hooks/waiting-room/roomSnapshot';
 import { commonQuestions } from '@/mocks/interview-room/questions';
 import { MemoEditor } from '@/pages/interview-room/components/MemoEditor';
@@ -38,7 +35,7 @@ export function InterviewerControls({
   members,
   isSending,
   onQuestion,
-  onFinish,
+  onExit,
   dock,
 }: {
   roomId: string;
@@ -47,7 +44,8 @@ export function InterviewerControls({
   /** 보낸 질문을 서버가 저장하는 중이면 다음 질문을 보낼 수 없다. */
   isSending: boolean;
   onQuestion: (id: string, text: string) => void;
-  onFinish: () => void;
+  /** 나가기 아이콘을 누르면 상위에서 면접 종료 확인창을 띄운다. */
+  onExit: () => void;
   dock: (button: ReactNode) => ReactNode;
 }) {
   const [target, setTarget] = useState('');
@@ -114,16 +112,14 @@ export function InterviewerControls({
           onSelect={setTarget}
         />
         <div className={styles.actions}>
-          <Button variant='secondary' onClick={onFinish}>
-            면접 종료하기
-          </Button>
-          <Link
-            aria-label='내 예약으로 나가기'
-            to={reservationPaths.mine}
-            className={iconButton({ variant: 'filled', size: 'large' })}
+          <IconButton
+            variant='filled'
+            size='large'
+            aria-label='면접 종료하기'
+            onClick={onExit}
           >
             <IconBracketLeftArrowRightLine aria-hidden='true' />
-          </Link>
+          </IconButton>
         </div>
       </BottomSheet.Header>
       <Tabs aria-label='질문과 메모'>

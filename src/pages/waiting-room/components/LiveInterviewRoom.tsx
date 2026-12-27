@@ -30,6 +30,7 @@ import type { Participant } from '@/types/waiting-room/participant';
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
 import { InterviewerControls } from './InterviewerControls';
 import { InterviewerEnd } from './InterviewerEnd';
+import { InterviewerFinishDialog } from './InterviewerFinishDialog';
 import { LiveDock } from './LiveDock';
 import * as styles from './LiveInterviewRoom.css';
 import {
@@ -70,6 +71,9 @@ const interviewDuration = 30 * 60_000;
 
 /** 면접관이 질문을 보낸 뒤 소리 내어 읽으라는 안내를 띄워 둘 시간(ms) */
 const readAloudToastDuration = 4000;
+
+/** 면접 시작 후 이 시간(ms)이 지나기 전에 끝내려 하면 시안의 「15분 전」 확인창을 띄운다. */
+const earlyFinishWindow = 15 * 60_000;
 
 /**
  * 앉기 안내가 내 자리를 따라 움직일 때 비워 둘 화면 가장자리(px).
@@ -119,6 +123,7 @@ export function LiveInterviewRoom({
     at: number;
     interview: InterviewState;
   } | null>(null);
+  const [isFinishDialogOpen, setIsFinishDialogOpen] = useState(false);
 
   const { stage } = interview;
   const isFinished = stage === 'FINISHED';
@@ -153,6 +158,12 @@ export function LiveInterviewRoom({
   const isSending = sent?.interview === interview && !notice;
   const isReadAloudToastShown =
     sent !== null && now - sent.at < readAloudToastDuration && !notice;
+  // 면접 종료 시각은 시작 시각 + 30분으로 고정이므로, 남은 시간이 15분보다 많으면 15분이 지나지 않은 것이다.
+  // 자유방은 경고·면접권이 없어 늘 일반 종료 확인창을 띄운다.
+  const isEarlyFinish =
+    !free &&
+    interview.endsAt !== null &&
+    interview.endsAt - now > interviewDuration - earlyFinishWindow;
   const sendQuestion = (id: string, text: string) => {
     setSent({ at: Date.now(), interview });
     onQuestion(id, text);
@@ -322,7 +333,7 @@ export function LiveInterviewRoom({
           members={members}
           isSending={isSending}
           onQuestion={sendQuestion}
-          onFinish={onFinish}
+          onExit={() => setIsFinishDialogOpen(true)}
           dock={(button) => (
             <LiveDock
               remainingSeconds={remainingSeconds}
@@ -345,6 +356,17 @@ export function LiveInterviewRoom({
             stream={voice.microphone}
           />
         )
+      )}
+      {interviewer && stage === 'INTERVIEWING' && (
+        <InterviewerFinishDialog
+          isOpen={isFinishDialogOpen}
+          isEarly={isEarlyFinish}
+          onContinue={() => setIsFinishDialogOpen(false)}
+          onFinish={() => {
+            setIsFinishDialogOpen(false);
+            onFinish();
+          }}
+        />
       )}
       {isFinished && interviewer && (
         <InterviewerEnd roomId={roomId} free={free} />
