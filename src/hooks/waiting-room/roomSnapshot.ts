@@ -24,6 +24,7 @@ type InterviewSnapshot = {
     /** 질문한 면접관. 서버가 알려 주지 않으면 없다. */
     interviewerParticipantId?: string;
     text: string;
+    askTime?: string;
   };
   /** 지금 단계가 시작된 시각(이 기기 시계 기준 ms) */
   startedAt: number | null;
@@ -72,6 +73,8 @@ export const emptyRoom = {
   participants: [] as RoomParticipant[],
   positions: {} as Record<string, AvatarPosition>,
   interview: null as InterviewSnapshot | null,
+  // 다음 상태가 안내를 지워도, 질문을 보낸 뒤 받은 오류는 확인할 수 있어야 한다.
+  interviewErrorCount: 0,
   notice: '',
 };
 export function roomSnapshot(
@@ -150,6 +153,10 @@ export function roomSnapshot(
           ? {
               text: currentQuestion.text,
               targetParticipantId: currentQuestion.targetParticipantId,
+              askTime:
+                typeof currentQuestion.askTime === 'string'
+                  ? currentQuestion.askTime
+                  : undefined,
               interviewerParticipantId:
                 typeof currentQuestion.interviewerParticipantId === 'string'
                   ? currentQuestion.interviewerParticipantId
@@ -190,6 +197,10 @@ export function roomSnapshot(
         return room;
       return {
         ...room,
+        interviewErrorCount:
+          type === 'interview.error'
+            ? room.interviewErrorCount + 1
+            : room.interviewErrorCount,
         notice: '요청을 적용하지 못했어요. 현재 방 상태를 확인해 주세요.',
       };
     default:

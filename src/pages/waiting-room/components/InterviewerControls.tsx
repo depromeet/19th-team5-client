@@ -5,17 +5,16 @@ import {
 } from '@karrotmarket/react-monochrome-icon';
 import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useState } from 'react';
-import { Link } from 'react-router';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
-import { iconButton } from '@/components/common/IconButton.css';
 import { Tabs } from '@/components/common/Tabs';
-import { myPagePaths } from '@/constants/common/paths';
+import { Tag } from '@/components/common/Tag';
 import { partLabels } from '@/constants/interview-room/parts';
 import type { RoomParticipant } from '@/hooks/waiting-room/roomSnapshot';
 import { commonQuestions } from '@/mocks/interview-room/questions';
 import { MemoEditor } from '@/pages/interview-room/components/MemoEditor';
+import * as memoStyles from '@/pages/interview-room/components/MemoHistory.css';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import {
@@ -34,25 +33,38 @@ import { getWrittenQuestions } from './MemberWrittenQuestions';
 type Source = 'common' | 'custom';
 type Selection = { source: Source; index: number };
 const first: Selection = { source: 'common', index: 0 };
+const memoLabels = {
+  common: '공통 질문',
+  custom: '개별 질문',
+  free: '자유 메모',
+};
+
+/**
+ * 면접관 질문 카드. 공통·개별 질문을 골라 면접자에게 보내고 메모를 남긴다.
+ * 질문은 면접 시작 전에 쓴 그대로 보내며, 면접 중에는 고칠 수 없다(정책 QST-01).
+ */
 export function InterviewerControls({
   roomId,
   selfId,
   members,
+  isSending,
   onQuestion,
-  onFinish,
+  onExit,
   dock,
 }: {
   roomId: string;
   selfId: string;
   members: readonly RoomParticipant[];
+  /** 보낸 질문을 서버가 저장하는 중이면 다음 질문을 보낼 수 없다. */
+  isSending: boolean;
   onQuestion: (id: string, text: string) => void;
-  onFinish: () => void;
+  /** 나가기 아이콘을 누르면 상위에서 면접 종료 확인창을 띄운다. */
+  onExit: () => void;
   dock: (button: ReactNode) => ReactNode;
 }) {
   const [target, setTarget] = useState('');
   const [memoTab, setMemoTab] = useState(false);
   const [selections, setSelections] = useState<Record<string, Selection>>({});
-  const [edits, setEdits] = useState<Record<string, string>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const candidates = members.filter((p) => p.role === 'INTERVIEWEE');
   const person = target
@@ -95,8 +107,7 @@ export function InterviewerControls({
   const questions = source === 'common' ? commonQuestions : custom;
   const index = Math.min(selection.index, Math.max(0, questions.length - 1));
   const question = questions[index];
-  const questionKey = JSON.stringify([id, source, index]);
-  const text = edits[questionKey] ?? question?.text ?? '';
+  const text = question?.text.trim() ?? '';
   const book = JSON.stringify([roomId, selfId]);
   const memos = useInterviewMemoStore((s) => s.memos[book]?.[id]);
   const save = useInterviewMemoStore((s) => s.saveMemo);
@@ -137,16 +148,14 @@ export function InterviewerControls({
           onSelect={setTarget}
         />
         <div className={styles.actions}>
-          <Button variant='secondary' onClick={onFinish}>
-            면접 종료하기
-          </Button>
-          <Link
-            aria-label='내 예약으로 나가기'
-            to={myPagePaths.schedule}
-            className={iconButton({ variant: 'filled', size: 'large' })}
+          <IconButton
+            variant='filled'
+            size='large'
+            aria-label='면접 종료하기'
+            onClick={onExit}
           >
             <IconBracketLeftArrowRightLine aria-hidden='true' />
-          </Link>
+          </IconButton>
         </div>
       </BottomSheet.Header>
       <Tabs aria-label='질문과 메모'>
@@ -190,36 +199,24 @@ export function InterviewerControls({
       >
         <BottomSheet.Panel className={styles.panel}>
           {memoTab ? (
-            <div className={styles.history}>
-              {history.length
-                ? history.map((m) => (
-                    <p key={getMemoKey(m)}>
-                      <strong>
-                        {m.part === 'common'
-                          ? '공통 질문'
-                          : m.part === 'custom'
-                            ? '개별 질문'
-                            : '메모'}{' '}
-                        {m.questionNumber}
-                      </strong>{' '}
-                      {m.text}
-                    </p>
-                  ))
-                : '아직 저장한 메모가 없어요.'}
-            </div>
+            history.length ? (
+              <ul className={[memoStyles.list, styles.history].join(' ')}>
+                {history.map((m) => (
+                  <li key={getMemoKey(m)} className={memoStyles.item}>
+                    <Tag tone='gray'>
+                      {memoLabels[m.part]} {m.questionNumber}
+                    </Tag>
+                    <p className={memoStyles.text}>{m.text}</p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className={memoStyles.empty}>아직 저장한 메모가 없어요.</p>
+            )
           ) : question ? (
             <>
               <div className={styles.row}>
-                <textarea
-                  rows={2}
-                  aria-label='질문'
-                  maxLength={2000}
-                  value={text}
-                  className={styles.question}
-                  onChange={(e) =>
-                    setEdits({ ...edits, [questionKey]: e.target.value })
-                  }
-                />
+                <p className={styles.question}>{question.text}</p>
                 <span>
                   {index + 1} / {questions.length}
                 </span>
@@ -240,7 +237,9 @@ export function InterviewerControls({
                   <IconChevronRightLine aria-hidden='true' />
                 </IconButton>
               </div>
-              <p>의도 · {question.intent}</p>
+              {question.intent && (
+                <p className={styles.intent}>의도 · {question.intent}</p>
+              )}
             </>
           ) : sheet.isError ? (
             <p role='alert'>
@@ -258,10 +257,8 @@ export function InterviewerControls({
             {dock(
               <Button
                 className={styles.sendButton}
-                disabled={
-                  person?.state !== 'CONNECTED' || !question || !text.trim()
-                }
-                onClick={() => onQuestion(id, text.trim())}
+                disabled={person?.state !== 'CONNECTED' || !text || isSending}
+                onClick={() => onQuestion(id, text)}
               >
                 질문 보내기
               </Button>,

@@ -12,10 +12,9 @@ import { interviewPaths } from '@/constants/common/paths';
 import { shortcuts } from '@/constants/space/shortcuts';
 import { useNow } from '@/hooks/common/useNow';
 import { useKeyboardShortcut } from '@/hooks/space/useKeyboardShortcut';
-import {
-  type emptyRoom,
-  getRoomAvatar,
-  type RoomParticipant,
+import type {
+  emptyRoom,
+  RoomParticipant,
 } from '@/hooks/waiting-room/roomSnapshot';
 import { InterviewEndDialog } from '@/pages/interview-room/components/InterviewEndDialog';
 import {
@@ -31,6 +30,7 @@ import type { Participant } from '@/types/waiting-room/participant';
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
 import { InterviewerControls } from './InterviewerControls';
 import { InterviewerEnd } from './InterviewerEnd';
+import { InterviewerFinishDialog } from './InterviewerFinishDialog';
 import { LiveDock } from './LiveDock';
 import * as styles from './LiveInterviewRoom.css';
 import {
@@ -45,10 +45,11 @@ type LiveInterviewRoomProps = {
   roomId: string;
   capacity: number | undefined;
   free: boolean;
-  onQuestion: (id: string, text: string) => void;
+  onQuestion: (id: string, text: string) => boolean;
   onFinish: () => void;
   heading: string;
   interview: InterviewState;
+  interviewErrorCount: number;
   self: RoomParticipant;
   /** 서버가 알려준 면접방 사람들. 질문 받은 사람의 닉네임과 재접속 상태를 읽는다. */
   members: readonly RoomParticipant[];
@@ -69,6 +70,12 @@ const autoSeatToastDuration = 4000;
 /** 면접 시간(ms). 착석 단계가 시작된 때부터 30분이며 착석 시간을 포함한다(정책 INT-07). */
 const interviewDuration = 30 * 60_000;
 
+/** 면접관이 질문을 보낸 뒤 소리 내어 읽으라는 안내를 띄워 둘 시간(ms) */
+const readAloudToastDuration = 4000;
+
+/** 면접 시작 후 이 시간(ms)이 지나기 전에 끝내려 하면 시안의 「15분 전」 확인창을 띄운다. */
+const earlyFinishWindow = 15 * 60_000;
+
 /**
  * 앉기 안내가 내 자리를 따라 움직일 때 비워 둘 화면 가장자리(px).
  * 위는 참여 안내(top 34px · 높이 50px), 아래는 하단 독(bottom 24px · 높이 72px)과 그 위 음성 안내를 피한다.
@@ -80,10 +87,9 @@ const seatPromptInset: ScreenInset = {
   left: 24,
 };
 
-/** 참가자 목록은 나, 다른 면접자, 면접관 순서로 둔다. */
+/** 참가자 목록은 면접자, 면접관 순서로 두고 같은 역할 안에서는 나를 앞에 둔다. */
 function listOrder({ isMe, role }: LiveParticipant) {
-  if (isMe) return 0;
-  return role === 'interviewee' ? 1 : 2;
+  return (role === 'interviewee' ? 0 : 2) + (isMe ? 0 : 1);
 }
 
 /** 회원 면접실의 3D 장면과 역할별 진행 화면. */
@@ -95,6 +101,7 @@ export function LiveInterviewRoom({
   onFinish,
   heading,
   interview,
+  interviewErrorCount,
   self,
   members,
   participants,
@@ -112,6 +119,16 @@ export function LiveInterviewRoom({
   const [sawStanding, setSawStanding] = useState(false);
   const [requestedSit, setRequestedSit] = useState(false);
   const [autoSeatedAt, setAutoSeatedAt] = useState<number | null>(null);
+  // 이번 질문의 저장 결과를 기다리는 동안 다음 질문을 막는다.
+  const [sent, setSent] = useState<{
+    at: number;
+    targetParticipantId: string;
+    text: string;
+    previousQuestion: InterviewState['currentQuestion'];
+    errorCount: number;
+    pending: boolean;
+  } | null>(null);
+  const [isFinishDialogOpen, setIsFinishDialogOpen] = useState(false);
 
   const { stage } = interview;
   const isFinished = stage === 'FINISHED';
@@ -143,6 +160,43 @@ export function LiveInterviewRoom({
     !question &&
     !isFinished;
   const interviewer = self.role === 'INTERVIEWER';
+  if (sent && stage !== 'INTERVIEWING') {
+    setSent(null);
+  } else if (sent?.pending) {
+    if (sent.errorCount !== interviewErrorCount) {
+      setSent(null);
+    } else if (
+      question &&
+      question !== sent.previousQuestion &&
+      (!question.askTime ||
+        question.askTime !== sent.previousQuestion?.askTime) &&
+      question.interviewerParticipantId === self.participantId &&
+      question.targetParticipantId === sent.targetParticipantId &&
+      question.text === sent.text
+    ) {
+      setSent({ ...sent, pending: false });
+    }
+  }
+  const isSending = sent?.pending ?? false;
+  const isReadAloudToastShown =
+    sent !== null && now - sent.at < readAloudToastDuration;
+  // 면접 종료 시각은 시작 시각 + 30분으로 고정이므로, 남은 시간이 15분보다 많으면 15분이 지나지 않은 것이다.
+  // 자유방은 늘 일반 종료 확인창을 띄운다.
+  const isEarlyFinish =
+    !free &&
+    interview.endsAt !== null &&
+    interview.endsAt - now > interviewDuration - earlyFinishWindow;
+  const sendQuestion = (id: string, text: string) => {
+    if (isSending || !onQuestion(id, text)) return;
+    setSent({
+      at: Date.now(),
+      targetParticipantId: id,
+      text,
+      previousQuestion: question,
+      errorCount: interviewErrorCount,
+      pending: true,
+    });
+  };
   // 면접자는 착석 단계부터 면접이 끝날 때까지 남은 시간을 본다.
   const interviewEndsAt =
     stage === 'INTERVIEWING'
@@ -247,16 +301,6 @@ export function LiveInterviewRoom({
             onNearbyChange={setNearby}
             seatAnchor={seatAnchor}
           />
-          {interviewer && question && (
-            <p className={styles.sent} role='status'>
-              {
-                members.find(
-                  (p) => p.participantId === question.targetParticipantId,
-                )?.nickname
-              }{' '}
-              · {question.text}
-            </p>
-          )}
         </section>
       )}
       {!isFinished && isSeated && (
@@ -272,13 +316,16 @@ export function LiveInterviewRoom({
       )}
       <div
         className={
-          interviewer
+          // 면접관은 착석을 기다리는 카드만 조금 아래에 두고, 면접 중 안내는 면접자와 같이 맨 위에 띄운다.
+          interviewer && stage !== 'INTERVIEWING'
             ? styles.topCenter
             : [styles.topCenter, styles.intervieweeTopCenter].join(' ')
         }
       >
-        {interviewer && stage === 'INTERVIEWING' && !question && (
-          <Toast showsCheck>질문을 소리 내어 읽어 주세요</Toast>
+        {interviewer && stage === 'INTERVIEWING' && isReadAloudToastShown && (
+          <Toast role='status' showsCheck>
+            질문을 소리 내어 읽어 주세요
+          </Toast>
         )}
         {!interviewer && stage === 'SEATING' && (
           <Toast role='status' showsCheck>
@@ -313,8 +360,9 @@ export function LiveInterviewRoom({
           roomId={roomId}
           selfId={self.participantId}
           members={members}
-          onQuestion={onQuestion}
-          onFinish={onFinish}
+          isSending={isSending}
+          onQuestion={sendQuestion}
+          onExit={() => setIsFinishDialogOpen(true)}
           dock={(button) => (
             <LiveDock
               remainingSeconds={remainingSeconds}
@@ -338,12 +386,19 @@ export function LiveInterviewRoom({
           />
         )
       )}
-      {isFinished && interviewer && (
-        <InterviewerEnd
-          roomId={roomId}
-          free={free}
-          avatar={getRoomAvatar(self)}
+      {interviewer && stage === 'INTERVIEWING' && (
+        <InterviewerFinishDialog
+          isOpen={isFinishDialogOpen}
+          isEarly={isEarlyFinish}
+          onContinue={() => setIsFinishDialogOpen(false)}
+          onFinish={() => {
+            setIsFinishDialogOpen(false);
+            onFinish();
+          }}
         />
+      )}
+      {isFinished && interviewer && (
+        <InterviewerEnd roomId={roomId} free={free} />
       )}
       {isFinished && !interviewer && (
         <InterviewEndDialog

@@ -50,7 +50,7 @@ async function openWaitingRoom(
   return { sent, setStage: (stage: string) => setStage(stage) };
 }
 
-test('면접관은 회원 정보와 다른 방 배정 아바타를 대기실부터 종료까지 유지한다', async ({
+test('면접관은 대기실과 착석 단계에서 방 배정 아바타를 보고 종료하면 완료 이미지를 본다', async ({
   page,
 }) => {
   const { setStage } = await openWaitingRoom(
@@ -68,7 +68,10 @@ test('면접관은 회원 정보와 다른 방 배정 아바타를 대기실부�
   await expect(panel.locator('img')).toHaveAttribute('src', portrait);
   setStage('FINISHED');
   const end = page.getByRole('dialog', { name: '수고했어요, 면접 끝!' });
-  await expect(end.locator('img')).toHaveAttribute('src', portrait);
+  await expect(end.locator('img')).toHaveAttribute(
+    'src',
+    /\/interviewComplete-[\w-]+\.gif$/,
+  );
 });
 
 test('마이크 테스트와 목소리 확인, 다시 하기에서 내 대기실 캐릭터 사진을 유지한다', async ({
