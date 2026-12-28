@@ -214,8 +214,12 @@ test('작성 중인 평가표는 브라우저에 자동 저장하고 이탈 전�
   await expect(leave).toBeHidden();
   // 홈 로고처럼 다른 곳으로 나가도 같은 확인을 거쳐 그곳으로 간다.
   await page.getByRole('link', { name: 'MOING 홈' }).click();
-  await leave.getByRole('button', { name: '로비로 가기' }).click();
-  await expect(page).toHaveURL('/');
+  // 로그인한 회원은 홈에 도착하면 바로 로비로 이동한다.
+  await Promise.all([
+    page.waitForURL('/'),
+    leave.getByRole('button', { name: '로비로 가기' }).click(),
+  ]);
+  await expect(page).toHaveURL('/lobby');
   await page.goto('/write-review?roomId=31');
   await expect(comment).toHaveValue('두 번째 면접자의 의견');
 });
