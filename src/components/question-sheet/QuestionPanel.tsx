@@ -2,8 +2,6 @@ import { type ReactNode, useId, useState } from 'react';
 import { AddButton } from '@/components/common/AddButton';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
-import { useCandidateQuestions } from '@/hooks/question-sheet/useCandidateQuestions';
-import { useQuestionSheetStore } from '@/stores/question-sheet/questionSheetStore';
 import type {
   QuestionDraft,
   QuestionPatch,
@@ -15,9 +13,7 @@ import {
 import { QuestionCard, type QuestionSelection } from './QuestionCard';
 import * as styles from './QuestionPanel.css';
 
-type QuestionPanelProps = {
-  interviewId: string;
-  candidateId: string;
+type ContentProps = {
   candidateLabel: string;
   closesAt: number;
   completedCount: number;
@@ -25,44 +21,6 @@ type QuestionPanelProps = {
   selection: QuestionSelection;
   onSelect: (selection: QuestionSelection) => void;
   footer: ReactNode;
-};
-
-export function QuestionPanel({
-  interviewId,
-  candidateId,
-  candidateLabel,
-  closesAt,
-  completedCount,
-  candidateCount,
-  selection,
-  onSelect,
-  footer,
-}: QuestionPanelProps) {
-  const questions = useCandidateQuestions(interviewId, candidateId);
-  const addQuestion = useQuestionSheetStore((state) => state.addQuestion);
-  const updateQuestion = useQuestionSheetStore((state) => state.updateQuestion);
-  const removeQuestion = useQuestionSheetStore((state) => state.removeQuestion);
-  return (
-    <QuestionPanelContent
-      candidateLabel={candidateLabel}
-      closesAt={closesAt}
-      completedCount={completedCount}
-      candidateCount={candidateCount}
-      selection={selection}
-      onSelect={onSelect}
-      footer={footer}
-      questions={questions}
-      onAdd={() => addQuestion(interviewId, candidateId)}
-      onChange={(id, patch) =>
-        updateQuestion(interviewId, candidateId, id, patch)
-      }
-      onRemove={(id) => removeQuestion(interviewId, candidateId, id)}
-      onSave={() => onSelect(null)}
-    />
-  );
-}
-
-type ContentProps = Omit<QuestionPanelProps, 'interviewId' | 'candidateId'> & {
   questions: readonly QuestionDraft[];
   onAdd: () => string | null | undefined;
   onChange: (id: string, patch: QuestionPatch) => void;

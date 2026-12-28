@@ -1,7 +1,4 @@
-import type { InterviewResult } from '@/apis/reviewApi';
-
-/** 로컬 모의 모드의 결과 봉투. 서버 응답과 같은 모양이다. */
-export const resultData: InterviewResult = {
+export const resultData = {
   room: {
     title: '인성면접 A룸',
     scheduleType: 'REGULAR',

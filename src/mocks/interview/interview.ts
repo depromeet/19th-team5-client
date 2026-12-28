@@ -2,8 +2,3 @@
 export const interviewMock = {
   headcount: { interviewee: 2, interviewer: 2 },
 } as const;
-
-/** 대기실 연결이 끊긴 뒤 다시 들어올 수 있는 시간(초) */
-export const mockCountdowns = {
-  rejoin: 3 * 60,
-} as const;

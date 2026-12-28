@@ -1,5 +1,6 @@
-import { expect, type Locator, test } from '@playwright/test';
-import { issueVisitorPass } from './support/reservation.ts';
+import { expect, type Locator } from '@playwright/test';
+import { test } from './support/account.ts';
+import { issueVisitorPass } from './support/signup.ts';
 import { disableWebGL } from './support/webgl.ts';
 
 async function expectSeparate(first: Locator, second: Locator) {
@@ -67,7 +68,7 @@ test('가로 화면에서 로비 안내가 예약을 막고 닫은 뒤에는 다
   await expect(dialog).toHaveCount(0);
   await page.reload();
   await page.getByRole('button', { name: '면접방 예약' }).click();
-  await expect(page).toHaveURL('/reservations');
+  await expect(page).toHaveURL('/lobby/booking');
 });
 
 test('튜토리얼 허브 첫 자동 포커스와 키보드 이동에 포커스 표시가 유지된다', async ({

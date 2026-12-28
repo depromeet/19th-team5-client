@@ -1,10 +1,8 @@
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
-import { offlineAuth } from '@/apis/client';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
 import { GNB } from '@/components/common/GNB';
-import { InterviewPass } from '@/components/reservation/InterviewPass';
 import { InteractionPrompt } from '@/components/space/InteractionPrompt';
 import { ScreenAnchored } from '@/components/space/ScreenAnchored';
 import { SpaceShell } from '@/components/space/SpaceShell';
@@ -17,27 +15,20 @@ import {
 } from '@/constants/common/paths';
 import { characterKinds } from '@/constants/space/characterModels';
 import { shortcuts } from '@/constants/space/shortcuts';
+import { useNow } from '@/hooks/common/useNow';
 import {
   useCurrentMemberQuery,
   useMemberReservations,
 } from '@/hooks/reservation/useMemberReservations';
-import { useReservationSchedule } from '@/hooks/reservation/useReservationSchedule';
-import { useSignupProgress } from '@/hooks/signup/useSignupProgress';
 import { useKeyboardShortcut } from '@/hooks/space/useKeyboardShortcut';
-import { myAvatar } from '@/mocks/waiting-room/participants';
-import * as bookingStyles from '@/pages/reservation/ReservationLayout.css';
 import type { TutorialStage } from '@/pages/tutorial/TutorialPage';
 import { useAuthStore } from '@/stores/authStore';
-import { useReservationStore } from '@/stores/reservation/reservationStore';
 import { visuallyHidden } from '@/styles/a11y.css';
 import { activeMemberBookings } from '@/utils/memberBooking';
-import { formatRoomTime, preparationLeadTime } from '@/utils/reservation';
 import {
   createScreenAnchor,
   type ScreenAnchor,
 } from '@/utils/space/screenAnchor';
-import { BookedInterviewCard } from './components/BookedInterviewCard';
-import { EmptyInterviewCard } from './components/EmptyInterviewCard';
 import { KioskPrompt } from './components/KioskPrompt';
 import {
   type LobbyInteractable,
@@ -46,7 +37,6 @@ import {
 } from './components/LobbyScene';
 import { LobbyTutorial } from './components/LobbyTutorial';
 import { MemberInterviewFloat } from './components/MemberInterviewFloat';
-import { NoticeCard } from './components/NoticeCard';
 import { WorldChatBar } from './components/WorldChatBar';
 import * as styles from './LobbyPage.css';
 
@@ -73,11 +63,10 @@ function Lobby() {
   const navigate = useNavigate();
   const location = useLocation();
   const email = useAuthStore((state) => state.email);
-  const { now, upcoming, notices } = useReservationSchedule();
+  const now = useNow();
   const memberQuery = useCurrentMemberQuery();
   const member = memberQuery.data;
-  const signup = useSignupProgress(offlineAuth ? email : null);
-  const nickname = offlineAuth ? signup.data?.pass?.nickname : member?.nickname;
+  const nickname = member?.nickname;
   const balance = member?.ticketBalance;
   const apiBookings = useMemberReservations(true);
   // 재시도 중에도 팝업을 유지하고, 이전 조회 결과가 있으면 캐릭터를 그대로 둔다.
@@ -87,25 +76,13 @@ function Lobby() {
   const showRetry =
     location.pathname === interviewPaths.lobbyHome && failedQueries.length > 0;
   const nextBooking = activeMemberBookings(apiBookings.data ?? [], now)[0];
-  const tickets = useReservationStore((state) => state.tickets);
-  const rooms = useReservationStore((state) => state.rooms);
-  const reservations = useReservationStore((state) => state.reservations);
-  const room = rooms.find(
-    (item) => item.id === location.state?.confirmedRoomId,
-  );
-  const booking =
-    offlineAuth && reservations.find((item) => item.roomId === room?.id);
-  const next = upcoming[0];
   const role =
     nextBooking?.role === 'INTERVIEWER' ? 'interviewer' : 'interviewee';
   const avatar = member?.avatarId === 2 ? 'girl' : 'boy';
-  const playerKind = offlineAuth
-    ? characterKinds[next?.role ?? 'interviewee'][myAvatar]
-    : email && (!member || !apiBookings.data)
+  const playerKind =
+    email && (!member || !apiBookings.data)
       ? null
       : characterKinds[role][avatar];
-  const readNoticeIds = useReservationStore((state) => state.readNoticeIds);
-  const readNotices = useReservationStore((state) => state.readNotices);
   const [nearby, setNearby] = useState<LobbyInteractable | null>(null);
   // 이동 중에는 로비를 다시 렌더링하지 않고 이름표와 안내의 화면 좌표만 갱신한다.
   const [playerAnchor] = useState(createScreenAnchor);
@@ -129,8 +106,6 @@ function Lobby() {
     setNearby(null);
     setPlace(inPowder ? 'powderDoor' : 'powder');
   }
-  const notice =
-    offlineAuth && notices.find((item) => !readNoticeIds.includes(item.id));
   const preview =
     location.pathname === interviewPaths.tutorial &&
     !location.state?.fromPracticeRoom;
@@ -142,7 +117,6 @@ function Lobby() {
   const showTour =
     !!email &&
     location.pathname === interviewPaths.lobbyHome &&
-    !booking &&
     !location.state?.fromPracticeRoom &&
     completedTourEmail !== email &&
     (location.state?.lobbyTutorial === true ||
@@ -156,15 +130,11 @@ function Lobby() {
     }
     returnToLobby();
   };
-  const openRooms = () =>
-    !offlineAuth
-      ? navigate(reservationPaths.booking)
-      : navigate(reservationPaths.rooms);
+  const openRooms = () => navigate(reservationPaths.booking);
   // 팝업이나 튜토리얼이 떠 있는 동안에는 로비 이동과 상호작용을 막는다.
   const isLobbyFocused =
     !showRetry &&
     !showTour &&
-    !booking &&
     !bookingOpen &&
     location.pathname !== interviewPaths.tutorial;
   // 첫 프레임에 세 안내의 위치가 함께 계산된다. 3D를 쓸 수 없으면 대체 버튼을 바로 연다.
@@ -206,13 +176,12 @@ function Lobby() {
           preview ? null : email ? (
             <GNB
               variant='member'
-              className={offlineAuth ? undefined : styles.memberHeader}
+              className={styles.memberHeader}
               labels={gnbLabels.member}
               lobbyTo='/lobby'
               myPageTo={myPagePaths.profile}
               notificationsTo={reservationPaths.notifications}
-              ticketCount={offlineAuth ? tickets : balance}
-              hasUnreadNotifications={Boolean(notice)}
+              ticketCount={balance}
               onBookInterview={openRooms}
             />
           ) : (
@@ -242,18 +211,14 @@ function Lobby() {
         {!preview && (
           <>
             <h1 className={visuallyHidden}>{inPowder ? '파우더룸' : '로비'}</h1>
-            {!inPowder &&
-              playerKind &&
-              !(offlineAuth && email && signup.isPending) && (
-                <ScreenAnchored
-                  anchor={playerAnchor}
-                  fallbackClassName={styles.hiddenDoor}
-                >
-                  <span className={styles.nameplate}>
-                    {nickname || '게스트'}
-                  </span>
-                </ScreenAnchored>
-              )}
+            {!inPowder && playerKind && (
+              <ScreenAnchored
+                anchor={playerAnchor}
+                fallbackClassName={styles.hiddenDoor}
+              >
+                <span className={styles.nameplate}>{nickname || '게스트'}</span>
+              </ScreenAnchored>
+            )}
             {isLobbyFocused && inPowder && (
               <InteractionPrompt
                 className={styles.exitPowder}
@@ -312,48 +277,15 @@ function Lobby() {
                   onUse={openRooms}
                 />
               )}
-            <div className={styles.interviewCards}>
-              {notice && (
-                <NoticeCard
-                  className={styles.notice}
-                  time={notice.reminderTime ?? notice.label}
-                  title={notice.title}
-                  description={notice.detail}
-                  onClose={() => void readNotices([notice.id])}
-                  actionInTitle={Boolean(notice.reminderTime)}
-                  actionLabel={notice.action}
-                  onAction={() => {
-                    void readNotices([notice.id]);
-                    navigate(notice.to);
-                  }}
-                />
-              )}
-              {!offlineAuth || showTour ? null : next ? (
-                <BookedInterviewCard
-                  key={next.room.id}
-                  room={next.room}
-                  role={next.role}
-                  now={now}
-                />
-              ) : (
-                <EmptyInterviewCard
-                  className={styles.upcoming}
-                  bookingTo={reservationPaths.rooms}
-                  reservationsTo={email ? reservationPaths.mine : undefined}
-                />
-              )}
-            </div>
-            {(!offlineAuth || showTour) && (
-              <MemberInterviewFloat
-                key={email ?? 'guest'}
-                booking={nextBooking}
-                now={now}
-                loading={!!email && apiBookings.isPending}
-                failed={apiBookings.isError}
-                retry={() => void apiBookings.refetch()}
-                book={openRooms}
-              />
-            )}
+            <MemberInterviewFloat
+              key={email ?? 'guest'}
+              booking={nextBooking}
+              now={now}
+              loading={!!email && apiBookings.isPending}
+              failed={apiBookings.isError}
+              retry={() => void apiBookings.refetch()}
+              book={openRooms}
+            />
             <WorldChatBar className={styles.worldChat} />
           </>
         )}
@@ -381,40 +313,6 @@ function Lobby() {
         </Dialog>
       ) : (
         showTour && <LobbyTutorial close={finishLobbyTutorial} />
-      )}
-      {room && booking && (
-        <Dialog
-          isOpen
-          className={bookingStyles.dialog}
-          onCancel={returnToLobby}
-        >
-          <Dialog.Header>면접 예약이 완료됐어요</Dialog.Header>
-          <Dialog.Description>
-            예약하고 오지 않으면 노쇼 경고가 쌓여요. 2회면 이용이 제한돼요.
-          </Dialog.Description>
-          <Dialog.Body className={bookingStyles.stack}>
-            <InterviewPass room={room} role={booking.role} />
-            <div className={bookingStyles.info}>
-              <strong>남은 면접권 {tickets}장</strong>
-              <span>
-                취소·변경 ·{' '}
-                {formatRoomTime(room.startsAt - preparationLeadTime)} 전까지
-              </span>
-            </div>
-          </Dialog.Body>
-          <Dialog.Footer>
-            <Button
-              display='block'
-              variant='secondary'
-              onClick={() => navigate(reservationPaths.mine, { replace: true })}
-            >
-              내 예약 보기
-            </Button>
-            <Button display='block' onClick={returnToLobby}>
-              로비로 가기
-            </Button>
-          </Dialog.Footer>
-        </Dialog>
       )}
     </>
   );

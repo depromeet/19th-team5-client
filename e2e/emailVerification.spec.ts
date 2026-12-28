@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './support/account.ts';
 
 test('6자리 확인, 5회 오류, 재전송 대기와 5분 만료를 처리한다', async ({
   page,
@@ -93,6 +94,12 @@ test('약관 확인 전 취소하면 동의가 반영되지 않고 확인 후에
 test('하루 5회 발송 후 한국 시간 자정에 다시 요청할 수 있다', async ({
   page,
 }) => {
+  let requests = 0;
+  await page.route('**/api/v1/auth/email-verifications', (route) =>
+    ++requests === 6
+      ? route.fulfill({ status: 429, json: { code: 'EMAIL_CODE_DAILY_LIMIT' } })
+      : route.fulfill({ status: 204 }),
+  );
   await page.clock.install({ time: new Date('2026-12-22T23:50:00+09:00') });
   await page.goto('/signup');
   const email = page.getByRole('textbox', { name: '이메일' });
@@ -101,9 +108,12 @@ test('하루 5회 발송 후 한국 시간 자정에 다시 요청할 수 있다
   await email.fill('midnight@example.com');
   await send.click();
   for (let n = 0; n < 5; n++) {
+    await expect(page.getByRole('timer')).toHaveText('05:00');
     await expect(resend).toBeDisabled();
     await page.clock.fastForward(62000);
+    const response = page.waitForResponse('**/api/v1/auth/email-verifications');
     await resend.click();
+    expect((await response).status()).toBe(n === 4 ? 429 : 204);
   }
   await expect(page.getByText(/발송 한도/)).toBeVisible();
   await expect(resend).toBeDisabled();

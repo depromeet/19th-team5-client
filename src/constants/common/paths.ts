@@ -2,8 +2,6 @@
 export const interviewPaths = {
   waitingRoom: (interviewId: string) =>
     `/interviews/${interviewId}/waiting-room`,
-  interviewRoom: (interviewId: string) =>
-    `/interviews/${encodeURIComponent(interviewId)}/interview-room`,
   /** 면접이 끝난 뒤 돌아가는 로비 */
   lobbyHome: '/lobby',
   tutorial: '/tutorial',

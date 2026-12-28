@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './support/account.ts';
 import { submitSignup, verifyEmail } from './support/signup.ts';
 
 const address = 'reset-member@example.com';
@@ -49,7 +50,7 @@ test('가입한 주소로 인증한 뒤에만 새 비밀번호를 설정하고 �
   await expect(loginPassword).toHaveAttribute('aria-invalid', 'true');
   await loginPassword.fill(newPassword);
   await loginPassword.press('Enter');
-  await expect(page).toHaveURL('/lobby');
+  await expect(page).toHaveURL('/signup/avatar');
   await page.goto('/reset-password');
   await expect(change).toBeDisabled();
   expect(

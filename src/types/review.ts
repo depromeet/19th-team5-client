@@ -36,7 +36,7 @@ export type InterviewFeedback = {
   interviewees: readonly FeedbackInterviewee[];
   keywords: Record<KeywordGroup, readonly KeywordOption[]>;
 };
-/** 평가표 제출과 제출 현황 조회. 회원은 서버로, 로컬 모의 모드는 가짜로 보낸다. */
+/** 평가표 제출과 제출 현황 조회. */
 export type FeedbackApi = {
   submit: (
     id: string,
@@ -52,16 +52,4 @@ export type ReceivedKeyword = {
   positive: boolean;
   count: number;
   icon: 'example' | 'delivery' | 'improvement';
-};
-export type QuestionGroup = {
-  label: string;
-  questions: { title: string; intent: string; guide: string }[];
-};
-export type ReceivedReview = {
-  viewer: { ticketCount: number; hasUnreadNotifications: boolean };
-  keywords: ReceivedKeyword[];
-  comments: { id: string; author: string; text: string }[];
-  questionGroups: QuestionGroup[];
-  scheduleLabel: string;
-  levelLabel: string;
 };

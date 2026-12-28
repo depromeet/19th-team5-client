@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { offlineAuth } from '@/apis/client';
 import { getMember } from '@/apis/memberApi';
 import {
   listReservations,
@@ -49,7 +48,7 @@ export function useMemberReservations(watchLive = false) {
   return useQuery(
     {
       queryKey: ['reservations', email],
-      enabled: !!email && !offlineAuth,
+      enabled: !!email,
       queryFn: ({ signal }) => listReservations(signal),
       select: applyFinishedInterviews,
       retry: false,
@@ -90,7 +89,7 @@ export function useCurrentMemberQuery() {
   return useQuery(
     {
       queryKey: ['ticket-balance', email],
-      enabled: !!email && !offlineAuth,
+      enabled: !!email,
       queryFn: ({ signal }) => getMember(signal),
       retry: false,
     },

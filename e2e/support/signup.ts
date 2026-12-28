@@ -115,3 +115,11 @@ export async function finishLobbyTour(page: Page) {
   }
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }
+
+/** 회원가입을 마쳐 방문 출입증을 받는다. 출입증이 있어야 면접을 예약할 수 있다. */
+export async function issueVisitorPass(page: Page, email?: string) {
+  await page.goto('/signup');
+  await submitSignup(page, email);
+  await chooseAvatar(page);
+  await skipResume(page);
+}

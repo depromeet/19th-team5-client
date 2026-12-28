@@ -1,10 +1,66 @@
 import { expect, type Page, test } from '@playwright/test';
+import { mockRoomAccess } from './support/memberRoom.ts';
+import { resultData } from './support/resultData.ts';
+
+async function mockFeedback(page: Page) {
+  await mockRoomAccess(page);
+  const submitted = new Set<number>();
+  let deadline: string | undefined;
+  await page.route('**/reservations/112/result', (route) =>
+    route.fulfill({ json: resultData }),
+  );
+  await page.route('**/reservations/112/likes/*', (route) =>
+    route.fulfill({ status: 204 }),
+  );
+  await page.route('**/members/me', (route) =>
+    route.fulfill({
+      json: {
+        email: 'member@example.test',
+        nickname: '연습회원',
+        createdAt: '2026-11-20T00:00:00Z',
+        avatarId: 1,
+        ticketBalance: submitted.size === 2 ? 4 : 3,
+      },
+    }),
+  );
+  await page.route('**/interview-rooms/31/evaluations', async (route) => {
+    const req = route.request();
+    if (req.method() === 'POST') {
+      const { intervieweeId } = req.postDataJSON();
+      expect(submitted.has(intervieweeId)).toBe(false);
+      submitted.add(intervieweeId);
+      return route.fulfill({
+        status: 201,
+        json: {
+          submittedCount: submitted.size,
+          totalCount: 2,
+          ticketGranted: submitted.size === 2 ? 1 : 0,
+        },
+      });
+    }
+    deadline ??= await page.evaluate(() =>
+      new Date(Date.now() + 300_000).toISOString(),
+    );
+    return route.fulfill({
+      json: {
+        deadline,
+        interviewees: ['차분한 수달', '씩씩한 토끼'].map((nickname, i) => ({
+          intervieweeId: i + 1,
+          nickname,
+          avatarId: i + 1,
+          submitted: submitted.has(i + 1),
+        })),
+      },
+    });
+  });
+}
 
 test('받은 평가는 직접 열어 조회할 수 있고 작성 시간을 시작하지 않는다', async ({
   page,
 }) => {
   await page.clock.install();
-  await page.goto('/received-review');
+  await mockFeedback(page);
+  await page.goto('/received-review?reservationId=112');
   await expect(
     page.getByRole('heading', { name: '수고했어요! 결과를 확인해요' }),
   ).toBeVisible();
@@ -66,7 +122,7 @@ test('받은 평가는 직접 열어 조회할 수 있고 작성 시간을 시�
     'Q3. 팀의 성과에 어떤 기여를 했나요?',
   ]);
   await page.clock.fastForward(6 * 60_000);
-  await page.goto('/write-review');
+  await page.goto('/write-review?roomId=31');
   await expect(page.getByRole('textbox').first()).toBeEditable();
   await expect(page.getByRole('timer')).toBeVisible();
 });
@@ -85,7 +141,8 @@ test('면접자 전원의 평가표를 한 화면에 두고 빈칸이 있으면 
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/write-review');
+  await mockFeedback(page);
+  await page.goto('/write-review?roomId=31');
   await expect(interviewee(page, '차분한 수달')).toBeVisible();
   await expect(interviewee(page, '씩씩한 토끼')).toBeVisible();
   await expect(page.getByRole('tab')).toHaveCount(0);
@@ -108,7 +165,8 @@ test('면접자 전원의 평가표를 한 화면에 두고 빈칸이 있으면 
 });
 
 test('키워드 규칙과 한 줄 평을 검사한다', async ({ page }) => {
-  await page.goto('/write-review');
+  await mockFeedback(page);
+  await page.goto('/write-review?roomId=31');
   const section = interviewee(page, '차분한 수달');
   const comment = section.getByLabel('한 줄 평 (선택)');
   await section.getByText('근거가 부족해요', { exact: true }).click();
@@ -137,7 +195,8 @@ test('키워드 규칙과 한 줄 평을 검사한다', async ({ page }) => {
 test('작성 중인 평가표는 브라우저에 자동 저장하고 이탈 전에 확인한다', async ({
   page,
 }) => {
-  await page.goto('/write-review');
+  await mockFeedback(page);
+  await page.goto('/write-review?roomId=31');
   const comment = interviewee(page, '씩씩한 토끼').getByLabel(
     '한 줄 평 (선택)',
   );
@@ -157,7 +216,7 @@ test('작성 중인 평가표는 브라우저에 자동 저장하고 이탈 전�
   await page.getByRole('link', { name: 'MOING 홈' }).click();
   await leave.getByRole('button', { name: '로비로 가기' }).click();
   await expect(page).toHaveURL('/');
-  await page.goto('/write-review');
+  await page.goto('/write-review?roomId=31');
   await expect(comment).toHaveValue('두 번째 면접자의 의견');
 });
 
@@ -165,7 +224,8 @@ test('새로고침이 마감을 늦추지 않고, 마감되면 제출할 수 없
   page,
 }) => {
   await page.clock.install();
-  await page.goto('/write-review');
+  await mockFeedback(page);
+  await page.goto('/write-review?roomId=31');
   await expect(page.getByRole('timer')).toBeVisible();
   await page.clock.fastForward(240_000);
   await page.reload();
@@ -184,7 +244,8 @@ test('새로고침이 마감을 늦추지 않고, 마감되면 제출할 수 없
 test('전원을 확인 후 한 번에 제출하면 면접권 지급을 안내하고 로비로 돌아간다', async ({
   page,
 }) => {
-  await page.goto('/write-review');
+  await mockFeedback(page);
+  await page.goto('/write-review?roomId=31');
   await fill(page, '차분한 수달');
   await fill(page, '씩씩한 토끼');
   await expect(page.getByText('2 / 2명')).toBeVisible();
@@ -200,7 +261,26 @@ test('전원을 확인 후 한 번에 제출하면 면접권 지급을 안내하
   await expect(reward).not.toContainText('다음 레벨');
   await reward.getByRole('button', { name: '로비로 돌아가기' }).click();
   await expect(page).toHaveURL('/lobby');
-  await page.goto('/write-review');
+  await page.goto('/write-review?roomId=31');
   await expect(page.getByText('이미 제출한 피드백이에요.')).toHaveCount(2);
   await expect(page.getByRole('button', { name: '제출 완료' })).toBeDisabled();
+});
+
+test('평가 주소를 직접 열어도 로그인과 면접 정보 없이 예시 평가를 시작하지 않는다', async ({
+  page,
+}) => {
+  for (const path of ['/write-review', '/received-review']) {
+    await page.goto(path);
+    await expect(
+      page.getByRole('link', { name: '로그인 후 확인해 주세요.' }),
+    ).toHaveAttribute('href', '/login');
+  }
+  await mockRoomAccess(page);
+  for (const path of ['/write-review', '/received-review']) {
+    await page.goto(path);
+    await expect(
+      page.getByText('조회할 면접 정보를 찾을 수 없어요.'),
+    ).toBeVisible();
+    await expect(page.getByRole('textbox')).toHaveCount(0);
+  }
 });

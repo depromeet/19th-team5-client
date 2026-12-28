@@ -2,7 +2,7 @@ import {
   IconChevronDownLine,
   IconChevronLeftLine,
 } from '@karrotmarket/react-monochrome-icon';
-import { type CSSProperties, type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Link } from 'react-router';
 import { Avatar } from '@/components/common/Avatar';
 import { Glyph } from '@/components/common/Glyph';
@@ -32,90 +32,12 @@ type Interviewer = {
   questions: Question[];
   keywords: Omit<ReceivedKeyword, 'count'>[];
 };
-function clock(seconds: number) {
-  return (
-    Math.floor(seconds / 60) +
-    ':' +
-    String(Math.floor(seconds % 60)).padStart(2, '0')
-  );
-}
-function SamplePlayer() {
-  const ref = useRef<HTMLAudioElement>(null);
-  const [playing, setPlaying] = useState(false);
-  const [time, setTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [failed, setFailed] = useState(false);
-  return (
-    <div className={s.player}>
-      <strong>내 답변 재생</strong>
-      <audio
-        ref={ref}
-        className={s.audio}
-        aria-label='답변 녹음 예시'
-        src='/audio/my-page/sample-answer.wav'
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
-        onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onError={() => setFailed(true)}
-      >
-        <track
-          kind='captions'
-          src='/audio/my-page/sample-answer.vtt'
-          srcLang='en'
-          label='English'
-        />
-      </audio>
-      {failed ? (
-        <p role='alert'>녹음을 재생할 수 없어요.</p>
-      ) : (
-        <div className={s.controls}>
-          <button
-            type='button'
-            disabled={!duration}
-            aria-label={playing ? '일시 정지' : '답변 재생'}
-            onClick={() => {
-              const audio = ref.current;
-              if (!audio) return;
-              if (playing) audio.pause();
-              else void audio.play().catch(() => setFailed(true));
-            }}
-          >
-            {playing ? 'Ⅱ' : '▶'}
-          </button>
-          <input
-            aria-label='답변 재생 위치'
-            type='range'
-            style={
-              {
-                '--played': `${duration ? (100 * time) / duration : 0}%`,
-              } as CSSProperties
-            }
-            min={0}
-            max={duration}
-            step={0.01}
-            value={time}
-            onChange={(e) => {
-              if (ref.current)
-                ref.current.currentTime = e.currentTarget.valueAsNumber;
-            }}
-          />
-          <span>
-            {clock(time)} / {clock(duration)}
-          </span>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function RecordDetail({
   title,
   start,
   durationMinutes,
   interviewers,
   questions = [],
-  recording,
   children,
   pending,
 }: {
@@ -124,7 +46,6 @@ export function RecordDetail({
   durationMinutes: number;
   interviewers: Interviewer[];
   questions?: Question[];
-  recording?: boolean;
   children?: ReactNode;
   pending?: boolean;
 }) {
@@ -140,7 +61,7 @@ export function RecordDetail({
   const day = recordDate(start);
   const items = active?.questions.length ? active.questions : questions;
   const hasDetails = ({ intent, answerGuide }: Question) =>
-    Boolean(intent?.trim() || answerGuide?.trim() || recording);
+    Boolean(intent?.trim() || answerGuide?.trim());
   const [expanded, setExpanded] = useState(true);
   const [current, setCurrent] = useState(0);
   return (
@@ -250,9 +171,6 @@ export function RecordDetail({
                             intent={q.intent ?? ''}
                             answerGuide={q.answerGuide}
                           />
-                          {recording && expanded && current === i && (
-                            <SamplePlayer />
-                          )}
                         </div>
                       </details>
                     ) : (
@@ -262,9 +180,6 @@ export function RecordDetail({
                     ),
                   )}
                 </details>
-              )}
-              {recording === false && (
-                <p className={styles.muted}>저장된 녹음이 없어요.</p>
               )}
               {children}
             </section>
@@ -294,16 +209,6 @@ export function RecordDetail({
         <div className={styles.row}>
           면접방<h2 className={s.room}>{title}</h2>
         </div>
-        {recording !== undefined && (
-          <>
-            <div className={styles.row}>
-              면접관<strong>{interviewers.length}명</strong>
-            </div>
-            <div className={styles.row}>
-              녹음<strong>{recording ? '있음' : '없음'}</strong>
-            </div>
-          </>
-        )}
       </aside>
     </div>
   );
