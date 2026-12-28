@@ -1,10 +1,11 @@
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import type { Group, Vector3Tuple } from 'three';
 import { Character } from '@/components/space/Character';
 import { FollowCamera } from '@/components/space/FollowCamera';
 import { LobbyStage } from '@/components/space/LobbyStage';
 import { PlayerCharacter } from '@/components/space/PlayerCharacter';
+import { ScreenAnchored } from '@/components/space/ScreenAnchored';
 import { type SpaceCamera, SpaceCanvas } from '@/components/space/SpaceCanvas';
 import { StageLighting } from '@/components/space/StageLighting';
 import { StageModel } from '@/components/space/StageModel';
@@ -13,6 +14,10 @@ import {
   characterRadius,
 } from '@/constants/space/characterModels';
 import { lobbyStage, powderStage } from '@/constants/space/stages';
+import {
+  type LobbyMember,
+  useLobbyConnection,
+} from '@/hooks/lobby/useLobbyConnection';
 import { useProximity } from '@/hooks/space/useProximity';
 import { useScreenAnchorTracking } from '@/hooks/space/useScreenAnchorTracking';
 import { useWalkGrid } from '@/hooks/space/useWalkGrid';
@@ -25,7 +30,10 @@ import {
   toThreePosition,
   yawToward,
 } from '@/utils/space/coordinates';
+import { isWalkable } from '@/utils/space/walkGrid';
+import * as styles from '../LobbyPage.css';
 import type { LobbySceneProps } from './LobbyScene';
+import { headPosition, RemoteCharacter } from './RemoteCharacter';
 
 const { entrance, kiosk, powderDoor, practiceDoor } = lobbyStage;
 const { screen, visitorSpot } = kiosk;
@@ -82,10 +90,22 @@ const doorPromptPoint = toThreePosition({ ...powderDoor, z: characterHeight });
 /** 3D 로비 캔버스. 씬 안에서만 쓸 수 있는 훅(걷기 격자·거리 판정)은 LobbyWorld가 맡는다. */
 export function LobbyCanvas(props: LobbySceneProps) {
   const [camera] = useState(() => initialCamera(props.location));
+  const [others, setOthers] = useState<LobbyMember[]>([]);
   return (
-    <SpaceCanvas camera={camera} background={color.neutral[100]}>
-      <LobbyWorld {...props} />
-    </SpaceCanvas>
+    <>
+      <SpaceCanvas camera={camera} background={color.neutral[100]}>
+        <LobbyWorld {...props} others={others} setOthers={setOthers} />
+      </SpaceCanvas>
+      {others.map(({ participantId, nickname, anchor }) => (
+        <ScreenAnchored
+          key={participantId}
+          anchor={anchor}
+          fallbackClassName={styles.hiddenDoor}
+        >
+          <span className={styles.nameplate}>{nickname}</span>
+        </ScreenAnchored>
+      ))}
+    </>
   );
 }
 
@@ -94,6 +114,9 @@ export function LobbyCanvas(props: LobbySceneProps) {
  * 리셉션 데스크의 예약 키오스크 앞에 가까이 가면 면접을 예약할 수 있다.
  */
 function LobbyWorld({
+  others,
+  setOthers,
+  online,
   playerKind,
   playerAnchor,
   canMove,
@@ -102,14 +125,81 @@ function LobbyWorld({
   practiceAnchor,
   onNearbyChange,
   kioskAnchor,
-}: LobbySceneProps) {
+}: LobbySceneProps & {
+  others: LobbyMember[];
+  setOthers: (members: LobbyMember[]) => void;
+}) {
   const myBody = useRef<Group>(null);
   const powder = location === 'powder';
   const stage = powder ? powderStage : lobbyStage;
   const walkGrid = useWalkGrid(stage.walkGrid, characterRadius);
 
-  // 가만히 있을 때는 로비 NPC 대기 동작만 초당 24번 그린다.
   const invalidate = useThree((state) => state.invalidate);
+  const [start, setStart] = useState(starts[location]);
+  const { channel } = useLobbyConnection(
+    online,
+    invalidate,
+    setOthers,
+    (members) => {
+      // 입구에 이미 서 있는 회원과 겹치지 않게 한다. 접속 전에 걸어간 경우에는 위치를 유지한다.
+      const here = myBody.current?.position;
+      if (
+        location !== 'entrance' ||
+        (here && (here.x !== entrance.x || here.z !== -entrance.y))
+      )
+        return;
+      for (const y of [entrance.y, entrance.y - 1.5]) {
+        for (const offset of [0, 1.8, -1.8, 3.6, -3.6]) {
+          const x = entrance.x + offset;
+          if (!isWalkable(walkGrid, x, y)) continue;
+          if (
+            members.some(
+              ({ target }) =>
+                target && Math.hypot(target.x - x, target.z + y) < 1.2,
+            )
+          )
+            continue;
+          const spot = { x, y };
+          setStart(standingPlacement(spot, yawToward(spot, screen)));
+          return;
+        }
+      }
+    },
+  );
+  const lastMove = useRef({
+    channel,
+    time: -Infinity,
+    x: NaN,
+    z: NaN,
+    yawRad: NaN,
+  });
+  useFrame(({ clock }) => {
+    const body = myBody.current;
+    if (!body || channel?.readyState !== WebSocket.OPEN) return;
+    const { x, z } = body.position;
+    const yawRad = Math.atan2(
+      Math.sin(body.rotation.y),
+      Math.cos(body.rotation.y),
+    );
+    const last = lastMove.current;
+    if (last.channel === channel) {
+      if (last.x === x && last.z === z && last.yawRad === yawRad) return;
+      // 마지막 회전 직후 렌더링이 멈춰도 전송 간격이 지나면 최종 방향을 보낸다.
+      if (clock.elapsedTime - last.time < 0.1) {
+        invalidate();
+        return;
+      }
+    }
+    channel.send(
+      JSON.stringify({
+        type: 'space.move',
+        payload: { x, z, yawRad, pose: 'STAND' },
+      }),
+    );
+    lastMove.current = { channel, time: clock.elapsedTime, x, z, yawRad };
+  });
+
+  // 가만히 있을 때는 로비 NPC 대기 동작만 초당 24번 그린다.
   useEffect(() => {
     if (
       powder ||
@@ -145,17 +235,7 @@ function LobbyWorld({
   useScreenAnchorTracking(playerAnchor, () => {
     const body = myBody.current;
     if (!body || powder) return null;
-    const { x, y, z } = body.position;
-    // 45도 시점에서 보이는 머리끝을 모델별로 보정한다. 묶은 머리는 방향에 따라 높이가 달라진다.
-    const facing = Math.cos(body.rotation.y);
-    let offset = 0.17 + 0.01 * facing;
-    if (playerKind === 'interviewee-female')
-      offset = 0.13 + facing * (facing > 0 ? 0.26 : 0.14);
-    if (playerKind === 'interviewer-male')
-      offset = 0.11 + 0.02 * Math.abs(facing);
-    if (playerKind === 'interviewer-female')
-      offset = 0.07 + 0.1 * Math.max(0, -facing);
-    return [x, y + characterHeight + offset, z];
+    return headPosition(body, playerKind);
   });
   useScreenAnchorTracking(kioskAnchor, kioskPromptPoint);
   useScreenAnchorTracking(doorAnchor, doorPromptPoint);
@@ -184,8 +264,9 @@ function LobbyWorld({
       {playerKind && (
         <Suspense fallback={null}>
           <PlayerCharacter
+            key={start.position.join()}
             kind={playerKind}
-            start={starts[location]}
+            start={start}
             walkGrid={walkGrid}
             forward={viewForward}
             enabled={canMove}
@@ -198,6 +279,12 @@ function LobbyWorld({
         angle={cameraAngle}
         lookHeight={cameraLookHeight}
       />
+      {online &&
+        others.map((member) => (
+          <Suspense key={member.participantId} fallback={null}>
+            <RemoteCharacter member={member} />
+          </Suspense>
+        ))}
     </>
   );
 }
