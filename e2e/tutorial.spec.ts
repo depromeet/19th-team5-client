@@ -197,6 +197,7 @@ test('로비 면접 연습장에서 재연습을 중단하고 나와도 가입 �
   await skipLobbyTour(page);
   const practice = button(page, '면접 연습장');
   await expect(practice).toBeVisible();
+  await button(page, '예약된 면접 펼치기').click();
   const card = page.getByRole('complementary', {
     name: '예약된 면접이 없습니다',
   });

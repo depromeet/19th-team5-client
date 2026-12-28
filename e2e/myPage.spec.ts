@@ -97,13 +97,13 @@ test('locks changes at one hour and keeps the current interview on the calendar'
     role: 'INTERVIEWEE',
     status: 'RESERVED',
     cancelableUntil: '2026-11-27T17:00:00+09:00',
-    waitingRoomOpensAt: '2026-11-27T17:45:00+09:00',
+    waitingRoomOpensAt: '2026-11-27T18:00:00+09:00',
     room: {
       id: 501,
       title: '모의 면접',
       status: 'OPEN',
       startsAt: '2026-11-27T18:00:00+09:00',
-      endsAt: '2026-11-27T18:30:00+09:00',
+      endsAt: '2026-11-27T18:50:00+09:00',
     },
   };
   await page.route('**/api/v1/reservations', (route) =>
@@ -129,12 +129,25 @@ test('locks changes at one hour and keeps the current interview on the calendar'
   ).toBeDisabled();
   await dialog.getByRole('button', { name: '닫기' }).click();
   await page.clock.fastForward(65 * 60000);
-  await calendar.getByRole('button', { name: /11월 27일.*진행 중/ }).click();
+  await calendar.getByRole('button', { name: /11월 27일.*대기 중/ }).click();
   await expect(page.getByRole('link', { name: '대기실 입장' })).toHaveAttribute(
     'href',
     '/interviews/501/waiting-room',
   );
+  reservation.status = 'ATTENDED';
+  reservation.room.status = 'IN_PROGRESS';
+  await page.clock.fastForward(20 * 60000);
+  await page.reload();
+  await calendar.getByRole('button', { name: /11월 27일.*진행 중/ }).click();
+  await expect(page.getByRole('link', { name: '재입장' })).toHaveAttribute(
+    'href',
+    '/interviews/501/waiting-room',
+  );
+  reservation.status = 'RESERVED';
+  reservation.room.status = 'FINISHED';
   await page.clock.fastForward(25 * 60000);
+  await page.reload();
+  await calendar.getByRole('button', { name: /11월 27일.*종료/ }).click();
   await expect(calendar.getByText('18:00 · 종료')).toBeVisible();
   reservation.status = 'ATTENDED';
   await page.reload();
