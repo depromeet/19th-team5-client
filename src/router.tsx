@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { createBrowserRouter, Navigate } from 'react-router';
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 import { ReviewLoadState } from '@/components/review/ReviewLoadState';
 import {
   interviewPaths,
@@ -9,6 +9,7 @@ import {
 import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { SignupPage } from '@/pages/auth/SignupPage';
+import { ErrorPage, RouteErrorPage } from '@/pages/error/ErrorPage';
 import { InterviewRoomPage } from '@/pages/interview-room/InterviewRoomPage';
 import { HomePage } from '@/pages/landing/HomePage';
 import { LobbyBooking } from '@/pages/lobby/components/LobbyBooking';
@@ -33,7 +34,7 @@ import { queryClient } from '@/queries/queryClient';
 
 const bookingRedirect = <Navigate to={reservationPaths.booking} replace />;
 
-export const router = createBrowserRouter([
+const routes: RouteObject[] = [
   { path: '/', Component: HomePage },
   { path: '/login', Component: LoginPage },
   { path: '/forgot-password', Component: ForgotPasswordPage },
@@ -129,4 +130,8 @@ export const router = createBrowserRouter([
     },
     HydrateFallback: ReviewLoadState,
   },
+  { path: '*', element: <ErrorPage reason={404} /> },
+];
+export const router = createBrowserRouter([
+  { ErrorBoundary: RouteErrorPage, children: routes },
 ]);
