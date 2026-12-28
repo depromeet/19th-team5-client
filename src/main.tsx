@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from '@/App';
 import { restoreAuth } from '@/apis/authApi';
-import { offlineAuth, sessionKey } from '@/apis/client';
+import { sessionKey } from '@/apis/client';
 import '@/styles/global.css';
 
 const rootElement = document.getElementById('root');
@@ -12,10 +12,9 @@ if (!rootElement) {
 }
 
 const root = createRoot(rootElement);
-if (!offlineAuth)
-  window.addEventListener('storage', (event) => {
-    if (event.key === sessionKey) window.location.reload();
-  });
+window.addEventListener('storage', (event) => {
+  if (event.key === sessionKey) window.location.reload();
+});
 async function start() {
   try {
     await restoreAuth();

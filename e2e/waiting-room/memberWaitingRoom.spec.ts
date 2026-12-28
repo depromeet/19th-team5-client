@@ -159,6 +159,13 @@ test('실시간 대기실도 면접관에게는 면접관 대기실을, 면접�
       ).toHaveCount(0);
       await expect(page.getByText(scene, { exact: true })).toBeVisible();
       await expect(page.getByText(otherScene, { exact: true })).toHaveCount(0);
+      if (participantId === 'interviewer') {
+        await expect(page.getByRole('button', { name: /김대리/ })).toHaveCount(
+          0,
+        );
+        await page.keyboard.press('Space');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+      }
       // 작은 화면에서도 하단 마이크 버튼과 우측 서류 버튼이 서로를 가리지 않아야 한다.
       await page.setViewportSize({ width: 360, height: 780 });
       const mic = page.getByRole('button', { name: '마이크', exact: true });

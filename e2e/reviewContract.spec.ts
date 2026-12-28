@@ -605,6 +605,9 @@ test('follows evaluations submitted in another tab when coming back', async ({
     .getByRole('button', { name: '로비로 가기' })
     .click();
   await expect(page).toHaveURL('/lobby');
+  await expect(
+    page.getByRole('heading', { name: '로비', exact: true }),
+  ).toBeAttached();
   // 앱 안에서 돌아오면 이전 현황(캐시)으로 먼저 열고 다시 조회해 맞춘다.
   await page.goBack();
   await expect(page).toHaveURL('/write-review?roomId=31');
@@ -677,6 +680,9 @@ test('keeps my drafts and adds an empty sheet for a newly added interviewee', as
     .getByRole('button', { name: '로비로 가기' })
     .click();
   await expect(page).toHaveURL('/lobby');
+  await expect(
+    page.getByRole('heading', { name: '로비', exact: true }),
+  ).toBeAttached();
   await page.goBack();
   await expect(page).toHaveURL('/write-review?roomId=31');
   await expect.poll(() => evaluationReads).toBeGreaterThan(1);

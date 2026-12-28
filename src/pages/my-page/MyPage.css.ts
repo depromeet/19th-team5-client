@@ -311,10 +311,6 @@ export const bookingNotice = style([
     color: color.neutral[500],
     textWrap: 'pretty',
     selectors: {
-      '&[data-confirmed=true]': {
-        background: color.primary[50],
-        color: color.primary[500],
-      },
       '&[data-locked=true]': {
         background: color.danger[50],
         color: color.danger[500],
@@ -424,7 +420,6 @@ export const fields = style({
   padding: 0,
   margin: 0,
 });
-export const tags = style({ display: 'flex', flexWrap: 'wrap', gap: 8 });
 export const profile = style({
   display: 'grid',
   gridTemplateColumns: '160px minmax(0, 1fr)',
@@ -474,28 +469,6 @@ globalStyle(`${facts} span`, {
 globalStyle(`${facts} strong`, {
   ...typography.bodyL,
   color: color.neutral[900],
-});
-
-export const keyword = style({
-  padding: '12px 16px',
-  borderRadius: 32,
-  display: 'inline-flex',
-  gap: 8,
-  ...typography.bodyMStrong,
-  '@media': {
-    '(max-width: 600px)': { ...typography.bodySStrong, padding: '8px 12px' },
-  },
-  background: color.neutral[25],
-  selectors: {
-    '&:nth-child(-n+3)': {
-      background: color.primary[500],
-      color: color.neutral[0],
-    },
-    '&:nth-child(4)': {
-      background: color.primary[50],
-      color: color.primary[600],
-    },
-  },
 });
 
 globalStyle(`${summary} svg`, { flexShrink: 0 });
@@ -559,7 +532,6 @@ globalStyle(`${record} time`, {
 globalStyle(`${record} > div`, { gap: 4 });
 globalStyle(`${record} strong`, { ...typography.title });
 globalStyle(`${record} ${muted}`, { ...typography.bodyM, lineHeight: '26px' });
-globalStyle(`${record} ${tags}`, { marginTop: 4 });
 globalStyle(`${record} > svg`, { color: color.neutral[500] });
 globalStyle(`${detailSplit} h1`, {
   ...typography.h1,

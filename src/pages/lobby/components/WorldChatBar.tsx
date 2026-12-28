@@ -55,12 +55,8 @@ export function WorldChatBar({
     tutorialPreview ?? 'closed',
   );
   const [tab, setTab] = useState<'chat' | 'notice'>('chat');
-  const preview = !!tutorialPreview || import.meta.env.DEV;
-  const presence = tutorialPreview
-    ? '128명 접속'
-    : preview
-      ? '미리보기 · 128명 접속'
-      : '연결 준비 중';
+  const preview = !!tutorialPreview;
+  const presence = preview ? '128명 접속' : '연결 준비 중';
   const notice = preview
     ? '11.21 (토) 02–04시 서버 점검이 있어요'
     : '등록된 공지가 없어요.';

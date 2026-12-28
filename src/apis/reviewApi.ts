@@ -1,8 +1,5 @@
 import { apiClient } from './client';
 
-export const localReview =
-  import.meta.env.DEV && !import.meta.env.VITE_API_BASE_URL;
-
 export type ResultKeyword = {
   code: string;
   /** 서버 개발 임시값. 화면 문구는 code로 정한다. */

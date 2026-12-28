@@ -1,4 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './support/account.ts';
 import { chooseAvatar, submitSignup } from './support/signup.ts';
 
 type StoredResume = {
@@ -54,12 +55,6 @@ test('두 탭의 서로 다른 편집을 병합하고 제출 직전 다른 탭�
       true,
     );
   });
-  await otherTab.goto('/login');
-  const login = otherTab.getByRole('region', { name: '출입증 확인할게요' });
-  await login.getByRole('textbox', { name: '이메일' }).fill(email);
-  await login.getByPlaceholder('비밀번호를 입력해 주세요').fill(password);
-  await login.getByRole('button', { name: '로그인' }).click();
-  await expect(otherTab).toHaveURL('/lobby');
   await otherTab.goto('/signup/resume');
   await expect(experienceTitle(otherTab)).toHaveValue('');
 

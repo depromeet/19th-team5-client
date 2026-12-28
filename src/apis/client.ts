@@ -3,9 +3,6 @@ import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import { getApiErrorInfo } from './getApiErrorInfo';
 
-export const offlineAuth =
-  import.meta.env.DEV && !import.meta.env.VITE_API_BASE_URL;
-
 const config = {
   baseURL: import.meta.env.VITE_API_BASE_URL,
   timeout: 10_000,

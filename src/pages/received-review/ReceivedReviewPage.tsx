@@ -1,9 +1,7 @@
-import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
   getResult,
   type InterviewResult,
-  localReview,
   setInterviewerLike,
 } from '@/apis/reviewApi';
 import { GNB } from '@/components/common/GNB';
@@ -17,17 +15,12 @@ import {
   reservationPaths,
 } from '@/constants/common/paths';
 import { useTicketBalance } from '@/hooks/reservation/useMemberReservations';
-import { resultData } from '@/mocks/review/resultData';
 import { queryClient } from '@/queries/queryClient';
 import { resultScheduleLabel } from '@/utils/receivedResult';
 import { type LikeHandler, ResultFeedback } from './components/ResultFeedback';
 import { ResultQuestions } from './components/ResultQuestions';
 import { ResultSummary } from './components/ResultSummary';
 import { reviewSheet } from './ReceivedReviewPage.css';
-
-export function ReceivedReviewPage() {
-  return localReview ? <LocalResult /> : <MemberResult />;
-}
 
 function withLike(
   result: InterviewResult,
@@ -52,7 +45,7 @@ function ResultHeader({ ticketCount }: { ticketCount?: number }) {
       lobbyTo={interviewPaths.lobbyHome}
       myPageTo={myPagePaths.profile}
       notificationsTo={reservationPaths.notifications}
-      onBookInterview={() => navigate(reservationPaths.rooms)}
+      onBookInterview={() => navigate(reservationPaths.booking)}
     />
   );
 }
@@ -77,23 +70,7 @@ function ResultView({
   );
 }
 
-function LocalResult() {
-  const [result, setResult] = useState(resultData);
-  return (
-    <ReviewLayout header={<ResultHeader ticketCount={result.ticketBalance} />}>
-      <main className={styles.layout}>
-        <ResultView
-          result={result}
-          onLike={async ({ interviewerId }, liked) =>
-            setResult((current) => withLike(current, interviewerId, liked))
-          }
-        />
-      </main>
-    </ReviewLayout>
-  );
-}
-
-function MemberResult() {
+export function ReceivedReviewPage() {
   const [params] = useSearchParams();
   const id = params.get('reservationId') ?? '';
   const { data, notice, email } = useMemberReview(id, 'result', getResult);

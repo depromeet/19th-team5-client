@@ -1,13 +1,14 @@
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { test } from './support/account.ts';
 import {
   disconnectFakeMicrophone,
   installFakeMicrophone,
   setFakeMicLevel,
   setFakeMicMode,
 } from './support/fakeMicrophone.ts';
-import { issueVisitorPass } from './support/reservation.ts';
 import {
   finishLobbyTour,
+  issueVisitorPass,
   skipLobbyTour,
   skipTutorial,
   submitSignup,
@@ -196,6 +197,7 @@ test('로비 면접 연습장에서 재연습을 중단하고 나와도 가입 �
   await skipLobbyTour(page);
   const practice = button(page, '면접 연습장');
   await expect(practice).toBeVisible();
+  await button(page, '예약된 면접 펼치기').click();
   const card = page.getByRole('complementary', {
     name: '예약된 면접이 없습니다',
   });
@@ -307,12 +309,12 @@ test('회원은 로비 안내를 건너뛴 직후 키오스크와 예약 버튼�
   await expectLobby(page);
   await expect(button(page, '면접방 예약')).toBeVisible();
   await page.keyboard.press('Space');
-  await expect(page).toHaveURL('/reservations');
+  await expect(page).toHaveURL('/lobby/booking');
   await page.goBack();
   await page.reload();
   await expectLobby(page);
   await button(page, '면접방 예약').click();
-  await expect(page).toHaveURL('/reservations');
+  await expect(page).toHaveURL('/lobby/booking');
 });
 
 test('창 크기를 바꿔도 자기소개서 두 탭이 화면 전체를 덮고 돌아가기 버튼이 보인다', async ({
@@ -935,6 +937,7 @@ test.describe('터치 기기', () => {
     await finishLobbyTour(page);
     await expectLobby(page);
     await page.setViewportSize({ width: 667, height: 375 });
+    await button(page, '예약된 면접 펼치기').tap();
     await expect(
       page.getByRole('complementary', { name: '예약된 면접이 없습니다' }),
     ).toBeVisible();
