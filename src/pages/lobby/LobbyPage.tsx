@@ -232,7 +232,7 @@ function Lobby() {
             doorAnchor={doorAnchor}
             practiceAnchor={practiceAnchor}
             online={
-              !offlineAuth && !!email && !!playerKind && !preview && !inPowder
+              !!email && !!member && !!playerKind && !preview && !inPowder
             }
             playerKind={playerKind}
             playerAnchor={playerAnchor}

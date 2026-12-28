@@ -142,7 +142,46 @@ test('로비 입장과 이동을 알리고 끊기면 새 티켓으로 현재 위
   await expect(plate).toBeVisible();
   await sockets[1].close({ code: 4009 });
   await expect(plate).toHaveCount(0);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await page.waitForTimeout(1500);
   expect(tickets).toBe(2);
   expect(errors).toEqual([]);
+});
+
+test('네 번의 재시도 후 온라인으로 돌아오면 한 번만 연결하고 권한 거부 뒤에는 멈춘다', async ({
+  page,
+}) => {
+  await mockRoomAccess(page);
+  await enableScene(page);
+  await page.clock.install();
+  let tickets = 0;
+  await page.route('**/api/v1/auth/ws-ticket', (route) =>
+    route.fulfill({ json: { ticket: `retry-${++tickets}` } }),
+  );
+  const sockets: WebSocketRoute[] = [];
+  await page.routeWebSocket(/\/ws\/lobby\?ticket=/, async (ws) => {
+    sockets.push(ws);
+    if (sockets.length <= 5) await ws.close({ code: 1013 });
+  });
+  await page.goto('/lobby');
+  await expect.poll(() => sockets.length, { timeout: 15000 }).toBe(1);
+  await expect
+    .poll(async () => {
+      await page.clock.fastForward(9000);
+      return sockets.length;
+    })
+    .toBe(5);
+  await page.clock.fastForward(30000);
+  expect(tickets).toBe(5);
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('online'));
+    window.dispatchEvent(new Event('online'));
+  });
+  await expect.poll(() => sockets.length).toBe(6);
+  expect(new URL(sockets[5].url()).searchParams.get('ticket')).toBe('retry-6');
+  await sockets[5].close({ code: 4003 });
+  await page.clock.fastForward(30000);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.clock.fastForward(30000);
+  expect(tickets).toBe(6);
 });

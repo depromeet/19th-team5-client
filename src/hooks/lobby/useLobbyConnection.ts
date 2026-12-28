@@ -7,6 +7,16 @@ import {
   type ScreenAnchor,
 } from '@/utils/space/screenAnchor';
 
+type ConnectionState =
+  | 'connecting'
+  | 'joined'
+  | 'reconnecting'
+  | 'unavailable'
+  | 'forbidden'
+  | 'replaced'
+  | 'closed'
+  | 'login';
+
 type Participant = { participantId: string; nickname: string; avatar: string };
 export type LobbyMember = Participant & {
   anchor: ScreenAnchor;
@@ -53,6 +63,9 @@ export function useLobbyConnection(
   onEntry: (others: LobbyMember[]) => void,
 ) {
   const enter = useEffectEvent(onEntry);
+  const [state, setState] = useState<ConnectionState>(
+    enabled ? 'connecting' : 'closed',
+  );
   const [channel, setChannel] = useState<WebSocket | null>(null);
 
   useEffect(() => {
@@ -67,7 +80,20 @@ export function useLobbyConnection(
     let members = new Map<string, LobbyMember>();
 
     function reconnect() {
-      if (retries >= 4) return;
+      if (retries >= 4) {
+        setState('unavailable');
+        window.addEventListener(
+          'online',
+          () => {
+            retries = 0;
+            setState('reconnecting');
+            void connect();
+          },
+          { once: true, signal },
+        );
+        return;
+      }
+      setState('reconnecting');
       timer = window.setTimeout(
         connect,
         1000 * 2 ** retries++ + Math.random() * 250,
@@ -147,6 +173,7 @@ export function useLobbyConnection(
               window.clearTimeout(timer);
               retries = 0;
               setChannel(ws);
+              setState('joined');
               invalidate();
             } else if (type === 'space.moved' && isPosition(payload))
               move(payload);
@@ -160,19 +187,27 @@ export function useLobbyConnection(
           setChannel(null);
           members.clear();
           setOthers([]);
-          if (code !== 1000 && code !== 4003 && code !== 4009) reconnect();
+          if (code === 1000) setState('closed');
+          else if (code === 4003) setState('forbidden');
+          else if (code === 4009) setState('replaced');
+          else reconnect();
         };
       } catch (error) {
+        if (signal.aborted) return;
         const { status } = getApiErrorInfo(error);
-        if (!signal.aborted && status !== 401 && status !== 403) reconnect();
+        if (status === 401) setState('login');
+        else if (status === 403) setState('forbidden');
+        else reconnect();
       }
     }
 
+    setState('connecting');
     void connect();
     return () => {
       controller.abort();
       window.clearTimeout(timer);
       setChannel(null);
+      setState('closed');
       setOthers([]);
       if (!socket) return;
       socket.onmessage = socket.onclose = null;
@@ -182,5 +217,5 @@ export function useLobbyConnection(
     };
   }, [enabled, invalidate, setOthers]);
 
-  return channel;
+  return { state, channel: state === 'joined' ? channel : null };
 }

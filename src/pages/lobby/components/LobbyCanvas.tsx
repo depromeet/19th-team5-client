@@ -136,7 +136,7 @@ function LobbyWorld({
 
   const invalidate = useThree((state) => state.invalidate);
   const [start, setStart] = useState(starts[location]);
-  const channel = useLobbyConnection(
+  const { channel } = useLobbyConnection(
     online,
     invalidate,
     setOthers,
