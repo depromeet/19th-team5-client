@@ -68,7 +68,10 @@ function Lobby() {
   const member = memberQuery.data;
   const nickname = member?.nickname;
   const balance = member?.ticketBalance;
-  const apiBookings = useMemberReservations(true);
+  const apiBookings = useMemberReservations(true, {
+    throwOnError: false,
+    retry: false,
+  });
   // 재시도 중에도 팝업을 유지하고, 이전 조회 결과가 있으면 캐릭터를 그대로 둔다.
   const failedQueries = [memberQuery, apiBookings].filter(
     (query) => query.isFetched && query.data === undefined,
@@ -282,8 +285,6 @@ function Lobby() {
               booking={nextBooking}
               now={now}
               loading={!!email && apiBookings.isPending}
-              failed={apiBookings.isError}
-              retry={() => void apiBookings.refetch()}
               book={openRooms}
             />
             <WorldChatBar className={styles.worldChat} />

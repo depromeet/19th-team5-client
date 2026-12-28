@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import type { PreparationQuestion } from '@/apis/preparationApi';
 import { getQuestionArchive } from '@/apis/questionArchiveApi';
-import { Button } from '@/components/common/Button';
 import { button } from '@/components/common/Button.css';
 import { Glyph } from '@/components/common/Glyph';
 import { interviewPaths } from '@/constants/common/paths';
@@ -44,13 +43,12 @@ function MemberQuestions() {
       queryKey: ['question-archive', email, months],
       enabled: !!email,
       queryFn: ({ signal }) => getQuestionArchive(months, signal),
-      retry: false,
     },
     queryClient,
   );
   const reservations = useMemberReservations(true);
   const now = useNow();
-  const next = reservations.isSuccess
+  const next = reservations.data
     ? activeMemberBookings(reservations.data, now).find(
         (item) => memberBookingState(item, now).canPrepare,
       )
@@ -89,28 +87,21 @@ function MemberQuestions() {
         />
       </div>
       {archive.isPending && <p role='status'>질문을 불러오고 있어요.</p>}
-      {archive.isError && (
-        <div role='alert'>
-          질문을 불러오지 못했어요.{' '}
-          <Button onClick={() => void archive.refetch()}>다시 조회</Button>
-        </div>
-      )}
-      {archive.isSuccess && archive.data.length === 0 && (
+      {archive.data && archive.data.length === 0 && (
         <div className={styles.empty}>
           <Glyph name='questionCard' />
           <p>보관된 질문이 없어요.</p>
           <span>면접관으로 참여하면 직접 만든 질문 카드를 볼 수 있어요.</span>
         </div>
       )}
-      {archive.isSuccess &&
-        archive.data.map((group) => (
-          <QuestionGroup
-            key={`${group.roomId}:${group.intervieweeLabel ?? ''}`}
-            startsAt={Date.parse(group.startsAt)}
-            label={group.intervieweeLabel}
-            questions={group.questions}
-          />
-        ))}
+      {archive.data?.map((group) => (
+        <QuestionGroup
+          key={`${group.roomId}:${group.intervieweeLabel ?? ''}`}
+          startsAt={Date.parse(group.startsAt)}
+          label={group.intervieweeLabel}
+          questions={group.questions}
+        />
+      ))}
     </>
   );
 }

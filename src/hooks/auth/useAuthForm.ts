@@ -5,6 +5,7 @@ import {
   myPagePaths,
   signupPaths,
 } from '@/constants/common/paths';
+import { useRequestError } from '@/hooks/common/useRequestError';
 import type { AuthOperation } from '@/types/auth';
 
 type AuthMode = 'login' | 'signup' | 'reset';
@@ -16,10 +17,10 @@ const messages = {
   'terms-changed':
     '개인정보 처리방침이 변경됐어요. 새 내용을 확인하고 다시 동의해 주세요.',
   'invalid-credentials': '이메일 또는 비밀번호를 확인해 주세요.',
-  unavailable: '계정 정보를 처리하지 못했어요. 다시 시도해 주세요.',
 };
 
 export function useAuthForm(submit: AuthOperation, mode: AuthMode) {
+  const report = useRequestError();
   const navigate = useNavigate();
   const { search, hash, state } = useLocation();
   const [pending, setPending] = useState(false);
@@ -30,7 +31,8 @@ export function useAuthForm(submit: AuthOperation, mode: AuthMode) {
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (active.current || !event.currentTarget.matches(':valid')) return;
-    const data = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const data = new FormData(form);
     const email = data.get('email');
     const password = data.get('password');
     if (typeof email !== 'string' || typeof password !== 'string') return;
@@ -63,8 +65,11 @@ export function useAuthForm(submit: AuthOperation, mode: AuthMode) {
       } else {
         setFailure(result);
       }
-    } catch {
-      if (!request.signal.aborted) setFailure('unavailable');
+    } catch (error) {
+      if (!request.signal.aborted)
+        report(error, '계정 정보를 처리하지 못했어요', () =>
+          form.requestSubmit(),
+        );
     } finally {
       active.current = null;
       if (!request.signal.aborted) setPending(false);

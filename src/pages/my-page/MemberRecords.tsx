@@ -46,7 +46,6 @@ export function MemberRecords() {
             signal,
           })
         ).data.items,
-      retry: false,
     },
     queryClient,
   );
@@ -70,20 +69,7 @@ export function MemberRecords() {
         : [{ id: String(id), title: room.title, startsAt }];
     })
     .sort((a, b) => b.startsAt - a.startsAt);
-  if (!records.isSuccess)
-    return (
-      <section className={styles.panel}>
-        <h1>면접 기록</h1>
-        {records.isPending ? (
-          <p role='status'>기록을 불러오고 있어요.</p>
-        ) : (
-          <div role='alert'>
-            면접 기록을 불러오지 못했어요.{' '}
-            <Button onClick={() => void records.refetch()}>다시 조회</Button>
-          </div>
-        )}
-      </section>
-    );
+  if (!records.data) return <p role='status'>기록을 불러오고 있어요.</p>;
   return <RecordList now={now} items={items ?? []} />;
 }
 type RoomInfo = { title: string; startsAt: number };

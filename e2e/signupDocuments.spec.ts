@@ -124,14 +124,16 @@ test('retries an interrupted signup without duplicating saved documents', async 
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: '등록하기' }).click();
   await expect(dialog.getByRole('alert')).toBeVisible();
+  await expect(dialog).toHaveAccessibleName('출입증을 발급하지 못했어요');
+  await expect(dialog.getByRole('button', { name: '닫기' })).toBeEnabled();
   expect(requests).toEqual(['experiences', 'cover-letters']);
-  await dialog.getByRole('button', { name: '등록하기' }).click();
+  await dialog.getByRole('button', { name: '다시 시도' }).click();
   await expect.poll(() => documents['cover-letters'].length).toBe(1);
   await expect(dialog.getByRole('alert')).toBeVisible();
-  await dialog.getByRole('button', { name: '등록하기' }).click();
+  await dialog.getByRole('button', { name: '다시 시도' }).click();
   await expect.poll(() => portfolios.length).toBe(2);
   await expect(dialog.getByRole('alert')).toBeVisible();
-  await dialog.getByRole('button', { name: '등록하기' }).click();
+  await dialog.getByRole('button', { name: '다시 시도' }).click();
   await expect(page).toHaveURL('/signup/pass');
   expect(uploads).toBe(1);
   expect(requests).toEqual([

@@ -1,15 +1,35 @@
 import { RouterProvider } from 'react-router/dom';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
+import { ErrorDialog } from '@/components/common/ErrorDialog';
+import { useRequestDialog } from '@/hooks/common/useRequestError';
 import { expired } from '@/pages/auth/AuthLayout.css';
 import { router } from '@/router';
 import { useAuthStore } from '@/stores/authStore';
+
+function ActionError() {
+  const failure = useRequestDialog((s) => s.failure);
+  if (!failure) return null;
+  const close = () => useRequestDialog.setState({ failure: undefined });
+  return (
+    <ErrorDialog
+      title={failure.title}
+      description={failure.description}
+      onClose={close}
+      onRetry={() => {
+        close();
+        failure.retry();
+      }}
+    />
+  );
+}
 
 export function App() {
   const sessionExpired = useAuthStore((state) => state.expired);
   return (
     <>
       <RouterProvider router={router} />
+      {!sessionExpired && <ActionError />}
       {sessionExpired && (
         <Dialog isOpen className={expired}>
           <Dialog.Header>다시 로그인해 주세요.</Dialog.Header>

@@ -3,14 +3,15 @@ import { useRef, useState } from 'react';
 import { authApi } from '@/apis/authApi';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
+import { ErrorDialog } from '@/components/common/ErrorDialog';
 import * as styles from '../MyPage.css';
 
 export function AccountAction({ action }: { action: 'logout' | 'withdraw' }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [status, setStatus] = useState<
-    'closed' | 'confirm' | 'pending' | 'error'
+    'closed' | 'confirm' | 'pending' | 'error' | 'retrying'
   >('closed');
-  const isPending = status === 'pending';
+  const isPending = status === 'pending' || status === 'retrying';
   const withdrawing = action === 'withdraw';
   const label = withdrawing ? '회원탈퇴' : '로그아웃';
 
@@ -20,7 +21,7 @@ export function AccountAction({ action }: { action: 'logout' | 'withdraw' }) {
 
   async function confirm() {
     if (isPending) return;
-    setStatus('pending');
+    setStatus(status === 'error' ? 'retrying' : 'pending');
     try {
       await authApi[action]();
       setStatus('closed');
@@ -29,6 +30,15 @@ export function AccountAction({ action }: { action: 'logout' | 'withdraw' }) {
     }
   }
 
+  if (status === 'error' || status === 'retrying')
+    return (
+      <ErrorDialog
+        title={`${label}에 실패했어요`}
+        pending={isPending}
+        onClose={close}
+        onRetry={confirm}
+      />
+    );
   return (
     <>
       <button
@@ -66,11 +76,6 @@ export function AccountAction({ action }: { action: 'logout' | 'withdraw' }) {
             '로그인 하면 다시 서비스를 이용할 수 있어요.'
           )}
         </Dialog.Description>
-        {status === 'error' && (
-          <Dialog.Body role='alert' className={styles.error}>
-            {label}에 실패했어요. 다시 시도해 주세요.
-          </Dialog.Body>
-        )}
         <Dialog.Footer>
           <Button
             variant='secondary'

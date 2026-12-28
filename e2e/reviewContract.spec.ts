@@ -138,14 +138,15 @@ test('Member retries pending results and reads room evaluation status', async ({
   ).toBeVisible();
 
   for (const [status, notice] of [
-    [403, '조회 권한이 없어요.'],
-    [404, '면접 정보를 찾을 수 없어요.'],
+    [403, '접근할 수 없는 페이지예요'],
+    [404, '페이지를 찾을 수 없어요'],
   ] as const) {
     await page.route(`**/api/v1/reservations/${status}/result`, (route) =>
       route.fulfill({ status, json: {} }),
     );
     await page.goto(`/received-review?reservationId=${status}`);
-    await expect(page.getByRole('status')).toContainText(notice);
+    await expect(page.getByRole('alert')).toContainText(notice);
+    await expect(page.getByText(String(status), { exact: true })).toBeVisible();
   }
 });
 
@@ -281,7 +282,13 @@ test('keeps like requests across tabs and cancels stale result refreshes', async
   expect(methods).toEqual(['PUT', 'PUT', 'DELETE']);
 });
 
-type Outcome = 'created' | 'duplicate' | 'closed' | 'partial' | 'unscheduled';
+type Outcome =
+  | 'created'
+  | 'lost'
+  | 'duplicate'
+  | 'closed'
+  | 'partial'
+  | 'unscheduled';
 
 async function openSheet(
   page: Page,
@@ -387,6 +394,7 @@ async function openSheet(
       return route.fulfill({ status: 500, json: {} });
     }
     submitted.add(body.intervieweeId);
+    if (outcome === 'lost') return route.fulfill({ status: 502 });
     return route.fulfill({
       status: 201,
       json: {
@@ -453,6 +461,16 @@ test('treats an already submitted evaluation as done', async ({ page }) => {
   await expect(
     page.getByRole('dialog', { name: '피드백을 모두 제출했어요' }),
   ).toBeVisible();
+});
+
+test('checks recorded feedback after a lost response without resubmitting', async ({
+  page,
+}) => {
+  const posts = await openSheet(page, 'lost');
+  await expect(
+    page.getByRole('dialog', { name: '피드백을 모두 제출했어요' }),
+  ).toBeVisible();
+  expect(posts).toHaveLength(1);
 });
 
 test('keeps the sheet open when evaluations are not open yet', async ({

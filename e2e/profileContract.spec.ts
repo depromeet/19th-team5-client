@@ -173,7 +173,14 @@ test('Member profile, experience, free-text letter and PDF follow the member con
     buffer: Buffer.from('%PDF-1.7\n%%EOF'),
   });
   await expect(page.getByText(/등록 여부를 확인할 수 없어요/)).toBeVisible();
+  const uploadError = page.getByRole('dialog', {
+    name: '첨부파일을 등록하지 못했어요',
+  });
+  await expect(uploadError.getByRole('button', { name: '닫기' })).toBeVisible();
+  await uploadError.getByRole('button', { name: '다시 시도' }).click();
   await expect(page.getByText(/sample\.pdf/)).toBeVisible();
+  await expect(page.getByRole('progressbar')).toHaveCount(0);
+  expect(collections.portfolios).toHaveLength(1);
   await page.reload();
   await expect(exp.getByText('수정한 경험')).toBeVisible();
   await exp.getByRole('button', { name: '삭제' }).click();
@@ -374,7 +381,7 @@ test('Member profile, experience, free-text letter and PDF follow the member con
   );
   await page.getByRole('link', { name: '‹ 면접 기록' }).click();
   await expect(page.getByRole('alert')).toContainText(
-    '면접 기록을 불러오지 못했어요.',
+    '접근할 수 없는 페이지예요',
   );
   await expect(
     page.getByRole('link', { name: /참석한 디자인 면접/ }),

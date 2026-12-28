@@ -4,6 +4,7 @@ import { IconMoingLogo } from '@/assets/icons';
 import { Button } from '@/components/common/Button';
 import { button } from '@/components/common/Button.css';
 import { Glyph } from '@/components/common/Glyph';
+import * as layout from '@/components/common/PageBoundary.css';
 import * as styles from './ErrorPage.css';
 
 const messages = {
@@ -29,15 +30,15 @@ export function ErrorPage({ reason }: { reason: keyof typeof messages }) {
       <a className={styles.logo} href='/' aria-label='모잉 홈'>
         <IconMoingLogo aria-hidden='true' />
       </a>
-      <main className={styles.content}>
-        <section className={styles.card} role='alert'>
+      <main className={layout.content}>
+        <section className={layout.card} role='alert'>
           {reason === 'service' ? (
             <Glyph name='insufficientEvidence' color='violet' tile />
           ) : (
             <strong className={styles.code}>{reason}</strong>
           )}
-          <h1 className={styles.title}>{title}</h1>
-          <p className={styles.description}>{description}</p>
+          <h1 className={layout.title}>{title}</h1>
+          <p className={layout.description}>{description}</p>
           {reason === 'service' ? (
             <Button size='large' onClick={() => window.location.reload()}>
               다시 시도

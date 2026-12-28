@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Navigate, useLocation, useMatch } from 'react-router';
 import { signupApi } from '@/apis/signupApi';
-import { Button } from '@/components/common/Button';
 import { signupPaths } from '@/constants/common/paths';
 import { useSignupProgress } from '@/hooks/signup/useSignupProgress';
 import { useAuthStore } from '@/stores/authStore';
@@ -26,27 +25,12 @@ function SignupDraftLoader({ email }: { email: string }) {
   });
   const progress = useSignupProgress(email);
 
-  if (options.isPending || progress.isPending)
+  if (!options.data || !progress.data)
     return (
       <main className={styles.main} role='status'>
         가입 정보를 불러오는 중이에요.
       </main>
     );
-  if (options.isError || progress.isError)
-    return (
-      <main className={styles.main}>
-        <p role='alert'>가입 정보를 불러오지 못했어요.</p>
-        <Button
-          onClick={() => {
-            if (options.isError) void options.refetch();
-            if (progress.isError) void progress.refetch();
-          }}
-        >
-          다시 시도
-        </Button>
-      </main>
-    );
-
   if (progress.data.pass && !onPass)
     return <Navigate to={signupPaths.pass} state={state} replace />;
   return (

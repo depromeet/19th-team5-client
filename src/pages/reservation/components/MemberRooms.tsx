@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { MemberReservation } from '@/apis/reservationApi';
 import { listRooms, type RoomRole } from '@/apis/roomApi';
-import { Button } from '@/components/common/Button';
+import { ErrorDialog } from '@/components/common/ErrorDialog';
 import { Glyph } from '@/components/common/Glyph';
 import { useNow } from '@/hooks/common/useNow';
 import { queryClient } from '@/queries/queryClient';
@@ -46,8 +46,10 @@ function watchRoomScroll(container: HTMLDivElement | null) {
 
 export function MemberRoomList({
   selectedRole: role,
+  onClose,
 }: {
   selectedRole: RoomRole;
+  onClose: () => void;
 }) {
   const [receipt, setReceipt] = useState<MemberReservation | null>(null);
   const now = useNow();
@@ -74,11 +76,13 @@ export function MemberRoomList({
       {receipt && <BookingReceipt receipt={receipt} />}
       {rooms.isPending ? (
         <p role='status'>면접방을 불러오는 중이에요.</p>
-      ) : rooms.isError ? (
-        <div role='alert'>
-          면접방을 불러오지 못했어요.{' '}
-          <Button onClick={() => void rooms.refetch()}>다시 시도</Button>
-        </div>
+      ) : !rooms.data ? (
+        <ErrorDialog
+          title='면접방을 불러오지 못했어요'
+          pending={rooms.isFetching}
+          onClose={onClose}
+          onRetry={() => void rooms.refetch()}
+        />
       ) : (
         <div ref={watchRoomScroll} className={card.lobbyGrid}>
           <table className={card.rooms} aria-label={`${roles[role]} 면접방`}>

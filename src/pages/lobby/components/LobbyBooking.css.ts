@@ -29,6 +29,8 @@ export const layout = style([
 ]);
 export const choices = style([roles.choices, { gap: space[16] }]);
 export const heading = style({
+  wordBreak: 'keep-all',
+  textWrap: 'balance',
   '@media': { [desktop]: { selectors: { 'h2&': typography.h2 } } },
   display: 'flex',
   alignItems: 'center',

@@ -464,9 +464,12 @@ for (const [label, method, endpoint] of [
     const session = () =>
       page.evaluate(() => localStorage.getItem('moing:session'));
     expect(await session()).toBe('test');
-    await confirm.dblclick();
+    await expect(dialog).toHaveAccessibleName(
+      withdrawing ? '회원탈퇴에 실패했어요' : '로그아웃에 실패했어요',
+    );
+    await dialog.getByRole('button', { name: '다시 시도' }).dblclick();
     await page.keyboard.press('Escape');
-    await expect(dialog.getByRole('button', { name: '취소' })).toBeDisabled();
+    await expect(dialog.getByRole('button', { name: '닫기' })).toBeDisabled();
     release();
     await expect(page).toHaveURL('/login');
     expect(attempts).toBe(2);

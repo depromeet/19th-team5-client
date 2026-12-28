@@ -17,7 +17,6 @@ export function useMemberReview<T>(
     {
       queryKey: ['review', email, kind, id],
       enabled: !!email && valid,
-      retry: false,
       queryFn: ({ signal }) => fetch(id, signal),
     },
     queryClient,
@@ -25,19 +24,11 @@ export function useMemberReview<T>(
   let notice: ReactNode;
   if (!email) notice = <Link to='/login'>로그인 후 확인해 주세요.</Link>;
   else if (!valid) notice = '조회할 면접 정보를 찾을 수 없어요.';
-  else if (query.isError) {
-    const { code, status } = getApiErrorInfo(query.error);
-    const message =
-      code === 'RESULT_NOT_READY'
-        ? '아직 결과가 열리지 않았어요. 면접관이 모두 평가를 마치면 바로, 늦어도 면접 당일 자정에 열려요.'
-        : status === 403
-          ? '조회 권한이 없어요.'
-          : status === 404
-            ? '면접 정보를 찾을 수 없어요.'
-            : '조회에 실패했어요.';
+  else if (getApiErrorInfo(query.error).code === 'RESULT_NOT_READY') {
     notice = (
       <div role='status'>
-        {message}{' '}
+        아직 결과가 열리지 않았어요. 면접관이 모두 평가를 마치면 바로, 늦어도
+        면접 당일 자정에 열려요.{' '}
         <Button onClick={() => void query.refetch()}>다시 조회</Button>
       </div>
     );

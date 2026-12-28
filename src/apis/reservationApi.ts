@@ -19,7 +19,7 @@ export type MemberReservation = {
 };
 
 const path = '/api/v1/reservations';
-export async function listReservations(signal: AbortSignal) {
+export async function listReservations(signal?: AbortSignal) {
   return (await apiClient.get<{ items: MemberReservation[] }>(path, { signal }))
     .data.items;
 }
@@ -44,6 +44,6 @@ const messages: Record<string, string> = {
 export function reservationError(error: unknown) {
   return (
     (axios.isAxiosError(error) && messages[error.response?.data?.code]) ||
-    '예약을 처리하지 못했어요. 내 예약을 확인하고 다시 시도해 주세요.'
+    '다시 시도하면 예약 내역을 먼저 확인해요.'
   );
 }

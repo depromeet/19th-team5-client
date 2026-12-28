@@ -43,7 +43,10 @@ function applyFinishedInterviews(bookings: MemberReservation[]) {
   return bookings.map(applyFinishedInterview);
 }
 
-export function useMemberReservations(watchLive = false) {
+export function useMemberReservations(
+  watchLive = false,
+  options?: { throwOnError: false; retry?: false },
+) {
   const email = useAuthStore((s) => s.email);
   return useQuery(
     {
@@ -51,7 +54,7 @@ export function useMemberReservations(watchLive = false) {
       enabled: !!email,
       queryFn: ({ signal }) => listReservations(signal),
       select: applyFinishedInterviews,
-      retry: false,
+      ...options,
       refetchInterval: watchLive
         ? (query) =>
             query.state.data?.some((item) => {
@@ -70,7 +73,11 @@ export function useMemberReservations(watchLive = false) {
 }
 /** 예약 응답의 역할별 정원을 사용한다. 조회 전에는 실제 정원을 단정하지 않는다. */
 export function useMemberRoomBooking(roomId: string) {
-  const reservations = useMemberReservations();
+  // 실시간 연결과 평가 작성에는 예약 정보가 늦게 도착해도 된다.
+  const reservations = useMemberReservations(false, {
+    throwOnError: false,
+    retry: false,
+  });
   const booking = reservations.data?.find(
     (item) =>
       item.room.id === Number(roomId) &&

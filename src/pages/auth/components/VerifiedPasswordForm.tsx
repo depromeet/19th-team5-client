@@ -19,7 +19,6 @@ export function VerifiedPasswordForm({ purpose }: { purpose: Purpose }) {
       queryFn: getPrivacyTerms,
       enabled: signup,
       refetchOnWindowFocus: false,
-      retry: false,
     },
     queryClient,
   );

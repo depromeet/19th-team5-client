@@ -3,11 +3,11 @@ import {
   IconChevronRightLine,
   IconILowercaseSerifCircleLine,
 } from '@karrotmarket/react-monochrome-icon';
-import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import {
   cancelReservation,
+  listReservations,
   type MemberReservation,
   reservationError,
 } from '@/apis/reservationApi';
@@ -25,7 +25,7 @@ import {
   refreshBooking,
   useMemberReservations,
 } from '@/hooks/reservation/useMemberReservations';
-import { queryClient } from '@/queries/queryClient';
+import { useActionMutation } from '@/queries/useActionMutation';
 import { useAuthStore } from '@/stores/authStore';
 import type { InterviewRole } from '@/types/interview/interview';
 import {
@@ -124,38 +124,51 @@ export function SchedulePage() {
     memberItem,
   );
   const selected = items.find((item) => item.id === selectedId);
-  const cancellation = useMutation(
-    {
-      mutationFn: async (item: ScheduleItem) => {
-        if (!canCancel(item, Date.now())) throw new Error('locked');
-        return cancelReservation(Number(item.id));
-      },
-      onSuccess: () => select(null),
-      onSettled: () => refreshBooking(email),
+  const cancellation = useActionMutation('예약을 취소하지 못했어요', {
+    description: (error) =>
+      error.message === 'locked'
+        ? '예약 취소 가능 시간이 지났어요.'
+        : reservationError(error),
+    retryInput: (input) => ({ ...input, verify: true }),
+    mutationFn: async ({
+      item,
+      verify,
+    }: {
+      item: ScheduleItem;
+      verify?: boolean;
+    }) => {
+      if (verify) {
+        const current = (await listReservations()).find(
+          (r) => String(r.id) === item.id,
+        );
+        if (!current || current.status === 'CANCELED') return;
+        item = memberItem(current);
+      }
+      if (
+        useAuthStore.getState().email !== email ||
+        !canCancel(item, Date.now())
+      )
+        throw new Error('locked');
+      return cancelReservation(Number(item.id));
     },
-    queryClient,
-  );
+    onSettled: () => {
+      select(null);
+      return refreshBooking(email);
+    },
+  });
   function moveMonth(offset: number) {
     setMonthOffset((current) => current + offset);
     setSelectedDay(null);
   }
   const dayItems = (date: number) =>
     items.filter((item) => seoulDayStart(item.startsAt) === date);
-  const ready = apiBookings.isSuccess;
+  const ready = !!apiBookings.data;
   return (
     <div className={styles.split}>
       <section className={styles.schedulePanel}>
         <h1>면접 스케줄</h1>
         {apiBookings.isPending && (
           <p role='status'>예약 일정을 확인하고 있어요.</p>
-        )}
-        {apiBookings.isError && (
-          <div role='alert'>
-            예약 일정을 불러오지 못했어요.{' '}
-            <Button onClick={() => void apiBookings.refetch()}>
-              다시 시도
-            </Button>
-          </div>
         )}
         {cancellation.isSuccess && <p role='status'>예약을 취소했어요.</p>}
         {ready && !upcoming.length && (
@@ -364,16 +377,10 @@ export function SchedulePage() {
             </>
           )}
         </Dialog.Description>
-        {selected && !canCancel(selected, now) ? (
+        {selected && !canCancel(selected, now) && (
           <Dialog.Body role='alert'>
             예약 취소 가능 시간이 지났어요.
           </Dialog.Body>
-        ) : (
-          cancellation.isError && (
-            <Dialog.Body role='alert'>
-              {reservationError(cancellation.error)}
-            </Dialog.Body>
-          )
         )}
         <Dialog.Footer>
           <Button
@@ -392,7 +399,7 @@ export function SchedulePage() {
             disabled={
               cancellation.isPending || !selected || !canCancel(selected, now)
             }
-            onClick={() => selected && cancellation.mutate(selected)}
+            onClick={() => selected && cancellation.mutate({ item: selected })}
           >
             예약 취소하기
           </Button>

@@ -1,9 +1,9 @@
-import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 import {
   bookRoom,
+  listReservations,
   type MemberReservation,
   reservationError,
 } from '@/apis/reservationApi';
@@ -17,7 +17,7 @@ import {
   refreshBooking,
   useTicketBalance,
 } from '@/hooks/reservation/useMemberReservations';
-import { queryClient } from '@/queries/queryClient';
+import { useActionMutation } from '@/queries/useActionMutation';
 import { useAuthStore } from '@/stores/authStore';
 import {
   canBookMemberRoom,
@@ -96,29 +96,54 @@ export function RoomBooking({
   const [role, setRole] = useState<RoomRole | null>(null);
   const email = useAuthStore((s) => s.email);
   const now = useNow();
-  const book = useMutation(
-    {
-      mutationFn: (role: RoomRole) => bookRoom(room.id, role),
-      onSuccess: async (saved) => {
-        if (useAuthStore.getState().email !== email) return;
-        setRole(null);
-        await refreshBooking(email);
-        if (useAuthStore.getState().email === email) onBooked(saved);
-      },
-      onError: () => {
-        setRole(null);
-        return refreshBooking(email);
-      },
+  const book = useActionMutation('예약을 완료하지 못했어요', {
+    description: reservationError,
+    handled: (error) =>
+      ['NOT_ENOUGH_TICKETS', 'PROFILE_INCOMPLETE'].includes(
+        getApiErrorInfo(error).code ?? '',
+      ),
+    retryInput: (input) => ({ ...input, verify: true }),
+    mutationFn: async ({
+      role,
+      verify,
+    }: {
+      role: RoomRole;
+      verify?: boolean;
+    }) => {
+      if (verify) {
+        const reservations = await listReservations();
+        const saved = reservations.find(
+          (r) =>
+            (r.status === 'RESERVED' || r.status === 'ATTENDED') &&
+            r.room.id === room.id,
+        );
+        if (saved) return saved;
+        if (
+          useAuthStore.getState().email !== email ||
+          !canBookMemberRoom(room, Date.now())
+        )
+          throw new Error('Reservation unavailable');
+      }
+      return bookRoom(room.id, role);
     },
-    queryClient,
-  );
+    onSuccess: async (saved) => {
+      if (useAuthStore.getState().email !== email) return;
+      setRole(null);
+      await refreshBooking(email);
+      if (useAuthStore.getState().email === email) onBooked(saved);
+    },
+    onError: () => {
+      setRole(null);
+      return refreshBooking(email);
+    },
+  });
   if (room.myReservationId !== null)
     return (
       <Link
         className={button({ variant: 'secondary' })}
         to={myPagePaths.schedule}
       >
-        예약 상세보기
+        내 예약 보기
       </Link>
     );
   const open = canBookMemberRoom(room, now);
@@ -192,19 +217,7 @@ export function RoomBooking({
             </Link>
           </Dialog.Footer>
         </Dialog>
-      ) : (
-        book.isError && (
-          <p role='alert'>
-            {reservationError(book.error)}{' '}
-            <Link
-              className={button({ variant: 'secondary' })}
-              to={myPagePaths.schedule}
-            >
-              내 예약 보기
-            </Link>
-          </p>
-        )
-      )}
+      ) : null}
       <Dialog
         className={ticket.dialog}
         isOpen={role !== null}
@@ -230,7 +243,7 @@ export function RoomBooking({
             size='large'
             variant='dark'
             disabled={!open || book.isPending}
-            onClick={() => role && book.mutate(role)}
+            onClick={() => role && book.mutate({ role })}
           >
             예약하기
           </Button>

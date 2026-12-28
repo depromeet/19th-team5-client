@@ -54,7 +54,6 @@ export function ProfileDialog({
   nickname,
   avatarSelect,
   pending,
-  error,
   close,
   save,
   children,
@@ -63,7 +62,6 @@ export function ProfileDialog({
   nickname: string;
   avatarSelect: ReactNode;
   pending: boolean;
-  error: string;
   close: () => void;
   save: () => void;
   children: ReactNode;
@@ -124,11 +122,6 @@ export function ProfileDialog({
             <IconChevronRightLine size={16} aria-hidden />
           </Button>
         </fieldset>
-        {error && (
-          <p role='alert' className={styles.error}>
-            {error}
-          </p>
-        )}
       </Dialog.Body>
       <Dialog.Footer>
         <Button

@@ -29,6 +29,7 @@ export function InterviewerEnd({
       queryKey: ['review', email, 'evaluations', roomId],
       enabled: !demo && !!email,
       retry: false,
+      throwOnError: false,
       queryFn: ({ signal }) => getEvaluationStatus(roomId, signal),
     },
     queryClient,

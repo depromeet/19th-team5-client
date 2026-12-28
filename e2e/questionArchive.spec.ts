@@ -138,7 +138,13 @@ test('shows the member archive by period and recovers from a denied request', as
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByText(/Candidate A/)).toHaveCount(0);
   deny = false;
-  await page.getByRole('button', { name: '다시 조회' }).click();
+  await expect(page.getByText('403', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: '홈으로 가기' }).click();
+  await expect(page).toHaveURL('/');
+  await page.goto('/my-page/questions');
+  await period.click();
+  await page.getByRole('option', { name: '최근 1개월' }).click();
+  await expect(period).toHaveText('최근 1개월');
   await expect(page.getByText(/Candidate A/)).toBeVisible();
   expect(errors).toEqual([]);
 });

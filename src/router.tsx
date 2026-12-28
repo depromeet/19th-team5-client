@@ -1,5 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
+import { PageBoundary } from '@/components/common/PageBoundary';
 import { ReviewLoadState } from '@/components/review/ReviewLoadState';
 import {
   interviewPaths,
@@ -133,5 +134,5 @@ const routes: RouteObject[] = [
   { path: '*', element: <ErrorPage reason={404} /> },
 ];
 export const router = createBrowserRouter([
-  { ErrorBoundary: RouteErrorPage, children: routes },
+  { ErrorBoundary: RouteErrorPage, Component: PageBoundary, children: routes },
 ]);

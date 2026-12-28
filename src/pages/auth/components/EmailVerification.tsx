@@ -8,6 +8,7 @@ import {
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import { useNow } from '@/hooks/common/useNow';
+import { useRequestError } from '@/hooks/common/useRequestError';
 import { emailPattern } from '@/utils/authPassword';
 import { formatTime } from '@/utils/formatTime';
 import { secondsBetween } from '@/utils/time';
@@ -27,6 +28,7 @@ export function EmailVerification({
   verification: Verification | null;
   onVerified: (value: Verification | null) => void;
 }) {
+  const report = useRequestError();
   const [email, setEmail] = useState('');
   const [valid, setValid] = useState(false);
   const [sentAt, setSentAt] = useState<number>();
@@ -101,8 +103,9 @@ export function EmailVerification({
       if (result.status === 'sent') clearCode();
       const age = result.status === 'cooldown' ? cooldown - result.seconds : 0;
       setSentAt(Date.now() - age * 1000);
-    } catch {
-      setEmailError('인증번호를 보내지 못했어요. 다시 시도해 주세요.');
+    } catch (error) {
+      if (!request.signal.aborted)
+        report(error, '인증번호를 보내지 못했어요', send);
     } finally {
       active.current = null;
       setBusy(false);
@@ -142,8 +145,9 @@ export function EmailVerification({
         setEmailError('');
         clearCode();
       }
-    } catch {
-      setCodeError('인증번호를 확인하지 못했어요. 다시 시도해 주세요.');
+    } catch (error) {
+      if (!request.signal.aborted)
+        report(error, '인증번호를 확인하지 못했어요', confirm);
     } finally {
       active.current = null;
       setBusy(false);

@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { saveMemberProgress } from '@/apis/memberApi';
 import {
@@ -7,10 +7,10 @@ import {
   getProfile,
   type Profile,
 } from '@/apis/profileApi';
-import { Button } from '@/components/common/Button';
 import { Toast } from '@/components/common/Toast';
 import { signupProgressKey } from '@/hooks/signup/useSignupProgress';
 import { queryClient } from '@/queries/queryClient';
+import { useActionMutation } from '@/queries/useActionMutation';
 import { useAuthStore } from '@/stores/authStore';
 import { ProfileDialog, ProfileHeader } from './components/ProfileHeader';
 import {
@@ -35,7 +35,6 @@ export function MemberProfile() {
       queryKey: key,
       queryFn: ({ signal }) => getProfile(signal),
       enabled: !!email,
-      retry: false,
     },
     queryClient,
   );
@@ -49,30 +48,20 @@ export function MemberProfile() {
     return () => window.clearTimeout(timeout);
   }, [notice]);
   const [editing, setEditing] = useState(false);
-  const save = useMutation(
-    {
-      mutationFn: editProfile,
-      onSuccess: async (result) => {
-        if (!email || useAuthStore.getState().email !== email) return;
-        queryClient.setQueryData(key, result);
-        setEditing(false);
-        showNotice('저장했어요.');
-        const progress = await saveMemberProgress(result);
-        if (useAuthStore.getState().email === email)
-          queryClient.setQueryData(signupProgressKey(email), progress);
-      },
+  const save = useActionMutation('내 정보를 저장하지 못했어요', {
+    mutationFn: editProfile,
+    onSuccess: async (result) => {
+      if (!email || useAuthStore.getState().email !== email) return;
+      queryClient.setQueryData(key, result);
+      setEditing(false);
+      showNotice('저장했어요.');
+      const progress = await saveMemberProgress(result);
+      if (useAuthStore.getState().email === email)
+        queryClient.setQueryData(signupProgressKey(email), progress);
     },
-    queryClient,
-  );
-  if (!email || profile.isPending)
+  });
+  if (!email || !profile.data)
     return <p role='status'>내 정보를 불러오는 중이에요.</p>;
-  if (profile.isError)
-    return (
-      <div role='alert'>
-        내 정보를 불러오지 못했어요.{' '}
-        <Button onClick={() => void profile.refetch()}>다시 시도</Button>
-      </div>
-    );
   const data = profile.data;
   return (
     <section key={email} className={profileStyles.panel}>
@@ -119,7 +108,6 @@ export function MemberProfile() {
           close={() => setEditing(false)}
           save={(input) => save.mutate(input)}
           pending={save.isPending}
-          failed={save.isError}
         />
       )}
       <MemberExperiences onSaved={showNotice} email={email} />
@@ -134,13 +122,11 @@ function MemberDialog({
   close,
   save,
   pending,
-  failed,
 }: {
   profile: Profile;
   close: () => void;
   save: (input: Pick<Profile, 'avatarId' | 'careerLevel'>) => void;
   pending: boolean;
-  failed: boolean;
 }) {
   const [avatarId, setAvatar] = useState(profile.avatarId);
   const [careerLevel, setCareer] = useState(profile.careerLevel);
@@ -150,7 +136,6 @@ function MemberDialog({
       nickname={profile.nickname}
       pending={pending}
       close={close}
-      error={failed ? '저장하지 못했어요. 다시 시도해 주세요.' : ''}
       save={() => save({ avatarId, careerLevel })}
       avatarSelect={
         <select

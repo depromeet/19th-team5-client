@@ -4,8 +4,9 @@ import { useNavigate } from 'react-router';
 import type { RoomRole } from '@/apis/roomApi';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
+import { ErrorDialog } from '@/components/common/ErrorDialog';
 import { interviewPaths } from '@/constants/common/paths';
-import { useCurrentMember } from '@/hooks/reservation/useMemberReservations';
+import { useCurrentMemberQuery } from '@/hooks/reservation/useMemberReservations';
 import { TicketImage } from '@/pages/reservation/components/BookingTicket';
 import * as ticket from '@/pages/reservation/components/BookingTicket.css';
 import { MemberRoomList } from '@/pages/reservation/components/MemberRooms';
@@ -33,10 +34,13 @@ export function LobbyBooking() {
   const navigate = useNavigate();
   const close = () => navigate(interviewPaths.lobbyHome, { replace: true });
   const [role, setRole] = useState<RoomRole>('INTERVIEWEE');
-  const member = useCurrentMember();
+  const balance = useCurrentMemberQuery();
+  const member = balance.data;
+  const [balanceError, setBalanceError] = useState(false);
   const [prompt, setPrompt] = useState<'tickets' | 'interviewer' | null>(null);
   function confirmRole() {
     if (role === 'INTERVIEWER') setPrompt('interviewer');
+    else if (balance.isError) setBalanceError(true);
     else if (member?.ticketBalance === 0) setPrompt('tickets');
     else setConfirmed(true);
   }
@@ -45,6 +49,21 @@ export function LobbyBooking() {
     if (confirmed) setConfirmed(false);
     else close();
   }
+  if (balanceError)
+    return (
+      <ErrorDialog
+        title='면접권 정보를 불러오지 못했어요'
+        pending={balance.isFetching}
+        onClose={() => setBalanceError(false)}
+        onRetry={async () => {
+          const result = await balance.refetch();
+          if (!result.isSuccess) return;
+          setBalanceError(false);
+          if (result.data.ticketBalance === 0) setPrompt('tickets');
+          else setConfirmed(true);
+        }}
+      />
+    );
   return (
     <Dialog isOpen className={s.dialog} closedby='closerequest' onCancel={back}>
       <Dialog.Header className={s.heading}>
@@ -62,7 +81,7 @@ export function LobbyBooking() {
       </Dialog.Header>
       <Dialog.Body>
         {confirmed ? (
-          <MemberRoomList selectedRole={role} />
+          <MemberRoomList selectedRole={role} onClose={back} />
         ) : (
           <div className={s.layout}>
             <fieldset className={s.choices} aria-label='역할 선택'>
@@ -96,7 +115,12 @@ export function LobbyBooking() {
                 {role === 'INTERVIEWEE' ? '면접자로' : '면접관으로'} 참여할게요
               </h3>
               <p>{choices[role].detail}</p>
-              <Button size='large' variant='dark' onClick={confirmRole}>
+              <Button
+                size='large'
+                variant='dark'
+                disabled={role === 'INTERVIEWEE' && balance.isPending}
+                onClick={confirmRole}
+              >
                 역할 선택 완료
               </Button>
               <Button size='large' variant='outline' onClick={close}>

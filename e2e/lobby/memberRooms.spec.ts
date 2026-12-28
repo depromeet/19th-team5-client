@@ -73,7 +73,7 @@ test('lists available seats for the chosen role in KST order until the cutoff', 
   await page.clock.fastForward(61000);
   await expect(times).toHaveText(['15:00', '16:00']);
   await expect(
-    page.getByRole('link', { name: '예약 상세보기' }),
+    page.getByRole('link', { name: '내 예약 보기' }),
   ).toHaveAttribute('href', '/my-page/schedule');
   await page.clock.fastForward(7200000);
   await expect(page.getByRole('columnheader')).toHaveCount(4);

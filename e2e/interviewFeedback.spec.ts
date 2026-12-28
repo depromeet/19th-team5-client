@@ -137,6 +137,31 @@ async function fill(page: Page, name: string) {
   await section.getByText('없어요', { exact: true }).click();
 }
 
+test('예약 조회가 실패해도 평가표와 작성 중인 한 줄 평을 유지한다', async ({
+  page,
+}) => {
+  await mockFeedback(page);
+  let fail: (() => void) | undefined;
+  const delay = new Promise<void>((resolve) => {
+    fail = resolve;
+  });
+  await page.route('**/api/v1/reservations', async (route) => {
+    await delay;
+    return route.fulfill({ status: 502 });
+  });
+  await page.goto('/write-review?roomId=31');
+  const comment = interviewee(page, '씩씩한 토끼').getByLabel(
+    '한 줄 평 (선택)',
+  );
+  await comment.fill('설명이 명확했어요');
+  const response = page.waitForResponse('**/api/v1/reservations');
+  fail?.();
+  expect((await response).status()).toBe(502);
+  await fill(page, '차분한 수달');
+  await expect(page.getByText('1 / 2명')).toBeVisible();
+  await expect(comment).toHaveValue('설명이 명확했어요');
+});
+
 test('면접자 전원의 평가표를 한 화면에 두고 빈칸이 있으면 제출 전에 안내한다', async ({
   page,
 }) => {

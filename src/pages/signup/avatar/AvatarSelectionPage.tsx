@@ -1,10 +1,10 @@
-import { useMutation } from '@tanstack/react-query';
 import type { FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { signupApi } from '@/apis/signupApi';
 import { Button } from '@/components/common/Button';
 import { signupPaths } from '@/constants/common/paths';
 import { useSignupContext } from '@/hooks/signup/useSignupContext';
+import { useActionMutation } from '@/queries/useActionMutation';
 import type { Avatar } from '@/types/signup';
 import {
   avatars,
@@ -24,7 +24,7 @@ export function AvatarSelectionPage() {
   } = useSignupContext();
   const navigate = useNavigate();
   const { state } = useLocation();
-  const nicknameSuggestion = useMutation({
+  const nicknameSuggestion = useActionMutation('닉네임을 불러오지 못했어요', {
     mutationFn: signupApi.suggestNickname,
   });
   const count = nicknameLength(draft.nickname);
@@ -100,11 +100,6 @@ export function AvatarSelectionPage() {
             랜덤으로 뽑기
           </Button>
         </div>
-        {nicknameSuggestion.isError && (
-          <p className={styles.helper} role='alert'>
-            닉네임을 불러오지 못했어요. 다시 시도해 주세요.
-          </p>
-        )}
         {count > 0 && (
           <p
             id='nickname-help'
