@@ -231,6 +231,9 @@ function Lobby() {
             location={place}
             doorAnchor={doorAnchor}
             practiceAnchor={practiceAnchor}
+            online={
+              !offlineAuth && !!email && !!playerKind && !preview && !inPowder
+            }
             playerKind={playerKind}
             playerAnchor={playerAnchor}
             canMove={isLobbyFocused}

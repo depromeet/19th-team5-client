@@ -29,6 +29,7 @@ const LobbyCanvas = lazy(() =>
 
 export type LobbySceneProps = {
   location: LobbyLocation;
+  online: boolean;
   doorAnchor: ScreenAnchor;
   practiceAnchor: ScreenAnchor;
   playerAnchor: ScreenAnchor;
