@@ -87,56 +87,59 @@ test('면접 기록 조회 기간을 바꾸고 키보드와 바깥 클릭으로 
   await expect(page.getByText('면접자로 참여')).toBeVisible();
 });
 
-test('면접관으로만 참여한 경우 완료한 정규방과 자유방을 최신순으로 표시한다', async ({
+test('정규방과 자유방에 면접관으로만 참여하면 면접 기록은 비어 있다', async ({
   page,
 }) => {
   await issueVisitorPass(page);
   await page.clock.install({ time: new Date('2026-12-04T09:00:00+09:00') });
-  const attended = {
-    id: 11,
+  const attendance = {
     role: 'INTERVIEWER',
     status: 'ATTENDED',
-    room: {
-      id: 31,
-      title: '첫 정규방',
-      status: 'FINISHED',
-      startsAt: '2026-12-03T10:00:00+09:00',
-      endsAt: '2026-12-03T10:50:00+09:00',
-    },
+  };
+  const regular = {
+    title: '정규방 면접',
+    scheduleType: 'REGULAR',
+    status: 'FINISHED',
+    startsAt: '2026-12-03T10:00:00+09:00',
+    endsAt: '2026-12-03T10:50:00+09:00',
   };
   await page.route('**/api/v1/reservations?status=ATTENDED', (route) =>
     route.fulfill({
       json: {
         items: [
-          attended,
+          { ...attendance, id: 11, room: { ...regular, id: 31 } },
           {
-            ...attended,
+            ...attendance,
             id: 12,
             room: {
-              ...attended.room,
               id: 32,
               title: '자유방 면접',
               scheduleType: 'ON_DEMAND',
+              status: 'FINISHED',
               startsAt: null,
               endsAt: '2026-12-03T12:30:00+09:00',
             },
           },
           {
-            ...attended,
+            ...attendance,
             id: 13,
             room: {
-              ...attended.room,
+              ...regular,
               id: 33,
-              title: '마지막 정규방',
               startsAt: '2026-12-03T15:00:00+09:00',
               endsAt: '2026-12-03T15:50:00+09:00',
             },
           },
-          { ...attended, id: 14, status: 'NO_SHOW' },
           {
-            ...attended,
+            ...attendance,
+            id: 14,
+            status: 'NO_SHOW',
+            room: { ...regular, id: 34 },
+          },
+          {
+            ...attendance,
             id: 15,
-            room: { ...attended.room, status: 'IN_PROGRESS' },
+            room: { ...regular, id: 35, status: 'IN_PROGRESS' },
           },
         ],
       },
@@ -152,9 +155,10 @@ test('면접관으로만 참여한 경우 완료한 정규방과 자유방을 �
     if (response.status() >= 400) errors.push(response.url());
   });
   await page.goto('/my-page/records');
-  await expect(page.getByText('면접관으로 참여')).toHaveCount(3);
-  await expect(page.locator('time')).toHaveText(['15:00', '12:00', '10:00']);
-  await expect(page.getByText('아직 면접 기록이 없어요.')).toHaveCount(0);
+  await expect(page.getByText('아직 면접 기록이 없어요.')).toBeVisible();
+  await expect(page.getByText(/정규방 면접|자유방 면접/)).toHaveCount(0);
+  await expect(page.getByText('면접관으로 참여')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /조회 기간/ })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
