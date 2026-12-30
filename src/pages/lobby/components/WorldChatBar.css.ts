@@ -141,17 +141,9 @@ export const avatar = style({
   background: color.neutral[100],
   objectFit: 'cover',
 });
-export const messageTools = style({
-  display: 'flex',
-  visibility: 'hidden',
-  flexShrink: 0,
-  marginLeft: 'auto',
-  gap: 16,
-  color: color.neutral[300],
-  selectors: { [`${message}:hover &`]: { visibility: 'visible' } },
-});
 export const empty = style({ textAlign: 'center', color: color.neutral[300] });
 export const composer = style({
+  position: 'relative',
   display: 'flex',
   alignItems: 'center',
   gap: 8,
@@ -168,6 +160,7 @@ globalStyle(`${composer} input`, {
   ...typography.bodyM,
 });
 globalStyle(`${composer} input::placeholder`, { color: color.neutral[500] });
+globalStyle(`${composer} button:disabled`, { cursor: 'default' });
 globalStyle(`${composer} button`, {
   display: 'grid',
   placeItems: 'center',
@@ -177,6 +170,15 @@ globalStyle(`${composer} button`, {
   borderRadius: 8,
   color: 'white',
   background: gradient.button.primary,
+});
+/** 입력창 바로 위 가운데에 잠깐 띄우는 전송 실패 안내 */
+export const toast = style({
+  position: 'absolute',
+  left: '50%',
+  bottom: `calc(100% + ${space[8]})`,
+  transform: 'translateX(-50%)',
+  zIndex: 1,
+  pointerEvents: 'none',
 });
 export const full = style({
   selectors: {
@@ -231,16 +233,6 @@ globalStyle(`${fullInner} ${composer} button`, {
 globalStyle(`${fullInner} ${message}:hover`, {
   background: color.neutral[800],
 });
-globalStyle(`${fullInner} ${messageTools}`, {
-  ...typography.captionStrong,
-  paddingInline: 8,
-  gap: space[24],
-});
-globalStyle(`${fullInner} ${messageTools} > span`, {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: space[4],
-});
 globalStyle(`${fullInner} ${composer}`, {
   minHeight: '56px',
   padding: '12px 8px 12px 16px',
@@ -275,6 +267,7 @@ export const noticeTitle = style({
 export const noticeBody = style({
   ...typography.bodyM,
   margin: 0,
+  whiteSpace: 'pre-line',
   color: color.neutral[100],
 });
 export const noticeMeta = style({

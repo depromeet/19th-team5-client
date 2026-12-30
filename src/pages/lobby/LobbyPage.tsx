@@ -291,7 +291,13 @@ function Lobby() {
               retry={() => void apiBookings.refetch()}
               book={openRooms}
             />
-            <WorldChatBar className={styles.worldChat} />
+            {!inPowder && (
+              <WorldChatBar
+                className={styles.worldChat}
+                connection={email ? connection : null}
+                onLogin={() => navigate('/login')}
+              />
+            )}
           </>
         )}
       </SpaceShell>
