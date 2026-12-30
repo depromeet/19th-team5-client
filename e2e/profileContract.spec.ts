@@ -248,6 +248,11 @@ test('Member profile, experience, free-text letter and PDF follow the member con
       },
     }),
   );
+  await page.route('**/api/v1/interview-rooms/41/evaluations', (route) =>
+    route.fulfill({
+      json: { deadline: new Date().toISOString(), interviewees: [] },
+    }),
+  );
   await page.route('**/api/v1/reservations/701/result', (route) =>
     route.fulfill({
       json: {

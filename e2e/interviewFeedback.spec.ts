@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { mockRoomAccess } from './support/memberRoom.ts';
 import { resultData } from './support/resultData.ts';
+import { disableWebGL } from './support/webgl.ts';
 
 async function mockFeedback(page: Page) {
   await mockRoomAccess(page);
@@ -222,6 +223,138 @@ test('작성 중인 평가표는 브라우저에 자동 저장하고 이탈 전�
   await expect(page).toHaveURL('/lobby');
   await page.goto('/write-review?roomId=31');
   await expect(comment).toHaveValue('두 번째 면접자의 의견');
+});
+
+test('로비로 나간 면접관이 마이페이지의 면접 기록에서 자유방 초안을 이어 쓴다', async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date('2026-12-03T19:00:00+09:00') });
+  await disableWebGL(page);
+  await mockFeedback(page);
+  await page.routeWebSocket(/\/ws\/lobby\?ticket=/, () => {});
+  await page.route('**/api/v1/members/me/*', (route) =>
+    route.fulfill({ json: { items: [] } }),
+  );
+  const booking = {
+    id: 501,
+    role: 'INTERVIEWER',
+    status: 'ATTENDED',
+    room: {
+      id: 31,
+      title: '개발 자유방',
+      scheduleType: 'ON_DEMAND',
+      status: 'FINISHED',
+      startsAt: null,
+      endsAt: '2026-12-03T18:50:00+09:00',
+    },
+  };
+  await page.route('**/api/v1/reservations*', (route) =>
+    route.fulfill({ json: { items: [booking] } }),
+  );
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (['warning', 'error'].includes(message.type()))
+      errors.push(message.text());
+  });
+  page.on('response', (response) => {
+    if (response.status() >= 400) errors.push(response.url());
+  });
+  await page.goto('/write-review?roomId=31');
+  await fill(page, '차분한 수달');
+  const comment = interviewee(page, '씩씩한 토끼').getByLabel(
+    '한 줄 평 (선택)',
+  );
+  await comment.fill('사례가 구체적이었어요');
+  await page.getByRole('button', { name: '로비로 돌아가기' }).click();
+  await page.getByRole('button', { name: '로비로 가기' }).click();
+  await expect(page).toHaveURL('/lobby');
+  await page.getByRole('link', { name: '마이페이지' }).click();
+  await page.getByRole('link', { name: '면접 기록', exact: true }).click();
+  const resume = page.getByRole('link', { name: '피드백 이어 쓰기' });
+  await expect(resume).toHaveAttribute('href', '/write-review?roomId=31');
+  await resume.click();
+  await expect(comment).toHaveValue('사례가 구체적이었어요');
+  await expect(
+    interviewee(page, '차분한 수달').getByLabel('없어요'),
+  ).toBeChecked();
+  expect(errors).toEqual([]);
+});
+
+test('미제출 평가표만 마감 전까지 보여 주고 현황 조회 실패 시 다시 시도한다', async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date('2026-12-03T23:59:00+09:00') });
+  await mockRoomAccess(page);
+  const booking = (id: number) => ({
+    id: id + 100,
+    role: 'INTERVIEWER',
+    status: 'ATTENDED',
+    room: {
+      id,
+      title: `면접방 ${id}`,
+      status: 'FINISHED',
+      scheduleType: 'REGULAR',
+      startsAt: '2026-12-03T18:00:00+09:00',
+      endsAt: '2026-12-03T18:50:00+09:00',
+    },
+  });
+  await page.route('**/api/v1/reservations?status=ATTENDED', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          booking(31),
+          booking(32),
+          booking(33),
+          { ...booking(34), role: 'INTERVIEWEE' },
+          {
+            ...booking(35),
+            room: { ...booking(35).room, status: 'IN_PROGRESS' },
+          },
+          {
+            ...booking(36),
+            room: {
+              ...booking(36).room,
+              startsAt: '2026-12-02T23:00:00+09:00',
+              endsAt: '2026-12-02T23:50:00+09:00',
+            },
+          },
+        ],
+      },
+    }),
+  );
+  const queried = new Set<string>();
+  let fail = true;
+  await page.route('**/interview-rooms/*/evaluations', (route) => {
+    const id = new URL(route.request().url()).pathname.split('/').at(-2) ?? '';
+    queried.add(id);
+    if (id === '31' && fail) return route.fulfill({ status: 503, json: {} });
+    return route.fulfill({
+      json: {
+        deadline:
+          id === '33'
+            ? '2026-12-03T23:58:59+09:00'
+            : '2026-12-03T23:59:59+09:00',
+        interviewees: [
+          { intervieweeId: 1, submitted: true },
+          { intervieweeId: 2, submitted: id === '32' },
+        ],
+      },
+    });
+  });
+  await page.goto('/my-page/records');
+  const retry = page.getByRole('button', { name: '제출 현황 다시 조회' });
+  await expect(retry).toBeVisible();
+  await expect(page.getByRole('link', { name: /면접방 34/ })).toBeVisible();
+  const resume = page.getByRole('link', { name: '피드백 이어 쓰기' });
+  await expect(resume).toHaveCount(0);
+  fail = false;
+  await retry.click();
+  await expect(resume).toHaveAttribute('href', '/write-review?roomId=31');
+  expect([...queried].sort()).toEqual(['31', '32', '33']);
+  await page.clock.fastForward(60_000);
+  await expect(resume).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /면접방 34/ })).toBeVisible();
 });
 
 test('새로고침이 마감을 늦추지 않고, 마감되면 제출할 수 없다고 안내한다', async ({

@@ -39,7 +39,7 @@ function applyFinishedInterview(booking: MemberReservation): MemberReservation {
   }
 }
 
-function applyFinishedInterviews(bookings: MemberReservation[]) {
+export function applyFinishedInterviews(bookings: MemberReservation[]) {
   return bookings.map(applyFinishedInterview);
 }
 
