@@ -16,6 +16,7 @@ import {
 import { characterKinds } from '@/constants/space/characterModels';
 import { shortcuts } from '@/constants/space/shortcuts';
 import { useNow } from '@/hooks/common/useNow';
+import { useLobbyConnection } from '@/hooks/lobby/useLobbyConnection';
 import {
   useCurrentMemberQuery,
   useMemberReservations,
@@ -131,6 +132,9 @@ function Lobby() {
     returnToLobby();
   };
   const openRooms = () => navigate(reservationPaths.booking);
+  // 3D 장면과 따로 로비에 연결해, 장면을 그리지 못해도 채팅은 쓸 수 있다.
+  const online = !!email && !!member && !!playerKind && !preview && !inPowder;
+  const connection = useLobbyConnection(online);
   // 팝업이나 튜토리얼이 떠 있는 동안에는 로비 이동과 상호작용을 막는다.
   const isLobbyFocused =
     !showRetry &&
@@ -200,9 +204,7 @@ function Lobby() {
             location={place}
             doorAnchor={doorAnchor}
             practiceAnchor={practiceAnchor}
-            online={
-              !!email && !!member && !!playerKind && !preview && !inPowder
-            }
+            connection={online ? connection : null}
             playerKind={playerKind}
             playerAnchor={playerAnchor}
             canMove={isLobbyFocused}

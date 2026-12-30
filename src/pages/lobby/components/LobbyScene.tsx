@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { SceneBoundary } from '@/components/space/SceneBoundary';
 import { ScenePlaceholder } from '@/components/space/ScenePlaceholder';
+import type { LobbyConnection } from '@/hooks/lobby/lobbyConnection';
 import type { CharacterKind } from '@/types/space/character';
 import type { ScreenAnchor } from '@/utils/space/screenAnchor';
 import { canRenderSpaceScene } from '@/utils/space/webgl';
@@ -29,7 +30,8 @@ const LobbyCanvas = lazy(() =>
 
 export type LobbySceneProps = {
   location: LobbyLocation;
-  online: boolean;
+  /** 다른 회원 아바타를 받을 로비 연결. 비회원·파우더룸에서는 null */
+  connection: LobbyConnection | null;
   doorAnchor: ScreenAnchor;
   practiceAnchor: ScreenAnchor;
   playerAnchor: ScreenAnchor;
