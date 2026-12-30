@@ -1,36 +1,70 @@
 import { IconChevronRightLine } from '@karrotmarket/react-monochrome-icon';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { apiClient } from '@/apis/client';
+import type { MemberReservation as Attendance } from '@/apis/reservationApi';
+import { getEvaluationStatus } from '@/apis/reviewApi';
 import { Button } from '@/components/common/Button';
+import { button } from '@/components/common/Button.css';
 import { Glyph } from '@/components/common/Glyph';
-import { myPagePaths } from '@/constants/common/paths';
+import { interviewPaths, myPagePaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
+import { applyFinishedInterviews } from '@/hooks/reservation/useMemberReservations';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
-import { isOnDemand, roomTimestamp } from '@/utils/memberBooking';
+import { isLegacyDemo, isOnDemand, roomTimestamp } from '@/utils/memberBooking';
 import {
   formatRoomTime,
   interviewDuration,
   recordDate,
+  seoulDayStart,
 } from '@/utils/reservation';
 import { RecordPeriodSelect } from './components/RecordPeriodSelect';
 import * as styles from './MyPage.css';
 import { periodStart } from './PeriodSelect';
 
-type Attendance = {
-  id: number;
-  role: 'INTERVIEWEE' | 'INTERVIEWER';
-  status: string;
-  room: {
-    title: string;
-    startsAt: string | null;
-    endsAt?: string | null;
-    scheduleType?: 'REGULAR' | 'ON_DEMAND';
-    status: string;
-  };
-};
+function usePendingFeedback(attendance: Attendance[], now: number) {
+  const email = useAuthStore((state) => state.email);
+  // 마감은 한국 시각으로 종료 예정일에 정해진다. 지난 면접까지 방마다 조회하지 않는다.
+  const today = seoulDayStart(now);
+  const candidates = attendance.filter(
+    ({ status, role, room }) =>
+      status === 'ATTENDED' &&
+      role === 'INTERVIEWER' &&
+      room.status === 'FINISHED' &&
+      !isLegacyDemo(room) &&
+      (roomTimestamp(room.endsAt) ?? roomTimestamp(room.startsAt) ?? 0) >=
+        today,
+  );
+  const statuses = useQueries(
+    {
+      queries: candidates.map(({ room }) => ({
+        queryKey: ['review', email, 'evaluations', String(room.id)],
+        queryFn: ({ signal }: { signal: AbortSignal }) =>
+          getEvaluationStatus(String(room.id), signal),
+        retry: false,
+      })),
+    },
+    queryClient,
+  );
+  const feedback = candidates.flatMap(({ room }, index) => {
+    const status = statuses[index];
+    const deadline = roomTimestamp(status.data?.deadline);
+    if (status.isFetching) return [];
+    if (
+      status.isError ||
+      (deadline !== undefined &&
+        now < deadline &&
+        status.data?.interviewees.some((person) => !person.submitted))
+    ) {
+      return [{ room, status }];
+    }
+    return [];
+  });
+  return { feedback, checking: statuses.some((status) => status.isFetching) };
+}
+
 export function MemberRecords() {
   const email = useAuthStore((state) => state.email);
   const now = useNow();
@@ -46,6 +80,7 @@ export function MemberRecords() {
             signal,
           })
         ).data.items,
+      select: applyFinishedInterviews,
       retry: false,
     },
     queryClient,
@@ -84,14 +119,23 @@ export function MemberRecords() {
         )}
       </section>
     );
-  return <RecordList now={now} items={items ?? []} />;
+  return <RecordList now={now} items={items ?? []} attendance={records.data} />;
 }
 type RoomInfo = { title: string; startsAt: number };
 type HistoryItem = RoomInfo & {
   id: string;
 };
-function RecordList({ now, items }: { now: number; items: HistoryItem[] }) {
+function RecordList({
+  now,
+  items,
+  attendance,
+}: {
+  now: number;
+  items: HistoryItem[];
+  attendance: Attendance[];
+}) {
   const [months, setMonths] = useState(3);
+  const { feedback, checking } = usePendingFeedback(attendance, now);
   const start = periodStart(now, months);
   const groups = new Map<string, HistoryItem[]>();
   for (const item of items) {
@@ -109,7 +153,34 @@ function RecordList({ now, items }: { now: number; items: HistoryItem[] }) {
           <RecordPeriodSelect months={months} onChange={setMonths} />
         )}
       </header>
-      {!groups.size && (
+      {checking && !groups.size && (
+        <p role='status'>제출 현황을 확인하고 있어요.</p>
+      )}
+      {feedback.map(({ room, status }) => (
+        <div className={styles.banner} key={room.id}>
+          <div className={styles.row}>
+            <strong>{room.title}</strong>
+            {status.isError ? (
+              <Button
+                variant='outline'
+                size='small'
+                onClick={() => void status.refetch()}
+              >
+                제출 현황 다시 조회
+              </Button>
+            ) : (
+              <Link
+                className={button({ size: 'small' })}
+                aria-label={`${room.title} 피드백 이어 쓰기`}
+                to={`${interviewPaths.writeReview}?roomId=${room.id}`}
+              >
+                피드백 이어 쓰기
+              </Link>
+            )}
+          </div>
+        </div>
+      ))}
+      {!groups.size && !feedback.length && !checking && (
         <div className={styles.empty}>
           <Glyph name='resultEnvelope' />
           {items.length ? (

@@ -46,7 +46,8 @@ export function FeedbackExitDialog({
           <Dialog.Header>피드백을 나중에 남길까요?</Dialog.Header>
           <Dialog.Description>
             오늘 자정이 지나면 피드백을 남길 수 없고 면접권도 받지 못해요. 그
-            전까지는 이 브라우저에서 이어서 작성할 수 있어요.
+            전까지는 이 브라우저에서 마이페이지의 면접 기록을 열어 이어서 작성할
+            수 있어요.
           </Dialog.Description>
           <Dialog.Footer className={styles.dialogActions}>
             <Button
