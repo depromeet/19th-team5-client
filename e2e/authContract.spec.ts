@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import { test } from './support/contract.ts';
+import { mockLobby } from './support/lobby.ts';
 import {
   chooseAvatar,
   mockVerification,
@@ -77,6 +78,8 @@ test('Guest kiosk, server onboarding, token refresh and returning member login',
     } else expect(path).toBe('/api/v1/members/me');
     return route.fulfill({ json: member });
   });
+  // 로비가 따로 여는 공지·채팅 요청과 로비 WebSocket은 빈 응답으로 둔다.
+  await mockLobby(page);
   await mockVerification(page, email);
   await page.goto('/lobby');
   await page
