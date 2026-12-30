@@ -92,12 +92,26 @@ test('shows the member archive by period and recovers from a denied request', as
             intervieweeLabel: 'Candidate A',
             questions: [question, question],
           },
+          {
+            roomId: 21,
+            startsAt: null,
+            intervieweeLabel: 'Candidate B',
+            questions: [
+              { question: '갈등을 해결한 경험', intent: '소통 방식' },
+            ],
+          },
         ],
       },
     });
   });
   await page.goto('/my-page/questions');
   await expect(page.getByText(/Candidate A/)).toBeVisible();
+  await expect(
+    page.getByText('26.12.15 (화) 21:00 · Candidate A · 2개'),
+  ).toBeVisible();
+  await expect(page.getByText('자유방 · Candidate B · 1개')).toBeVisible();
+  await page.getByText('갈등을 해결한 경험').click();
+  await expect(page.getByText('소통 방식')).toBeVisible();
   await expect(
     page.getByText('사전 질문은 대기실 입장 후 작성할 수 있어요.'),
   ).toBeVisible();

@@ -15,6 +15,7 @@ import { useAuthStore } from '@/stores/authStore';
 import {
   activeMemberBookings,
   memberBookingState,
+  roomTimestamp,
 } from '@/utils/memberBooking';
 import {
   formatRoomDate,
@@ -106,7 +107,7 @@ function MemberQuestions() {
         archive.data.map((group) => (
           <QuestionGroup
             key={`${group.roomId}:${group.intervieweeLabel ?? ''}`}
-            startsAt={Date.parse(group.startsAt)}
+            startsAt={roomTimestamp(group.startsAt)}
             label={group.intervieweeLabel}
             questions={group.questions}
           />
@@ -120,7 +121,7 @@ function QuestionGroup({
   label,
   questions,
 }: {
-  startsAt: number;
+  startsAt: number | undefined;
   label?: string;
   questions: (PreparationQuestion & { id?: string })[];
 }) {
@@ -128,7 +129,9 @@ function QuestionGroup({
   return (
     <section className={archiveStyles.group}>
       <p className={archiveStyles.date}>
-        {recordDate(startsAt).slice(2)} {formatRoomTime(startsAt)}
+        {startsAt === undefined
+          ? '자유방'
+          : `${recordDate(startsAt).slice(2)} ${formatRoomTime(startsAt)}`}
         {label && ` · ${label}`} · {questions.length}개
       </p>
       {questions.map((item, index) => {
