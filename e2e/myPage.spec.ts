@@ -87,6 +87,77 @@ test('면접 기록 조회 기간을 바꾸고 키보드와 바깥 클릭으로 
   await expect(page.getByText('면접자로 참여')).toBeVisible();
 });
 
+test('면접관으로만 참여한 경우 완료한 정규방과 자유방을 최신순으로 표시한다', async ({
+  page,
+}) => {
+  await issueVisitorPass(page);
+  await page.clock.install({ time: new Date('2026-12-04T09:00:00+09:00') });
+  const attended = {
+    id: 11,
+    role: 'INTERVIEWER',
+    status: 'ATTENDED',
+    room: {
+      id: 31,
+      title: '첫 정규방',
+      status: 'FINISHED',
+      startsAt: '2026-12-03T10:00:00+09:00',
+      endsAt: '2026-12-03T10:50:00+09:00',
+    },
+  };
+  await page.route('**/api/v1/reservations?status=ATTENDED', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          attended,
+          {
+            ...attended,
+            id: 12,
+            room: {
+              ...attended.room,
+              id: 32,
+              title: '자유방 면접',
+              scheduleType: 'ON_DEMAND',
+              startsAt: null,
+              endsAt: '2026-12-03T12:30:00+09:00',
+            },
+          },
+          {
+            ...attended,
+            id: 13,
+            room: {
+              ...attended.room,
+              id: 33,
+              title: '마지막 정규방',
+              startsAt: '2026-12-03T15:00:00+09:00',
+              endsAt: '2026-12-03T15:50:00+09:00',
+            },
+          },
+          { ...attended, id: 14, status: 'NO_SHOW' },
+          {
+            ...attended,
+            id: 15,
+            room: { ...attended.room, status: 'IN_PROGRESS' },
+          },
+        ],
+      },
+    }),
+  );
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (['warning', 'error'].includes(message.type()))
+      errors.push(message.text());
+  });
+  page.on('response', (response) => {
+    if (response.status() >= 400) errors.push(response.url());
+  });
+  await page.goto('/my-page/records');
+  await expect(page.getByText('면접관으로 참여')).toHaveCount(3);
+  await expect(page.locator('time')).toHaveText(['15:00', '12:00', '10:00']);
+  await expect(page.getByText('아직 면접 기록이 없어요.')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test('locks changes at one hour and keeps the current interview on the calendar', async ({
   page,
 }) => {

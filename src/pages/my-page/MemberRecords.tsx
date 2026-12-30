@@ -52,13 +52,8 @@ export function MemberRecords() {
   );
 
   const items = records.data
-    ?.filter(
-      (r) =>
-        r.status === 'ATTENDED' &&
-        r.role === 'INTERVIEWEE' &&
-        r.room.status === 'FINISHED',
-    )
-    .flatMap(({ id, room }) => {
+    ?.filter((r) => r.status === 'ATTENDED' && r.room.status === 'FINISHED')
+    .flatMap(({ id, role, room }) => {
       const end = roomTimestamp(room.endsAt);
       const startsAt =
         roomTimestamp(room.startsAt) ??
@@ -67,7 +62,7 @@ export function MemberRecords() {
           : undefined);
       return startsAt === undefined
         ? []
-        : [{ id: String(id), title: room.title, startsAt }];
+        : [{ id: String(id), role, title: room.title, startsAt }];
     })
     .sort((a, b) => b.startsAt - a.startsAt);
   if (!records.isSuccess)
@@ -86,9 +81,11 @@ export function MemberRecords() {
     );
   return <RecordList now={now} items={items ?? []} />;
 }
-type RoomInfo = { title: string; startsAt: number };
-type HistoryItem = RoomInfo & {
+type HistoryItem = {
   id: string;
+  role: Attendance['role'];
+  title: string;
+  startsAt: number;
 };
 function RecordList({ now, items }: { now: number; items: HistoryItem[] }) {
   const [months, setMonths] = useState(3);
@@ -135,23 +132,33 @@ function RecordList({ now, items }: { now: number; items: HistoryItem[] }) {
             {day} · {rooms.length}개
           </p>
           {rooms.map((room) => (
-            <Link
-              key={room.id}
-              className={styles.record}
-              to={myPagePaths.record(room.id)}
-            >
-              <time dateTime={new Date(room.startsAt).toISOString()}>
-                {formatRoomTime(room.startsAt)}
-              </time>
-              <div className={styles.stack}>
-                <strong>면접자로 참여</strong>
-                <span className={styles.muted}>{room.title}</span>
-              </div>
-              <IconChevronRightLine size={20} aria-hidden />
-            </Link>
+            <RecordRow key={room.id} item={room} />
           ))}
         </section>
       ))}
     </section>
+  );
+}
+
+function RecordRow({ item }: { item: HistoryItem }) {
+  const interviewer = item.role === 'INTERVIEWER';
+  const content = (
+    <>
+      <time dateTime={new Date(item.startsAt).toISOString()}>
+        {formatRoomTime(item.startsAt)}
+      </time>
+      <div className={styles.stack}>
+        <strong>{interviewer ? '면접관으로 참여' : '면접자로 참여'}</strong>
+        <span className={styles.muted}>{item.title}</span>
+      </div>
+    </>
+  );
+  // 받은 평가 결과는 면접자 본인만 열람할 수 있다.
+  if (interviewer) return <div className={styles.record}>{content}</div>;
+  return (
+    <Link className={styles.record} to={myPagePaths.record(item.id)}>
+      {content}
+      <IconChevronRightLine size={20} aria-hidden />
+    </Link>
   );
 }
