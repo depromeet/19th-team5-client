@@ -3,7 +3,7 @@ import type { PreparationQuestion } from './preparationApi';
 
 type QuestionArchiveGroup = {
   roomId: number;
-  startsAt: string;
+  startsAt: string | null;
   intervieweeLabel?: string;
   questions: PreparationQuestion[];
 };
