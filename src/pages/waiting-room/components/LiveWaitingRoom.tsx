@@ -6,20 +6,17 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useNavigate } from 'react-router';
 import type { MemberReservation } from '@/apis/reservationApi';
 import { Button } from '@/components/common/Button';
 import { CountDown } from '@/components/common/CountDown';
 import { iconButton } from '@/components/common/IconButton.css';
 import { MicButton } from '@/components/common/MicButton';
-import { interviewPaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
 import {
   type emptyRoom,
   getRoomAvatar,
   type RoomParticipant,
 } from '@/hooks/waiting-room/roomSnapshot';
-import { rejoinGraceSeconds } from '@/hooks/waiting-room/useRoomConnection';
 import {
   type RoomMicrophone,
   useRoomMicrophone,
@@ -27,11 +24,9 @@ import {
 import { npc, npcQuestions } from '@/mocks/waiting-room/npc';
 import { useRecordingConsentStore } from '@/stores/waiting-room/recordingConsentStore';
 import type { Participant } from '@/types/waiting-room/participant';
-import { allowLobbyExit } from '@/utils/interviewRoomMiddleware';
 import { isLegacyDemo, isOnDemand, roomTimestamp } from '@/utils/memberBooking';
 import { memberWaitingRoomDuration } from '@/utils/reservation';
 import * as styles from '../WaitingRoomPage.css';
-import { ConnectionLostDialog } from './ConnectionLostDialog';
 import { MemberResume } from './MemberResume';
 import { MemberWrittenQuestions } from './MemberWrittenQuestions';
 import { MicDock } from './MicDock';
@@ -95,8 +90,7 @@ export function LiveWaitingRoom({
       ? Math.max(0, Math.ceil((startsAt - now) / 1000))
       : undefined;
   // 0초가 되어도 서버의 SEATING 신호 전까지 대기실을 다시 열지 않는다.
-  const starting = seconds !== undefined && seconds <= 3;
-  const navigate = useNavigate();
+  const starting = !isReconnecting && seconds !== undefined && seconds <= 3;
   const [panel, setPanel] = useState<Panel>(isMicChecked ? null : 'mic');
   const headerRef = useRef<HTMLElement>(null);
   const [headerHeight, setHeaderHeight] = useState(80);
@@ -110,12 +104,8 @@ export function LiveWaitingRoom({
     observer.observe(header);
     return () => observer.disconnect();
   }, []);
-  // 확인을 누르면 이번 끊김 동안에는 끊김 안내를 다시 띄우지 않는다.
-  const [isLostNoticeClosed, setIsLostNoticeClosed] = useState(false);
-  if (!isReconnecting && isLostNoticeClosed) setIsLostNoticeClosed(false);
   // 편집기는 카운트다운에 가려져도 서버 착석 전까지 마지막 저장을 마칠 수 있게 유지한다.
   if (starting && panel !== null && panel !== 'editor') setPanel(null);
-  if (isReconnecting && panel === 'practice') setPanel(null);
   // 마이크는 입장하자마자 켜서 테스트를 바로 시작하고, 대기실에 있는 동안 유지한다. 테스트 중에만 소리를 받고
   // 테스트를 마치면 꺼진(음소거) 채로 들어와 하단 독에서 켜고 끈다.
   // 마이크 확인을 마쳤는지는 나만 안다. 서버가 다른 참가자의 상태를 보내지 않아 배지는 내 것만 띄운다.
@@ -297,16 +287,6 @@ export function LiveWaitingRoom({
         <p className={styles.memberNotice} role='alert'>
           {room.notice}
         </p>
-      )}
-      {isReconnecting && !isLostNoticeClosed && (
-        <ConnectionLostDialog
-          rejoinSeconds={free ? undefined : rejoinGraceSeconds}
-          onLeave={() => {
-            allowLobbyExit();
-            void navigate(interviewPaths.lobbyHome);
-          }}
-          onConfirm={() => setIsLostNoticeClosed(true)}
-        />
       )}
     </WaitingRoomSpace>
   );

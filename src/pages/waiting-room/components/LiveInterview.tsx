@@ -12,16 +12,16 @@ const stages: Record<string, string> = {
   FINISHED: '면접 종료',
 };
 export function LiveInterview({
-  confirmingExit,
   room,
   channel,
+  confirmingExit,
   roomId,
   capacity,
   free,
   voice,
 }: {
   room: typeof emptyRoom;
-  channel: WebSocket;
+  channel: WebSocket | null;
   confirmingExit: boolean;
   roomId: string;
   capacity: number | undefined;
@@ -49,12 +49,13 @@ export function LiveInterview({
     self.role === 'INTERVIEWER' ||
     interview.seatedParticipantIds.includes(self.participantId);
   function send(type: string, payload?: object) {
-    if (channel.readyState !== WebSocket.OPEN) return false;
+    if (channel?.readyState !== WebSocket.OPEN) return false;
     channel.send(JSON.stringify({ type, payload }));
     return true;
   }
   return (
     <LiveInterviewRoom
+      connected={channel !== null}
       confirmingExit={confirmingExit}
       roomId={roomId}
       capacity={capacity}

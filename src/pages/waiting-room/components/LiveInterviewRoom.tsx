@@ -42,6 +42,7 @@ import type { RoomVoiceState } from './RoomVoice';
 type InterviewState = NonNullable<(typeof emptyRoom)['interview']>;
 
 type LiveInterviewRoomProps = {
+  connected: boolean;
   confirmingExit: boolean;
   roomId: string;
   capacity: number | undefined;
@@ -95,6 +96,7 @@ function listOrder({ isMe, role }: LiveParticipant) {
 
 /** 회원 면접실의 3D 장면과 역할별 진행 화면. */
 export function LiveInterviewRoom({
+  connected,
   confirmingExit,
   roomId,
   capacity,
@@ -136,7 +138,7 @@ export function LiveInterviewRoom({
   const isFinished = stage === 'FINISHED';
   const isStanding = stage === 'SEATING' && !isSeated;
   // 내 자리 가까이 가야 앉을 수 있다. 3D를 쓸 수 없으면 씬이 늘 가까이 있다고 알린다.
-  const canMove = !confirmingExit;
+  const canMove = connected && !confirmingExit;
   const canSit = canMove && isStanding && nearby === 'seat';
   if (isStanding && !sawStanding) setSawStanding(true);
   if (
@@ -163,7 +165,7 @@ export function LiveInterviewRoom({
     !question &&
     !isFinished;
   const interviewer = self.role === 'INTERVIEWER';
-  if (sent && stage !== 'INTERVIEWING') {
+  if (sent && (!connected || stage !== 'INTERVIEWING')) {
     setSent(null);
   } else if (sent?.pending) {
     if (sent.errorCount !== interviewErrorCount) {
@@ -190,7 +192,7 @@ export function LiveInterviewRoom({
     interview.endsAt !== null &&
     interview.endsAt - now > interviewDuration - earlyFinishWindow;
   const sendQuestion = (id: string, text: string) => {
-    if (isSending || !onQuestion(id, text)) return;
+    if (!connected || isSending || !onQuestion(id, text)) return;
     setSent({
       at: Date.now(),
       targetParticipantId: id,

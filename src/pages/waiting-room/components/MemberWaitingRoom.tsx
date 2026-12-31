@@ -6,14 +6,17 @@ import {
   useBlocker,
   useNavigate,
 } from 'react-router';
-import { Button } from '@/components/common/Button';
 import { iconButton } from '@/components/common/IconButton.css';
 import { interviewPaths, myPagePaths } from '@/constants/common/paths';
+import { useNow } from '@/hooks/common/useNow';
 import {
   rememberFinishedInterview,
   useMemberRoomBooking,
 } from '@/hooks/reservation/useMemberReservations';
-import { useRoomConnection } from '@/hooks/waiting-room/useRoomConnection';
+import {
+  rejoinGraceMs,
+  useRoomConnection,
+} from '@/hooks/waiting-room/useRoomConnection';
 import { useRoomVoice } from '@/hooks/waiting-room/useRoomVoice';
 import { useAuthStore } from '@/stores/authStore';
 import { visuallyHidden } from '@/styles/a11y.css';
@@ -21,7 +24,12 @@ import {
   allowLobbyExit,
   rememberRoomAccess,
 } from '@/utils/interviewRoomMiddleware';
-import { isLegacyDemo, isOnDemand } from '@/utils/memberBooking';
+import {
+  isLegacyDemo,
+  isOnDemand,
+  memberBookingState,
+} from '@/utils/memberBooking';
+import { ConnectionLostDialog } from './ConnectionLostDialog';
 import { InterviewCanceled } from './InterviewCanceled';
 import { IntervieweeLeaveDialog } from './IntervieweeLeaveDialog';
 import { LiveInterview } from './LiveInterview';
@@ -67,20 +75,34 @@ function ConnectedRoom({
   const navigate = useNavigate();
   const { booking, capacity, isLoading } = useMemberRoomBooking(roomId);
   const free = !!booking && isOnDemand(booking.room);
-  const { state, room, channel, leave } = useRoomConnection(roomId, free);
+  const plannedStart = booking
+    ? memberBookingState(booking, Date.now()).interviewStart
+    : undefined;
+  const {
+    state,
+    room,
+    channel,
+    disconnectedAt,
+    signaling,
+    restartVoice,
+    rejoinDeadline,
+    retryNow,
+    leave,
+  } = useRoomConnection(roomId, free, plannedStart);
   const stage = room.interview?.stage;
   const running = stage === 'SEATING' || stage === 'INTERVIEWING';
   const [isMicChecked, setIsMicChecked] = useState(false);
   const [exitRequested, setExitRequested] = useState(false);
   const leaving = useRef(false);
+  const micChecked = isMicChecked || (!free && booking?.status === 'ATTENDED');
   const [hasAutoJoinedVoice, setHasAutoJoinedVoice] = useState(false);
   // 자유방은 진행 중에도 출석할 수 있다. 대기실이 닫혀도 완료 신호를 보내고 재접속 시 재전송한다.
   const attendanceChannel =
     stage === 'WAITING' || (free && running) ? channel : null;
   useEffect(() => {
-    if (isMicChecked && attendanceChannel?.readyState === WebSocket.OPEN)
+    if (micChecked && attendanceChannel?.readyState === WebSocket.OPEN)
       attendanceChannel.send(JSON.stringify({ type: 'room.completeMicCheck' }));
-  }, [attendanceChannel, isMicChecked]);
+  }, [attendanceChannel, micChecked]);
   useLayoutEffect(() => {
     if (!booking) return;
     if (stage === 'FINISHED') rememberFinishedInterview(booking);
@@ -94,23 +116,45 @@ function ConnectedRoom({
   }, [stage, booking, state]);
 
   const self = room.participants.find((p) => p.participantId === room.selfId);
-  // 서버 계약상 FINISHED/CANCELED에 도달하면 음성 연결을 즉시 정리한다.
-  // 대기 중 면접관은 서버의 역할별 음성 그룹을 사용하고 면접자는 로컬 마이크만 사용한다.
-  const voiceChannel =
-    running || (stage === 'WAITING' && self?.role === 'INTERVIEWER')
-      ? channel
-      : null;
-  // 면접자 면접방 HUD의 마이크 버튼도 같은 음성을 쓰도록 여기서 한 번만 연결한다.
-  const voice = useRoomVoice(voiceChannel);
-  const inInterview = running || stage === 'FINISHED';
-  const hasHud = inInterview && !!self;
-  const isInterviewee = self?.role === 'INTERVIEWEE';
-  const hasSheet =
-    self?.role === 'INTERVIEWER' && stage === 'INTERVIEWING' && !!channel;
   const isFinished = stage === 'FINISHED';
+  const isWaiting = stage === 'WAITING';
+  const isInterviewee = self?.role === 'INTERVIEWEE';
+  const inInterview = running || isFinished;
+  const hasSheet = self?.role === 'INTERVIEWER' && stage === 'INTERVIEWING';
+  const isConnectionLost =
+    disconnectedAt !== null &&
+    (state === 'reconnecting' || state === 'unavailable');
   const active =
-    !!self && (stage === 'WAITING' || running) && state === 'joined';
+    !!room.selfId &&
+    (isWaiting || running) &&
+    (state === 'joined' || isConnectionLost);
+  const now = useNow(isConnectionLost);
+  const voiceAllowed = running || (isWaiting && self?.role === 'INTERVIEWER');
+  const voiceChannel = voiceAllowed ? channel : null;
+  // 중복 접속, 종료, 재시작 또는 5분 자원 유예 만료 시 기존 음성을 해제한다.
+  const keepVoice =
+    active &&
+    voiceAllowed &&
+    !restartVoice &&
+    (disconnectedAt === null || now < disconnectedAt + rejoinGraceMs);
+  const voice = useRoomVoice(
+    signaling,
+    keepVoice ? room.selfId : null,
+    !!voiceChannel,
+  );
   const unrestricted = free || (!!booking && isLegacyDemo(booking.room));
+  const seating = room.interview?.endsAt ?? plannedStart;
+  const waitingGrace = isWaiting && (seating === undefined || now < seating);
+  const resourceDeadline =
+    disconnectedAt === null ? null : disconnectedAt + rejoinGraceMs;
+  const deadline = waitingGrace ? resourceDeadline : rejoinDeadline;
+  const remaining =
+    unrestricted || deadline === null
+      ? null
+      : Math.max(
+          0,
+          Math.ceil((deadline - Math.max(now, disconnectedAt ?? now)) / 1000),
+        );
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       active &&
@@ -122,6 +166,13 @@ function ConnectedRoom({
     event.preventDefault();
     event.returnValue = true;
   });
+
+  // 연결이 끊기면 이전 나가기 요청은 폐기하고 D-14만 표시한다.
+  useEffect(() => {
+    if (!isConnectionLost) return;
+    setExitRequested(false);
+    if (blocker.state === 'blocked') blocker.reset();
+  }, [isConnectionLost, blocker]);
 
   function cancelExit() {
     setExitRequested(false);
@@ -135,15 +186,26 @@ function ConnectedRoom({
     allowLobbyExit();
     void navigate(interviewPaths.lobbyHome, { replace: true });
   }
-  const confirmOpen = active && (exitRequested || blocker.state === 'blocked');
-  const dialog = confirmOpen && (
-    <IntervieweeLeaveDialog
-      isOpen
-      isOnDemandRoom={unrestricted}
-      onContinue={cancelExit}
-      onLeave={confirmExit}
-    />
-  );
+  const confirmOpen =
+    !isConnectionLost && (exitRequested || blocker.state === 'blocked');
+  const dialog =
+    active &&
+    (isConnectionLost ? (
+      <ConnectionLostDialog
+        remaining={remaining}
+        onLeave={confirmExit}
+        onRetry={retryNow}
+      />
+    ) : (
+      confirmOpen && (
+        <IntervieweeLeaveDialog
+          isOpen
+          isOnDemandRoom={unrestricted}
+          onContinue={cancelExit}
+          onLeave={confirmExit}
+        />
+      )
+    ));
   if (state === 'login') return <Navigate to='/login' replace />;
   if (stage === 'CANCELED') {
     return (
@@ -155,7 +217,7 @@ function ConnectedRoom({
     );
   }
   const needsMicCheck =
-    running && free && booking?.status === 'RESERVED' && !isMicChecked;
+    running && free && booking?.status === 'RESERVED' && !micChecked;
   // 면접자는 대기실에서 마이크를 확인했으므로, 면접실 화면이 열리면 마이크를 끈 채로 음성에 바로 참여한다.
   // 자유방에서 아직 마이크 체크 중이면(needsMicCheck) 녹음과 마이크가 겹치지 않도록 마친 뒤에 참여한다.
   if (
@@ -177,33 +239,32 @@ function ConnectedRoom({
   )
     return <WaitingRoomEntryState message={messages.connecting} />;
   // 다시 연결하는 동안에도 대기실을 그대로 두어 마이크와 열어 둔 화면을 지킨다.
-  const isReconnecting = state === 'reconnecting';
   if (
     (stage === 'WAITING' || needsMicCheck) &&
     self &&
-    (channel || isReconnecting)
+    (channel || isConnectionLost)
   ) {
     return (
       <>
         <LiveWaitingRoom
-          confirmingExit={confirmOpen}
-          onExit={() => setExitRequested(true)}
           roomId={roomId}
           booking={booking}
           capacity={capacity}
           room={room}
           self={self}
           channel={channel}
-          isMicChecked={isMicChecked}
+          isMicChecked={micChecked}
           onMicChecked={() => setIsMicChecked(true)}
-          isReconnecting={isReconnecting}
+          isReconnecting={isConnectionLost}
+          confirmingExit={confirmOpen}
+          onExit={() => setExitRequested(true)}
           voice={voice}
         />
         {dialog}
       </>
     );
   }
-  if (!inInterview) {
+  if (!inInterview || (!active && !isFinished)) {
     return (
       <WaitingRoomEntryState
         message={messages[state]}
@@ -214,19 +275,14 @@ function ConnectedRoom({
   return (
     <main className={styles.room({ finished: isFinished })}>
       <h1 className={visuallyHidden}>면접방</h1>
-      {state !== 'joined' && (
-        <p role='status' className={styles.status}>
-          {messages[state]}
-        </p>
-      )}
       <RoomVoice
         aboveSheet={hasSheet}
         voice={voice}
         channel={voiceChannel}
         participants={room.participants}
-        variant={hasHud ? 'hud' : 'controls'}
+        variant={self ? 'hud' : 'controls'}
       />
-      {channel && (
+      {self && (
         <LiveInterview
           confirmingExit={confirmOpen}
           room={room}
@@ -237,13 +293,8 @@ function ConnectedRoom({
           voice={voice}
         />
       )}
-      {state === 'unavailable' && (
-        <Button className={styles.retry} onClick={retry}>
-          다시 연결
-        </Button>
-      )}
       {/* 면접이 끝나면 면접자는 종료 카드의 로비로 돌아가기로 나간다. */}
-      {!isFinished && !hasSheet && (
+      {self && !isFinished && !hasSheet && (
         <button
           type='button'
           aria-label='면접 나가기'

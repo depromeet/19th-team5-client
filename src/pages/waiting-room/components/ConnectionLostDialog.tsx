@@ -1,63 +1,77 @@
-import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
-import { Timer } from '@/components/common/Timer';
-import { useCountdown } from '@/hooks/common/useCountdown';
+import { dot, timer } from '@/components/common/Timer.css';
+import { formatTime, toDurationString } from '@/utils/formatTime';
 import * as styles from './ConnectionLostDialog.css';
+import * as shared from './RoomDialog.css';
+
+import {
+  CountdownArt,
+  RoomDialogLabel,
+  RoomDialogPanel,
+} from './RoomDialogArt';
 
 type ConnectionLostDialogProps = {
-  /** 연결이 끊긴 뒤 다시 들어올 수 있는 시간(초) */
-  rejoinSeconds?: number;
+  remaining: number | null;
   onLeave: () => void;
-  /** 팝업을 닫고 연결을 기다린다. */
-  onConfirm: () => void;
+  onRetry: () => void;
 };
 
-/**
- * 대기실 연결이 끊겼을 때. 열릴 때마다 다시 들어올 수 있는 시간을 처음부터 센다.
- * 연결이 돌아오면 상위에서 닫는다.
- */
+/** D-14. 연결이 복구되면 원래 화면을 드러낸다. 나가기는 로비로 바로 이어진다. */
 export function ConnectionLostDialog({
-  rejoinSeconds,
+  remaining,
   onLeave,
-  onConfirm,
+  onRetry,
 }: ConnectionLostDialogProps) {
-  const [openedAt] = useState(Date.now);
-  const remainingSeconds = useCountdown(
-    rejoinSeconds ?? 0,
-    openedAt,
-    rejoinSeconds !== undefined,
-  );
-
+  const clock =
+    remaining === null ? null : formatTime(remaining).replace(/^0/, '');
   return (
-    <Dialog isOpen className={styles.dialog}>
-      <Dialog.Header className={styles.centeredText}>
-        앗, 연결이 끊겼어요
+    <Dialog
+      isOpen
+      className={
+        remaining === null
+          ? shared.dialog
+          : `${shared.dialog} ${shared.designed}`
+      }
+    >
+      <Dialog.Header className={shared.title}>
+        <RoomDialogLabel name='lost-title'>앗, 연결이 끊겼어요</RoomDialogLabel>
       </Dialog.Header>
-      <Dialog.Description className={styles.centeredText}>
-        연결되면 이전 화면으로 다시 돌아가요.
+      <Dialog.Description className={shared.description}>
+        {remaining === null ? (
+          '연결되면 이전 화면으로 다시 돌아가요.'
+        ) : (
+          <RoomDialogLabel name='lost-description'>
+            5분동안 연결되지 않을 시 면접이 중도포기로 간주됩니다.
+          </RoomDialogLabel>
+        )}
       </Dialog.Description>
-      {rejoinSeconds !== undefined && (
-        <Dialog.Body>
-          <div className={styles.rejoin}>
-            <span>다시 들어올 수 있는 시간</span>
-            <Timer tone='live' seconds={remainingSeconds} />
+      {remaining !== null && clock !== null && (
+        <Dialog.Body className={styles.row}>
+          <div className={shared.text}>
+            <div className={styles.rejoin}>
+              <span>다시 들어올 수 있는 시간</span>
+              <div
+                className={`${timer({ tone: 'live' })} ${styles.clock}`}
+                role='timer'
+              >
+                <span className={dot} aria-hidden />
+                <time dateTime={toDurationString(remaining)}>{clock}</time>
+              </div>
+            </div>
           </div>
+          <CountdownArt clock={clock} />
         </Dialog.Body>
       )}
-      <Dialog.Footer>
-        <Button
-          variant='secondary'
-          size='large'
-          className={styles.leaveButton}
-          onClick={onLeave}
-        >
-          대기실 나가기
+      <Dialog.Footer className={styles.actions}>
+        <Button variant='secondary' size='large' onClick={onLeave}>
+          <RoomDialogLabel name='lost-exit'>면접 나가기</RoomDialogLabel>
         </Button>
-        <Button variant='dark' size='large' display='block' onClick={onConfirm}>
-          확인
+        <Button variant='dark' size='large' onClick={onRetry}>
+          <RoomDialogLabel name='lost-retry'>다시 연결하기</RoomDialogLabel>
         </Button>
       </Dialog.Footer>
+      {remaining !== null && <RoomDialogPanel kind='lost' />}
     </Dialog>
   );
 }

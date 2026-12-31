@@ -2,6 +2,7 @@ import { expect } from '@playwright/test';
 import { test } from './support/contract.ts';
 import { installFakeMicrophone } from './support/fakeMicrophone.ts';
 import { mockRoomAccess, passMicTest } from './support/memberRoom.ts';
+import { disableWebGL } from './support/webgl.ts';
 
 for (const role of ['INTERVIEWEE', 'INTERVIEWER']) {
   test(`applies room snapshots and sends actions as ${role}`, async ({
@@ -125,6 +126,7 @@ test('uses the realtime-dev interview stage for questions and completion', async
           if (response.status() >= 400) errors.push(String(response.status()));
         });
         await mockRoomAccess(page, ['m1', 'm3', 'm4'][index]);
+        await disableWebGL(page);
         await installFakeMicrophone(page);
         await page.goto(`/interviews/${roomId}/waiting-room`);
         await passMicTest(page);

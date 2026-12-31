@@ -61,7 +61,7 @@ async function openWaitingRoom(page: Page) {
 const lostDialog = (page: Page) =>
   page.getByRole('dialog', { name: '앗, 연결이 끊겼어요' });
 
-test('연결이 끊기면 대기실 위에 5분 안내를 띄우고, 확인으로 닫은 뒤 다시 연결되면 그대로 이어간다', async ({
+test('연결이 끊기면 대기실 위에 5분 안내를 띄우고, 다시 연결을 눌러 복구되면 그대로 이어간다', async ({
   page,
 }) => {
   const room = await openWaitingRoom(page);
@@ -70,25 +70,30 @@ test('연결이 끊기면 대기실 위에 5분 안내를 띄우고, 확인으�
 
   await room.drop();
   const dialog = lostDialog(page);
-  await expect(dialog).toContainText('연결되면 이전 화면으로 다시 돌아가요.');
+  await expect(dialog).toContainText(
+    '5분동안 연결되지 않을 시 면접이 중도포기로 간주됩니다.',
+  );
   await expect(dialog).toContainText('다시 들어올 수 있는 시간');
-  await expect(dialog.getByRole('timer')).toHaveText(/0[45]:\d\d/);
+  await expect(dialog.getByRole('timer')).toHaveText(/^(5:00|4:\d\d)$/);
   await expect(dialog.getByRole('button')).toHaveText([
-    '대기실 나가기',
-    '확인',
+    '면접 나가기',
+    '다시 연결하기',
   ]);
   // 끊긴 동안에도 대기실 화면이 남아 있다.
-  const participants = page.getByRole('region', { name: '참가자' });
+  const participants = page
+    .locator('section[aria-labelledby]')
+    .filter({ hasText: '참가자' });
   const self = participants.getByText('회원 (나)', { exact: true });
   const newParticipant = participants.getByText('새 참가자', { exact: true });
   await expect(self).toBeVisible();
   await expect(newParticipant).toHaveCount(0);
 
-  await dialog.getByRole('button', { name: '확인' }).click();
-  await expect(dialog).toBeHidden();
+  await dialog.getByRole('button', { name: '다시 연결하기' }).click();
+  await expect(dialog).toBeVisible();
   await expect(page.getByText('마이크 켜짐')).toBeVisible();
 
   await room.rejoin();
+  await expect(dialog).toBeHidden();
   // 재입장 완료 응답을 받은 뒤의 참가자 목록이 반영될 때까지 기다린다.
   await expect(newParticipant).toBeVisible();
   await expect(self).toBeVisible();
@@ -97,7 +102,7 @@ test('연결이 끊기면 대기실 위에 5분 안내를 띄우고, 확인으�
   await expect(page.getByText('마이크 켜짐')).toBeVisible();
 });
 
-test('연결이 끊긴 안내에서 대기실 나가기를 누르면 로비로 간다', async ({
+test('연결이 끊긴 안내에서 면접 나가기를 누르면 로비로 간다', async ({
   page,
 }) => {
   const room = await openWaitingRoom(page);
@@ -107,6 +112,6 @@ test('연결이 끊긴 안내에서 대기실 나가기를 누르면 로비로 �
   await page.route('**/api/v1/**', (route) =>
     route.fulfill({ json: { items: [] } }),
   );
-  await lostDialog(page).getByRole('button', { name: '대기실 나가기' }).click();
+  await lostDialog(page).getByRole('button', { name: '면접 나가기' }).click();
   await expect(page).toHaveURL(/\/lobby$/);
 });
