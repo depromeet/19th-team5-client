@@ -37,9 +37,11 @@ const chat = (
   messageId: string,
   senderNickname: string,
   text: string,
+  senderAvatarId: number | null = 1,
 ): LobbyChatItem => ({
   messageId,
   senderNickname,
+  senderAvatarId,
   text,
   sentAt: '2026-12-20T11:31:00.000Z',
 });
@@ -63,7 +65,7 @@ test('회원은 3D 로비 없이도 월드 채팅을 주고받고 끊긴 동안�
   await disableWebGL(page);
   await mockRoomAccess(page);
   let history = [
-    chat('41', '조용한 고래', '오늘 8시 디자인 방 같이 들어가실 분!'),
+    chat('41', '조용한 고래', '오늘 8시 디자인 방 같이 들어가실 분!', 2),
   ];
   const sockets: WebSocketRoute[] = [];
   const sent: unknown[] = [];
@@ -87,13 +89,19 @@ test('회원은 3D 로비 없이도 월드 채팅을 주고받고 끊긴 동안�
   const bar = page.getByRole('button', { name: '월드 채팅과 공지 펼치기' });
   await expect(bar).toContainText('11.21 (토) 02–04시 서버 점검이 있어요');
   await expect.poll(() => sockets.length).toBe(1);
-  const receive = (messageId: string, senderNickname: string, text: string) =>
+  const receive = (
+    messageId: string,
+    senderNickname: string,
+    text: string,
+    senderAvatar = '1',
+  ) =>
     sockets.at(-1)?.send(
       JSON.stringify({
         type: 'chat.message',
         payload: {
           messageId,
           senderNickname,
+          senderAvatar,
           text,
           createTime: '2026-12-20T11:32:00.000Z',
         },
@@ -101,7 +109,12 @@ test('회원은 3D 로비 없이도 월드 채팅을 주고받고 끊긴 동안�
     );
 
   // 접혀 있는 동안 받은 메시지는 읽지 않은 수로 알린다.
-  receive('42', '단단한 곰', '면접관 처음인데 질문 몇 개 준비하면 될까요?');
+  receive(
+    '42',
+    '단단한 곰',
+    '면접관 처음인데 질문 몇 개 준비하면 될까요?',
+    '2',
+  );
   await expect(bar.getByText('1', { exact: true })).toBeVisible();
   await bar.click();
   const panel = page.getByRole('region', { name: '월드 채팅' });
@@ -110,6 +123,17 @@ test('회원은 3D 로비 없이도 월드 채팅을 주고받고 끊긴 동안�
     /조용한 고래.*오늘 8시 디자인 방 같이 들어가실 분!/,
     /단단한 곰.*면접관 처음인데 질문 몇 개 준비하면 될까요\?/,
   ]);
+  const boy = '/images/signup/boyProfile.png';
+  const girl = '/images/signup/girlProfile.png';
+  const avatars = () =>
+    panel
+      .getByRole('listitem')
+      .locator('img')
+      .evaluateAll((images) =>
+        images.map((image) => image.getAttribute('src')),
+      );
+  // 이력은 숫자, 실시간 메시지는 문자열로 아바타가 온다.
+  await expect.poll(avatars).toEqual([girl, girl]);
   await expect(panel.getByRole('button', { name: /답장|신고/ })).toHaveCount(0);
 
   // 서버가 저장해 돌려준 뒤에 내 메시지가 목록에 들어간다.
@@ -153,7 +177,7 @@ test('회원은 3D 로비 없이도 월드 채팅을 주고받고 끊긴 동안�
   history = [
     ...history,
     chat('43', 'Member', '안녕하세요'),
-    chat('44', '느긋한 여우', '2부 질문 3개면 충분해요 :)'),
+    chat('44', '탈퇴한 사용자', '2부 질문 3개면 충분해요 :)', null),
   ];
   await sockets[0].close({ code: 1013 });
   await expect.poll(() => sockets.length, { timeout: 10000 }).toBe(2);
@@ -163,6 +187,8 @@ test('회원은 3D 로비 없이도 월드 채팅을 주고받고 끊긴 동안�
     /안녕하세요/,
     /2부 질문 3개면 충분해요/,
   ]);
+  // 탈퇴한 발신자는 기본 얼굴로 보여준다.
+  await expect.poll(avatars).toEqual([girl, girl, boy, boy]);
 
   await panel.getByRole('button', { name: '전체 보기' }).click();
   const dialog = page.getByRole('dialog', { name: '월드 채팅과 공지' });

@@ -3,6 +3,8 @@ import type { BrowserContext, Page, WebSocketRoute } from '@playwright/test';
 export type LobbyChatItem = {
   messageId: string;
   senderNickname: string;
+  /** 탈퇴한 발신자는 null */
+  senderAvatarId: number | null;
   text: string;
   sentAt: string;
 };
