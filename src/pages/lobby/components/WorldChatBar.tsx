@@ -27,11 +27,9 @@ import { noticeBannerQuery, noticesQuery } from '@/queries/noticeQueries';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import { visuallyHidden } from '@/styles/a11y.css';
+import { avatarProfileImage } from '@/utils/avatarImage';
 import { toSingleLineChat } from '@/utils/worldChatText';
 import * as s from './WorldChatBar.css';
-
-/** 서버가 아직 아바타를 주지 않아 모든 메시지에 같은 프로필을 쓴다. */
-const messageAvatar = '/images/signup/boyProfile.png';
 
 const previewMessages = [
   {
@@ -245,7 +243,11 @@ export function WorldChatBar({
     <ul className={s.messages}>
       {chat.messages.map((message) => (
         <li key={message.messageId} className={s.message}>
-          <img src={messageAvatar} className={s.avatar} alt='' />
+          <img
+            src={avatarProfileImage(message.senderAvatarId)}
+            className={s.avatar}
+            alt=''
+          />
           <div>
             <small>
               {message.senderNickname}

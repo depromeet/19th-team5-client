@@ -65,7 +65,7 @@ export function useWorldChat(
     const unsubscribers = [
       connection.subscribe('lobby.presence', setPresence),
       connection.subscribe('chat.message', (payload) => {
-        const message = toChatMessage(payload, 'createTime');
+        const message = toChatMessage(payload, 'socket');
         if (message) receive(message);
       }),
       connection.subscribe('chat.error', (payload) => {
