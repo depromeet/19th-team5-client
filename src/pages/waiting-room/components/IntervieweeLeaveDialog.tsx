@@ -1,6 +1,9 @@
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
 import * as styles from '@/pages/interview-room/components/LeaveInterviewDialog.css';
+import * as shared from './RoomDialog.css';
+
+import { RoomDialogLabel, RoomDialogPanel } from './RoomDialogArt';
 
 type IntervieweeLeaveDialogProps = {
   isOpen: boolean;
@@ -20,33 +23,34 @@ export function IntervieweeLeaveDialog({
   return (
     <Dialog
       isOpen={isOpen}
-      onCancel={(event) => {
-        // Esc는 계속하기와 같게 다룬다. 닫힘은 isOpen으로만 정한다.
-        event.preventDefault();
-        onContinue();
-      }}
+      className={
+        isOnDemandRoom
+          ? shared.leaveDialog
+          : `${shared.leaveDialog} ${shared.designed}`
+      }
     >
-      <Dialog.Header className={styles.centeredText}>
-        면접을 나갈까요?
+      <Dialog.Header className={shared.title}>
+        <RoomDialogLabel name='leave-title'>면접을 나갈까요?</RoomDialogLabel>
       </Dialog.Header>
-      <Dialog.Description className={styles.centeredText}>
+      <Dialog.Description className={shared.description}>
         {isOnDemandRoom ? (
           '지금 나가도 면접이 끝나기 전까지 다시 들어올 수 있어요.'
         ) : (
-          <>
+          <RoomDialogLabel name='leave-description'>
             지금 나가면 이번 면접은 모두 취소돼요.
             <br />쓴 면접권은 돌아오지 않고 경고가 1회 쌓여요.
-          </>
+          </RoomDialogLabel>
         )}
       </Dialog.Description>
       <Dialog.Footer className={styles.actions}>
         <Button variant='secondary' size='large' onClick={onContinue}>
-          계속하기
+          <RoomDialogLabel name='leave-continue'>계속하기</RoomDialogLabel>
         </Button>
         <Button variant='danger' size='large' onClick={onLeave}>
-          나가기
+          <RoomDialogLabel name='leave-exit'>나가기</RoomDialogLabel>
         </Button>
       </Dialog.Footer>
+      {!isOnDemandRoom && <RoomDialogPanel kind='leave' />}
     </Dialog>
   );
 }

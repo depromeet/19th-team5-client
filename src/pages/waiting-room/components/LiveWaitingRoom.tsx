@@ -6,13 +6,13 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import type { MemberReservation } from '@/apis/reservationApi';
 import { Button } from '@/components/common/Button';
 import { CountDown } from '@/components/common/CountDown';
 import { iconButton } from '@/components/common/IconButton.css';
 import { MicButton } from '@/components/common/MicButton';
-import { interviewPaths, myPagePaths } from '@/constants/common/paths';
+import { interviewPaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
 import {
   type emptyRoom,
@@ -27,10 +27,7 @@ import {
 import { npc, npcQuestions } from '@/mocks/waiting-room/npc';
 import { useRecordingConsentStore } from '@/stores/waiting-room/recordingConsentStore';
 import type { Participant } from '@/types/waiting-room/participant';
-import {
-  allowLobbyExit,
-  allowScheduleExit,
-} from '@/utils/interviewRoomMiddleware';
+import { allowLobbyExit } from '@/utils/interviewRoomMiddleware';
 import { isLegacyDemo, isOnDemand, roomTimestamp } from '@/utils/memberBooking';
 import { memberWaitingRoomDuration } from '@/utils/reservation';
 import * as styles from '../WaitingRoomPage.css';
@@ -56,6 +53,8 @@ export function LiveWaitingRoom({
   isMicChecked,
   onMicChecked,
   isReconnecting,
+  confirmingExit,
+  onExit,
   voice,
 }: {
   roomId: string;
@@ -67,6 +66,8 @@ export function LiveWaitingRoom({
   isMicChecked: boolean;
   onMicChecked: () => void;
   isReconnecting: boolean;
+  confirmingExit: boolean;
+  onExit: () => void;
   voice: RoomVoiceState;
 }) {
   const isInterviewer = self.role === 'INTERVIEWER';
@@ -173,7 +174,9 @@ export function LiveWaitingRoom({
       remainingSeconds={seconds}
       positions={room.positions}
       onMove={(move) => send('space.move', move)}
-      isRoomFocused={!starting && !isReconnecting && panel === null}
+      isRoomFocused={
+        !starting && !isReconnecting && !confirmingExit && panel === null
+      }
       openNpc={() => setPanel('practice')}
       countdown={
         starting ? (
@@ -183,14 +186,14 @@ export function LiveWaitingRoom({
         ) : undefined
       }
     >
-      <Link
+      <button
+        type='button'
         className={`${iconButton({ variant: 'filled', size: 'large' })} ${styles.memberExit}`}
-        to={myPagePaths.schedule}
-        onClick={allowScheduleExit}
-        aria-label='내 예약으로 나가기'
+        onClick={onExit}
+        aria-label='면접 나가기'
       >
         <IconBracketLeftArrowRightLine />
-      </Link>
+      </button>
       {!starting && (
         <>
           <div className={styles.memberDock}>

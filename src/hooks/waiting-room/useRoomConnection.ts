@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { apiClient } from '@/apis/client';
 import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 
@@ -27,6 +27,7 @@ const entryRetryLimit = 3;
 const maxRetryDelay = 10_000;
 
 export function useRoomConnection(roomId: string, free = false) {
+  const leaveAction = useRef(() => {});
   const isFreeRoom = useEffectEvent(() => free);
   const [state, setState] = useState<ConnectionState>('connecting');
 
@@ -170,7 +171,8 @@ export function useRoomConnection(roomId: string, free = false) {
 
     setState('connecting');
     void connect();
-    return () => {
+    function leave() {
+      if (controller.signal.aborted) return;
       controller.abort();
       window.clearTimeout(timer);
       if (!socket) return;
@@ -178,8 +180,15 @@ export function useRoomConnection(roomId: string, free = false) {
       if (joined && socket.readyState === WebSocket.OPEN)
         socket.send(JSON.stringify({ type: 'room.leave' }));
       socket.close();
-    };
+    }
+    leaveAction.current = leave;
+    return leave;
   }, [roomId]);
 
-  return { state, room, channel: state === 'joined' ? channel : null };
+  return {
+    state,
+    room,
+    leave: () => leaveAction.current(),
+    channel: state === 'joined' ? channel : null,
+  };
 }

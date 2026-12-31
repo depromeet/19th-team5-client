@@ -203,7 +203,12 @@ test.describe('관리자 자유방', () => {
       .getByRole('dialog', { name: '작성한 질문은 저장돼요' })
       .getByRole('button', { name: '대기실로 돌아가기' })
       .click();
-    await page.getByRole('link', { name: '내 예약으로 나가기' }).click();
+    await page.getByRole('button', { name: '면접 나가기' }).click();
+    const leave = page.getByRole('dialog', { name: '면접을 나갈까요?' });
+    await expect(leave).not.toContainText('경고');
+    await leave.getByRole('button', { name: '나가기', exact: true }).click();
+    await expect(page).toHaveURL('/lobby');
+    await page.goto('/my-page/schedule');
     await expect(page.getByRole('link', { name: '재입장' })).toBeVisible();
     await page.reload();
     await page.getByRole('link', { name: '재입장' }).click();

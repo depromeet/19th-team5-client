@@ -1,6 +1,11 @@
 import { IconBracketLeftArrowRightLine } from '@karrotmarket/react-monochrome-icon';
-import { useEffect, useLayoutEffect, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  Navigate,
+  useBeforeUnload,
+  useBlocker,
+  useNavigate,
+} from 'react-router';
 import { Button } from '@/components/common/Button';
 import { iconButton } from '@/components/common/IconButton.css';
 import { interviewPaths, myPagePaths } from '@/constants/common/paths';
@@ -14,10 +19,9 @@ import { useAuthStore } from '@/stores/authStore';
 import { visuallyHidden } from '@/styles/a11y.css';
 import {
   allowLobbyExit,
-  allowScheduleExit,
   rememberRoomAccess,
 } from '@/utils/interviewRoomMiddleware';
-import { isOnDemand } from '@/utils/memberBooking';
+import { isLegacyDemo, isOnDemand } from '@/utils/memberBooking';
 import { InterviewCanceled } from './InterviewCanceled';
 import { IntervieweeLeaveDialog } from './IntervieweeLeaveDialog';
 import { LiveInterview } from './LiveInterview';
@@ -63,11 +67,12 @@ function ConnectedRoom({
   const navigate = useNavigate();
   const { booking, capacity, isLoading } = useMemberRoomBooking(roomId);
   const free = !!booking && isOnDemand(booking.room);
-  const { state, room, channel } = useRoomConnection(roomId, free);
+  const { state, room, channel, leave } = useRoomConnection(roomId, free);
   const stage = room.interview?.stage;
   const running = stage === 'SEATING' || stage === 'INTERVIEWING';
   const [isMicChecked, setIsMicChecked] = useState(false);
-  const [isLeaveDialogOpen, setIsLeaveDialogOpen] = useState(false);
+  const [exitRequested, setExitRequested] = useState(false);
+  const leaving = useRef(false);
   const [hasAutoJoinedVoice, setHasAutoJoinedVoice] = useState(false);
   // 자유방은 진행 중에도 출석할 수 있다. 대기실이 닫혀도 완료 신호를 보내고 재접속 시 재전송한다.
   const attendanceChannel =
@@ -103,6 +108,42 @@ function ConnectedRoom({
   const hasSheet =
     self?.role === 'INTERVIEWER' && stage === 'INTERVIEWING' && !!channel;
   const isFinished = stage === 'FINISHED';
+  const active =
+    !!self && (stage === 'WAITING' || running) && state === 'joined';
+  const unrestricted = free || (!!booking && isLegacyDemo(booking.room));
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      active &&
+      !leaving.current &&
+      currentLocation.pathname !== nextLocation.pathname,
+  );
+  useBeforeUnload((event) => {
+    if (!active || leaving.current) return;
+    event.preventDefault();
+    event.returnValue = true;
+  });
+
+  function cancelExit() {
+    setExitRequested(false);
+    if (blocker.state === 'blocked') blocker.reset();
+  }
+  function confirmExit() {
+    if (leaving.current) return;
+    leaving.current = true;
+    cancelExit();
+    leave();
+    allowLobbyExit();
+    void navigate(interviewPaths.lobbyHome, { replace: true });
+  }
+  const confirmOpen = active && (exitRequested || blocker.state === 'blocked');
+  const dialog = confirmOpen && (
+    <IntervieweeLeaveDialog
+      isOpen
+      isOnDemandRoom={unrestricted}
+      onContinue={cancelExit}
+      onLeave={confirmExit}
+    />
+  );
   if (state === 'login') return <Navigate to='/login' replace />;
   if (stage === 'CANCELED') {
     return (
@@ -143,18 +184,23 @@ function ConnectedRoom({
     (channel || isReconnecting)
   ) {
     return (
-      <LiveWaitingRoom
-        roomId={roomId}
-        booking={booking}
-        capacity={capacity}
-        room={room}
-        self={self}
-        channel={channel}
-        isMicChecked={isMicChecked}
-        onMicChecked={() => setIsMicChecked(true)}
-        isReconnecting={isReconnecting}
-        voice={voice}
-      />
+      <>
+        <LiveWaitingRoom
+          confirmingExit={confirmOpen}
+          onExit={() => setExitRequested(true)}
+          roomId={roomId}
+          booking={booking}
+          capacity={capacity}
+          room={room}
+          self={self}
+          channel={channel}
+          isMicChecked={isMicChecked}
+          onMicChecked={() => setIsMicChecked(true)}
+          isReconnecting={isReconnecting}
+          voice={voice}
+        />
+        {dialog}
+      </>
     );
   }
   if (!inInterview) {
@@ -182,6 +228,7 @@ function ConnectedRoom({
       />
       {channel && (
         <LiveInterview
+          confirmingExit={confirmOpen}
           room={room}
           channel={channel}
           roomId={roomId}
@@ -196,44 +243,20 @@ function ConnectedRoom({
         </Button>
       )}
       {/* 면접이 끝나면 면접자는 종료 카드의 로비로 돌아가기로 나간다. */}
-      {!isFinished && isInterviewee && (
-        <>
-          <button
-            type='button'
-            aria-label='면접 나가기'
-            className={[
-              iconButton({ variant: 'filled', size: 'large' }),
-              styles.exit,
-            ].join(' ')}
-            onClick={() => setIsLeaveDialogOpen(true)}
-          >
-            <IconBracketLeftArrowRightLine aria-hidden='true' />
-          </button>
-          {/* 화면을 떠나면 연결을 닫으며 서버에 room.leave를 보낸다. */}
-          <IntervieweeLeaveDialog
-            isOpen={isLeaveDialogOpen}
-            isOnDemandRoom={free}
-            onContinue={() => setIsLeaveDialogOpen(false)}
-            onLeave={() => {
-              allowLobbyExit();
-              void navigate(interviewPaths.lobbyHome, { replace: true });
-            }}
-          />
-        </>
-      )}
-      {!isFinished && !isInterviewee && !hasSheet && (
-        <Link
-          to={myPagePaths.schedule}
-          onClick={allowScheduleExit}
-          aria-label='내 예약으로 나가기'
+      {!isFinished && !hasSheet && (
+        <button
+          type='button'
+          aria-label='면접 나가기'
           className={[
             iconButton({ variant: 'filled', size: 'large' }),
             styles.exit,
           ].join(' ')}
+          onClick={() => setExitRequested(true)}
         >
           <IconBracketLeftArrowRightLine aria-hidden='true' />
-        </Link>
+        </button>
       )}
+      {dialog}
     </main>
   );
 }

@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from './support/contract.ts';
 import { installFakeMicrophone } from './support/fakeMicrophone.ts';
-import { mockRoomAccess } from './support/memberRoom.ts';
+import { mockRoomAccess, passMicTest } from './support/memberRoom.ts';
 import { disableWebGL } from './support/webgl.ts';
 
 const roomPath = '/interviews/31/waiting-room';
@@ -92,6 +92,67 @@ test('출석한 면접자는 다른 주소를 직접 열어도 진행 중인 면
   expect(problems).toEqual([]);
 });
 
+test('개방 시간에 낯선 주소를 열어도 대기실로 가고, 직접 나가기는 한 번만 허용한다', async ({
+  page,
+}) => {
+  const { booking, room, problems } = await setup(page);
+  await page.clock.setFixedTime(new Date(startsAt));
+  booking.status = 'RESERVED';
+  room.status = 'WAITING';
+  await page.goto('/outside?from=link');
+  await expect(page).toHaveURL(roomPath);
+  await passMicTest(page);
+  const exit = page.getByRole('button', { name: '면접 나가기' });
+  await exit.click();
+  const dialog = page.getByRole('dialog', { name: '면접을 나갈까요?' });
+  await dialog.getByRole('button', { name: '계속하기' }).click();
+  await expect(page).toHaveURL(roomPath);
+  await exit.click();
+  await dialog.getByRole('button', { name: '나가기', exact: true }).click();
+  await expect(page).toHaveURL('/lobby');
+  await page.goto('/my-page/questions');
+  await expect(page).toHaveURL(roomPath);
+  expect(problems).toEqual([]);
+});
+
+test('직접 퇴장한 면접자가 4분 뒤 다른 주소를 열면 복귀하고 서버에서 노쇼가 확정되면 복귀하지 않는다', async ({
+  page,
+}) => {
+  const { booking, messages, problems } = await setup(page);
+  await page.goto(schedule);
+  await expect(page).toHaveURL(roomPath);
+  const exit = async () => {
+    await page.getByRole('button', { name: '면접 나가기' }).click();
+    const dialog = page.getByRole('dialog', { name: '면접을 나갈까요?' });
+    await expect(dialog.getByRole('button')).toHaveText(['계속하기', '나가기']);
+    await dialog.getByRole('button', { name: '나가기', exact: true }).click();
+    await expect(page).toHaveURL('/lobby');
+  };
+  await exit();
+  await expect
+    .poll(() => messages.filter((type) => type === 'room.leave'))
+    .toHaveLength(1);
+  await page.clock.setFixedTime(new Date('2026-12-30T10:29:00+09:00'));
+  await page.goto('/my-page/questions');
+  await expect(page).toHaveURL(roomPath);
+  await expect(
+    page.getByRole('heading', { name: '면접 진행 중' }),
+  ).toBeAttached();
+  await exit();
+  await expect
+    .poll(() => messages.filter((type) => type === 'room.leave'))
+    .toHaveLength(2);
+  await page.clock.setFixedTime(new Date('2026-12-30T10:34:01+09:00'));
+  booking.status = 'NO_SHOW';
+  await page.goto(schedule);
+  await expect(
+    page.getByRole('heading', { name: '면접 스케줄' }),
+  ).toBeVisible();
+  expect(messages.filter((type) => type === 'room.join')).toHaveLength(2);
+  expect(messages.filter((type) => type === 'room.leave')).toHaveLength(2);
+  expect(problems).toEqual([]);
+});
+
 test('예약 시간 밖, 첫 입장 마감, 노쇼, 취소, 종료 및 자유방은 강제 이동하지 않는다', async ({
   page,
 }) => {
@@ -143,6 +204,48 @@ test('면접 중 다른 방 주소로 접속해도 본인 방으로 이동하며
     page.getByRole('heading', { name: '면접 스케줄' }),
   ).toBeVisible();
   await expect(page).toHaveURL(schedule);
+  expect(problems).toEqual([]);
+});
+
+test('브라우저 뒤로가기를 해도 면접 중 연결과 방이 유지된다', async ({
+  page,
+}) => {
+  const { booking, room, messages, problems } = await setup(page);
+  room.status = 'WAITING';
+  booking.status = 'RESERVED';
+  await page.clock.setFixedTime(new Date('2026-12-30T09:59:59+09:00'));
+  await page.goto(schedule);
+  await expect(
+    page.getByRole('heading', { name: '면접 스케줄' }),
+  ).toBeVisible();
+  room.status = 'IN_PROGRESS';
+  booking.status = 'ATTENDED';
+  await page.clock.setFixedTime(new Date('2026-12-30T10:25:00+09:00'));
+  await page.getByRole('link', { name: '내 질문 보관함' }).click();
+  await expect(page).toHaveURL(roomPath);
+  await expect(
+    page.getByRole('heading', { name: '면접 진행 중' }),
+  ).toBeAttached();
+  await page.getByRole('button', { name: '면접 나가기' }).click();
+  await page.getByRole('button', { name: '나가기', exact: true }).click();
+  await expect(page).toHaveURL('/lobby');
+  await page.getByRole('button', { name: /예약된 면접 펼치기/ }).click();
+  await page.getByRole('button', { name: '재입장' }).click();
+  await expect(page).toHaveURL(roomPath);
+  await expect(
+    page.getByRole('heading', { name: '면접 진행 중' }),
+  ).toBeAttached();
+  await page.goBack();
+  const dialog = page.getByRole('dialog', { name: '면접을 나갈까요?' });
+  await expect(dialog).toContainText('지금 나가면 이번 면접은 모두 취소돼요.');
+  await dialog.getByRole('button', { name: '계속하기' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(roomPath);
+  await expect(
+    page.getByRole('heading', { name: '면접 진행 중' }),
+  ).toBeAttached();
+  expect(messages.filter((m) => m === 'room.join')).toHaveLength(2);
+  expect(messages.filter((m) => m === 'room.leave')).toHaveLength(1);
   expect(problems).toEqual([]);
 });
 

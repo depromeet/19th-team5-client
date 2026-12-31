@@ -12,6 +12,7 @@ const stages: Record<string, string> = {
   FINISHED: '면접 종료',
 };
 export function LiveInterview({
+  confirmingExit,
   room,
   channel,
   roomId,
@@ -21,6 +22,7 @@ export function LiveInterview({
 }: {
   room: typeof emptyRoom;
   channel: WebSocket;
+  confirmingExit: boolean;
   roomId: string;
   capacity: number | undefined;
   free: boolean;
@@ -53,6 +55,7 @@ export function LiveInterview({
   }
   return (
     <LiveInterviewRoom
+      confirmingExit={confirmingExit}
       roomId={roomId}
       capacity={capacity}
       free={free}
