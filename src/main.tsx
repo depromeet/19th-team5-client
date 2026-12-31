@@ -1,6 +1,5 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from '@/App';
 import { restoreAuth } from '@/apis/authApi';
 import { sessionKey } from '@/apis/client';
 import '@/styles/global.css';
@@ -29,6 +28,8 @@ async function start() {
     );
     return;
   }
+  // 라우터의 첫 미들웨어가 실행되기 전에 로그인 정보를 복구한다.
+  const { App } = await import('@/App');
   root.render(
     <StrictMode>
       <App />

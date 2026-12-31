@@ -77,7 +77,7 @@ test('opens the reserved room, reconnects with a fresh ticket and leaves', async
     });
   });
   await page.goto('/reservations/mine');
-  await page.getByRole('link', { name: '대기실 입장' }).click();
+  await expect(page).toHaveURL('/interviews/31/waiting-room');
   await expect(page.getByRole('status')).toHaveText('대기실에 입장했어요.');
   await page.getByRole('link', { name: '내 예약으로 나가기' }).click();
   await expect

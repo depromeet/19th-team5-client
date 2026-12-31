@@ -66,6 +66,8 @@ test('가로 화면에서 로비 안내가 예약을 막고 닫은 뒤에는 다
   await expect(skip).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
+  // 로비 안내를 요청한 이전 탐색 상태가 교체된 뒤 새로고침한다.
+  await page.waitForFunction(() => !history.state?.usr?.lobbyTutorial);
   await page.reload();
   await page.getByRole('button', { name: '면접방 예약' }).click();
   await expect(page).toHaveURL('/lobby/booking');

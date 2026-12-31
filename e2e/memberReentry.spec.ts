@@ -9,7 +9,7 @@ const now = new Date('2026-12-25T14:00:00Z');
 const opens = new Date(now.getTime() - 15 * 60_000).toISOString();
 const end = new Date(now.getTime() + 35 * 60_000).toISOString();
 
-test('정규방 출석 후 로비와 스케줄의 재입장을 유지하고 완료/노쇼에는 숨긴다', async ({
+test('출석한 정규방은 로비와 스케줄에서 자동 복귀하고 종료와 입장 마감 후에는 이동하지 않는다', async ({
   page,
 }) => {
   await mockRoomAccess(page);
@@ -41,23 +41,27 @@ test('정규방 출석 후 로비와 스케줄의 재입장을 유지하고 완�
       },
     }),
   );
-  await page.goto('/my-page/schedule');
-  await expect(page.getByRole('link', { name: '재입장' })).toHaveAttribute(
-    'href',
-    '/interviews/45/waiting-room',
-  );
-  await expect(
-    page.getByRole('article').filter({ hasText: '정규방 QA' }),
-  ).not.toContainText('진행 완료');
-  await page.goto('/lobby');
-  await page.getByRole('button', { name: /예약된 면접 펼치기/ }).click();
-  await expect(page.getByRole('button', { name: '재입장' })).toBeEnabled();
-  roomStatus = 'IN_PROGRESS';
-  await page.goto('/my-page/schedule');
-  await expect(page.getByRole('link', { name: '재입장' })).toBeVisible();
-  await expect(page.getByText(/정규방 QA · 진행 중/)).toBeVisible();
+  await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {
+    ws.onMessage((raw) => {
+      const message = JSON.parse(String(raw));
+      expect(message.type).toBe('room.join');
+      expect(message.payload.interviewId).toBe('45');
+      ws.send(
+        JSON.stringify({
+          type: 'room.joined',
+          payload: { participantId: 'me' },
+        }),
+      );
+    });
+  });
+  for (const path of ['/my-page/schedule', '/lobby', '/my-page/schedule']) {
+    await page.goto(path);
+    await expect(page).toHaveURL('/interviews/45/waiting-room');
+    await expect(page.getByRole('status')).toHaveText('대기실에 입장했어요.');
+    if (path === '/lobby') roomStatus = 'IN_PROGRESS';
+  }
   roomStatus = 'FINISHED';
-  await page.reload();
+  await page.goto('/my-page/schedule');
   await expect(page.getByText('예약된 면접이 없습니다')).toBeVisible();
   await expect(page.getByRole('link', { name: '재입장' })).toHaveCount(0);
   roomStatus = 'WAITING';

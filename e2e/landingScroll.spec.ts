@@ -64,6 +64,7 @@ test('짧게 스크롤하거나 섹션을 지나치면 이전 위치로 끌려�
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
+  await expect(page.locator('#top')).toBeInViewport();
   await page.mouse.move(640, 400);
 
   const scrollY = () => page.evaluate(() => window.scrollY);

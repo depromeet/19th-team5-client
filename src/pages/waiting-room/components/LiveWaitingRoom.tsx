@@ -12,7 +12,7 @@ import { Button } from '@/components/common/Button';
 import { CountDown } from '@/components/common/CountDown';
 import { iconButton } from '@/components/common/IconButton.css';
 import { MicButton } from '@/components/common/MicButton';
-import { interviewPaths, reservationPaths } from '@/constants/common/paths';
+import { interviewPaths, myPagePaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
 import {
   type emptyRoom,
@@ -27,6 +27,10 @@ import {
 import { npc, npcQuestions } from '@/mocks/waiting-room/npc';
 import { useRecordingConsentStore } from '@/stores/waiting-room/recordingConsentStore';
 import type { Participant } from '@/types/waiting-room/participant';
+import {
+  allowLobbyExit,
+  allowScheduleExit,
+} from '@/utils/interviewRoomMiddleware';
 import { isLegacyDemo, isOnDemand, roomTimestamp } from '@/utils/memberBooking';
 import { memberWaitingRoomDuration } from '@/utils/reservation';
 import * as styles from '../WaitingRoomPage.css';
@@ -181,7 +185,8 @@ export function LiveWaitingRoom({
     >
       <Link
         className={`${iconButton({ variant: 'filled', size: 'large' })} ${styles.memberExit}`}
-        to={reservationPaths.mine}
+        to={myPagePaths.schedule}
+        onClick={allowScheduleExit}
         aria-label='내 예약으로 나가기'
       >
         <IconBracketLeftArrowRightLine />
@@ -293,7 +298,10 @@ export function LiveWaitingRoom({
       {isReconnecting && !isLostNoticeClosed && (
         <ConnectionLostDialog
           rejoinSeconds={free ? undefined : rejoinGraceSeconds}
-          onLeave={() => navigate(interviewPaths.lobbyHome)}
+          onLeave={() => {
+            allowLobbyExit();
+            void navigate(interviewPaths.lobbyHome);
+          }}
           onConfirm={() => setIsLostNoticeClosed(true)}
         />
       )}

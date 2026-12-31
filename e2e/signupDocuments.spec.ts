@@ -43,6 +43,8 @@ test('retries an interrupted signup without duplicating saved documents', async 
     if (path.endsWith('/signup') || path.endsWith('/reissue'))
       return route.fulfill({ json: { accessToken: 'test' } });
     expect(req.headers().authorization).toBe('Bearer test');
+    if (path === '/api/v1/reservations' && req.method() === 'GET')
+      return route.fulfill({ json: { items: [] } });
     if (path.endsWith('/members/me')) return route.fulfill({ json: member });
     if (path.endsWith('/onboarding')) {
       requests.push('onboarding');

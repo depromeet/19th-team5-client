@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { createBrowserRouter, Navigate } from 'react-router';
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 import { ReviewLoadState } from '@/components/review/ReviewLoadState';
 import {
   interviewPaths,
@@ -30,10 +30,11 @@ import { SignupLayout } from '@/pages/signup/SignupLayout';
 import { TutorialPage } from '@/pages/tutorial/TutorialPage';
 import { WaitingRoomPage } from '@/pages/waiting-room/WaitingRoomPage';
 import { queryClient } from '@/queries/queryClient';
+import { interviewRoomMiddleware } from '@/utils/interviewRoomMiddleware';
 
 const bookingRedirect = <Navigate to={reservationPaths.booking} replace />;
 
-export const router = createBrowserRouter([
+const routes: RouteObject[] = [
   { path: '/', Component: HomePage },
   { path: '/login', Component: LoginPage },
   { path: '/forgot-password', Component: ForgotPasswordPage },
@@ -128,5 +129,21 @@ export const router = createBrowserRouter([
           .ReceivedReviewPage,
     },
     HydrateFallback: ReviewLoadState,
+  },
+  // 등록되지 않은 경로도 미들웨어를 거친다. 대상 예약이 없으면 기존 404로 처리한다.
+  {
+    path: '*',
+    loader: () => {
+      throw new Response(null, { status: 404, statusText: 'Not Found' });
+    },
+  },
+];
+
+export const router = createBrowserRouter([
+  {
+    path: '/',
+    middleware: [interviewRoomMiddleware],
+    HydrateFallback: () => null,
+    children: routes,
   },
 ]);

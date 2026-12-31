@@ -19,7 +19,10 @@ test('로비 캐릭터 조회 실패 시 팝업을 유지하고 실패한 요청
     return route.fallback();
   });
   await page.route('**/api/v1/reservations', async (route) => {
-    if (++bookings === 1) return route.fulfill({ status: 503, json: {} });
+    // 미들웨어에 캐시가 남지 않도록 첫 조회에서 권한 오류를 반환하고, 로비 조회는 일시 실패시킨다.
+    bookings++;
+    if (bookings === 1) return route.fulfill({ status: 403, json: {} });
+    if (bookings === 2) return route.fulfill({ status: 503, json: {} });
     await retry;
     return route.fallback();
   });
@@ -40,7 +43,7 @@ test('로비 캐릭터 조회 실패 시 팝업을 유지하고 실패한 요청
     resume?.();
   }
   await expect(dialog).toHaveCount(0);
-  expect(bookings).toBe(2);
+  expect(bookings).toBe(3);
   expect(members).toBe(before);
 });
 

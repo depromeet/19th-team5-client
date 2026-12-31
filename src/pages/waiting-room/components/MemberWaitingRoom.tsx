@@ -1,5 +1,5 @@
 import { IconBracketLeftArrowRightLine } from '@karrotmarket/react-monochrome-icon';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { iconButton } from '@/components/common/IconButton.css';
@@ -12,6 +12,11 @@ import { useRoomConnection } from '@/hooks/waiting-room/useRoomConnection';
 import { useRoomVoice } from '@/hooks/waiting-room/useRoomVoice';
 import { useAuthStore } from '@/stores/authStore';
 import { visuallyHidden } from '@/styles/a11y.css';
+import {
+  allowLobbyExit,
+  allowScheduleExit,
+  rememberRoomAccess,
+} from '@/utils/interviewRoomMiddleware';
 import { isOnDemand } from '@/utils/memberBooking';
 import { InterviewCanceled } from './InterviewCanceled';
 import { IntervieweeLeaveDialog } from './IntervieweeLeaveDialog';
@@ -71,9 +76,17 @@ function ConnectedRoom({
     if (isMicChecked && attendanceChannel?.readyState === WebSocket.OPEN)
       attendanceChannel.send(JSON.stringify({ type: 'room.completeMicCheck' }));
   }, [attendanceChannel, isMicChecked]);
-  useEffect(() => {
-    if (stage === 'FINISHED' && booking) rememberFinishedInterview(booking);
-  }, [stage, booking]);
+  useLayoutEffect(() => {
+    if (!booking) return;
+    if (stage === 'FINISHED') rememberFinishedInterview(booking);
+    if (
+      stage === 'CANCELED' ||
+      stage === 'FINISHED' ||
+      ['noShow', 'closed', 'replaced', 'forbidden', 'login'].includes(state)
+    )
+      rememberRoomAccess(booking, false);
+    else if (state === 'joined') rememberRoomAccess(booking, true);
+  }, [stage, booking, state]);
 
   const self = room.participants.find((p) => p.participantId === room.selfId);
   // 서버 계약상 FINISHED/CANCELED에 도달하면 음성 연결을 즉시 정리한다.
@@ -201,15 +214,17 @@ function ConnectedRoom({
             isOpen={isLeaveDialogOpen}
             isOnDemandRoom={free}
             onContinue={() => setIsLeaveDialogOpen(false)}
-            onLeave={() =>
-              navigate(interviewPaths.lobbyHome, { replace: true })
-            }
+            onLeave={() => {
+              allowLobbyExit();
+              void navigate(interviewPaths.lobbyHome, { replace: true });
+            }}
           />
         </>
       )}
       {!isFinished && !isInterviewee && !hasSheet && (
         <Link
           to={myPagePaths.schedule}
+          onClick={allowScheduleExit}
           aria-label='내 예약으로 나가기'
           className={[
             iconButton({ variant: 'filled', size: 'large' }),
