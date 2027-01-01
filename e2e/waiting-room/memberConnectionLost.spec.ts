@@ -61,7 +61,7 @@ async function openWaitingRoom(page: Page) {
 const lostDialog = (page: Page) =>
   page.getByRole('dialog', { name: '앗, 연결이 끊겼어요' });
 
-test('연결이 끊기면 대기실 위에 5분 안내를 띄우고, 다시 연결을 눌러 복구되면 그대로 이어간다', async ({
+test('출석한 대기실에서는 타이머 없이 출석 유지 안내를 띄우고 다시 연결하면 그대로 이어간다', async ({
   page,
 }) => {
   const room = await openWaitingRoom(page);
@@ -70,11 +70,9 @@ test('연결이 끊기면 대기실 위에 5분 안내를 띄우고, 다시 연�
 
   await room.drop();
   const dialog = lostDialog(page);
-  await expect(dialog).toContainText(
-    '5분동안 연결되지 않을 시 면접이 중도포기로 간주됩니다.',
-  );
-  await expect(dialog).toContainText('다시 들어올 수 있는 시간');
-  await expect(dialog.getByRole('timer')).toHaveText(/^(5:00|4:\d\d)$/);
+  await expect(dialog).toContainText('대기 중에는 출석이 유지돼요.');
+  await expect(dialog).not.toContainText('중도포기');
+  await expect(dialog.getByRole('timer')).toHaveCount(0);
   await expect(dialog.getByRole('button')).toHaveText([
     '면접 나가기',
     '다시 연결하기',

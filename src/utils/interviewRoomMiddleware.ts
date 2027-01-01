@@ -93,6 +93,15 @@ function roomTarget(bookings: MemberReservation[]) {
   return interviewPaths.waitingRoom(String(booking.room.id));
 }
 
+export class ReservationLookupError extends Error {}
+
+function isTemporaryFailure(error: unknown) {
+  const { status } = getApiErrorInfo(error);
+  return (
+    status === undefined || status === 408 || status === 429 || status >= 500
+  );
+}
+
 export const interviewRoomMiddleware: MiddlewareFunction = async ({
   url,
   request,
@@ -105,29 +114,29 @@ export const interviewRoomMiddleware: MiddlewareFunction = async ({
   const cached = queryClient.getQueryData<MemberReservation[]>(queryKey);
   if (cached && roomTarget(cached) === url.pathname) return;
 
-  const bookings = await queryClient
-    .fetchQuery({
+  const isCurrent = () =>
+    !request.signal.aborted && useAuthStore.getState().email === email;
+  let bookings: MemberReservation[];
+  try {
+    bookings = await queryClient.fetchQuery({
       queryKey,
       networkMode: 'always',
       queryFn: ({ signal }) => listReservations(signal),
-      // 예약을 확인하지 못한 순간에도 다른 주소를 먼저 열거나 별도 확인창을 띄우지 않는다.
-      retry: (_, error) => {
-        if (request.signal.aborted || useAuthStore.getState().email !== email)
-          return false;
-        if (cached && roomTarget(cached)) return false;
-        const { status } = getApiErrorInfo(error);
-        return (
-          status === undefined ||
-          status === 408 ||
-          status === 429 ||
-          status >= 500
-        );
-      },
-      retryDelay: (count) => Math.min(1000 * 2 ** count, 10_000),
-    })
-    .catch(() => undefined);
-  if (request.signal.aborted || useAuthStore.getState().email !== email) return;
+      retry: (count, error) =>
+        count < 2 &&
+        isCurrent() &&
+        !(cached && roomTarget(cached)) &&
+        isTemporaryFailure(error),
+      retryDelay: (count) => 1000 * 2 ** count,
+    });
+  } catch (error) {
+    if (!isCurrent()) return;
+    bookings = cached ?? [];
+    if (!roomTarget(bookings) && isTemporaryFailure(error))
+      throw new ReservationLookupError();
+  }
+  if (!isCurrent()) return;
 
-  const target = roomTarget(bookings ?? cached ?? []);
+  const target = roomTarget(bookings);
   if (target && url.pathname !== target) throw replace(target);
 };

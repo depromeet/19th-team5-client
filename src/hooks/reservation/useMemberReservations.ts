@@ -12,35 +12,58 @@ import {
   memberBookingState,
 } from '@/utils/memberBooking';
 
-// 정규방은 조기 종료 뒤에도 예정 종료 시각까지 예약 조회에 진행 중으로 표시될 수 있다.
-function finishedKey({ id, room }: MemberReservation) {
-  return `finished-interview:${room.id}:${id}:${room.endsAt}`;
+// 서버 #244 반영 전까지 같은 브라우저의 새 탭에서도 마지막 조기 종료 신호를 적용한다.
+const lastFinishedKey = 'moing:last-finished-booking';
+function bookingIdentity({ id, room }: MemberReservation) {
+  return `${room.id}:${id}:${room.endsAt}`;
 }
 
 export function rememberFinishedInterview(booking: MemberReservation) {
-  if (isOnDemand(booking.room) || isLegacyDemo(booking.room)) return;
+  const { room } = booking;
+  if (
+    isOnDemand(room) ||
+    isLegacyDemo(room) ||
+    room.status === 'FINISHED' ||
+    room.status === 'CANCELED'
+  )
+    return;
+  const finished = bookingIdentity(booking);
   try {
-    sessionStorage.setItem(finishedKey(booking), '1');
+    localStorage.setItem(lastFinishedKey, finished);
   } catch {
-    // 세션 저장소를 사용할 수 없으면 예약 응답을 따른다.
+    // 저장소가 차단되어도 현재 탭의 예약 캐시는 갱신한다.
+  }
+  queryClient.setQueriesData<MemberReservation[]>(
+    { queryKey: ['reservations', useAuthStore.getState().email] },
+    (bookings) =>
+      bookings?.map((item) => applyFinishedInterview(item, finished)),
+  );
+}
+
+function lastFinishedBooking() {
+  try {
+    return localStorage.getItem(lastFinishedKey);
+  } catch {
+    return null;
   }
 }
 
-function applyFinishedInterview(booking: MemberReservation): MemberReservation {
+function applyFinishedInterview(
+  booking: MemberReservation,
+  finished: string | null,
+): MemberReservation {
   const { room } = booking;
-  if (room.status !== 'IN_PROGRESS' && room.status !== 'WAITING')
-    return booking;
-  try {
-    return sessionStorage.getItem(finishedKey(booking))
-      ? { ...booking, room: { ...room, status: 'FINISHED' } }
-      : booking;
-  } catch {
-    return booking;
-  }
+  return (room.status === 'IN_PROGRESS' || room.status === 'WAITING') &&
+    finished === bookingIdentity(booking)
+    ? { ...booking, room: { ...room, status: 'FINISHED' } }
+    : booking;
 }
 
 export function applyFinishedInterviews(bookings: MemberReservation[]) {
-  return bookings.map(applyFinishedInterview);
+  const finished = lastFinishedBooking();
+  return finished
+    ? bookings.map((item) => applyFinishedInterview(item, finished))
+    : bookings;
 }
 
 export function useMemberReservations(watchLive = false) {
@@ -54,11 +77,8 @@ export function useMemberReservations(watchLive = false) {
       retry: false,
       refetchInterval: watchLive
         ? (query) =>
-            query.state.data?.some((item) => {
-              const state = memberBookingState(
-                applyFinishedInterview(item),
-                Date.now(),
-              );
+            applyFinishedInterviews(query.state.data ?? []).some((item) => {
+              const state = memberBookingState(item, Date.now());
               return state.active && (state.free || state.canEnter);
             })
               ? 10_000

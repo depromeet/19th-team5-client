@@ -6,6 +6,7 @@ import {
   useBlocker,
   useNavigate,
 } from 'react-router';
+import { Glyph } from '@/components/common/Glyph';
 import { iconButton } from '@/components/common/IconButton.css';
 import { interviewPaths, myPagePaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
@@ -119,13 +120,16 @@ function ConnectedRoom({
   const isFinished = stage === 'FINISHED';
   const isWaiting = stage === 'WAITING';
   const isInterviewee = self?.role === 'INTERVIEWEE';
-  const inInterview = running || isFinished;
-  const hasSheet = self?.role === 'INTERVIEWER' && stage === 'INTERVIEWING';
+  const needsMicCheck =
+    running && free && booking?.status === 'RESERVED' && !micChecked;
+  const canFinish = self?.role === 'INTERVIEWER' && running && !needsMicCheck;
+  const hasSheet = canFinish && stage === 'INTERVIEWING';
   const isConnectionLost =
     disconnectedAt !== null &&
     (state === 'reconnecting' || state === 'unavailable');
   const active =
     !!room.selfId &&
+    (!isWaiting || !!self) &&
     (isWaiting || running) &&
     (state === 'joined' || isConnectionLost);
   const now = useNow(isConnectionLost);
@@ -145,15 +149,14 @@ function ConnectedRoom({
   const unrestricted = free || (!!booking && isLegacyDemo(booking.room));
   const seating = room.interview?.endsAt ?? plannedStart;
   const waitingGrace = isWaiting && (seating === undefined || now < seating);
-  const resourceDeadline =
-    disconnectedAt === null ? null : disconnectedAt + rejoinGraceMs;
-  const deadline = waitingGrace ? resourceDeadline : rejoinDeadline;
   const remaining =
-    unrestricted || deadline === null
+    unrestricted || waitingGrace || rejoinDeadline === null
       ? null
       : Math.max(
           0,
-          Math.ceil((deadline - Math.max(now, disconnectedAt ?? now)) / 1000),
+          Math.ceil(
+            (rejoinDeadline - Math.max(now, disconnectedAt ?? now)) / 1000,
+          ),
         );
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
@@ -193,11 +196,13 @@ function ConnectedRoom({
     (isConnectionLost ? (
       <ConnectionLostDialog
         remaining={remaining}
+        waiting={waitingGrace && micChecked && !unrestricted}
         onLeave={confirmExit}
         onRetry={retryNow}
       />
     ) : (
-      confirmOpen && (
+      confirmOpen &&
+      !canFinish && (
         <IntervieweeLeaveDialog
           isOpen
           isOnDemandRoom={unrestricted}
@@ -216,8 +221,6 @@ function ConnectedRoom({
       />
     );
   }
-  const needsMicCheck =
-    running && free && booking?.status === 'RESERVED' && !micChecked;
   // 면접자는 대기실에서 마이크를 확인했으므로, 면접실 화면이 열리면 마이크를 끈 채로 음성에 바로 참여한다.
   // 자유방에서 아직 마이크 체크 중이면(needsMicCheck) 녹음과 마이크가 겹치지 않도록 마친 뒤에 참여한다.
   if (
@@ -231,19 +234,36 @@ function ConnectedRoom({
     setHasAutoJoinedVoice(true);
     voice.join({ muted: true });
   }
-  // 예약 종류와 내 참가자 정보가 오기 전에 면접 화면을 먼저 열지 않는다.
   if (
-    state === 'joined' &&
     !isFinished &&
-    (isLoading || (needsMicCheck && !self))
-  )
-    return <WaitingRoomEntryState message={messages.connecting} />;
-  // 다시 연결하는 동안에도 대기실을 그대로 두어 마이크와 열어 둔 화면을 지킨다.
-  if (
-    (stage === 'WAITING' || needsMicCheck) &&
-    self &&
-    (channel || isConnectionLost)
+    !isConnectionLost &&
+    state !== 'joined' &&
+    state !== 'connecting' &&
+    state !== 'reconnecting'
   ) {
+    return (
+      <WaitingRoomEntryState
+        message={messages[state]}
+        onRetry={state === 'unavailable' ? retry : undefined}
+      />
+    );
+  }
+  if (
+    !stage ||
+    (!self && (isWaiting || needsMicCheck)) ||
+    (!isFinished && isLoading)
+  ) {
+    return (
+      <main className={styles.pending} aria-busy='true'>
+        <Glyph name='microphone' color='gradient' width={64} height={64} />
+        <p role='status' className={visuallyHidden}>
+          {state === 'joined' ? messages.joined : '연결 중'}
+        </p>
+      </main>
+    );
+  }
+  // 다시 연결하는 동안에도 대기실을 그대로 두어 마이크와 열어 둔 화면을 지킨다.
+  if ((isWaiting || needsMicCheck) && self) {
     return (
       <>
         <LiveWaitingRoom
@@ -264,14 +284,6 @@ function ConnectedRoom({
       </>
     );
   }
-  if (!inInterview || (!active && !isFinished)) {
-    return (
-      <WaitingRoomEntryState
-        message={messages[state]}
-        onRetry={state === 'unavailable' ? retry : undefined}
-      />
-    );
-  }
   return (
     <main className={styles.room({ finished: isFinished })}>
       <h1 className={visuallyHidden}>면접방</h1>
@@ -285,6 +297,8 @@ function ConnectedRoom({
       {self && (
         <LiveInterview
           confirmingExit={confirmOpen}
+          onRequestExit={() => setExitRequested(true)}
+          onCancelExit={cancelExit}
           room={room}
           channel={channel}
           roomId={roomId}

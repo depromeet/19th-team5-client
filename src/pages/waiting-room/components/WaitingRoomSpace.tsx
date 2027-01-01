@@ -4,6 +4,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+
 import { GNB } from '@/components/common/GNB';
 import { InteractionPrompt } from '@/components/space/InteractionPrompt';
 import {

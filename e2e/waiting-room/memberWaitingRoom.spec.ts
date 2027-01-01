@@ -81,6 +81,7 @@ test('대기실에서 앱 이동은 나가기 창으로 확인하고 새로고�
   const micOn = page.getByText('마이크 켜짐', { exact: true });
   await expect(micOn).toBeVisible();
 
+  await expect(page.getByRole('link')).toHaveCount(0);
   const confirm = page.getByRole('dialog', { name: '면접을 나갈까요?' });
   await page.goBack();
   await expect(confirm).toBeVisible();

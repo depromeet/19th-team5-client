@@ -49,7 +49,14 @@ async function setup(page: Page) {
     const send = (type: string, payload: object) =>
       socket.send(JSON.stringify({ type, payload }));
     advance = (stage) =>
-      send('interview.state', { stage, seatedParticipantIds: ['self'] });
+      send('interview.state', {
+        stage,
+        seatedParticipantIds: ['self'],
+        ...(stage === 'INTERVIEWING' && {
+          serverTime: '2026-12-30T10:25:00+09:00',
+          stageEndTime: endsAt,
+        }),
+      });
     socket.onMessage((raw) => {
       const { type, payload } = JSON.parse(String(raw));
       messages.push(type);
@@ -207,30 +214,75 @@ test('면접 중 다른 방 주소로 접속해도 본인 방으로 이동하며
   expect(problems).toEqual([]);
 });
 
-test('브라우저 뒤로가기를 해도 면접 중 연결과 방이 유지된다', async ({
+test('조기 종료 뒤 예정 종료 전 새 탭에서도 원래 주소를 유지하고 입장하지 않는다', async ({
   page,
+  context,
 }) => {
-  const { booking, room, messages, problems } = await setup(page);
+  const first = await setup(page);
+  await page.goto(schedule);
+  await expect(
+    page.getByRole('heading', { name: '면접 진행 중' }),
+  ).toBeAttached();
+  first.advance('FINISHED');
+  await expect(
+    page.getByRole('dialog', { name: '수고했어요, 면접 끝!' }),
+  ).toBeVisible();
+
+  const tab = await context.newPage();
+  const second = await setup(tab);
+  await tab.clock.setFixedTime(new Date('2026-12-30T10:42:00+09:00'));
+  for (const status of ['IN_PROGRESS', 'FINISHED']) {
+    second.room.status = status;
+    await tab.goto(schedule);
+    await expect(
+      tab.getByRole('heading', { name: '면접 스케줄' }),
+    ).toBeVisible();
+    await expect(tab).toHaveURL(schedule);
+    await expect(tab.getByRole('link', { name: '재입장' })).toHaveCount(0);
+    expect(second.messages).not.toContain('room.join');
+  }
+  expect(second.problems).toEqual([]);
+  expect(first.problems).toEqual([]);
+});
+
+async function enterFromSchedule(
+  page: Page,
+  role: 'INTERVIEWEE' | 'INTERVIEWER',
+) {
+  const setupRoom = await setup(page);
+  const { booking, room } = setupRoom;
+  await page.route('**/api/v1/members/me/questions?*', (route) =>
+    route.fulfill({ json: { groups: [] } }),
+  );
+  booking.role = role;
   room.status = 'WAITING';
   booking.status = 'RESERVED';
   await page.clock.setFixedTime(new Date('2026-12-30T09:59:59+09:00'));
   await page.goto(schedule);
-  await expect(
-    page.getByRole('heading', { name: '면접 스케줄' }),
-  ).toBeVisible();
+  await page.getByRole('link', { name: '내 질문 보관함' }).click();
+  await expect(page).toHaveURL('/my-page/questions');
   room.status = 'IN_PROGRESS';
   booking.status = 'ATTENDED';
   await page.clock.setFixedTime(new Date('2026-12-30T10:25:00+09:00'));
-  await page.getByRole('link', { name: '내 질문 보관함' }).click();
+  await page.getByRole('link', { name: '면접 스케줄' }).click();
   await expect(page).toHaveURL(roomPath);
   await expect(
     page.getByRole('heading', { name: '면접 진행 중' }),
   ).toBeAttached();
+  return setupRoom;
+}
+
+test('브라우저 뒤로가기를 해도 면접 중 연결과 방이 유지된다', async ({
+  page,
+}) => {
+  const { messages, problems } = await enterFromSchedule(page, 'INTERVIEWEE');
   await page.getByRole('button', { name: '면접 나가기' }).click();
   await page.getByRole('button', { name: '나가기', exact: true }).click();
   await expect(page).toHaveURL('/lobby');
   await page.getByRole('button', { name: /예약된 면접 펼치기/ }).click();
-  await page.getByRole('button', { name: '재입장' }).click();
+  await expect(page.getByText('예약된 면접이 없습니다')).toBeVisible();
+  await expect(page.getByRole('button', { name: '재입장' })).toHaveCount(0);
+  await page.getByRole('link', { name: '마이페이지' }).click();
   await expect(page).toHaveURL(roomPath);
   await expect(
     page.getByRole('heading', { name: '면접 진행 중' }),
@@ -247,6 +299,65 @@ test('브라우저 뒤로가기를 해도 면접 중 연결과 방이 유지된�
   expect(messages.filter((m) => m === 'room.join')).toHaveLength(2);
   expect(messages.filter((m) => m === 'room.leave')).toHaveLength(1);
   expect(problems).toEqual([]);
+});
+
+test('면접관 뒤로가기와 나가기 아이콘은 15분을 기준으로 같은 종료 확인창을 사용한다', async ({
+  page,
+}) => {
+  const { messages, problems } = await enterFromSchedule(page, 'INTERVIEWER');
+  const early = page.getByRole('dialog', {
+    name: '면접 시작 후 15분이 지나지 않았어요',
+  });
+  const finish = page.getByRole('dialog', { name: '면접을 종료할까요?' });
+  await page.goBack();
+  await expect(early.getByRole('button', { name: '종료하기' })).toBeDisabled();
+  await expect(
+    page.getByRole('dialog', { name: '면접을 나갈까요?' }),
+  ).toHaveCount(0);
+  await early.getByRole('button', { name: '계속 진행하기' }).click();
+  await expect(page).toHaveURL(roomPath);
+  await page.getByRole('button', { name: '면접 종료하기' }).click();
+  await expect(early).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(early).toHaveCount(0);
+  expect(messages).not.toContain('interview.advanceStage');
+  await page.clock.setFixedTime(new Date('2026-12-30T10:35:00+09:00'));
+  await page.goBack();
+  await finish.getByRole('button', { name: '예', exact: true }).click();
+  await expect
+    .poll(() => messages.filter((type) => type === 'interview.advanceStage'))
+    .toHaveLength(1);
+  expect(messages).not.toContain('room.leave');
+  expect(problems).toEqual([]);
+});
+
+test('예약 조회 장애가 계속되면 자동 재시도를 멈추고 직접 재시도할 때 복귀한다', async ({
+  page,
+}) => {
+  const { messages } = await setup(page);
+  let failures = 0;
+  await page.route(
+    '**/api/v1/reservations',
+    (route) => {
+      failures++;
+      return route.fulfill({ status: 503, json: {} });
+    },
+    { times: 3 },
+  );
+  await page.goto(schedule);
+  await expect(page.getByRole('alert')).toContainText(
+    '예약 내역을 확인하지 못했어요.',
+  );
+  await expect(page.getByRole('heading', { name: '면접 스케줄' })).toHaveCount(
+    0,
+  );
+  expect(failures).toBe(3);
+  expect(messages).not.toContain('room.join');
+  await page.getByRole('button', { name: '다시 시도' }).click();
+  await expect(page).toHaveURL(roomPath);
+  await expect(
+    page.getByRole('heading', { name: '면접 진행 중' }),
+  ).toBeAttached();
 });
 
 test('최초 예약 조회가 실패하면 다른 화면을 보여 주지 않고 재시도 후 원래 방으로 돌아간다', async ({

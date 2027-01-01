@@ -203,6 +203,7 @@ test.describe('관리자 자유방', () => {
       .getByRole('dialog', { name: '작성한 질문은 저장돼요' })
       .getByRole('button', { name: '대기실로 돌아가기' })
       .click();
+    await expect(page.getByRole('link')).toHaveCount(0);
     await page.getByRole('button', { name: '면접 나가기' }).click();
     const leave = page.getByRole('dialog', { name: '면접을 나갈까요?' });
     await expect(leave).not.toContainText('경고');

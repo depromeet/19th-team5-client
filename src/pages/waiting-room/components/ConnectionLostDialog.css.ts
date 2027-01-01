@@ -21,8 +21,6 @@ export const rejoin = style({
   },
 });
 
-export const row = style({ position: 'relative' });
-
 export const clock = style({
   width: '75px',
   height: '36px',

@@ -159,6 +159,7 @@ test.describe('realtime-dev audio', () => {
         await passMicTest(page);
       }
       for (const page of pages) {
+        // 대기실 마이크와 구분해 착석 단계의 면접장 마이크를 켠다.
         await expect(page.getByRole('heading', { name: '착석' })).toBeVisible({
           timeout: 45_000,
         });

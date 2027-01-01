@@ -1,5 +1,12 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
+import {
+  createBrowserRouter,
+  Navigate,
+  type RouteObject,
+  useRevalidator,
+  useRouteError,
+} from 'react-router';
+import { Button } from '@/components/common/Button';
 import { ReviewLoadState } from '@/components/review/ReviewLoadState';
 import {
   interviewPaths,
@@ -30,7 +37,10 @@ import { SignupLayout } from '@/pages/signup/SignupLayout';
 import { TutorialPage } from '@/pages/tutorial/TutorialPage';
 import { WaitingRoomPage } from '@/pages/waiting-room/WaitingRoomPage';
 import { queryClient } from '@/queries/queryClient';
-import { interviewRoomMiddleware } from '@/utils/interviewRoomMiddleware';
+import {
+  interviewRoomMiddleware,
+  ReservationLookupError,
+} from '@/utils/interviewRoomMiddleware';
 
 const bookingRedirect = <Navigate to={reservationPaths.booking} replace />;
 
@@ -139,11 +149,31 @@ const routes: RouteObject[] = [
   },
 ];
 
+function ReservationErrorBoundary() {
+  const error = useRouteError();
+  const { revalidate, state } = useRevalidator();
+  if (!(error instanceof ReservationLookupError)) throw error;
+  return (
+    <main role='alert'>
+      예약 내역을 확인하지 못했어요.{' '}
+      <Button disabled={state === 'loading'} onClick={() => void revalidate()}>
+        다시 시도
+      </Button>
+    </main>
+  );
+}
+
 export const router = createBrowserRouter([
   {
     path: '/',
-    middleware: [interviewRoomMiddleware],
     HydrateFallback: () => null,
-    children: routes,
+    // 예약 확인 이외의 오류는 기존 최상위 라우터가 처리한다.
+    children: [
+      {
+        middleware: [interviewRoomMiddleware],
+        ErrorBoundary: ReservationErrorBoundary,
+        children: routes,
+      },
+    ],
   },
 ]);

@@ -22,10 +22,11 @@ export const leaveDialog = style([
   },
 ]);
 
-export const title = style({ textAlign: 'center', position: 'relative' });
+export const title = style({ textAlign: 'center' });
 export const description = style({
   textAlign: 'center',
-  position: 'relative',
+  wordBreak: 'keep-all',
+  textWrap: 'balance',
   selectors: {
     [`${dialog} h2 + &`]: {
       lineHeight: '26px',
@@ -36,52 +37,7 @@ export const description = style({
 });
 
 globalStyle(`${dialog} button`, {
-  position: 'relative',
   '@media': {
     '(max-width: 420px)': { paddingInline: space[8] },
   },
-});
-
-// 원본 크기가 들어갈 때만 SVG 윤곽선을 쓴다. 작은 화면과 고대비 모드에서는 일반 텍스트를 사용한다.
-const desktop =
-  '(min-width: 632px) and (min-height: 400px) and (forced-colors: none)';
-export const designed = style({
-  '@media': {
-    [desktop]: {
-      selectors: {
-        'dialog&': {
-          background: 'transparent',
-          boxShadow: 'none',
-          overflow: 'visible',
-        },
-      },
-    },
-  },
-});
-globalStyle(`${designed} button`, {
-  '@media': { [desktop]: { background: 'transparent' } },
-});
-export const symbols = style({ position: 'absolute', width: 0, height: 0 });
-export const art = style({
-  position: 'absolute',
-  inset: 0,
-  pointerEvents: 'none',
-  width: '100%',
-  height: '100%',
-  display: 'none',
-  '@media': {
-    [desktop]: { selectors: { [`${designed} &`]: { display: 'block' } } },
-  },
-});
-export const panel = style([
-  art,
-  {
-    inset: '-36px auto auto -56px',
-    width: 'calc(100% + 112px)',
-    height: 'calc(100% + 112px)',
-    zIndex: -1,
-  },
-]);
-export const text = style({
-  '@media': { [desktop]: { selectors: { [`${designed} &`]: { opacity: 0 } } } },
 });

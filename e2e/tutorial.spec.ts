@@ -242,8 +242,6 @@ test('출입증에서 면접자 연습을 마치고 로비에서 면접관 연�
   await button(page, '건너뛰기').click();
   await button(page, '건너뛰기').click();
   await skipLobbyTour(page);
-  // 로비 안내를 요청한 이전 탐색 상태가 교체된 뒤 새로고침한다.
-  await page.waitForFunction(() => !history.state?.usr?.lobbyTutorial);
   await page.reload();
   const scene = await page
     .getByText(/3D 로비를 표시할 수 없어요/)

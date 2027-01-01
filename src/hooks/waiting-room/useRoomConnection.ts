@@ -28,6 +28,7 @@ const closedStates = new Map<number, ConnectionState>([
 ]);
 export const rejoinGraceMs = 5 * 60_000;
 const entryRetryLimit = 3;
+const entryTimeoutMs = 10_000;
 const maxRetryDelay = 10_000;
 
 export function useRoomConnection(
@@ -183,7 +184,10 @@ export function useRoomConnection(
         let next = snapshot;
         let hasParticipants = false;
         let hasStage = false;
-        handshakeTimer = window.setTimeout(() => ws.close(4000), 10_000);
+        handshakeTimer = window.setTimeout(
+          () => ws.close(4000),
+          entryTimeoutMs,
+        );
         ws.onopen = () => {
           ws.send(
             JSON.stringify({
@@ -203,6 +207,15 @@ export function useRoomConnection(
             ) {
               joined = true;
               setChannel(ws);
+              if (!restoring) {
+                // 최초 입장 응답 후에도 방 단계와 대기실의 본인 정보를 기다린다.
+                window.clearTimeout(handshakeTimer);
+                handshakeTimer = window.setTimeout(() => {
+                  // 서버 응답 누락은 사용자가 확정한 퇴장이 아니다.
+                  stop(false);
+                  stopRetrying('unavailable');
+                }, entryTimeoutMs);
+              }
             } else if (type === 'room.error' && !joined) {
               ws.close(4000);
               return;
@@ -240,7 +253,11 @@ export function useRoomConnection(
             // room.joined만으로 이전 질문과 조작을 노출하지 않는다.
             if (restoring && !terminal && (!hasStage || !hasParticipants))
               return;
-            window.clearTimeout(handshakeTimer);
+            if (
+              hasStage &&
+              (next.interview?.stage !== 'WAITING' || hasParticipants)
+            )
+              window.clearTimeout(handshakeTimer);
             checking = false;
             retries = 0;
             lostAt = null;

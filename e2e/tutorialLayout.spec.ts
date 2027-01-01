@@ -1,6 +1,6 @@
 import { expect, type Locator } from '@playwright/test';
 import { test } from './support/account.ts';
-import { issueVisitorPass } from './support/signup.ts';
+import { issueVisitorPass, skipTutorial } from './support/signup.ts';
 import { disableWebGL } from './support/webgl.ts';
 
 async function expectSeparate(first: Locator, second: Locator) {
@@ -66,11 +66,31 @@ test('가로 화면에서 로비 안내가 예약을 막고 닫은 뒤에는 다
   await expect(skip).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
-  // 로비 안내를 요청한 이전 탐색 상태가 교체된 뒤 새로고침한다.
-  await page.waitForFunction(() => !history.state?.usr?.lobbyTutorial);
   await page.reload();
   await page.getByRole('button', { name: '면접방 예약' }).click();
   await expect(page).toHaveURL('/lobby/booking');
+});
+
+test('예약 조회가 늦어도 로비 안내를 닫고 바로 이동하면 뒤로가기와 새로고침 뒤 다시 뜨지 않는다', async ({
+  page,
+}) => {
+  await disableWebGL(page);
+  await issueVisitorPass(page);
+  await page.getByRole('link', { name: '로비로 입장하기' }).click();
+  await page.route('**/api/v1/reservations', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    await route.fallback();
+  });
+  await skipTutorial(page);
+  await page.keyboard.press('Space');
+  await expect(page).toHaveURL('/lobby/booking');
+  await page.goBack();
+  await expect(page).toHaveURL('/lobby');
+  const tour = page.getByRole('dialog', { name: '방향키로 이동해 보세요' });
+  await expect(tour).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('button', { name: '면접 연습장' })).toBeVisible();
+  await expect(tour).toHaveCount(0);
 });
 
 test('튜토리얼 허브 첫 자동 포커스와 키보드 이동에 포커스 표시가 유지된다', async ({

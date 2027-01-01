@@ -83,11 +83,16 @@ test('닉네임은 공백 포함 6자까지 허용하고 아바타를 선택해�
   await page.getByRole('button', { name: '이력서 작성하기' }).click();
   await expect(page).toHaveURL('/signup/resume');
   await expect(page.getByRole('textbox', { name: '경험 제목' })).toBeVisible();
+  await page.getByRole('textbox', { name: '경험 제목' }).click();
   await page.goBack();
   const leave = page.getByRole('dialog', { name: '여기까지만 작성할까요?' });
   await expect(leave).toBeVisible();
   await leave.getByRole('button', { name: '확인' }).click();
   await expect(page).toHaveURL('/signup/resume-guide');
+  // 뒤로가기는 예약 조회가 끝나기 전에 주소부터 바뀐다.
+  await expect(
+    page.getByRole('button', { name: '이력서 작성하기' }),
+  ).toBeVisible();
   await page.goBack();
   await expect(nickname).toHaveValue('차분한 수달');
   await expect(page.getByRole('radio', { name: '남자 아바타' })).toBeChecked();
@@ -161,11 +166,15 @@ test('가입 정보가 없는 직접 접근을 처리하고 모바일에서 랜�
   await expect(
     page.getByRole('heading', { name: '경험을 쓸수록 질문이 날카로워져요' }),
   ).toBeVisible();
+  await page.getByRole('textbox', { name: '경험 제목' }).click();
   await page.goBack();
   const leave = page.getByRole('dialog', { name: '여기까지만 작성할까요?' });
   await expect(leave).toBeVisible();
   await leave.getByRole('button', { name: '확인' }).click();
   await expect(page).toHaveURL('/signup/resume-guide');
+  await expect(
+    page.getByRole('button', { name: '이력서 작성하기' }),
+  ).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('radio', { name: '여자 아바타' })).toBeChecked();
   await expect(rotate).toBeVisible();

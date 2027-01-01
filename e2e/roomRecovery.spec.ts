@@ -184,16 +184,19 @@ test('대기 중에는 단절 5분 뒤에도 출석과 화면을 유지하고 �
     .elementHandle();
   await page.context().setOffline(true);
   await hasDim(page);
-  await expect(lost(page).getByRole('timer')).toHaveText(/^(5:00|4:59)$/);
-  await expect(lost(page)).toContainText('다시 들어올 수 있는 시간');
+  await expect(lost(page).getByRole('timer')).toHaveCount(0);
+  await expect(lost(page)).toContainText('대기 중에는 출석이 유지돼요.');
   await page.screenshot({ path: info.outputPath('waiting-lost.png') });
   await page.clock.fastForward('06:00');
   expect(await heading?.evaluate((el) => el.isConnected)).toBeTruthy();
+  await expect(lost(page).getByRole('timer')).toHaveCount(0);
+  await expect(lost(page)).not.toContainText('중도포기');
   await expect(
     lost(page).getByRole('button', { name: '다시 연결하기' }),
   ).toBeEnabled();
   await page.clock.fastForward('02:05');
   await expect(lost(page).getByRole('timer')).toHaveText(/^4:5\d$/);
+  await expect(lost(page)).toContainText('다시 들어올 수 있는 시간');
   await page.context().setOffline(false);
   await expect.poll(() => room.sockets.length).toBe(2);
   room.enter();
@@ -466,15 +469,22 @@ for (const stage of ['WAITING', 'INTERVIEWING']) {
     ]);
     await expect(dialog.locator('h2,p,button')).toHaveText([
       '앗, 연결이 끊겼어요',
-      '5분동안 연결되지 않을 시 면접이 중도포기로 간주됩니다.',
+      stage === 'WAITING'
+        ? '대기 중에는 출석이 유지돼요. 착석이 시작되면 5분 안에 다시 연결해 주세요.'
+        : '5분동안 연결되지 않을 시 면접이 중도포기로 간주됩니다.',
       '면접 나가기',
       '다시 연결하기',
     ]);
     await expect(dialog).toHaveCSS('width', '600px');
-    await expect(dialog).toHaveCSS('height', '318px');
-    await expect(
-      dialog.getByText('다시 들어올 수 있는 시간', { exact: true }),
-    ).toBeVisible();
+    if (stage === 'WAITING') {
+      await expect(dialog.getByRole('timer')).toHaveCount(0);
+    } else {
+      await expect(dialog).toHaveCSS('height', '318px');
+      await expect(
+        dialog.getByText('다시 들어올 수 있는 시간', { exact: true }),
+      ).toBeVisible();
+    }
+    await expect(dialog.locator('svg')).toHaveCount(0);
     await expect(dialog.getByRole('button').first()).toHaveCSS(
       'width',
       '136px',

@@ -15,6 +15,8 @@ export function LiveInterview({
   room,
   channel,
   confirmingExit,
+  onRequestExit,
+  onCancelExit,
   roomId,
   capacity,
   free,
@@ -23,6 +25,8 @@ export function LiveInterview({
   room: typeof emptyRoom;
   channel: WebSocket | null;
   confirmingExit: boolean;
+  onRequestExit: () => void;
+  onCancelExit: () => void;
   roomId: string;
   capacity: number | undefined;
   free: boolean;
@@ -57,6 +61,8 @@ export function LiveInterview({
     <LiveInterviewRoom
       connected={channel !== null}
       confirmingExit={confirmingExit}
+      onRequestExit={onRequestExit}
+      onCancelExit={onCancelExit}
       roomId={roomId}
       capacity={capacity}
       free={free}

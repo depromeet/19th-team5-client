@@ -49,17 +49,36 @@ import {
 export function LobbyPage() {
   const { pathname } = useLocation();
   const [stage, setStage] = useState<TutorialStage>('hub');
+  // 튜토리얼과 로비가 공유하는 일회성 요청은 뒤로가기 기록에 남기지 않는다.
+  const [tourRequested, setTourRequested] = useState(false);
   if (pathname !== interviewPaths.tutorial && stage !== 'hub') setStage('hub');
 
   return (
     <>
-      {stage === 'hub' && <Lobby />}
-      <Outlet context={{ stage, setStage }} />
+      {stage === 'hub' && (
+        <Lobby
+          tourRequested={tourRequested}
+          onTourEnd={() => setTourRequested(false)}
+        />
+      )}
+      <Outlet
+        context={{
+          stage,
+          setStage,
+          requestLobbyTour: () => setTourRequested(true),
+        }}
+      />
     </>
   );
 }
 
-function Lobby() {
+function Lobby({
+  tourRequested,
+  onTourEnd,
+}: {
+  tourRequested: boolean;
+  onTourEnd: () => void;
+}) {
   const navigate = useNavigate();
   const location = useLocation();
   const email = useAuthStore((state) => state.email);
@@ -75,7 +94,8 @@ function Lobby() {
   );
   const showRetry =
     location.pathname === interviewPaths.lobbyHome && failedQueries.length > 0;
-  const nextBooking = activeMemberBookings(apiBookings.data ?? [], now)[0];
+  const bookings = activeMemberBookings(apiBookings.data ?? [], now);
+  const nextBooking = bookings[0];
   const role =
     nextBooking?.role === 'INTERVIEWER' ? 'interviewer' : 'interviewee';
   const avatar = member?.avatarId === 2 ? 'girl' : 'boy';
@@ -118,17 +138,14 @@ function Lobby() {
     !!email &&
     location.pathname === interviewPaths.lobbyHome &&
     !location.state?.fromPracticeRoom &&
-    completedTourEmail !== email &&
-    (location.state?.lobbyTutorial === true ||
-      !hasCompletedLobbyTutorial(email));
-  const returnToLobby = () =>
-    navigate('/lobby', { replace: true, state: null });
+    (tourRequested ||
+      (completedTourEmail !== email && !hasCompletedLobbyTutorial(email)));
   const finishLobbyTutorial = () => {
     if (email) {
       setCompletedTourEmail(email);
       markLobbyTutorialCompleted(email);
     }
-    returnToLobby();
+    onTourEnd();
   };
   const openRooms = () => navigate(reservationPaths.booking);
   // 팝업이나 튜토리얼이 떠 있는 동안에는 로비 이동과 상호작용을 막는다.
@@ -232,7 +249,9 @@ function Lobby() {
             )}
             {isLobbyFocused &&
               showLobbyPrompts &&
-              nearby !== 'powder' &&
+              (nearby === 'practice' ||
+                nearby === 'fallback' ||
+                (hasTouch && nearby !== 'powder')) &&
               (nearby === 'fallback' || hasTouch ? (
                 <Button
                   className={styles.practiceButton}
@@ -251,29 +270,25 @@ function Lobby() {
                   <InteractionPrompt
                     shortcut={shortcuts.interact}
                     label='면접 연습장'
-                    disabled={nearby !== 'practice'}
                     onClick={openPractice}
                   />
                 </ScreenAnchored>
               ))}
-            {isLobbyFocused &&
-              showLobbyPrompts &&
-              (hasTouch ? nearby === 'powder' : nearby !== 'practice') && (
-                <ScreenAnchored
-                  {...promptPosition('powder', doorAnchor)}
-                  fallbackClassName={styles.hiddenDoor}
-                  inset={{ top: 24, right: 24, bottom: 104, left: 24 }}
-                >
-                  <InteractionPrompt
-                    shortcut={shortcuts.interact}
-                    label='파우더룸'
-                    disabled={nearby !== 'powder'}
-                    onClick={changeRoom}
-                  />
-                </ScreenAnchored>
-              )}
+            {isLobbyFocused && showLobbyPrompts && nearby === 'powder' && (
+              <ScreenAnchored
+                {...promptPosition('powder', doorAnchor)}
+                fallbackClassName={styles.hiddenDoor}
+                inset={{ top: 24, right: 24, bottom: 104, left: 24 }}
+              >
+                <InteractionPrompt
+                  shortcut={shortcuts.interact}
+                  label='파우더룸'
+                  onClick={changeRoom}
+                />
+              </ScreenAnchored>
+            )}
             {showLobbyPrompts &&
-              (showTour || (isLobbyFocused && (!hasTouch || isNearKiosk))) && (
+              (showTour || (isLobbyFocused && isNearKiosk)) && (
                 <KioskPrompt
                   {...promptPosition('kiosk', kioskAnchor)}
                   isNear={isNearKiosk}
@@ -282,7 +297,9 @@ function Lobby() {
               )}
             <MemberInterviewFloat
               key={email ?? 'guest'}
-              booking={nextBooking}
+              booking={bookings.find(
+                (booking) => booking.status !== 'ATTENDED',
+              )}
               now={now}
               loading={!!email && apiBookings.isPending}
               failed={apiBookings.isError}

@@ -44,6 +44,8 @@ type InterviewState = NonNullable<(typeof emptyRoom)['interview']>;
 type LiveInterviewRoomProps = {
   connected: boolean;
   confirmingExit: boolean;
+  onRequestExit: () => void;
+  onCancelExit: () => void;
   roomId: string;
   capacity: number | undefined;
   free: boolean;
@@ -98,6 +100,8 @@ function listOrder({ isMe, role }: LiveParticipant) {
 export function LiveInterviewRoom({
   connected,
   confirmingExit,
+  onRequestExit,
+  onCancelExit,
   roomId,
   capacity,
   free,
@@ -132,7 +136,6 @@ export function LiveInterviewRoom({
     errorCount: number;
     pending: boolean;
   } | null>(null);
-  const [isFinishDialogOpen, setIsFinishDialogOpen] = useState(false);
 
   const { stage } = interview;
   const isFinished = stage === 'FINISHED';
@@ -185,12 +188,14 @@ export function LiveInterviewRoom({
   const isSending = sent?.pending ?? false;
   const isReadAloudToastShown =
     sent !== null && now - sent.at < readAloudToastDuration;
-  // 면접 종료 시각은 시작 시각 + 30분으로 고정이므로, 남은 시간이 15분보다 많으면 15분이 지나지 않은 것이다.
-  // 자유방은 늘 일반 종료 확인창을 띄운다.
+  // 진행 중 처음 접속해 착석 신호가 없을 때만 INT-07의 고정 30분을 기준으로 역산한다.
+  const startedAt =
+    interview.seatingStartedAt ??
+    (interview.endsAt === null ? null : interview.endsAt - interviewDuration);
   const isEarlyFinish =
-    !free &&
-    interview.endsAt !== null &&
-    interview.endsAt - now > interviewDuration - earlyFinishWindow;
+    stage !== 'INTERVIEWING' ||
+    startedAt === null ||
+    now - startedAt < earlyFinishWindow;
   const sendQuestion = (id: string, text: string) => {
     if (!connected || isSending || !onQuestion(id, text)) return;
     setSent({
@@ -206,8 +211,10 @@ export function LiveInterviewRoom({
   const interviewEndsAt =
     stage === 'INTERVIEWING'
       ? interview.endsAt
-      : stage === 'SEATING' && !interviewer && interview.startedAt !== null
-        ? interview.startedAt + interviewDuration
+      : stage === 'SEATING' &&
+          !interviewer &&
+          interview.seatingStartedAt !== null
+        ? interview.seatingStartedAt + interviewDuration
         : null;
   const remainingSeconds =
     interviewEndsAt !== null
@@ -368,7 +375,7 @@ export function LiveInterviewRoom({
           members={members}
           isSending={isSending}
           onQuestion={sendQuestion}
-          onExit={() => setIsFinishDialogOpen(true)}
+          onExit={onRequestExit}
           dock={(button) => (
             <LiveDock
               remainingSeconds={remainingSeconds}
@@ -392,13 +399,14 @@ export function LiveInterviewRoom({
           />
         )
       )}
-      {interviewer && stage === 'INTERVIEWING' && (
+      {interviewer && !isFinished && (
         <InterviewerFinishDialog
-          isOpen={isFinishDialogOpen}
+          isOpen={confirmingExit}
           isEarly={isEarlyFinish}
-          onContinue={() => setIsFinishDialogOpen(false)}
+          onContinue={onCancelExit}
           onFinish={() => {
-            setIsFinishDialogOpen(false);
+            if (!connected || isEarlyFinish) return;
+            onCancelExit();
             onFinish();
           }}
         />
