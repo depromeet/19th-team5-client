@@ -24,6 +24,7 @@ type ConnectionState =
 export const rejoinGraceSeconds = 5 * 60;
 /** 처음 입장할 때는 오래 기다리지 않고 몇 번만 다시 시도한다. */
 const entryRetryLimit = 3;
+const entryTimeoutMs = 10_000;
 const maxRetryDelay = 10_000;
 
 export function useRoomConnection(roomId: string, free = false) {
@@ -32,6 +33,13 @@ export function useRoomConnection(roomId: string, free = false) {
 
   const [room, setRoom] = useState(emptyRoom);
   const [channel, setChannel] = useState<WebSocket | null>(null);
+
+  const missingEntryInfo = useEffectEvent(
+    () =>
+      !room.interview ||
+      (room.interview.stage === 'WAITING' &&
+        !room.participants.some((p) => p.participantId === room.selfId)),
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -79,10 +87,10 @@ export function useRoomConnection(roomId: string, free = false) {
         url.searchParams.set('ticket', data.ticket);
         const ws = new WebSocket(url);
         socket = ws;
-        timer = window.setTimeout(() => ws.close(4000), 10_000);
+        timer = window.setTimeout(() => ws.close(4000), entryTimeoutMs);
         function invalidMessage() {
           window.clearTimeout(timer);
-          ws.onclose = null;
+          ws.onmessage = ws.onclose = null;
           ws.close(1000);
           setState('unavailable');
         }
@@ -103,6 +111,10 @@ export function useRoomConnection(roomId: string, free = false) {
               typeof event.payload?.participantId === 'string'
             ) {
               window.clearTimeout(timer);
+              // room.joined 뒤에도 방 단계와 대기실의 내 참가자 정보가 필요하다.
+              timer = window.setTimeout(() => {
+                if (missingEntryInfo()) invalidMessage();
+              }, entryTimeoutMs);
               joined = true;
               retries = 0;
               lostAt = null;
