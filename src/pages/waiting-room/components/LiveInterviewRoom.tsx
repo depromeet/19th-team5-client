@@ -223,9 +223,11 @@ export function LiveInterviewRoom({
       ? Math.max(0, Math.ceil((interviewEndsAt - now) / 1000))
       : null;
 
-  const isMicOn = voice.enabled && voice.state === 'connected' && !voice.muted;
+  // 대기실에서 켠 마이크는 음성 재연결 중에도 바로 끌 수 있다.
+  const isMicOn = !!voice.microphone && !voice.muted;
   const isMicBusy =
     voice.enabled &&
+    !voice.microphone &&
     (voice.state === 'requesting' || voice.state === 'connecting');
   // 마이크 버튼 하나로 음성에 참여하고, 참여한 뒤에는 음소거를 켜고 끄고, 연결이 끊기면 다시 연결한다.
   // 다시 연결할 때는 마이크를 켜려고 누른 것이므로 켠 채로 참여한다.
@@ -317,28 +319,20 @@ export function LiveInterviewRoom({
             onNearbyChange={setNearby}
             seatAnchor={seatAnchor}
           />
+          {!ready && !countingDown && (
+            <div className={styles.loading}>
+              <TutorialTransition
+                role={interviewer ? 'interviewer' : 'interviewee'}
+                stage='toInterview'
+              />
+            </div>
+          )}
         </section>
       )}
     </>
   );
-  if (!isFinished && (!ready || countingDown)) {
-    return (
-      <>
-        {scene}
-        {!countingDown && (
-          <div className={styles.loading}>
-            <TutorialTransition
-              role={interviewer ? 'interviewer' : 'interviewee'}
-              stage='toInterview'
-            />
-          </div>
-        )}
-      </>
-    );
-  }
-  return (
+  const controls = (
     <>
-      {scene}
       {!isFinished && isSeated && (
         <LiveParticipantsPanel
           className={
@@ -466,6 +460,13 @@ export function LiveInterviewRoom({
           />
         </>
       )}
+    </>
+  );
+
+  return (
+    <>
+      {scene}
+      {(!countingDown || isFinished) && controls}
     </>
   );
 }

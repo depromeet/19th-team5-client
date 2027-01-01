@@ -7,7 +7,7 @@ type LiveDockProps = {
   /** 면접이 끝날 때까지 남은 시간(초). null이면 시간을 보여주지 않는다. */
   remainingSeconds: number | null;
   isMicOn: boolean;
-  /** 마이크 권한을 묻거나 음성을 연결하는 동안에는 누를 수 없다. */
+  /** 마이크 입력을 준비하는 동안에는 누를 수 없다. */
   isMicBusy: boolean;
   onToggleMic: () => void;
   className?: string;
