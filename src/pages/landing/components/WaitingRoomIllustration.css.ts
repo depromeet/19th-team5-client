@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { style, styleVariants } from '@vanilla-extract/css';
 import { color, radius, space, typography } from '@/styles/token';
 import {
   ease,
@@ -11,26 +11,21 @@ import { stageHeight, stageWidth } from './stepStage';
 
 export const frame = style([
   stageFrame(stageWidth, stageHeight),
-  { borderRadius: radius[24], background: color.neutral[100] },
+  { borderRadius: radius[24], background: color.neutral[25] },
 ]);
 export const scene = style(stage(stageWidth, stageHeight));
 
-const centered = {
-  position: 'absolute',
-  left: 0,
-  right: 0,
-  width: 'fit-content',
-  marginInline: 'auto',
-} as const;
-
 export const roomStatus = style({
-  ...centered,
   ...typography.bodyM,
+  position: 'absolute',
+  left: '97px',
   top: '64px',
   display: 'flex',
   alignItems: 'center',
+  width: '204px',
   height: '42px',
-  paddingInline: space[20],
+  lineHeight: '26px',
+  paddingInline: space[16],
   borderRadius: radius.full,
   background: color.neutral[900],
   color: color.neutral[0],
@@ -43,25 +38,38 @@ export const liveDot = style({
   background: color.success[500],
 });
 
-const seatSize = 80;
+const seatSize = 88;
 const seatGlow = `0 0 13.2px 0 ${color.primary[200]}`;
 export const seat = style({
   position: 'absolute',
-  top: `${172.5 - seatSize / 2}px`,
+  top: '128px',
   selectors: {
     // Avatar 기본 크기(48px)와 배경보다 앞서도록 요소 선택자를 붙인다.
     'span&': {
       width: `${seatSize}px`,
       height: `${seatSize}px`,
+      border: `4px solid ${color.periwinkle[200]}`,
       background: color.neutral[0],
       boxShadow: seatGlow,
     },
   },
 });
 
+// 시안과 같은 인물 시트에서 64 × 80 영역만 보여준다.
+export const portrait = styleVariants(
+  { boy: -16.27, interviewer: -157.81, girl: -86.39 },
+  (x) => ({
+    '::before': {
+      content: '""',
+      position: 'absolute',
+      inset: `0 ${space[8]}`,
+      background: `url('/images/avatarSheet.png') ${x}px -7.9px / 236.53px 118.27px no-repeat`,
+    },
+  }),
+);
+
 // Figma Seat: 네 번째 자리가 들어올 공간을 만들려고 왼쪽으로 38px 비켜선다.
 export const seatShift = style([
-  { translate: '38px 0' },
   playWhenVisible(
     track(
       [0, 0.1, 0.1917, 0.85, 0.9417, 1],
@@ -76,7 +84,6 @@ export const seatShift = style([
 const ring = `0 0 0 0 ${color.primary[400]}00`;
 // Figma Seat 4 (입장): 커지며 나타나고 한 번 빛난다.
 export const enteringSeat = style([
-  { opacity: 0, scale: '0.3' },
   playWhenVisible(
     track(
       [0, 0.1167, 0.15, 0.85, 0.9083, 1],
@@ -104,12 +111,13 @@ export const enteringSeat = style([
 export const glow = style([
   {
     position: 'absolute',
-    top: `${172.5 - 60}px`,
-    left: `${297 - 60}px`,
-    width: '120px',
-    height: '120px',
+    top: '132px',
+    left: '261px',
+    width: space[80],
+    height: space[80],
     borderRadius: radius.full,
-    background: `radial-gradient(closest-side, ${color.primary[400]}, transparent)`,
+    background: color.primary[300],
+    filter: 'blur(9px)',
     opacity: 0,
     scale: '0.8',
   },
@@ -128,21 +136,24 @@ export const glow = style([
 ]);
 
 const readyPill = style({
-  ...centered,
-  ...typography.bodyS,
+  ...typography.caption,
+  position: 'absolute',
+  left: '142px',
   top: '236px',
   display: 'flex',
   alignItems: 'center',
+  width: '110px',
   height: '36px',
   paddingInline: space[16],
   borderRadius: radius.full,
   background: color.neutral[0],
-  boxShadow: `0 8px 20px ${color.neutral[900]}14`,
+  boxShadow: '0 8px 24px rgba(15, 23, 41, 0.08)',
 });
 
 // Figma Pill · 3/4 준비 완료 → 4/4 준비 완료
 export const waitingPill = style([
   readyPill,
+  { opacity: 0 },
   playWhenVisible(
     track(
       [0, 0.1917, 0.2167, 0.8833, 0.9333, 1],
@@ -153,7 +164,6 @@ export const waitingPill = style([
 ]);
 export const readyPillDone = style([
   readyPill,
-  { opacity: 0, scale: '0.9' },
   playWhenVisible(
     track(
       [0, 0.2, 0.2333, 0.8667, 0.9, 1],

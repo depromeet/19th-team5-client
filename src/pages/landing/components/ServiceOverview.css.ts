@@ -1,7 +1,8 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { color, radius, space, typography } from '@/styles/token';
 import {
   accent,
+  divider,
   mobile,
   sectionPadding,
   softBackground,
@@ -13,11 +14,20 @@ import { ease, playWhenVisible, track } from '../LandingMotion.css';
 export const survey = style([softBackground, { paddingBlock: sectionPadding }]);
 export const surveySource = style({
   ...typography.bodyL,
+  display: 'flex',
+  alignItems: 'center',
   color: color.neutral[400],
   marginTop: space[16],
   '@media': { [mobile]: { ...typography.bodyS } },
 });
-export const surveyGrid = style([threeColumns, { marginTop: space[48] }]);
+globalStyle(`${surveySource} ${divider}`, { height: '12px' });
+export const surveyGrid = style([
+  threeColumns,
+  {
+    marginTop: space[48],
+    filter: `drop-shadow(0 0 20px ${color.primary[50]})`,
+  },
+]);
 export const surveyCard = style({
   display: 'flex',
   flexDirection: 'column',
@@ -25,16 +35,18 @@ export const surveyCard = style({
   border: `1px solid ${color.sky[100]}`,
   borderRadius: radius[24],
   background: color.neutral[0],
-  boxShadow: `0 0 20px ${color.primary[50]}`,
   gap: space[8],
   ...typography.bodyLStrong,
-  '@media': { [tablet]: { ...typography.bodyMStrong } },
+  '@media': {
+    '(min-width: 1272px)': { minHeight: '300px' },
+    [tablet]: { ...typography.bodyMStrong },
+  },
 });
 export const surveyQuestion = style({
   fontWeight: typography.bodyL.fontWeight,
   color: color.neutral[500],
   flexGrow: 1,
-  marginBottom: 'clamp(20px, 5vw, 56px)',
+  marginBottom: 'clamp(20px, 5vw, 32px)',
 });
 export const surveyValue = style({
   ...typography.display,
@@ -43,9 +55,23 @@ export const surveyValue = style({
   alignItems: 'baseline',
   fontSize: 'clamp(48px, 6.5vw, 80px)',
   lineHeight: 1,
-  letterSpacing: '-0.02em',
+  letterSpacing: '-0.03em',
+  '@media': {
+    '(min-width: 1272px)': {
+      display: 'grid',
+      gridTemplateColumns: '1fr 39px',
+      selectors: {
+        [`${surveyCard}:nth-child(1) &`]: { width: '209px' },
+        [`${surveyCard}:nth-child(2) &`]: { width: '143px' },
+        [`${surveyCard}:nth-child(3) &`]: { width: '207px' },
+      },
+    },
+  },
 });
-export const percent = style([accent, { fontSize: '0.5em' }]);
+export const percent = style([
+  accent,
+  { fontSize: '0.5em', lineHeight: 1.3, letterSpacing: '-0.015em' },
+]);
 
 // Figma Stat/33.3%·42%·52.6%: 0.15초 간격으로 아래에서 40px 올라오며 나타난다.
 const cardTimings = [

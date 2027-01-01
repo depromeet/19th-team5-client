@@ -55,9 +55,11 @@ export function LandingHero() {
           )}
         </div>
         <div className={styles.heroCopy}>
-          <h1 className={styles.headline}>실수는 여기서, 합격은 실전에서</h1>
+          <h1 className={styles.headline}>
+            <span>면접 스터디, 구하지 말고 예약하세요</span>
+          </h1>
           <p className={styles.heroDescription}>
-            아바타로 보는 모의면접 MOING에서 연습하고 취뽀하자!
+            3D 아바타로 연습하는 모의면접, MOING
           </p>
           <Link className={styles.lobbyLink} to={interviewPaths.lobbyHome}>
             로비 둘러보기

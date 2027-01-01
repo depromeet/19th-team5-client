@@ -1,5 +1,6 @@
-import { keyframes, style } from '@vanilla-extract/css';
+import { globalStyle, keyframes, style } from '@vanilla-extract/css';
 import { button } from '@/components/common/Button.css';
+import { logo, menuLink } from '@/components/common/GNB.css';
 import { color, radius, space, typography } from '@/styles/token';
 import { gutter, mobile, sectionTop, shortScreen } from '../HomePage.css';
 
@@ -7,6 +8,11 @@ export const header = style({
   position: 'fixed',
   inset: '0 0 auto',
   zIndex: 10,
+});
+globalStyle(`${header} ${logo}`, { translate: '0 5px' });
+globalStyle(`${header} ${menuLink}`, {
+  minWidth: space[64],
+  color: color.neutral[500],
 });
 export const scrolledHeader = style([
   header,
@@ -74,30 +80,39 @@ export const heroCopy = style({
   alignItems: 'center',
   flexDirection: 'column',
   gap: 'clamp(12px, 2.6dvh, 24px)',
-  maxWidth: '100%',
+  width: 'min(100%, 900px)',
   minWidth: 0,
 });
 export const headline = style({
   ...typography.display,
+  width: '100%',
   fontSize: 'clamp(36px, 5vw, 56px)',
-  lineHeight: 1.15,
+  lineHeight: 64 / 56,
   textWrap: 'balance',
+});
+// 900 × 64 프레임은 유지하고 데스크톱에서 글자의 시작점과 기준선만 맞춘다.
+globalStyle(`${headline} > span`, {
+  '@media': {
+    '(min-width: 1272px)': { display: 'block', translate: '-1px 1px' },
+  },
 });
 export const heroDescription = style({
   ...typography.title,
+  width: '100%',
   color: color.neutral[500],
   textWrap: 'balance',
   '@media': { [mobile]: { ...typography.bodyMStrong, maxWidth: '20em' } },
 });
 export const lobbyLink = style([
   button({ variant: 'dark', size: 'large' }),
-  { width: 'min(100%, 248px)' },
+  { width: 'min(100%, 247px)' },
 ]);
 export const scrollHint = style({
   ...typography.caption,
   position: 'absolute',
   bottom: '36px',
-  left: '50%',
+  left: 'calc(50% + 2.5px)',
+  width: '65px',
   transform: 'translateX(-50%)',
   display: 'grid',
   justifyItems: 'center',
@@ -105,7 +120,12 @@ export const scrollHint = style({
   color: color.neutral[500],
   '@media': {
     [mobile]: { bottom: space[24] },
-    [shortScreen]: { bottom: space[20], display: 'flex', alignItems: 'center' },
+    [shortScreen]: {
+      bottom: space[20],
+      display: 'flex',
+      alignItems: 'center',
+      width: 'max-content',
+    },
   },
 });
 // Figma 모션(Mouse 3313:6683): 1.2초마다 12px 내려갔다가 올라온 뒤 잠시 멈춘다.

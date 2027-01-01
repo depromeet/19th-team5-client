@@ -1,5 +1,6 @@
 import glyphSprite from '@/assets/icons/glyphs.svg?no-inline';
 import wordmark from '@/assets/icons/moingLogo.svg?raw';
+import moingSymbol from '@/assets/icons/moingSymbol.svg?raw';
 import {
   color,
   fontFamily,
@@ -48,9 +49,10 @@ const passStyles = {
 const passInk = '#2A2068';
 const mediumFrontStyles = {
   visitor: {
-    base: color.periwinkle[50],
-    topGlow: color.periwinkle[200],
+    base: color.neutral[0],
+    topGlow: color.primary[100],
     bottomGlow: color.sky[200],
+    watermarkColor: color.neutral[0],
     watermarkOpacity: 0.5,
     name: color.neutral[900],
     label: passInk,
@@ -64,6 +66,7 @@ const mediumFrontStyles = {
     base: color.neutral[900],
     topGlow: color.primary[800],
     bottomGlow: color.periwinkle[500],
+    watermarkColor: color.primary[200],
     watermarkOpacity: 0.07,
     name: color.neutral[0],
     label: color.neutral[300],
@@ -219,23 +222,43 @@ function drawMediumFront(
   const { width, height } = passLayouts.M;
   ctx.fillStyle = theme.base;
   ctx.fillRect(0, 0, width, height);
-  for (const [x, y, shade] of [
-    [34, 16, theme.topGlow],
-    [172, 291, theme.bottomGlow],
-  ] as const) {
-    const glow = ctx.createRadialGradient(x, y, 20, x, y, 186);
-    glow.addColorStop(0, shade);
-    glow.addColorStop(1, `${shade}00`);
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, width, height);
-  }
+  // 회전 전 카드 좌표계에서 시안의 번짐 효과를 그린다. 필터는 캔버스 픽셀 단위다.
+  ctx.save();
+  const blur = 42.01;
+  const canBlur = typeof ctx.filter === 'string';
+  if (canBlur) ctx.filter = `blur(${blur * ctx.getTransform().a}px)`;
+  const glow = (
+    x: number,
+    y: number,
+    rx: number,
+    ry: number,
+    shade: string,
+  ) => {
+    if (!canBlur) {
+      const fade = ctx.createRadialGradient(x, y, ry - blur, x, y, rx + blur);
+      fade.addColorStop(0, shade);
+      fade.addColorStop(1, `${shade}00`);
+      ctx.fillStyle = fade;
+      ctx.fillRect(0, 0, width, height);
+      return;
+    }
+    ctx.fillStyle = shade;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  glow(217.32, 321.86, 177.61, 127.19, theme.bottomGlow);
+  glow(48.13, 27, 162.71, 118.79, theme.topGlow);
+  if (theme === mediumFrontStyles.visitor)
+    glow(22.92, -43.16, 162.71, 118.79, color.periwinkle[200]);
+  ctx.restore();
 
   ctx.save();
   ctx.globalAlpha = theme.watermarkOpacity;
   ctx.globalCompositeOperation = 'lighten';
-  ctx.drawImage(watermark, 52, 135, 184, 184);
+  ctx.drawImage(watermark, 64.93, 139.04, 170.82, 174.17);
   ctx.restore();
-  ctx.drawImage(logo, (width - 42) / 2, 266, 42, 42 * (30 / 99));
+  ctx.drawImage(logo, 88.54, 266, 42, 12.9);
 
   const accent = ctx.createLinearGradient(0, 0, width, 0);
   accent.addColorStop(0, theme.stripe[0]);
@@ -253,12 +276,17 @@ export async function makePassArtwork(data: PassCardData) {
   const largeVisitor = kind === 'visitor' && size === 'L';
   const mediumTheme = size === 'M' ? mediumFrontStyles[kind] : null;
   const logoColor = largeVisitor ? passInk : mediumTheme?.value;
-  const [portrait, watermark, logo] = await Promise.all([
+  const [portrait, watermark, logo, mediumSymbol] = await Promise.all([
     loadImage(data.portraitUrl),
     loadWatermark(),
     logoColor
       ? loadImage(
           `data:image/svg+xml;charset=utf-8,${encodeURIComponent(wordmark.replace(color.primary[700], logoColor))}`,
+        )
+      : null,
+    mediumTheme
+      ? loadImage(
+          `data:image/svg+xml;charset=utf-8,${encodeURIComponent(moingSymbol.replace('white', mediumTheme.watermarkColor))}`,
         )
       : null,
     Promise.allSettled([
@@ -306,7 +334,8 @@ export async function makePassArtwork(data: PassCardData) {
   );
   text('INTERVIEW PASS', width / 2, height * 0.54, 12, fontWeight.semibold);
   const back = canvas.toDataURL('image/png');
-  if (mediumTheme && logo) drawMediumFront(ctx, mediumTheme, logo, watermark);
+  if (mediumTheme && logo && mediumSymbol)
+    drawMediumFront(ctx, mediumTheme, logo, mediumSymbol);
   else if (largeVisitor && logo) drawVisitorFront(ctx, logo, watermark);
   else drawBase();
 
@@ -319,16 +348,19 @@ export async function makePassArtwork(data: PassCardData) {
   ctx.roundRect(photoX, photoY, photoWidth, photoHeight, photoRadius);
   ctx.fill();
   ctx.clip();
-  const photoScale = Math.max(
-    photoWidth / portrait.width,
-    photoHeight / portrait.height,
-  );
+  const photoScale = mediumTheme
+    ? kind === 'visitor'
+      ? 78.61 / portrait.width
+      : 97 / portrait.height
+    : Math.max(photoWidth / portrait.width, photoHeight / portrait.height);
   const imageWidth = portrait.width * photoScale;
   const imageHeight = portrait.height * photoScale;
   ctx.drawImage(
     portrait,
     photoX + (photoWidth - imageWidth) / 2,
-    photoY + (photoHeight - imageHeight) / 2,
+    mediumTheme && kind === 'employee'
+      ? photoY - 2.53
+      : photoY + (photoHeight - imageHeight) / 2,
     imageWidth,
     imageHeight,
   );
@@ -339,6 +371,7 @@ export async function makePassArtwork(data: PassCardData) {
       ? [width / 2, 196, 24]
       : layout.name;
     ctx.fillStyle = mediumTheme?.name ?? color.neutral[900];
+    if (mediumTheme) ctx.letterSpacing = '-0.1833px';
     text(
       data.name,
       nameX,
@@ -412,9 +445,11 @@ export async function makePassArtwork(data: PassCardData) {
       const y = details.rowY + index * details.gap;
       if (size === 'M') {
         const theme = mediumFrontStyles[kind];
+        ctx.letterSpacing = '-0.037px';
         ctx.fillStyle = theme.label;
         ctx.textAlign = 'left';
-        text(label, details.x, y, 12.2);
+        text(label, details.x, y, 12.22);
+        ctx.letterSpacing = '-0.041px';
         ctx.fillStyle = theme.value;
         ctx.textAlign = 'right';
         text(value, details.valueX, y, 13.75, fontWeight.semibold);
