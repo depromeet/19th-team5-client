@@ -84,6 +84,11 @@ for (const [name, path] of [
     await expect(main.getByRole('button', { name: '재전송' })).toBeEnabled();
     await expect(link).toHaveCount(0);
     await page.clock.fastForward(60000);
+    await expect(link).toBeVisible();
+    const code = main.getByRole('textbox', { name: '인증번호' });
+    await code.fill('123456');
+    await code.press('Tab');
+    await expect(main.getByRole('button', { name: '확인' })).toBeFocused();
     await link.click();
     await expect(page).toHaveURL(path);
   });

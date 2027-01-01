@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import {
   confirmEmailCode,
@@ -29,6 +29,7 @@ export function EmailVerification({
 }) {
   const signup = purpose === 'SIGNUP';
   const { state } = useLocation();
+  const delayedId = useId();
   const [email, setEmail] = useState('');
   const [valid, setValid] = useState(false);
   const [sentAt, setSentAt] = useState<number>();
@@ -191,21 +192,9 @@ export function EmailVerification({
       return signup
         ? '메일로 전송된 인증번호 6자리를 입력해 주세요'
         : '메일로 받은 인증번호 6자리를 입력해 주세요.';
-    return signup ? (
-      <span className={styles.delayed}>
-        메일이 오지 않았나요? 스팸함을 확인해 주세요.
-        <br />
-        이미 가입한 이메일이라면{' '}
-        <Link to='/login' state={state}>
-          로그인
-        </Link>
-        이나{' '}
-        <Link to='/forgot-password' state={state}>
-          비밀번호 찾기
-        </Link>
-        를 이용해 주세요.
-      </span>
-    ) : (
+    // 회원가입의 미수신 링크는 탭 순서에 맞춰 확인 버튼 뒤에 렌더링한다.
+    if (signup) return null;
+    return (
       <>
         메일이 오지 않았다면 스팸함과 이메일 주소를 확인해 주세요.
         <br />
@@ -213,6 +202,9 @@ export function EmailVerification({
       </>
     );
   }
+
+  const codeMessage = codeHelp();
+  const showDelayedLinks = codeMessage === null;
 
   return (
     <>
@@ -275,7 +267,8 @@ export function EmailVerification({
             value={expired || locked ? '' : code}
             readOnly={locked || expired || busy}
             error={locked || expired || !!codeError}
-            helperText={codeHelp()}
+            helperText={codeMessage}
+            aria-describedby={showDelayedLinks ? delayedId : undefined}
             onChange={(event) => {
               setCode(event.target.value.replace(/\D/g, '').slice(0, 6));
               setCodeError('');
@@ -306,6 +299,21 @@ export function EmailVerification({
               확인
             </Button>
           </div>
+          {showDelayedLinks && (
+            <p id={delayedId} className={styles.delayed}>
+              메일이 오지 않았나요? 스팸함을 확인해 주세요.
+              <br />
+              이미 가입한 이메일이라면{' '}
+              <Link to='/login' state={state}>
+                로그인
+              </Link>
+              이나{' '}
+              <Link to='/forgot-password' state={state}>
+                비밀번호 찾기
+              </Link>
+              를 이용해 주세요.
+            </p>
+          )}
         </div>
       )}
     </>
