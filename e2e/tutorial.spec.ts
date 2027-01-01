@@ -648,25 +648,25 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await page.clock.install();
   await send.click();
   await expect(send).toBeDisabled();
-  await expect(
-    page
-      .getByRole('listitem')
-      .filter({ hasText: '조용한 고래' })
-      .getByRole('img', { name: '마이크 켜짐' }),
-  ).toBeVisible();
-  await mic.click();
-  await expect(mic).toHaveAttribute('aria-pressed', 'true');
-  await memo.fill('고래 답변 중 입력한 메모');
-  await expect(memo).toBeFocused();
-  await expect(page.getByText('질문을 읽고 마이크를 끄세요')).toBeVisible();
+  // 보낸 뒤 마이크를 켜고 읽기 전에는 면접자가 답하지 않고 타이머도 멈춘다.
+  const waitingMic = page.getByText('마이크를 켜고 질문을 읽어주세요');
+  const whaleAnswering = page
+    .getByRole('listitem')
+    .filter({ hasText: '조용한 고래' })
+    .getByRole('img', { name: '마이크 켜짐' });
+  await expect(waitingMic).toBeVisible();
+  await expect(whaleAnswering).toHaveCount(0);
   await page.clock.fastForward(5000);
-  await expect(memo).toBeFocused();
-  await expect(memo).toHaveValue('고래 답변 중 입력한 메모');
+  await expect(waitingMic).toBeVisible();
   await expect(finish).toBeDisabled();
   await mic.click();
-  await expect(mic).toHaveAttribute('aria-pressed', 'false');
-  await memo.focus();
+  await expect(mic).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('면접자가 답변 중이에요')).toBeVisible();
+  await expect(whaleAnswering).toBeVisible();
+  await memo.fill('고래 답변 중 입력한 메모');
+  await expect(memo).toBeFocused();
   await page.clock.fastForward(3000);
+  await expect(mic).toHaveAttribute('aria-pressed', 'false');
   await expect(memo).toBeFocused();
   await expect(sheet.getByRole('radio', { name: '조용한 고래' })).toBeChecked();
   await expect(memo).toHaveValue('고래 답변 중 입력한 메모');
@@ -924,15 +924,15 @@ test.describe('터치 기기', () => {
     await sheet.getByRole('tab', { name: '공통 질문 5' }).tap();
     await sheet.getByText('조용한 고래').tap();
     await expectAction(button(page, '질문 보내기'));
-    // 질문 2로 넘어오면 마이크가 꺼지므로 다시 켜고 읽는다.
+    // 질문 2로 넘어오면 마이크가 꺼지므로 보낸 뒤 다시 켜고 읽는다.
     await expect(button(page, '마이크')).toHaveAttribute(
       'aria-pressed',
       'false',
     );
-    await button(page, '마이크').tap();
     await button(page, '질문 보내기').tap();
-    await expectGuide('질문을 읽고 마이크를 끄세요');
+    await expectGuide('마이크를 켜고 질문을 읽어주세요');
     await button(page, '마이크').tap();
+    await expectGuide('면접자가 답변 중이에요');
     await page.setViewportSize({ width: 320, height: 568 });
     await expectGuide('면접 종료 버튼을 눌러주세요');
     await button(page, '면접 종료하기').tap();

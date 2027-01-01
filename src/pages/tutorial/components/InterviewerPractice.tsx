@@ -217,14 +217,14 @@ export function InterviewerPractice({
     onSecond();
   }
 
-  // 직접 질문을 읽는 동안에는 면접자 답변과 메모 정리 타이머를 시작하지 않는다.
-  const readingQuestion = step === 'reply' && !guided && mic.on;
+  // 직접 질문은 보낸 뒤 마이크를 켜고 읽어야 면접자가 답하고 답변 타이머가 돈다.
+  const waitingMic = step === 'reply' && !guided && !mic.on;
   useEffect(() => {
-    if (!guided && step === 'reply') onRespond(readingQuestion ? null : target);
-  }, [guided, step, readingQuestion, target, onRespond]);
+    if (!guided && step === 'reply') onRespond(waitingMic ? null : target);
+  }, [guided, step, waitingMic, target, onRespond]);
 
   useTutorialTimer(
-    step === 'reply' && !readingQuestion ? questionDisplayMs : null,
+    step === 'reply' && !waitingMic ? questionDisplayMs : null,
     () => {
       onRespond(null);
       if (!guided) mic.stop();
@@ -246,7 +246,7 @@ export function InterviewerPractice({
     mic.on && (step !== 'reply' || micBeforeSend) ? 'read' : 'send';
 
   function practiceNotice() {
-    if (readingQuestion) return '질문을 읽고 마이크를 끄세요';
+    if (waitingMic) return '마이크를 켜고 질문을 읽어주세요';
     if (step === 'reply') return '면접자가 답변 중이에요';
     if (step === 'finishMemo') return '메모를 저장하거나 지워주세요';
     if (choosing) return '이번에는 직접 질문해보세요';

@@ -90,6 +90,10 @@ test('질문 2에서 개별 질문의 실제 선택과 전송 가능 상태를 �
   await expect(second).toBeChecked();
   await expect(mic).toHaveAttribute('aria-pressed', 'false');
   await send.click();
+  await expect(page.getByRole('status')).toContainText(
+    '마이크를 켜고 질문을 읽어주세요',
+  );
+  await mic.click();
   await expect(page.getByRole('status')).toContainText('답변 중');
   await expect(finish).toBeDisabled();
   await finish.click();
@@ -146,11 +150,13 @@ test('질문 2에서 탭과 면접자를 골라 준비된 질문을 그대로 �
   await expect(send).toBeEnabled();
   await expect(mic).toHaveAttribute('aria-pressed', 'false');
   await send.click();
+  await expect(notice).toHaveText('마이크를 켜고 질문을 읽어주세요');
+  await mic.click();
   await expect(notice).toHaveText('면접자가 답변 중이에요');
   await expect(button('면접 종료하기')).toBeEnabled();
 });
 
-test('직접 질문을 읽는 동안 타이머가 지나도 메모를 계속 쓰고 음소거 후 정리한다', async ({
+test('질문을 보낸 뒤 마이크를 켜기 전에는 타이머가 멈추고, 켜면 답변이 끝난 뒤 메모를 정리한다', async ({
   page,
 }) => {
   const { sheet, mic, send, whale, button } = await openSecondQuestion(
@@ -168,17 +174,17 @@ test('직접 질문을 읽는 동안 타이머가 지나도 메모를 계속 쓰
   await sheet.getByRole('tab', { name: '공통 질문 5' }).click();
   await whale.click();
   await expect(memo).toBeEditable();
-  await mic.click();
-  await expect(mic).toHaveAttribute('aria-pressed', 'true');
   await page.clock.install();
   await send.click();
-  await expect(notice).toHaveText('질문을 읽고 마이크를 끄세요');
+  await expect(notice).toHaveText('마이크를 켜고 질문을 읽어주세요');
   await memo.fill('질문을 읽으면서 작성');
   await page.clock.fastForward(5000);
+  await expect(notice).toHaveText('마이크를 켜고 질문을 읽어주세요');
   await expect(memo).toBeEditable();
   await expect(memo).toHaveValue('질문을 읽으면서 작성');
   await expect(finish).toBeDisabled();
   await mic.click();
+  await expect(mic).toHaveAttribute('aria-pressed', 'true');
   await expect(notice).toHaveText('면접자가 답변 중이에요');
   await memo.fill('질문을 읽고 답변까지 메모');
   await page.clock.fastForward(3000);
