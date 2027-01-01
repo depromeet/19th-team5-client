@@ -11,6 +11,7 @@ const edgeLight = `conic-gradient(from var(--room-status-light-angle, -45deg),
 export const status = style({
   isolation: 'isolate',
   display: 'inline-flex',
+  width: 'max-content',
   alignItems: 'center',
   gap: space[12],
   margin: 0,
@@ -23,6 +24,11 @@ export const status = style({
   whiteSpace: 'nowrap',
   '@media': {
     [compact]: { gap: space[8], paddingLeft: space[16] },
+    '(max-width: 420px)': {
+      padding: space[4],
+      paddingLeft: space[8],
+      gap: space[4],
+    },
   },
 });
 
@@ -50,7 +56,7 @@ export const light = style({
 });
 
 export const statusTitle = style({
-  ...typography.bodyLStrong,
+  ...typography.title,
   margin: 0,
   display: 'inline-flex',
   alignItems: 'center',
@@ -58,18 +64,20 @@ export const statusTitle = style({
   color: color.neutral[900],
   '@media': {
     [compact]: { ...typography.bodyMStrong },
+    '(max-width: 420px)': { ...typography.bodySStrong },
   },
 });
 
 export const infoIcon = style({
   flexShrink: 0,
   color: color.neutral[500],
+  '@media': { '(max-width: 340px)': { display: 'none' } },
 });
 
 export const timer = style({
   selectors: {
     'div&': {
-      ...typography.bodyLStrong,
+      ...typography.title,
       padding: `${space[8]} ${space[12]}`,
       background: `linear-gradient(90deg, ${color.primary[700]}, ${color.primary[500]})`,
     },
@@ -77,6 +85,9 @@ export const timer = style({
   '@media': {
     [compact]: {
       selectors: { 'div&': { ...typography.bodyMStrong } },
+    },
+    '(max-width: 420px)': {
+      selectors: { 'div&': { ...typography.bodySStrong, padding: space[8] } },
     },
   },
 });

@@ -234,7 +234,7 @@ test('실시간 면접관 대기실에서 작성한 질문지와 면접자 서�
     await expect(sheet.getByText('3년 이상', { exact: true })).toBeVisible();
     await sheet.getByRole('tab', { name: '이력 · 포트폴리오' }).click();
     await expect(
-      sheet.getByText('단단한 곰가 이력서,포트폴리오를 등록하지 않았어요'),
+      sheet.getByText('단단한 곰님이 이력서, 포트폴리오를 등록하지 않았어요'),
     ).toBeVisible();
     await sheet.getByRole('tab', { name: '자기소개서' }).click();
     await expect(
@@ -257,6 +257,13 @@ test('실시간 면접관 대기실에서 작성한 질문지와 면접자 서�
       editor.getByText('디자인 시스템을 처음부터 만들었어요.'),
     ).toBeVisible();
     await expectPortraits(editor, bear, otter);
+    await editor.getByRole('tab', { name: '이력 · 포트폴리오' }).click();
+    await expect(
+      editor.getByText('자소서를 바탕으로 질문을 작성해주세요.'),
+    ).toBeVisible();
+    await expect(
+      editor.getByRole('complementary', { name: '추천 질문' }),
+    ).toHaveCount(0);
     await editor
       .getByRole('button', { name: '차분한 수달 질문 작성하기' })
       .click();
@@ -607,6 +614,73 @@ test('3초 카운트다운으로 편집기가 닫혀도 유효한 마지막 입�
     ]);
 });
 
+test('면접관은 자기소개서가 없을 때 포트폴리오나 공통 질문을 참고해 질문을 작성한다', async ({
+  page,
+}) => {
+  await disableWebGL(page);
+  await mockRoomAccess(page);
+  await installFakeMicrophone(page);
+  await page.route('**/api/v1/interview-rooms/31/interviewees', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          { ...interviewees[0], coverLetters: [], experiences: [] },
+          { ...interviewees[1], nickname: '코뿔소', coverLetters: [] },
+        ],
+      },
+    }),
+  );
+  await page.route('**/interviewees/7/questions', (route) =>
+    route.fulfill({ json: { items: [] } }),
+  );
+  const writes: object[] = [];
+  await page.route('**/interviewees/9/questions', (route) => {
+    if (route.request().method() === 'PUT')
+      writes.push(...route.request().postDataJSON().items);
+    return route.fulfill({ json: { items: writes } });
+  });
+  await joinWaitingRoomAs(page, 'interviewer');
+  await page.goto('/interviews/31/waiting-room');
+  await passMicTest(page);
+  await page.getByRole('button', { name: '사전질문을 작성해 주세요' }).click();
+  const editor = page.getByRole('dialog', { name: '면접 준비해볼까요?' });
+  await expect(
+    editor.getByText('이력 · 포트폴리오를 바탕으로 질문을 작성해주세요.'),
+  ).toBeVisible();
+  await expect(
+    editor.getByRole('button', { name: '+ 서류를 읽으며 질문 만들기' }),
+  ).toBeEnabled();
+  await editor.getByRole('tab', { name: '이력 · 포트폴리오' }).click();
+  await expect(editor.getByText('portfolio.pdf')).toBeVisible();
+  await editor.getByRole('button', { name: '코뿔소 질문 작성하기' }).click();
+  await expect(
+    editor.getByText('코뿔소님이 자기소개서를 등록하지 않았어요'),
+  ).toBeVisible();
+  const guide = editor.getByText('공통 질문 위주로 준비해주세요.');
+  await expect(guide).toBeVisible();
+  await editor.getByRole('tab', { name: '이력 · 포트폴리오' }).click();
+  await expect(guide).toBeVisible();
+  await expect(
+    editor.getByRole('complementary', { name: '추천 질문' }),
+  ).toHaveCount(0);
+  await editor
+    .getByRole('button', { name: '+ 서류를 읽으며 질문 만들기' })
+    .click();
+  await editor
+    .getByRole('textbox', { name: '질문', exact: true })
+    .fill('지원 동기는 무엇인가요?');
+  await editor.getByRole('textbox', { name: '질문 의도' }).fill('지원 동기');
+  await expect
+    .poll(() => writes)
+    .toEqual([
+      {
+        question: '지원 동기는 무엇인가요?',
+        intent: '지원 동기',
+        answerGuide: '',
+      },
+    ]);
+});
+
 test('면접자가 늦게 입장하면 서류를 갱신하고 다시 연 서류에서 새 PDF 링크를 사용한다', async ({
   page,
 }) => {
@@ -647,6 +721,12 @@ test('면접자가 늦게 입장하면 서류를 갱신하고 다시 연 서류�
   await expect.poll(() => reads).toBe(1);
   const notice = page.getByRole('button', { name: '사전질문을 작성해 주세요' });
   await expect(notice).toHaveCount(0);
+  await page.getByRole('button', { name: '내 사전 질문 펼치기' }).click();
+  await page.getByRole('button', { name: '상세보기' }).click();
+  await expect(
+    page.getByText('아직 질문을 작성할 면접자가 없어요.'),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
   join();
   await expect(notice).toBeVisible();
   const sheet = page.getByRole('dialog', { name: '작성한 질문지' });

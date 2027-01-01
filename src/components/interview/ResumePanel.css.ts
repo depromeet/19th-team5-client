@@ -201,6 +201,8 @@ export const pdf = style({
 const readOnlyPanel = `${panel}:is([data-variant=interviewer], [data-variant=interviewee])`;
 globalStyle(readOnlyPanel, {
   borderColor: color.neutral[100],
+});
+globalStyle(`${panel}[data-variant=interviewee]`, {
   borderBottomLeftRadius: 0,
   borderBottomRightRadius: 0,
 });
@@ -230,6 +232,10 @@ globalStyle(`${panel}[data-variant=interviewer] ${answerText}`, {
   lineHeight: '28px',
 });
 globalStyle(`${panel}[data-variant=interviewer] ${name}`, typography.h3);
+globalStyle(`${panel}[data-variant=interviewer] ${emptyIcon}`, {
+  width: '56px',
+  height: '56px',
+});
 globalStyle(
   `${panel}[data-variant=interviewer] ${empty} strong`,
   typography.bodyLStrong,

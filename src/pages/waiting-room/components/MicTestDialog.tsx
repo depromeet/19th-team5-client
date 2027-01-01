@@ -7,7 +7,6 @@ import { getCharacterPortrait } from '@/constants/space/characterModels';
 import { useNow } from '@/hooks/common/useNow';
 import { useMicTestRecording } from '@/hooks/waiting-room/useMicTestRecording';
 import type { RoomMicrophone } from '@/hooks/waiting-room/useRoomMicrophone';
-import type { Participant } from '@/types/waiting-room/participant';
 import { formatTime } from '@/utils/formatTime';
 import { secondsBetween } from '@/utils/time';
 import { MicDeviceSelect } from './MicDeviceSelect';
@@ -27,7 +26,6 @@ const silenceWarningSeconds = 8;
 
 type MicTestDialogProps = {
   isOpen: boolean;
-  me: Participant;
   microphone: RoomMicrophone;
   onComplete: () => void;
   /** 답변 녹음 동의. 동의 팝업에서 고른 값으로 바뀐다. */
@@ -49,7 +47,6 @@ export function MicTestDialog({ isOpen, ...props }: MicTestDialogProps) {
 }
 
 function MicTestSession({
-  me,
   microphone,
   onComplete,
   recordingSelected,
@@ -113,7 +110,7 @@ function MicTestSession({
         <Dialog.Body className={styles.body}>
           <div className={styles.micBox} data-missing={isMissing}>
             <Avatar
-              imageUrl={getCharacterPortrait(me.role, me.avatar)}
+              imageUrl={getCharacterPortrait('interviewee', 'boy')}
               className={styles.avatar}
               data-playback={!!playback}
             />

@@ -102,11 +102,21 @@ test('서버 시각을 우선하고 0초에도 서버 착석 신호를 기다린
 
 test.describe('시연방', () => {
   test.use({ demoRoomIds: '31' });
-  test('서버 종료 시각이 없는 시연방에는 예약 타이머를 표시하지 않는다', async ({
+  test('서버 종료 시각이 없는 시연방은 예약 대신 입장부터 20분을 표시한다', async ({
     page,
   }) => {
     await setupRoom(page, 'RESERVED');
     await expect(page.getByTitle('인성면접 A룸')).toBeVisible();
-    await expect(page.getByText('면접 시작까지')).toHaveCount(0);
+    const timer = page.getByRole('timer');
+    await expect(timer).toContainText('면접 시작까지 20:00');
+    await page.clock.setFixedTime(new Date('2026-12-24T01:11:00.000Z'));
+    await expect(timer).toContainText('면접 시작까지 19:00');
+    for (const width of [1920, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(page.getByTitle('인성면접 A룸')).toBeInViewport({
+        ratio: 1,
+      });
+      await expect(timer).toBeInViewport({ ratio: 1 });
+    }
   });
 });
