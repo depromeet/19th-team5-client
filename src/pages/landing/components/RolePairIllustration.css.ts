@@ -78,10 +78,10 @@ export const visitorCard = style([
 export const employeeCard = style([
   card,
   {
-    top: '67.29px',
+    // 빌드에서 정적 translate가 회전에 합쳐지지 않도록 첫 프레임을 기준점으로 둔다.
+    top: '57.29px',
     left: '279.81px',
     transform: 'rotate(-7deg)',
-    translate: '0 -10px',
   },
   playWhenVisible(
     track(
@@ -94,7 +94,7 @@ export const employeeCard = style([
     track(
       quarters,
       ease.inOut,
-      [-10, 0, -10, 0, -10].map((y) => ({ translate: `0 ${y}px` })),
+      [0, 10, 0, 10, 0].map((y) => ({ translate: `0 ${y}px` })),
     ),
   ),
 ]);
