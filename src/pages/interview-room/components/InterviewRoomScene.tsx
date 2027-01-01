@@ -20,8 +20,7 @@ type InterviewRoomSceneProps = {
   /** 내 아바타가 자리에 앉았는지. 앉으면 3인칭에서 1인칭 시점으로 바뀐다. 면접관은 처음부터 앉아 있다. */
   isSeated: boolean;
   canMove?: boolean;
-  /** 이동 연습 중에는 3D 씬이 거리를 계산하기 전에 착석을 안내하지 않는다. */
-  waitForProximity?: boolean;
+  onReady?: () => void;
   /** 내 아바타가 상호작용 범위에 들어오거나 나갈 때 알린다. */
   onNearbyChange: (target: InterviewRoomInteractable | null) => void;
   /**
@@ -34,46 +33,45 @@ type InterviewRoomSceneProps = {
 function UnavailableRoom({
   isSeated,
   onNearbyChange,
-}: Pick<InterviewRoomSceneProps, 'isSeated' | 'onNearbyChange'>) {
+  onReady,
+}: Pick<InterviewRoomSceneProps, 'isSeated' | 'onNearbyChange' | 'onReady'>) {
   const notifyNearby = useEffectEvent(onNearbyChange);
   useEffect(() => {
+    onReady?.();
     notifyNearby(isSeated ? null : 'seat');
-  }, [isSeated]);
+  }, [isSeated, onReady]);
   return <ScenePlaceholder label='3D 면접장을 표시할 수 없어요' />;
 }
 
 /**
  * 3D 면접장. 면접관은 자기 자리에 앉은 1인칭으로, 면접자는 문 앞 스폰 자리에 선 3인칭으로 시작한다.
  * 면접자가 방향키로 걸어 내 자리 가까이 가면 'seat'을 알리고, 앉으면 1인칭으로 바뀐다.
- * 장면을 불러오는 동안, WebGL을 쓸 수 없거나 GPU 가속이 없을 때는 placeholder를 보여준다.
- * 튜토리얼은 거리 판정을 기다린다. 씬을 표시할 수 없을 때는 바로 앉을 수 있다.
+ * 첫 거리 판정을 기다린다. 씬을 표시할 수 없을 때는 바로 앉을 수 있다.
  */
 export function InterviewRoomScene({
   participants,
   isSeated,
   canMove,
-  waitForProximity = false,
+  onReady,
   onNearbyChange,
   seatAnchor,
 }: InterviewRoomSceneProps) {
-  const notifyNearby = useEffectEvent(onNearbyChange);
   const [canRender] = useState(canRenderSpaceScene);
-
-  useEffect(() => {
-    if (canRender && !waitForProximity) notifyNearby(isSeated ? null : 'seat');
-    return () => notifyNearby(null);
-  }, [canRender, isSeated, waitForProximity]);
-
   const unavailable = (
-    <UnavailableRoom isSeated={isSeated} onNearbyChange={onNearbyChange} />
+    <UnavailableRoom
+      onReady={onReady}
+      isSeated={isSeated}
+      onNearbyChange={onNearbyChange}
+    />
   );
   if (!canRender) return unavailable;
 
   return (
     <SceneBoundary fallback={unavailable}>
-      <Suspense fallback={<ScenePlaceholder label='3D 면접장을 불러오는 중' />}>
+      <Suspense fallback={null}>
         <InterviewRoomCanvas
           participants={participants}
+          onReady={onReady}
           isSeated={isSeated}
           canMove={canMove}
           onNearSeatChange={(isNear) => onNearbyChange(isNear ? 'seat' : null)}

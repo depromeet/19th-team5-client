@@ -2,7 +2,7 @@ import {
   IconArrowRightLine,
   IconBracketLeftArrowRightLine,
 } from '@karrotmarket/react-monochrome-icon';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router';
 import interviewCompleteGif from '@/assets/gifs/interviewComplete.gif';
 import { IconButton } from '@/components/common/IconButton';
@@ -29,6 +29,7 @@ import {
   StageCard,
   type StageCardProps,
 } from '@/pages/interview-room/components/StageCard';
+import { TutorialTransition } from '@/pages/tutorial/components/TutorialTransition';
 import { visuallyHidden } from '@/styles/a11y.css';
 import type { Participant } from '@/types/waiting-room/participant';
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
@@ -63,6 +64,7 @@ type LiveInterviewRoomProps = {
   /** 내가 자리에 앉았는지. 면접이 시작되면 모두 앉은 것으로 본다. */
   isSeated: boolean;
   disconnected: boolean;
+  countingDown: boolean;
   /** 서버가 요청을 거절했을 때의 안내 */
   notice: string;
   voice: RoomVoiceState;
@@ -113,6 +115,7 @@ export function LiveInterviewRoom({
   participants,
   isSeated,
   disconnected,
+  countingDown,
   notice,
   voice,
   onSit,
@@ -142,7 +145,10 @@ export function LiveInterviewRoom({
   const isFinished = stage === 'FINISHED';
   const isStanding = stage === 'SEATING' && !isSeated;
   // 내 자리 가까이 가야 앉을 수 있다. 3D를 쓸 수 없으면 씬이 늘 가까이 있다고 알린다.
-  const canSit = !disconnected && isStanding && nearby === 'seat';
+  const [ready, setReady] = useState(false);
+  const onReady = useCallback(() => setReady(true), []);
+  const interactive = ready && !countingDown && !disconnected;
+  const canSit = interactive && isStanding && nearby === 'seat';
   if (isStanding && !sawStanding) setSawStanding(true);
   if (
     sawStanding &&
@@ -217,9 +223,11 @@ export function LiveInterviewRoom({
       ? Math.max(0, Math.ceil((interviewEndsAt - now) / 1000))
       : null;
 
-  const isMicOn = voice.enabled && voice.state === 'connected' && !voice.muted;
+  // 대기실에서 켠 마이크는 음성 재연결 중에도 바로 끌 수 있다.
+  const isMicOn = !!voice.microphone && !voice.muted;
   const isMicBusy =
     voice.enabled &&
+    !voice.microphone &&
     (voice.state === 'requesting' || voice.state === 'connecting');
   // 마이크 버튼 하나로 음성에 참여하고, 참여한 뒤에는 음소거를 켜고 끄고, 연결이 끊기면 다시 연결한다.
   // 다시 연결할 때는 마이크를 켜려고 누른 것이므로 켠 채로 참여한다.
@@ -298,7 +306,7 @@ export function LiveInterviewRoom({
     };
   }
 
-  return (
+  const scene = (
     <>
       <h2 className={visuallyHidden}>{heading}</h2>
       {!isFinished && (
@@ -306,11 +314,25 @@ export function LiveInterviewRoom({
           <InterviewRoomScene
             participants={participants}
             isSeated={isSeated}
+            canMove={interactive}
+            onReady={onReady}
             onNearbyChange={setNearby}
             seatAnchor={seatAnchor}
           />
+          {!ready && !countingDown && (
+            <div className={styles.loading}>
+              <TutorialTransition
+                role={interviewer ? 'interviewer' : 'interviewee'}
+                stage='toInterview'
+              />
+            </div>
+          )}
         </section>
       )}
+    </>
+  );
+  const controls = (
+    <>
       {!isFinished && isSeated && (
         <LiveParticipantsPanel
           className={
@@ -348,8 +370,7 @@ export function LiveInterviewRoom({
         )}
         {notice && <Toast role='alert'>{notice}</Toast>}
       </div>
-      {/* 내 자리를 찾을 수 있도록 안내는 늘 내 자리 위에 두고, 가까이 가야 누를 수 있다. */}
-      {isStanding && (
+      {canSit && (
         <ScreenAnchored
           anchor={seatAnchor}
           fallbackClassName={styles.seatPrompt}
@@ -358,7 +379,6 @@ export function LiveInterviewRoom({
           <InteractionPrompt
             shortcut={shortcuts.interact}
             label='앉기'
-            disabled={!canSit}
             onClick={sit}
           />
         </ScreenAnchored>
@@ -440,6 +460,13 @@ export function LiveInterviewRoom({
           />
         </>
       )}
+    </>
+  );
+
+  return (
+    <>
+      {scene}
+      {(!countingDown || isFinished) && controls}
     </>
   );
 }

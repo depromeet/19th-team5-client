@@ -5,7 +5,10 @@ import {
   useBlocker,
   useNavigate,
 } from 'react-router';
+import { CountDown } from '@/components/common/CountDown';
 import { Glyph } from '@/components/common/Glyph';
+import { GNB } from '@/components/common/GNB';
+import { gnbLabels } from '@/constants/common/gnbLabels';
 import { interviewPaths, myPagePaths } from '@/constants/common/paths';
 import {
   rememberFinishedInterview,
@@ -105,6 +108,24 @@ function ConnectedRoom({
     event.returnValue = true;
   });
 
+  // 자유방은 WAITING에서 직접 전환한 경우에만 센다. 진행 중 입장·재접속은 바로 복귀한다.
+  const [previousStage, setPreviousStage] = useState(stage);
+  const [countingDown, setCountingDown] = useState(false);
+  // 재접속 후 첫 interview.state 전까지 화면에 남겨 둔 단계는 전환으로 세지 않는다.
+  const connectedStage =
+    !isReconnecting && room.stageSynced ? stage : undefined;
+  if (previousStage !== connectedStage) {
+    setPreviousStage(connectedStage);
+    if (!connectedStage || !running) setCountingDown(false);
+    else if (
+      previousStage === 'WAITING' &&
+      free &&
+      connectedStage === 'SEATING' &&
+      (booking?.status === 'ATTENDED' || isMicChecked)
+    )
+      setCountingDown(true);
+  }
+
   if (state === 'login') return <Navigate to='/login' replace />;
   if (stage === 'CANCELED') {
     return (
@@ -177,14 +198,24 @@ function ConnectedRoom({
   return (
     <main className={styles.room({ finished: isFinished })}>
       <h1 className={visuallyHidden}>면접방</h1>
+      {countingDown && (
+        <div className={styles.countdown}>
+          <GNB variant='waiting' labels={gnbLabels.waiting} />
+          <div className={styles.countdownStage}>
+            <CountDown onComplete={() => setCountingDown(false)} />
+          </div>
+        </div>
+      )}
       <RoomVoice
         aboveSheet={hasSheet}
+        hideConnectionStatus={isInterviewee}
         voice={voice}
         channel={voiceChannel}
         participants={room.participants}
         variant={self ? 'hud' : 'controls'}
       />
       <LiveInterview
+        countingDown={countingDown}
         room={room}
         channel={channel}
         roomId={roomId}

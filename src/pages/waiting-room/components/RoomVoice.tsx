@@ -57,12 +57,14 @@ export function RoomVoice({
   channel,
   participants,
   aboveSheet,
+  hideConnectionStatus = false,
   variant = 'controls',
 }: {
   voice: RoomVoiceState;
   channel: WebSocket | null;
   participants: RoomParticipant[];
   aboveSheet?: boolean;
+  hideConnectionStatus?: boolean;
   variant?: 'controls' | 'hud' | 'inline';
 }) {
   if (!channel) return null;
@@ -103,11 +105,13 @@ export function RoomVoice({
         participants
           .filter((p) => voice.remoteMuted[p.participantId])
           .map((p) => <p key={p.participantId}>{p.nickname} · 음소거</p>)}
-      {variant !== 'controls' && notice && (
-        <p className={styles.notice} role='status'>
-          {notice}
-        </p>
-      )}
+      {variant !== 'controls' &&
+        notice &&
+        (!hideConnectionStatus || voice.state === 'denied') && (
+          <p className={styles.notice} role='status'>
+            {notice}
+          </p>
+        )}
       {voice.streams.map((stream) => (
         <RemoteAudio key={stream.id} stream={stream} />
       ))}

@@ -68,7 +68,6 @@ export function TutorialInterview({
             <InterviewRoomScene
               participants={participants}
               isSeated={seated}
-              waitForProximity
               canMove={!mic.failure}
               seatAnchor={anchor}
               onNearbyChange={setNearby}

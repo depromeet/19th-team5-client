@@ -12,6 +12,12 @@ export const scene = style({
   zIndex: 0,
 });
 
+export const loading = style({
+  position: 'absolute',
+  inset: 0,
+  zIndex: 1,
+});
+
 export const participants = style({
   position: 'absolute',
   top: '34px',
@@ -57,7 +63,7 @@ export const me = style({ color: color.primary[500] });
 
 /**
  * 앉기 안내의 기본 위치. 3D 씬이 내 자리 위 좌표를 알려주면 그 위로 옮겨 가고,
- * 씬을 불러오는 중이거나 3D를 쓸 수 없을 때만 이 자리에 있다.
+ * 3D를 쓸 수 없을 때는 이 자리에 표시한다.
  */
 export const seatPrompt = style({
   position: 'absolute',

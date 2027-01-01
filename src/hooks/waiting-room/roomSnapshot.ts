@@ -70,6 +70,7 @@ function position(value: unknown): value is AvatarPosition {
 }
 export const emptyRoom = {
   selfId: '',
+  stageSynced: false,
   participants: [] as RoomParticipant[],
   positions: {} as Record<string, AvatarPosition>,
   interview: null as InterviewSnapshot | null,
@@ -89,7 +90,7 @@ export function roomSnapshot(
       if (typeof payload.participantId !== 'string') return room;
       // 유예 안에 다시 들어오면 같은 participantId를 받는다. 새 스냅샷이 올 때까지 화면을 유지한다.
       return payload.participantId === room.selfId
-        ? { ...room, notice: '' }
+        ? { ...room, stageSynced: false, notice: '' }
         : { ...emptyRoom, selfId: payload.participantId };
     case 'room.participants': {
       const members = payload.participants;
@@ -166,6 +167,7 @@ export function roomSnapshot(
       return {
         ...room,
         notice: '',
+        stageSynced: true,
         interview: {
           stage,
           seatedParticipantIds: seatedParticipantIds ?? [],

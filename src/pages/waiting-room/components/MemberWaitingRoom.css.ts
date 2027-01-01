@@ -1,6 +1,7 @@
 import { style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 import { color } from '@/styles/token';
+import { startCountdown } from '../WaitingRoomPage.css';
 
 /**
  * 면접자의 면접 단계 화면. 3D 면접장이 화면을 가득 채우고 HUD가 그 위에 뜬다.
@@ -21,6 +22,15 @@ export const room = recipe({
   },
 });
 
+export const countdown = style({
+  position: 'absolute',
+  inset: 0,
+  zIndex: 3,
+  display: 'grid',
+  gridTemplateRows: 'auto 1fr',
+});
+
+export const countdownStage = style([startCountdown, { position: 'relative' }]);
 export const pending = style({
   display: 'grid',
   placeItems: 'center',

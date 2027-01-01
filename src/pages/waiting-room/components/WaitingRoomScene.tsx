@@ -34,14 +34,17 @@ type WaitingRoomSceneProps = {
   onMove?: (movement: Movement) => void;
 };
 
-const unavailable = <ScenePlaceholder label='3D 대기실을 표시할 수 없어요' />;
+function UnavailableRoom({
+  onNearbyChange,
+}: Pick<WaitingRoomSceneProps, 'onNearbyChange'>) {
+  const notifyNearby = useEffectEvent(onNearbyChange);
+  useEffect(() => {
+    notifyNearby('npc');
+    return () => notifyNearby(null);
+  }, []);
+  return <ScenePlaceholder label='3D 대기실을 표시할 수 없어요' />;
+}
 
-/**
- * 3D 대기실. 나는 김대리 앞 대화 자리에서 시작하므로 들어오자마자 'npc'를 알리고,
- * 그 뒤에는 방향키로 걸어 다니는 동안 김대리와의 거리로 다시 알린다.
- * 장면을 불러오는 동안, WebGL을 쓸 수 없거나 GPU 가속이 없을 때는 placeholder를 보여준다.
- * 그때는 움직일 수 없으니 김대리 앞에 서 있는 것으로 두고, HUD는 그대로 동작한다.
- */
 export function WaitingRoomScene({
   participants,
   canMove,
@@ -50,14 +53,8 @@ export function WaitingRoomScene({
   positions,
   onMove,
 }: WaitingRoomSceneProps) {
-  const notifyNearby = useEffectEvent(onNearbyChange);
   const [canRender] = useState(canRenderSpaceScene);
-
-  useEffect(() => {
-    notifyNearby('npc');
-    return () => notifyNearby(null);
-  }, []);
-
+  const unavailable = <UnavailableRoom onNearbyChange={onNearbyChange} />;
   if (!canRender) return unavailable;
 
   return (

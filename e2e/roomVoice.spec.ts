@@ -75,6 +75,7 @@ test('면접관은 마이크 체크 후 음소거로 대기 음성에 참여하�
   const micRequests = () =>
     page.evaluate(() => Number(Reflect.get(window, 'micRequests') ?? 0));
   const sent: string[] = [];
+  const muted: boolean[] = [];
   let startInterview: (() => void) | undefined;
   await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {
     const send = (type: string, payload: object) =>
@@ -82,7 +83,8 @@ test('면접관은 마이크 체크 후 음소거로 대기 음성에 참여하�
     startInterview = () =>
       send('interview.state', { stage: 'SEATING', seatedParticipantIds: [] });
     ws.onMessage((raw) => {
-      const { type } = JSON.parse(String(raw));
+      const { type, payload } = JSON.parse(String(raw));
+      if (type === 'voice.setMuted') muted.push(payload.muted);
       sent.push(type);
       if (type !== 'room.join') return;
       send('room.joined', { participantId: 'self' });
@@ -113,8 +115,40 @@ test('면접관은 마이크 체크 후 음소거로 대기 음성에 참여하�
   );
   const voiceRequests = await micRequests();
   expect(voiceRequests).toBeGreaterThan(micTestRequests);
-  startInterview?.();
-  await expect(page.getByRole('heading', { name: '착석' })).toBeVisible();
+  const mic = page.getByRole('button', { name: '마이크', exact: true });
+  await mic.click();
+  await expect.poll(() => muted).toEqual([true, false]);
+
+  // GPU가 없는 환경에서도 면접장 모듈이 도착하기 전의 상태를 재현한다.
+  await page.evaluate(() => {
+    const prototype = HTMLCanvasElement.prototype;
+    prototype.getContext = new Proxy(prototype.getContext, {
+      apply(target, canvas, args) {
+        if (args[0] === 'webgl2' && !canvas.isConnected)
+          return { getExtension: () => null, getParameter: () => 'GPU' };
+        return Reflect.apply(target, canvas, args);
+      },
+    });
+  });
+  let release: (() => void) | undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/InterviewRoomCanvas-*.js', async (route) => {
+    await gate;
+    await route.continue();
+  });
+  try {
+    startInterview?.();
+    await expect(page.getByRole('heading', { name: '착석' })).toBeVisible();
+    await expect(page.getByText('면접장으로 이동할게요')).toBeVisible();
+    await expect(mic).toHaveAttribute('aria-pressed', 'true');
+    await mic.click();
+    await expect.poll(() => muted).toEqual([true, false, true]);
+    await expect(mic).toHaveAttribute('aria-pressed', 'false');
+  } finally {
+    release?.();
+  }
   expect(await micRequests()).toBe(voiceRequests);
   expect(sent.filter((type) => type === 'voice.join')).toHaveLength(1);
 });
