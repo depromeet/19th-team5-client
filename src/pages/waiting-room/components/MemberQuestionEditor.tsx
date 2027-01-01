@@ -285,7 +285,6 @@ export function MemberQuestionEditor({
                   </p>
                 )}
                 {error && <p role='alert'>{error}</p>}
-                {saving && <p role='status'>저장 중…</p>}
                 {!disabled && !saving && !!error && dirty && valid(rows) && (
                   <Button
                     variant='secondary'
