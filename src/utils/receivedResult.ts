@@ -5,6 +5,7 @@ import type {
 } from '@/apis/reviewApi';
 import { feedbackKeywords } from '@/constants/review/feedbackKeywords';
 import type { ReceivedKeyword } from '@/types/review';
+import { avatarProfileImage } from '@/utils/avatarImage';
 import { formatRoomTime, recordDate } from '@/utils/reservation';
 
 const keywordLabels = new Map<string, string>(
@@ -36,13 +37,8 @@ export function interviewerName({ nickname }: ResultInterviewer) {
   return nickname ?? '탈퇴한 면접관';
 }
 
-const avatarImages: Partial<Record<number, string>> = {
-  1: '/images/signup/boyProfile.png',
-  2: '/images/signup/girlProfile.png',
-};
-/** 탈퇴했거나 모르는 아바타는 기본 얼굴을 쓴다. */
 export function interviewerImage({ avatarId }: ResultInterviewer) {
-  return (avatarId !== null && avatarImages[avatarId]) || avatarImages[1];
+  return avatarProfileImage(avatarId);
 }
 
 /** 정규방은 예약 시각, 자유방은 운영자가 시작한 시각 */

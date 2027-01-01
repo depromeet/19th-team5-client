@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import { test } from './support/contract.ts';
+import { mockLobby } from './support/lobby.ts';
 
 test('Books a server room, shows the schedule, and cancels by reservation ID', async ({
   page,
@@ -80,6 +81,8 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
     unexpected.push(path);
     return route.abort();
   });
+  // 로비가 따로 여는 공지·채팅 요청과 로비 WebSocket은 빈 응답으로 둔다.
+  await mockLobby(page, { ticket: false });
   await page.goto('/');
   await page.evaluate(() => {
     localStorage.setItem('moing:session', 'test');

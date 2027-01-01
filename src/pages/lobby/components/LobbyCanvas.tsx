@@ -16,8 +16,8 @@ import {
 import { lobbyStage, powderStage } from '@/constants/space/stages';
 import {
   type LobbyMember,
-  useLobbyConnection,
-} from '@/hooks/lobby/useLobbyConnection';
+  useLobbyAvatars,
+} from '@/hooks/lobby/useLobbyAvatars';
 import { useProximity } from '@/hooks/space/useProximity';
 import { useScreenAnchorTracking } from '@/hooks/space/useScreenAnchorTracking';
 import { useWalkGrid } from '@/hooks/space/useWalkGrid';
@@ -116,7 +116,7 @@ export function LobbyCanvas(props: LobbySceneProps) {
 function LobbyWorld({
   others,
   setOthers,
-  online,
+  connection,
   playerKind,
   playerAnchor,
   canMove,
@@ -136,8 +136,8 @@ function LobbyWorld({
 
   const invalidate = useThree((state) => state.invalidate);
   const [start, setStart] = useState(starts[location]);
-  const { channel } = useLobbyConnection(
-    online,
+  const entered = useLobbyAvatars(
+    connection,
     invalidate,
     setOthers,
     (members) => {
@@ -167,7 +167,7 @@ function LobbyWorld({
     },
   );
   const lastMove = useRef({
-    channel,
+    generation: -1,
     time: -Infinity,
     x: NaN,
     z: NaN,
@@ -175,14 +175,18 @@ function LobbyWorld({
   });
   useFrame(({ clock }) => {
     const body = myBody.current;
-    if (!body || channel?.readyState !== WebSocket.OPEN) return;
+    if (!body || connection?.getState() !== 'joined') return;
+    const generation = connection.getGeneration();
+    // 입장 위치를 고친 화면이 그려지기 전에는 보내지 않는다.
+    if (entered !== generation) return;
     const { x, z } = body.position;
     const yawRad = Math.atan2(
       Math.sin(body.rotation.y),
       Math.cos(body.rotation.y),
     );
     const last = lastMove.current;
-    if (last.channel === channel) {
+    // 다시 입장하면 움직이지 않았어도 현재 위치를 다시 알린다.
+    if (last.generation === generation) {
       if (last.x === x && last.z === z && last.yawRad === yawRad) return;
       // 마지막 회전 직후 렌더링이 멈춰도 전송 간격이 지나면 최종 방향을 보낸다.
       if (clock.elapsedTime - last.time < 0.1) {
@@ -190,13 +194,8 @@ function LobbyWorld({
         return;
       }
     }
-    channel.send(
-      JSON.stringify({
-        type: 'space.move',
-        payload: { x, z, yawRad, pose: 'STAND' },
-      }),
-    );
-    lastMove.current = { channel, time: clock.elapsedTime, x, z, yawRad };
+    if (!connection.send('space.move', { x, z, yawRad, pose: 'STAND' })) return;
+    lastMove.current = { generation, time: clock.elapsedTime, x, z, yawRad };
   });
 
   // 가만히 있을 때는 로비 NPC 대기 동작만 초당 24번 그린다.
@@ -279,7 +278,7 @@ function LobbyWorld({
         angle={cameraAngle}
         lookHeight={cameraLookHeight}
       />
-      {online &&
+      {connection &&
         others.map((member) => (
           <Suspense key={member.participantId} fallback={null}>
             <RemoteCharacter member={member} />

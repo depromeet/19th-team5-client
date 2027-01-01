@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { type FakeMicMode, installFakeMicrophone } from './fakeMicrophone.ts';
+import { mockLobby } from './lobby.ts';
 import { micTestDialog, voiceReviewDialog } from './waitingRoom.ts';
 import { disableWebGL } from './webgl.ts';
 
@@ -36,6 +37,7 @@ export async function mockRoomAccess(page: Page, memberId = 'room-ticket') {
     expect(path).toBe('/api/v1/auth/ws-ticket');
     return route.fulfill({ json: { ticket: memberId, expiresIn: 30 } });
   });
+  await mockLobby(page, { ticket: false });
 }
 
 /** 실제 예약 목록의 역할별 정원 계약을 재현한다. */
