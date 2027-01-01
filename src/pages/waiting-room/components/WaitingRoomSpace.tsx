@@ -1,11 +1,10 @@
 import {
   type ReactNode,
   type Ref,
-  useEffect,
   useState,
   useSyncExternalStore,
 } from 'react';
-import { useBeforeUnload, useBlocker } from 'react-router';
+
 import { GNB } from '@/components/common/GNB';
 import { InteractionPrompt } from '@/components/space/InteractionPrompt';
 import {
@@ -87,21 +86,6 @@ export function WaitingRoomSpace({
   headerRef?: Ref<HTMLElement>;
   children: ReactNode;
 }) {
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation, historyAction }) =>
-      historyAction === 'POP' &&
-      currentLocation.pathname !== nextLocation.pathname,
-  );
-  useEffect(() => {
-    if (blocker.state !== 'blocked') return;
-    if (window.confirm('대기실에서 나가시겠어요?')) blocker.proceed();
-    else blocker.reset();
-  }, [blocker]);
-  useBeforeUnload((event) => {
-    event.preventDefault();
-    event.returnValue = true;
-  });
-
   const isInterviewer = role === 'interviewer';
   const [nearby, setNearby] = useState<WaitingRoomInteractable | null>(null);
   const [npcAnchor] = useState(createScreenAnchor);

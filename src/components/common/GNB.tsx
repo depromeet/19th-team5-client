@@ -215,24 +215,10 @@ function LandingNavigation({
 
 function WaitingNavigation({ labels }: Pick<WaitingProps, 'labels'>) {
   return (
-    <>
-      <nav className={styles.menu} aria-label={labels.navigation}>
-        <Button className={styles.disabledLink} variant='ghost' disabled>
-          {labels.lobby}
-        </Button>
-        <Button className={styles.disabledLink} variant='ghost' disabled>
-          {labels.myPage}
-        </Button>
-      </nav>
-      <span className={styles.waitingMessage}>
-        <IconLockFill
-          className={styles.lockIcon}
-          size={16}
-          aria-hidden='true'
-        />
-        {labels.waitingMessage}
-      </span>
-    </>
+    <span className={styles.waitingMessage}>
+      <IconLockFill className={styles.lockIcon} size={16} aria-hidden='true' />
+      {labels.waitingMessage}
+    </span>
   );
 }
 

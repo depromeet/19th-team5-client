@@ -9,7 +9,7 @@ const now = new Date('2026-12-25T14:00:00Z');
 const opens = new Date(now.getTime() - 15 * 60_000).toISOString();
 const end = new Date(now.getTime() + 35 * 60_000).toISOString();
 
-test('정규방 출석 후 로비와 스케줄의 재입장을 유지하고 완료/노쇼에는 숨긴다', async ({
+test('정규방 출석 후 로비 재입장은 숨기고 일정에서만 완료 전까지 제공한다', async ({
   page,
 }) => {
   await mockRoomAccess(page);
@@ -51,7 +51,8 @@ test('정규방 출석 후 로비와 스케줄의 재입장을 유지하고 완�
   ).not.toContainText('진행 완료');
   await page.goto('/lobby');
   await page.getByRole('button', { name: /예약된 면접 펼치기/ }).click();
-  await expect(page.getByRole('button', { name: '재입장' })).toBeEnabled();
+  await expect(page.getByText('예약된 면접이 없습니다')).toBeVisible();
+  await expect(page.getByRole('button', { name: '재입장' })).toHaveCount(0);
   roomStatus = 'IN_PROGRESS';
   await page.goto('/my-page/schedule');
   await expect(page.getByRole('link', { name: '재입장' })).toBeVisible();
@@ -70,7 +71,7 @@ test('정규방 출석 후 로비와 스케줄의 재입장을 유지하고 완�
 test.describe('관리자 자유방', () => {
   // 잘못된 환경변수와 겹쳐도 자유방의 서버 상태가 시연방 ID보다 우선한다.
   test.use({ demoRoomIds: '196' });
-  test('자유방은 시간 없이 입장, 질문 저장, 새로 조회, 재입장을 제공하고 운영자 시작 전용이다', async ({
+  test('자유방 대기실은 새로고침 후에도 질문을 복원하며 운영자만 시작할 수 있다', async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -199,10 +200,9 @@ test.describe('관리자 자유방', () => {
       .getByRole('dialog', { name: '작성한 질문은 저장돼요' })
       .getByRole('button', { name: '대기실로 돌아가기' })
       .click();
-    await page.getByRole('link', { name: '내 예약으로 나가기' }).click();
-    await expect(page.getByRole('link', { name: '재입장' })).toBeVisible();
+    await expect(page.getByRole('link')).toHaveCount(0);
     await page.reload();
-    await page.getByRole('link', { name: '재입장' }).click();
+    await expect(page).toHaveURL('/interviews/196/waiting-room');
     await passMicTest(page);
     await expect.poll(() => reads).toBeGreaterThan(1);
     await page.getByRole('button', { name: '내 사전 질문 펼치기' }).click();

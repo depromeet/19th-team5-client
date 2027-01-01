@@ -79,7 +79,10 @@ test('opens the reserved room, reconnects with a fresh ticket and leaves', async
   await page.goto('/reservations/mine');
   await page.getByRole('link', { name: '대기실 입장' }).click();
   await expect(page.getByRole('status')).toHaveText('대기실에 입장했어요.');
-  await page.getByRole('link', { name: '내 예약으로 나가기' }).click();
+  await expect(page.getByRole('link')).toHaveCount(0);
+  // 아직 대기 단계 신호를 받기 전이다. 입장 도중 취소하면 연결을 정리한다.
+  await page.goBack();
+  await expect(page).toHaveURL('/my-page/schedule');
   await expect
     .poll(() => messages)
     .toEqual(['room.join', 'room.join', 'room.leave']);
@@ -129,4 +132,38 @@ test('노쇼로 닫히면 다시 연결하지 않고 안내한다', async ({ pag
   // 재연결 백오프(첫 대기 1초)가 지나도 새 연결을 맺지 않아야 한다.
   await page.waitForTimeout(1500);
   expect(tickets).toHaveLength(1);
+});
+
+test('대기실에 본인 정보가 오지 않으면 입장 실패 화면에서 재시도하거나 내 예약으로 돌아간다', async ({
+  page,
+}) => {
+  await mockRoomAccess(page);
+  await page.clock.install();
+  let joins = 0;
+  await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {
+    ws.onMessage((raw) => {
+      if (JSON.parse(String(raw)).type !== 'room.join') return;
+      joins++;
+      const send = (type: string, payload: object) =>
+        ws.send(JSON.stringify({ type, payload }));
+      send('room.joined', { participantId: 'self' });
+      send('room.participants', { participants: [] });
+      send('interview.state', { stage: 'WAITING', seatedParticipantIds: [] });
+    });
+  });
+  await page.goto('/interviews/31/waiting-room');
+  for (const attempt of [1, 2]) {
+    await expect.poll(() => joins).toBe(attempt);
+    await expect(page.getByRole('status')).toHaveText('대기실에 입장했어요.');
+    await page.clock.fastForward(9000);
+    await expect(page.getByRole('link')).toHaveCount(0);
+    await page.clock.fastForward(1000);
+    await expect(page.getByRole('status')).toHaveText(
+      '대기실에 연결할 수 없어요.',
+    );
+    if (attempt === 1)
+      await page.getByRole('button', { name: '다시 연결' }).click();
+  }
+  await page.getByRole('link', { name: '내 예약으로 나가기' }).click();
+  await expect(page).toHaveURL('/my-page/schedule');
 });

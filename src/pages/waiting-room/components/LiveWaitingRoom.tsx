@@ -1,4 +1,3 @@
-import { IconBracketLeftArrowRightLine } from '@karrotmarket/react-monochrome-icon';
 import {
   useEffect,
   useEffectEvent,
@@ -6,13 +5,13 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import type { MemberReservation } from '@/apis/reservationApi';
 import { Button } from '@/components/common/Button';
 import { CountDown } from '@/components/common/CountDown';
-import { iconButton } from '@/components/common/IconButton.css';
+
 import { MicButton } from '@/components/common/MicButton';
-import { interviewPaths, reservationPaths } from '@/constants/common/paths';
+import { interviewPaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
 import {
   type emptyRoom,
@@ -179,13 +178,6 @@ export function LiveWaitingRoom({
         ) : undefined
       }
     >
-      <Link
-        className={`${iconButton({ variant: 'filled', size: 'large' })} ${styles.memberExit}`}
-        to={reservationPaths.mine}
-        aria-label='내 예약으로 나가기'
-      >
-        <IconBracketLeftArrowRightLine />
-      </Link>
       {!starting && (
         <>
           <div className={styles.memberDock}>

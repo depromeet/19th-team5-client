@@ -104,7 +104,7 @@ export function MemberInterviewFloat({
           summary={
             entry
               ? state?.inProgress
-                ? '면접이 진행 중이에요.'
+                ? '지금 면접방에 입장 가능합니다'
                 : '지금 대기실로 입장 가능합니다'
               : booking.role === 'INTERVIEWER'
                 ? '면접관으로 참여합니다'

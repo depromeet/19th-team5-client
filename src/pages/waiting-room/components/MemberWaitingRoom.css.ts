@@ -54,3 +54,10 @@ export const exit = style({
     outlineOffset: space[4],
   },
 });
+
+export const pending = style({
+  display: 'grid',
+  placeItems: 'center',
+  height: '100dvh',
+  background: color.neutral[900],
+});

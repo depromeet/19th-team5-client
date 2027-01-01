@@ -89,19 +89,6 @@ globalStyle(`${memberDock} .${micStatus}`, {
   '@media': { '(max-width: 420px)': { display: 'none' } },
 });
 
-export const memberExit = style({
-  position: 'absolute',
-  right: space[24],
-  top: space[24],
-  '@media': {
-    '(max-width: 600px)': {
-      top: 'auto',
-      right: space[16],
-      bottom: `calc(${space[16]} + ${space[80]} + ${space[8]})`,
-    },
-  },
-});
-
 export const memberNotice = style({
   position: 'absolute',
   left: '50%',

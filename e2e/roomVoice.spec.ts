@@ -161,10 +161,11 @@ test.describe('realtime-dev audio', () => {
           Object.defineProperty(window, 'voiceTestPeers', { value: peers });
         });
         await page.goto(`/interviews/${roomId}/waiting-room`);
-        // 음성은 대기 단계가 끝나 착석 단계가 되어야 열린다.
-        await page
-          .getByRole('button', { name: '마이크', exact: true })
-          .click({ timeout: 45_000 });
+        // 대기실 마이크와 구분해 착석 단계의 면접장 마이크를 켠다.
+        await expect(page.getByRole('heading', { name: '착석' })).toBeAttached({
+          timeout: 45_000,
+        });
+        await page.getByRole('button', { name: '마이크', exact: true }).click();
         await expect(
           page.getByRole('button', { name: '마이크', exact: true }),
         ).toHaveAttribute('aria-pressed', 'true', {
@@ -219,7 +220,7 @@ test.describe('realtime-dev audio', () => {
       await expect(interviewerMic).toHaveAccessibleName('마이크 꺼짐');
       await one.getByRole('button', { name: '마이크', exact: true }).click();
       await expect(interviewerMic).toHaveAccessibleName('마이크 켜짐');
-      await one.evaluate(() => {
+      await two.evaluate(() => {
         const peers: RTCPeerConnection[] = Reflect.get(
           window,
           'voiceTestPeers',
@@ -229,10 +230,12 @@ test.describe('realtime-dev audio', () => {
             ?.track,
         });
       });
-      await one.getByRole('link', { name: '내 예약으로 나가기' }).click();
+      await two.getByRole('button', { name: '면접 나가기' }).click();
+      await two.getByRole('button', { name: '나가기', exact: true }).click();
+      await expect(two).toHaveURL('/lobby');
       await expect
         .poll(() =>
-          one.evaluate(() => Reflect.get(window, 'voiceTestMic').readyState),
+          two.evaluate(() => Reflect.get(window, 'voiceTestMic').readyState),
         )
         .toBe('ended');
     } finally {

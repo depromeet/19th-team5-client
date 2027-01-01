@@ -12,6 +12,7 @@ export const upcomingCard = style({
 export const upcomingContent = style([content, { gap: space[12] }]);
 
 export const upcomingHeader = style({
+  paddingRight: space[8],
   display: 'flex',
   alignItems: 'center',
   gap: space[8],
