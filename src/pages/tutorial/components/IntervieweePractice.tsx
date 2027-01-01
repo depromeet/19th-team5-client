@@ -59,7 +59,7 @@ export function IntervieweePractice({
       {!first && (
         <Toast className={notice} role='status' showsCheck>
           {mic.on
-            ? '다 말하면 김대리가 연습을 마무리해요'
+            ? '다 말하면 면접관이 연습을 마무리해요'
             : '이번엔 직접 면접을 진행해보세요'}
         </Toast>
       )}

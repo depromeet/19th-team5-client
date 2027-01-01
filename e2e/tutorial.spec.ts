@@ -750,7 +750,7 @@ test('1분 자동 착석 후 마이크 거부를 복구하고 발화 뒤 무음�
   await expect(page.getByText('이번엔 직접 면접을 진행해보세요')).toBeVisible();
   await mic.click();
   await expect(
-    page.getByText('다 말하면 김대리가 연습을 마무리해요'),
+    page.getByText('다 말하면 면접관이 연습을 마무리해요'),
   ).toBeVisible();
   await page.clock.fastForward(3500);
   await expect(
@@ -792,11 +792,11 @@ test('발화 중이나 무음 중에 마이크가 바뀌면 새 입력을 기다
     await expect(page.getByText('연결된 마이크가 없어요')).toBeVisible();
     await button(page, '다시 확인하기').click();
     await expect(
-      page.getByText('다 말하면 김대리가 연습을 마무리해요'),
+      page.getByText('다 말하면 면접관이 연습을 마무리해요'),
     ).toBeVisible();
     await page.clock.fastForward(3000);
     await expect(
-      page.getByText('다 말하면 김대리가 연습을 마무리해요'),
+      page.getByText('다 말하면 면접관이 연습을 마무리해요'),
     ).toBeVisible();
   }
   await mic.click();
@@ -900,7 +900,7 @@ test.describe('터치 기기', () => {
     await button(page, '마이크').tap();
     const hint = button(page, '마이크');
     await expect(hint).toHaveAttribute('aria-pressed', 'true');
-    await expectGuide('다 말하면 김대리가 연습을 마무리해요');
+    await expectGuide('다 말하면 면접관이 연습을 마무리해요');
     const question = page.getByText('최근에 크게 의견이 달랐던 적이 있나요?');
     expect(
       await question.evaluate((el) => el.getBoundingClientRect().bottom),
