@@ -22,10 +22,12 @@ export function EmailVerification({
   purpose,
   verification,
   onVerified,
+  onError,
 }: {
   purpose: Purpose;
   verification: Verification | null;
   onVerified: (value: Verification | null) => void;
+  onError?: (message: string) => void;
 }) {
   const signup = purpose === 'SIGNUP';
   const { state } = useLocation();
@@ -41,6 +43,8 @@ export function EmailVerification({
   const [busy, setBusy] = useState(false);
   const active = useRef<AbortController | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const reportEmailError = onError ?? setEmailError;
+  const reportCodeError = onError ?? setCodeError;
   const sent = sentAt !== undefined;
   const showCode = sent || (signup && limited);
   const now = useNow(sent && !limited);
@@ -68,10 +72,10 @@ export function EmailVerification({
     if (!verification) return;
     const timer = window.setTimeout(() => {
       onVerified(null);
-      setEmailError('이메일 인증이 만료됐어요. 다시 인증해 주세요.');
+      reportEmailError('이메일 인증이 만료됐어요. 다시 인증해 주세요.');
     }, verification.expiresIn * 1000);
     return () => window.clearTimeout(timer);
-  }, [verification, onVerified]);
+  }, [verification, onVerified, reportEmailError]);
   useEffect(() => {
     if (sentAt !== undefined) input.current?.focus();
   }, [sentAt]);
@@ -92,7 +96,7 @@ export function EmailVerification({
       const result = await sendEmailCode(email, purpose, request.signal);
       if (request.signal.aborted) return;
       if (result.status === 'rate-limited') {
-        setEmailError('요청이 많아요. 잠시 후 다시 시도해 주세요.');
+        reportEmailError('요청이 많아요. 잠시 후 다시 시도해 주세요.');
         return;
       }
       if (result.status === 'limited') {
@@ -108,7 +112,7 @@ export function EmailVerification({
       const age = result.status === 'cooldown' ? cooldown - result.seconds : 0;
       setSentAt(Date.now() - age * 1000);
     } catch {
-      setEmailError('인증번호를 보내지 못했어요. 다시 시도해 주세요.');
+      reportEmailError('인증번호를 보내지 못했어요. 다시 시도해 주세요.');
     } finally {
       active.current = null;
       setBusy(false);
@@ -151,7 +155,7 @@ export function EmailVerification({
         clearCode();
       }
     } catch {
-      setCodeError('인증번호를 확인하지 못했어요. 다시 시도해 주세요.');
+      reportCodeError('인증번호를 확인하지 못했어요. 다시 시도해 주세요.');
     } finally {
       active.current = null;
       setBusy(false);

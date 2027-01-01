@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Dialog } from '@/components/common/Dialog';
@@ -73,24 +73,23 @@ function PrivacyText({ content }: { content: string }) {
 }
 
 export function PrivacyConsent({
+  toast,
   version,
   content,
   failed,
   onRetry,
   ...agreement
 }: AgreementProps & {
+  toast: ReactNode;
   version: string | undefined;
   content?: string;
   failed: boolean;
   onRetry: () => void;
 }) {
-  const loadError = (
-    <p role='alert'>
-      처리방침을 불러오지 못했어요.{' '}
-      <button type='button' className={styles.details} onClick={onRetry}>
-        다시 시도
-      </button>
-    </p>
+  const retry = (
+    <button type='button' className={styles.details} onClick={onRetry}>
+      다시 시도
+    </button>
   );
   const [open, setOpen] = useState(false);
   const [draftVersion, setDraftVersion] = useState<string>();
@@ -110,8 +109,9 @@ export function PrivacyConsent({
         >
           보기
         </button>
+        {failed && !open && retry}
       </div>
-      {failed && !open && loadError}
+      {!open && toast}
       {open && (
         <Dialog
           isOpen
@@ -120,13 +120,14 @@ export function PrivacyConsent({
           className={styles.dialog}
           aria-describedby={undefined}
         >
+          {toast}
           <div className={styles.brand}>MOING</div>
           <Dialog.Header className={styles.heading}>
             개인정보 수집·이용 동의
           </Dialog.Header>
           <section className={styles.content} aria-label='개인정보 처리방침'>
             {failed ? (
-              loadError
+              retry
             ) : content ? (
               <PrivacyText content={content} />
             ) : (
