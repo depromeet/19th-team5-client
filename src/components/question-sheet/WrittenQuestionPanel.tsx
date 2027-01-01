@@ -24,7 +24,9 @@ export function WrittenQuestionPanel({
     <section className={styles.panel} aria-labelledby={headingId}>
       <div className={styles.header}>
         <h2 id={headingId} className={styles.heading}>
-          {candidateLabel ? `${candidateLabel}에게 물어볼 질문` : '물어볼 질문'}{' '}
+          {candidateLabel
+            ? `${candidateLabel}님에게 물어볼 질문`
+            : '물어볼 질문'}{' '}
           {questions.length}개
         </h2>
         <p className={styles.helper}>
