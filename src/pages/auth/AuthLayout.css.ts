@@ -1,4 +1,5 @@
 import { globalStyle, style } from '@vanilla-extract/css';
+import { logo } from '@/components/common/GNB.css';
 import { color, radius, space, typography } from '@/styles/token';
 
 const mobile = '(max-width: 640px)';
@@ -19,6 +20,10 @@ export const page = style({
   },
 });
 
+globalStyle(
+  `${page}:is([data-screen^="login"], [data-screen="signup"]) ${logo}`,
+  { transform: 'translateY(5px)' },
+);
 globalStyle(`${page} nav`, {
   '@media': {
     '(min-width: 300px) and (max-width: 640px)': {
