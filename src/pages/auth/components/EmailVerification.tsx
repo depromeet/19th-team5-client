@@ -189,7 +189,8 @@ export function EmailVerification({
       <span className={styles.delayed}>
         메일이 오지 않았나요? 스팸함을 확인해 주세요.
         <br />
-        이미 가입한 이메일이라면 로그인이나 비밀번호 찾기를 이용해 주세요.
+        이미 가입한 이메일이라면 <strong>로그인</strong>이나{' '}
+        <strong>비밀번호 찾기</strong>를 이용해 주세요.
       </span>
     ) : (
       <>
