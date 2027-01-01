@@ -86,6 +86,7 @@ export function InterviewerPractice({
   const [source, setSource] = useState<Source>('common');
   const [index, setIndex] = useState(0);
   const [memoTab, setMemoTab] = useState(false);
+  const [micBeforeSend, setMicBeforeSend] = useState(false);
   const [memos, setMemos] = useState<Record<string, CandidateMemos>>({});
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -196,6 +197,7 @@ export function InterviewerPractice({
 
   function send() {
     if (!canSend) return;
+    setMicBeforeSend(mic.on);
     setStep('reply');
     if (guided) onRespond(target);
   }
@@ -234,8 +236,12 @@ export function InterviewerPractice({
     card === example && !memoEnabled ? example.number : questionNumber;
   const showAction = !paused && !mic.busy;
   const choosingCard = guided && !!target && choosing && showAction;
-  // 보낸 뒤 카드가 떠 있는 동안에도 마이크를 켜고 읽으라는 안내를 남긴다.
-  const sending = guided && showAction && (ready || step === 'reply');
+  // 보낸 뒤 마이크를 켤 때까지 안내를 남기고, 켜면 닫는다.
+  const sending =
+    guided && showAction && (ready || (step === 'reply' && !mic.on));
+  // 보낸 뒤 켠 마이크로 닫힐 때는 제자리에서 사라지도록 위치를 바꾸지 않는다.
+  const sendPlacement =
+    mic.on && (step !== 'reply' || micBeforeSend) ? 'read' : 'send';
 
   function practiceNotice() {
     if (readingQuestion) return '질문을 읽고 마이크를 끄세요';
@@ -395,7 +401,7 @@ export function InterviewerPractice({
                 <CoachMark
                   open={sending}
                   interviewRole='interviewer'
-                  placement={mic.on ? 'read' : 'send'}
+                  placement={sendPlacement}
                   step={3}
                   title={'질문을 보낸 다음\n마이크를 켜고 읽어주세요'}
                   description={

@@ -536,6 +536,9 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await expect(page.getByText(/면접자 화면에 카드가 3초/)).toBeVisible();
   await mic.click();
   await expect(mic).toHaveAttribute('aria-pressed', 'true');
+  // 보낸 뒤 마이크를 켜면 안내는 오른쪽 위로 옮겨가지 않고 제자리에서 닫힌다.
+  await expect(page.locator('aside[data-placement=read]')).toHaveCount(0);
+  await expect(page.getByText(/면접자 화면에 카드가 3초/)).toBeHidden();
   await expect(
     page.getByRole('status').filter({ hasText: '차분한 수달' }),
   ).toHaveCount(0);
