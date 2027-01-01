@@ -23,7 +23,7 @@ export function QuestionIntentIllustration({ label }: { label: string }) {
         </div>
         <div className={styles.player}>
           <span className={styles.stopButton} />
-          <ProgressBar className={styles.progress} value={260} max={760} />
+          <ProgressBar className={styles.progress} value={116} max={274} />
           <span className={styles.time}>4:20 / 12:40</span>
           <span className={styles.remove}>녹음 삭제</span>
         </div>
