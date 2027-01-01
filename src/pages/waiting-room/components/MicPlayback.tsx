@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
+import { Avatar } from '@/components/common/Avatar';
 import { Pulse } from '@/components/common/Pulse';
+import { getCharacterPortrait } from '@/constants/space/characterModels';
 import type { MicTestClip } from '@/hooks/waiting-room/useMicTestRecording';
 import { formatTime } from '@/utils/formatTime';
 import * as styles from './MicPlayback.css';
+import { avatar } from './MicTestDialog.css';
 
 export function MicPlayback({ clip }: { clip: MicTestClip }) {
   const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
@@ -47,7 +50,7 @@ export function MicPlayback({ clip }: { clip: MicTestClip }) {
         setFailed(true);
     });
   }
-  const isPlaying = state === 'playing';
+  const isPlaying = state === 'playing' && !failed;
   const progress =
     state === 'ended'
       ? 1
@@ -56,46 +59,57 @@ export function MicPlayback({ clip }: { clip: MicTestClip }) {
         : 0;
 
   return (
-    <div className={styles.playback} data-state={state}>
-      <div className={styles.player}>
-        <button
-          type='button'
-          className={styles.control}
-          aria-label={isPlaying ? '재생 정지' : '목소리 재생'}
-          onClick={toggle}
-        >
+    <>
+      <Avatar
+        imageUrl={
+          isPlaying
+            ? '/images/boySpeaking.png'
+            : getCharacterPortrait('interviewee', 'boy')
+        }
+        className={avatar}
+        data-playback
+      />
+      <div className={styles.playback} data-state={state}>
+        <div className={styles.player}>
+          <button
+            type='button'
+            className={styles.control}
+            aria-label={isPlaying ? '재생 정지' : '목소리 재생'}
+            onClick={toggle}
+          >
+            <span
+              className={isPlaying ? styles.stopIcon : styles.playIcon}
+              aria-hidden='true'
+            />
+          </button>
           <span
-            className={isPlaying ? styles.stopIcon : styles.playIcon}
-            aria-hidden='true'
-          />
-        </button>
-        <span
-          className={styles.track}
-          role='progressbar'
-          aria-label='목소리 재생 진행률'
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(progress * 100)}
+            className={styles.track}
+            role='progressbar'
+            aria-label='목소리 재생 진행률'
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progress * 100)}
+          >
+            <span
+              className={styles.progress}
+              style={{ width: `${progress * 100}%` }}
+            />
+          </span>
+          <span className={styles.duration}>
+            {formatTime(Math.ceil(durationSeconds))}
+          </span>
+        </div>
+        {failed && (
+          <span role='alert'>재생하지 못했어요. 다시 녹음해 주세요.</span>
+        )}
+        <div
+          className={styles.waveform}
+          data-visible={state !== 'ready'}
+          aria-hidden='true'
         >
-          <span
-            className={styles.progress}
-            style={{ width: `${progress * 100}%` }}
-          />
-        </span>
-        <span className={styles.duration}>
-          {formatTime(Math.ceil(durationSeconds))}
-        </span>
+          {audio && <Pulse audio={audio} src={audio.src} variant='waveform' />}
+        </div>
       </div>
-      {failed && (
-        <span role='alert'>재생하지 못했어요. 다시 녹음해 주세요.</span>
-      )}
-      <div
-        className={styles.waveform}
-        data-visible={state !== 'ready'}
-        aria-hidden='true'
-      >
-        {audio && <Pulse audio={audio} src={audio.src} variant='waveform' />}
-      </div>
-    </div>
+    </>
   );
 }

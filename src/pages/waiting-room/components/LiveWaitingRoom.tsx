@@ -79,17 +79,19 @@ export function LiveWaitingRoom({
     schedule && !free && !demo && startTime !== undefined
       ? startTime + memberWaitingRoomDuration
       : undefined;
-  const startsAt =
-    room.interview?.stage === 'WAITING'
-      ? (room.interview.endsAt ?? scheduledStart)
-      : undefined;
-  const now = useNow(startsAt !== undefined);
-  const seconds =
-    startsAt !== undefined && Number.isFinite(startsAt)
-      ? Math.max(0, Math.ceil((startsAt - now) / 1000))
-      : undefined;
+  const interview = room.interview;
+  const waiting = interview?.stage === 'WAITING';
+  const startsAt = waiting ? (interview.endsAt ?? scheduledStart) : undefined;
+  // 종료 시각이 없는 방은 표시용으로만 20분을 센다. 질문 마감과 입장은 서버가 결정한다.
+  const [enteredAt] = useState(Date.now);
+  const now = useNow(waiting);
+  const displayEnd = startsAt ?? enteredAt + memberWaitingRoomDuration;
+  const seconds = waiting
+    ? Math.max(0, Math.ceil((displayEnd - now) / 1000))
+    : undefined;
   // 0초가 되어도 서버의 SEATING 신호 전까지 대기실을 다시 열지 않는다.
-  const starting = seconds !== undefined && seconds <= 3;
+  const starting =
+    startsAt !== undefined && seconds !== undefined && seconds <= 3;
   const navigate = useNavigate();
   const [panel, setPanel] = useState<Panel>(isMicChecked ? null : 'mic');
   const headerRef = useRef<HTMLElement>(null);
@@ -152,7 +154,6 @@ export function LiveWaitingRoom({
         Number(a.role === 'interviewer') - Number(b.role === 'interviewer'),
     );
   const participants = roster.filter((p) => p.role === role);
-  const me = participants.find((p) => p.isMe);
   function send(type: string, payload: object) {
     if (channel?.readyState === WebSocket.OPEN)
       channel.send(JSON.stringify({ type, payload }));
@@ -217,10 +218,9 @@ export function LiveWaitingRoom({
               onClose={() => setPanel(null)}
             />
           )}
-          {panel === 'mic' && me && (
+          {panel === 'mic' && (
             <LocalMicTest
               roomId={roomId}
-              me={me}
               mic={mic}
               onClose={() => {
                 onMicChecked();
@@ -296,12 +296,10 @@ export function LiveWaitingRoom({
 /** 테스트 음성은 브라우저에서만 재생한다. 닫거나 서버 단계가 바뀌면 녹음을 정리한다. */
 function LocalMicTest({
   roomId,
-  me,
   mic,
   onClose,
 }: {
   roomId: string;
-  me: Participant;
   mic: RoomMicrophone;
   onClose: () => void;
 }) {
@@ -319,7 +317,6 @@ function LocalMicTest({
   ) : (
     <MicTestDialog
       isOpen
-      me={me}
       microphone={mic}
       onComplete={onClose}
       recordingSelected={recordingSelected}
