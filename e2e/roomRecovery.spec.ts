@@ -185,7 +185,7 @@ test('대기 중에는 단절 5분 뒤에도 출석과 화면을 유지하고 �
   await page.context().setOffline(true);
   await hasDim(page);
   await expect(lost(page).getByRole('timer')).toHaveCount(0);
-  await expect(lost(page)).toContainText('대기 중에는 출석이 유지돼요.');
+  await expect(lost(page)).toContainText('연결이 끊겼어도 아직 괜찮아요!');
   await page.screenshot({ path: info.outputPath('waiting-lost.png') });
   await page.clock.fastForward('06:00');
   expect(await heading?.evaluate((el) => el.isConnected)).toBeTruthy();
@@ -196,6 +196,10 @@ test('대기 중에는 단절 5분 뒤에도 출석과 화면을 유지하고 �
   ).toBeEnabled();
   await page.clock.fastForward('02:05');
   await expect(lost(page).getByRole('timer')).toHaveText(/^4:5\d$/);
+  await expect(lost(page).getByRole('button')).toHaveText([
+    '면접 나가기',
+    '다시 연결하기',
+  ]);
   await expect(lost(page)).toContainText('다시 들어올 수 있는 시간');
   await page.context().setOffline(false);
   await expect.poll(() => room.sockets.length).toBe(2);
@@ -205,6 +209,32 @@ test('대기 중에는 단절 5분 뒤에도 출석과 화면을 유지하고 �
   await expect(page.getByRole('heading', { name: '착석' })).toBeAttached();
   room.sync('INTERVIEWING');
   await expect(page.getByRole('heading', { name: '첫 질문' })).toBeVisible();
+  expect(room.problems).toEqual([]);
+});
+
+test('기기 시계가 달라도 서버가 알린 대기 종료 시각부터 5분을 센다', async ({
+  page,
+}) => {
+  const room = await setup(page, 'WAITING');
+  // 기기 시각은 10:12다. 서버 시각으로는 착석까지 2분이 남았다.
+  room.send('interview.state', {
+    stage: 'WAITING',
+    serverTime: '2026-12-30T10:18:00+09:00',
+    stageEndTime: '2026-12-30T10:20:00+09:00',
+    seatedParticipantIds: [],
+  });
+  await room.drop();
+  const dialog = lost(page);
+  await expect(dialog.getByRole('button', { name: '면접 취소' })).toBeVisible();
+  await page.clock.fastForward('01:55');
+  await expect(dialog.getByRole('timer')).toHaveCount(0);
+  await page.clock.fastForward('00:07');
+  await expect(dialog.getByRole('timer')).toHaveText(/^4:5[6-9]$/);
+  await expect(
+    dialog.getByRole('button', { name: '면접 나가기' }),
+  ).toBeVisible();
+  await page.clock.fastForward('05:00');
+  await expect(dialog.getByRole('timer')).toHaveText('0:00');
   expect(room.problems).toEqual([]);
 });
 
@@ -452,7 +482,7 @@ test('같은 탭은 오래 끊겨도 음성을 중복 생성하지 않고 서버
 });
 
 for (const stage of ['WAITING', 'INTERVIEWING']) {
-  test(`${stage} D-14의 버튼과 문구를 유지하고 추가 확인 없이 바로 로비로 나간다`, async ({
+  test(`${stage} 연결 끊김 시 단계별 시안을 표시하고 추가 확인 없이 바로 로비로 나간다`, async ({
     page,
   }) => {
     const room = await setup(page, stage);
@@ -463,22 +493,24 @@ for (const stage of ['WAITING', 'INTERVIEWING']) {
     await expect(dialog).toBeVisible();
     await page.mouse.click(10, 10);
     await expect(dialog).toBeVisible();
+    const exitLabel = stage === 'WAITING' ? '면접 취소' : '면접 나가기';
     await expect(dialog.getByRole('button')).toHaveText([
-      '면접 나가기',
+      exitLabel,
       '다시 연결하기',
     ]);
-    await expect(dialog.locator('h2,p,button')).toHaveText([
-      '앗, 연결이 끊겼어요',
-      stage === 'WAITING'
-        ? '대기 중에는 출석이 유지돼요. 착석이 시작되면 5분 안에 다시 연결해 주세요.'
-        : '5분동안 연결되지 않을 시 면접이 중도포기로 간주됩니다.',
-      '면접 나가기',
-      '다시 연결하기',
-    ]);
+    await expect(dialog.locator('h2')).toHaveText('앗, 연결이 끊겼어요');
     await expect(dialog).toHaveCSS('width', '600px');
     if (stage === 'WAITING') {
+      await expect(dialog).toHaveCSS('height', '244px');
+      await expect(dialog.locator('p')).toHaveText(
+        /^연결이 끊겼어도 아직 괜찮아요!\n면접이 시작되기 전까지 다시 연결되면 정상적으로 참여할 수 있어요\.$/,
+        { useInnerText: true },
+      );
       await expect(dialog.getByRole('timer')).toHaveCount(0);
     } else {
+      await expect(dialog.locator('p')).toHaveText(
+        '5분동안 연결되지 않을 시 면접이 중도포기로 간주됩니다.',
+      );
       await expect(dialog).toHaveCSS('height', '318px');
       await expect(
         dialog.getByText('다시 들어올 수 있는 시간', { exact: true }),
@@ -490,7 +522,7 @@ for (const stage of ['WAITING', 'INTERVIEWING']) {
       '136px',
     );
     await expect(dialog.getByRole('button').last()).toHaveCSS('width', '392px');
-    await dialog.getByRole('button', { name: '면접 나가기' }).click();
+    await dialog.getByRole('button', { name: exitLabel }).click();
     await expect(page).toHaveURL('/lobby');
     await expect(leave(page)).toHaveCount(0);
     expect(room.problems).toEqual([]);
