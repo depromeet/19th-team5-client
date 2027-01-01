@@ -1,4 +1,5 @@
 import { globalStyle, style } from '@vanilla-extract/css';
+import { multiline } from '@/components/common/Toast.css';
 import { color, radius, space } from '@/styles/token';
 import { micStatus } from './components/MicDock.css';
 
@@ -102,15 +103,15 @@ export const memberExit = style({
   },
 });
 
-export const memberNotice = style({
-  position: 'absolute',
-  left: '50%',
-  bottom: space[80],
-  transform: 'translateX(-50%)',
-  background: color.neutral[0],
-  borderRadius: radius[12],
-  padding: space[12],
-});
+export const memberNotice = style([
+  multiline,
+  {
+    position: 'absolute',
+    left: '50%',
+    bottom: `calc(${space[80]} + ${space[32]} + ${space[12]})`,
+    transform: 'translateX(-50%)',
+  },
+]);
 
 export const demoStart = style({
   position: 'absolute',

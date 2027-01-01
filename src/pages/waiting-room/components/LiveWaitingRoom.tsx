@@ -11,6 +11,7 @@ import { Button } from '@/components/common/Button';
 import { CountDown } from '@/components/common/CountDown';
 import { iconButton } from '@/components/common/IconButton.css';
 import { MicButton } from '@/components/common/MicButton';
+import { Toast } from '@/components/common/Toast';
 import { useNow } from '@/hooks/common/useNow';
 import {
   type emptyRoom,
@@ -284,9 +285,9 @@ export function LiveWaitingRoom({
         />
       )}
       {room.notice && (
-        <p className={styles.memberNotice} role='alert'>
+        <Toast className={styles.memberNotice} role='alert'>
           {room.notice}
-        </p>
+        </Toast>
       )}
     </WaitingRoomSpace>
   );

@@ -137,7 +137,7 @@ test('노쇼로 닫히면 다시 연결하지 않고 안내한다', async ({ pag
   expect(tickets).toHaveLength(1);
 });
 
-test('대기실에 본인 정보가 오지 않으면 입장 실패 화면에서 재시도하거나 내 예약으로 돌아간다', async ({
+test('대기실에 본인 정보가 오지 않으면 토스트에서 재시도하거나 내 예약으로 돌아간다', async ({
   page,
 }) => {
   await mockRoomAccess(page);
@@ -157,7 +157,9 @@ test('대기실에 본인 정보가 오지 않으면 입장 실패 화면에서 
       send('interview.state', { stage: 'WAITING', seatedParticipantIds: [] });
     });
   });
+  await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/interviews/31/waiting-room');
+  const toast = page.locator('p').filter({ has: page.getByRole('status') });
   for (const attempt of [1, 2]) {
     await expect.poll(() => joins).toBe(attempt);
     await expect(page.getByRole('status')).toHaveText('대기실에 입장했어요.');
@@ -167,10 +169,15 @@ test('대기실에 본인 정보가 오지 않으면 입장 실패 화면에서 
     await expect(page.getByRole('status')).toHaveText(
       '대기실에 연결할 수 없어요.',
     );
+    await expect(toast).toHaveCSS('position', 'fixed');
+    await expect(toast).toBeInViewport({ ratio: 1 });
+    await expect(
+      page.getByRole('heading', { name: '면접 대기실' }),
+    ).toHaveCount(0);
     if (attempt === 1)
-      await page.getByRole('button', { name: '다시 연결' }).click();
+      await toast.getByRole('button', { name: '다시 연결' }).click();
   }
-  await page.getByRole('link', { name: '내 예약으로 나가기' }).click();
+  await toast.getByRole('link', { name: '내 예약으로 나가기' }).click();
   await expect(page).toHaveURL('/my-page/schedule');
   expect(messages).not.toContain('room.leave');
 });

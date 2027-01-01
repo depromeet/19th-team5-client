@@ -51,6 +51,9 @@ test('keeps the room available after microphone permission is denied', async ({
   await expect(
     page.getByText('브라우저에서 마이크 사용을 허용해 주세요.'),
   ).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveText(
+    '브라우저에서 마이크 사용을 허용해 주세요.',
+  );
   await expect(
     page.getByRole('button', { name: '음성 다시 연결' }),
   ).toBeVisible();

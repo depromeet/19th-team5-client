@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import interviewCompleteGif from '@/assets/gifs/interviewComplete.gif';
 import { Toast } from '@/components/common/Toast';
+import { multiline } from '@/components/common/Toast.css';
 import { InteractionPrompt } from '@/components/space/InteractionPrompt';
 import {
   ScreenAnchored,
@@ -351,7 +352,11 @@ export function LiveInterviewRoom({
             1분이 지나 자동으로 앉았어요.
           </Toast>
         )}
-        {notice && <Toast role='alert'>{notice}</Toast>}
+        {notice && (
+          <Toast role='alert' className={multiline}>
+            {notice}
+          </Toast>
+        )}
       </div>
       {/* 내 자리를 찾을 수 있도록 안내는 늘 내 자리 위에 두고, 가까이 가야 누를 수 있다. */}
       {isStanding && (

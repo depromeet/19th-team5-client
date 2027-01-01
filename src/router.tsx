@@ -6,7 +6,7 @@ import {
   useRevalidator,
   useRouteError,
 } from 'react-router';
-import { Button } from '@/components/common/Button';
+import { RetryToast } from '@/components/common/RetryToast';
 import { ReviewLoadState } from '@/components/review/ReviewLoadState';
 import {
   interviewPaths,
@@ -151,15 +151,10 @@ const routes: RouteObject[] = [
 
 function ReservationErrorBoundary() {
   const error = useRouteError();
-  const { revalidate, state } = useRevalidator();
+  const { revalidate } = useRevalidator();
   if (!(error instanceof ReservationLookupError)) throw error;
   return (
-    <main role='alert'>
-      예약 내역을 확인하지 못했어요.{' '}
-      <Button disabled={state === 'loading'} onClick={() => void revalidate()}>
-        다시 시도
-      </Button>
-    </main>
+    <RetryToast message='예약 내역을 확인하지 못했어요.' onRetry={revalidate} />
   );
 }
 

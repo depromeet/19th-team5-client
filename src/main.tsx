@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { restoreAuth } from '@/apis/authApi';
 import { sessionKey } from '@/apis/client';
+import { RetryToast } from '@/components/common/RetryToast';
 import '@/styles/global.css';
 
 const rootElement = document.getElementById('root');
@@ -19,12 +20,7 @@ async function start() {
     await restoreAuth();
   } catch {
     root.render(
-      <main role='alert'>
-        로그인 상태를 확인하지 못했어요.{' '}
-        <button type='button' onClick={() => void start()}>
-          다시 시도
-        </button>
-      </main>,
+      <RetryToast message='로그인 상태를 확인하지 못했어요.' onRetry={start} />,
     );
     return;
   }
