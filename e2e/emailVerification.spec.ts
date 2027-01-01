@@ -117,6 +117,39 @@ test('첫 요청에서 하루 한도를 초과해도 재전송과 확인이 잠�
   await expect(page.getByRole('button', { name: '인증하기' })).toBeEnabled();
 });
 
+test('처리방침을 불러오는 중에 연 동의 창에 본문이 표시된다', async ({
+  page,
+}) => {
+  let release = () => {};
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/v1/terms/privacy', async (route) => {
+    await pending;
+    await route.fulfill({
+      json: { version: 'v1', content: '개인정보 수집·이용 본문' },
+    });
+  });
+
+  await page.goto('/signup');
+  await page.getByRole('button', { name: '보기' }).click();
+  const dialog = page.getByRole('dialog');
+  const checkbox = dialog.getByRole('checkbox');
+  const confirm = dialog.getByRole('button', { name: '확인' });
+  await expect(dialog).toContainText('처리방침을 불러오고 있어요.');
+  await expect(checkbox).toBeDisabled();
+  await expect(confirm).toBeDisabled();
+
+  release();
+  await expect(dialog).toContainText('개인정보 수집·이용 본문');
+  await expect(checkbox).not.toBeChecked();
+  await expect(confirm).toBeDisabled();
+  await checkbox.check();
+  await confirm.click();
+  await expect(dialog).not.toBeVisible();
+  await expect(page.getByRole('checkbox')).toBeChecked();
+});
+
 test('약관 확인 전 취소하면 동의가 반영되지 않고 확인 후에만 가입할 수 있다', async ({
   page,
 }) => {

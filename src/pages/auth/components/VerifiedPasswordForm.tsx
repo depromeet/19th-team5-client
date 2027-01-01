@@ -98,7 +98,7 @@ export function VerifiedPasswordForm({ purpose }: { purpose: Purpose }) {
       </div>
       {signup && (
         <PrivacyConsent
-          key={terms.data?.version}
+          version={version}
           content={terms.data?.content}
           failed={terms.isError}
           disabled={!version || pending}

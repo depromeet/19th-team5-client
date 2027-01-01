@@ -73,11 +73,13 @@ function PrivacyText({ content }: { content: string }) {
 }
 
 export function PrivacyConsent({
+  version,
   content,
   failed,
   onRetry,
   ...agreement
 }: AgreementProps & {
+  version: string | undefined;
   content?: string;
   failed: boolean;
   onRetry: () => void;
@@ -91,7 +93,8 @@ export function PrivacyConsent({
     </p>
   );
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(false);
+  const [draftVersion, setDraftVersion] = useState<string>();
+  const draftAgreed = !!version && draftVersion === version;
   return (
     <>
       <div className={styles.row}>
@@ -101,7 +104,7 @@ export function PrivacyConsent({
           aria-haspopup='dialog'
           className={styles.details}
           onClick={() => {
-            setDraft(agreement.checked);
+            setDraftVersion(agreement.checked ? version : undefined);
             setOpen(true);
           }}
         >
@@ -131,15 +134,15 @@ export function PrivacyConsent({
             )}
           </section>
           <Agreement
-            checked={draft}
+            checked={draftAgreed}
             disabled={agreement.disabled}
-            onChange={setDraft}
+            onChange={(value) => setDraftVersion(value ? version : undefined)}
           />
           <Button
             variant='dark'
             size='large'
             display='block'
-            disabled={!draft || agreement.disabled}
+            disabled={!draftAgreed || agreement.disabled}
             onClick={() => {
               agreement.onChange(true);
               setOpen(false);
