@@ -14,32 +14,6 @@ globalStyle(`${header} ${menuLink}`, {
   minWidth: space[64],
   color: color.neutral[500],
 });
-export const scrolledHeader = style([
-  header,
-  { boxShadow: `0 1px ${color.neutral[100]}` },
-]);
-export const backToTop = style([
-  button({ variant: 'outline' }),
-  {
-    position: 'fixed',
-    zIndex: 9,
-    right: `calc(${space[24]} + env(safe-area-inset-right, 0px))`,
-    bottom: `calc(${space[24]} + env(safe-area-inset-bottom, 0px))`,
-    width: space[48],
-    height: space[48],
-    padding: 0,
-    borderRadius: radius.full,
-    border: `1px solid ${color.neutral[200]}`,
-    boxShadow: '0 4px 16px rgba(14, 26, 46, 0.12)',
-    ':hover': { color: color.primary[600], background: color.primary[50] },
-    '@media': {
-      [mobile]: {
-        right: `calc(${space[16]} + env(safe-area-inset-right, 0px))`,
-        bottom: `calc(${space[16]} + env(safe-area-inset-bottom, 0px))`,
-      },
-    },
-  },
-]);
 export const hero = style({
   position: 'relative',
   isolation: 'isolate',
