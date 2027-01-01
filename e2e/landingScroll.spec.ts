@@ -55,7 +55,10 @@ test('서비스 소개 이후에도 각 섹션은 화면 상단에, 마지막 �
     .toBeCloseTo(viewport.height, 0);
   await expect(lastInvitation).toBeInViewport({ ratio: 1 });
 
-  await page.getByRole('link', { name: '맨 위로 이동' }).click();
+  await expect(page.getByRole('link', { name: '맨 위로 이동' })).toHaveCount(0);
+  await expect(page.locator('header')).toHaveCSS('box-shadow', 'none');
+  await expect(page.locator('header')).toHaveCSS('border-bottom-width', '0px');
+  await page.getByRole('link', { name: 'MOING 홈' }).click();
   await expect.poll(() => sectionEdge(page.locator('#top'), 'top')).toBe(0);
 });
 

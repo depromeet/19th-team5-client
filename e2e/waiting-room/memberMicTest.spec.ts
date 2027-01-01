@@ -74,11 +74,11 @@ test('면접관은 대기실과 착석 단계에서 방 배정 아바타를 보�
   );
 });
 
-test('마이크 테스트와 목소리 확인, 다시 하기에서 내 대기실 캐릭터 사진을 유지한다', async ({
+test('면접관도 마이크 테스트와 목소리 확인, 다시 하기에서 모군이를 본다', async ({
   page,
 }) => {
   await openWaitingRoom(page, 'granted', 'INTERVIEWER', '2');
-  const portrait = '/images/interviewerFemaleProfile.png';
+  const portrait = '/images/signup/boyProfile.png';
   const capture = micTestDialog(page);
   const review = voiceReviewDialog(page);
   await expect(capture.locator('img')).toHaveAttribute('src', portrait);
@@ -159,8 +159,14 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER'] as const) {
     await openWaitingRoom(page, 'granted', role);
     const micTest = micTestDialog(page);
     const checkbox = micTest.getByRole('checkbox', {
-      name: /내 답변 녹음으로 기록하기 \(선택\)/,
+      name: /내 답변 녹음으로 기록하기/,
     });
+    await expect(
+      micTest.getByText('내 답변 녹음으로 기록하기', { exact: true }),
+    ).toBeVisible();
+    await expect(checkbox).toHaveAccessibleDescription(
+      '면접 후 질문카드에서 내 답변을 다시 들을 수 있어요(선택)',
+    );
     await expect(checkbox).not.toBeChecked();
 
     const consent = page.getByRole('dialog', {

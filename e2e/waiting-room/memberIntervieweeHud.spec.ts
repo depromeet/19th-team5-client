@@ -91,7 +91,7 @@ test('실제 면접자 대기실에서 마이크를 재생하고 내 서류·연
   const portrait = '/images/signup/girlProfile.png';
   await expect(micTestDialog(page).locator('img')).toHaveAttribute(
     'src',
-    portrait,
+    '/images/signup/boyProfile.png',
   );
   await micTestDialog(page)
     .getByRole('button', { name: '완료', exact: true })

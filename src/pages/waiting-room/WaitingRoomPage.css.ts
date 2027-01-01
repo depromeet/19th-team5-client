@@ -11,9 +11,8 @@ export const participants = style({
   left: '108px',
   '@media': {
     '(max-width: 1360px)': { left: space[24] },
-    '(max-width: 1040px)': { top: space[80], left: space[16] },
+    '(max-width: 1100px)': { top: '100px', left: space[16] },
     '(max-width: 600px)': {
-      top: '100px',
       maxWidth: `calc(100% - ${space[32]})`,
       maxHeight: 'max(80px, calc(100% - 320px))',
       overflowY: 'auto',

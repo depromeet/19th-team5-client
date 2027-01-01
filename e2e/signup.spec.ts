@@ -18,17 +18,19 @@ test('가입 정보를 검증한 뒤 아바타로 이동하고 뒤로 가면 가
   await verifyEmail(page, 'tester@example.com');
   const password = page.getByPlaceholder('8~64자, 영문과 숫자 포함');
   await password.fill('short');
-  await page.getByPlaceholder('비밀번호를 다시 입력해 주세요').fill('short');
+  await page
+    .getByPlaceholder('비밀번호를 한 번 더 입력해 주세요')
+    .fill('short');
   const next = page.getByRole('button', { name: '다음' });
   await expect(next).toBeDisabled();
   await expect(password).toHaveAttribute('aria-invalid', 'true');
   await password.fill('Example123');
   await page.getByRole('checkbox').check();
   await expect(next).toBeDisabled();
-  await expect(page.getByText('비밀번호가 서로 달라요')).toBeVisible();
+  await expect(page.getByText('비밀번호가 일치하지 않아요')).toBeVisible();
 
   await page
-    .getByPlaceholder('비밀번호를 다시 입력해 주세요')
+    .getByPlaceholder('비밀번호를 한 번 더 입력해 주세요')
     .fill('Example123');
   await page.getByRole('checkbox').uncheck();
   await expect(next).toBeDisabled();

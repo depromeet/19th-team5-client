@@ -82,6 +82,8 @@ test.describe('관리자 자유방', () => {
     await disableWebGL(page);
     await mockRoomAccess(page);
     await installFakeMicrophone(page);
+    const enteredAt = Date.now();
+    await page.clock.setFixedTime(enteredAt);
     let status = 'RESERVED';
     let roomStatus = 'OPEN';
     let puts = 0;
@@ -183,7 +185,13 @@ test.describe('관리자 자유방', () => {
       .getByRole('button', { name: '사전질문을 작성해 주세요' })
       .click();
     const editor = page.getByRole('dialog', { name: '면접 준비해볼까요?' });
-    await expect(editor.getByText('면접 시작까지')).toHaveCount(0);
+    await expect(editor.getByText('면접 시작까지')).toBeVisible();
+    await expect(editor.getByRole('timer')).toHaveText('20:00');
+    await page.clock.setFixedTime(enteredAt + 20 * 60_000);
+    await expect(editor.getByRole('timer')).toHaveText('00:00');
+    await expect(
+      page.getByRole('dialog', { name: '곧 면접이 시작돼요' }),
+    ).toHaveCount(0);
     await editor
       .getByRole('button', { name: '+ 서류를 읽으며 질문 만들기' })
       .click();

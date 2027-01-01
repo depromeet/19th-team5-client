@@ -4,7 +4,7 @@ import { ease, track } from '../LandingMotion.css';
 
 export const guide = style({
   position: 'absolute',
-  top: '76px',
+  top: '77px',
   left: '29px',
   width: '542px',
   height: '144px',
@@ -19,13 +19,14 @@ export const guideLabel = style({
 });
 export const guideText = style({
   ...typography.bodyM,
+  lineHeight: '26px',
   marginTop: space[4],
   color: color.neutral[700],
 });
 
 export const player = style({
   position: 'absolute',
-  top: '240px',
+  top: '241px',
   left: '29px',
   display: 'flex',
   alignItems: 'center',
@@ -45,8 +46,8 @@ export const stopButton = style({
   background: color.neutral[0],
   '::after': {
     content: '""',
-    width: space[12],
-    height: space[12],
+    width: '13.33px',
+    height: '13.33px',
     borderRadius: '2px',
     background: color.neutral[800],
   },
@@ -70,12 +71,13 @@ globalStyle(`[data-motion="on"] ${progress} > div`, {
   },
 });
 export const time = style({
-  ...typography.bodyS,
+  ...typography.caption,
+  width: '76px',
   marginInlineStart: space[12],
   color: color.neutral[500],
 });
 export const remove = style({
   ...typography.bodySStrong,
   marginInlineStart: space[24],
-  color: color.neutral[400],
+  color: color.neutral[500],
 });

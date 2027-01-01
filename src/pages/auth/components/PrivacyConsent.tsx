@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Dialog } from '@/components/common/Dialog';
@@ -59,34 +59,41 @@ function PrivacyText({ content }: { content: string }) {
         </table>
       );
     }
+    const text = block
+      .replace(/^(?:#{1,6}|>) /gm, '')
+      .replace(/`([^`]+)`/g, '$1');
+    const title = /^#{1,6} /.test(head) ? text.split(/\r?\n/, 1)[0] : '';
     return (
       <p key={block}>
-        {block.replace(/^(?:#{1,6}|>) /gm, '').replace(/`([^`]+)`/g, '$1')}
+        {title && <strong>{title}</strong>}
+        {text.slice(title.length)}
       </p>
     );
   });
 }
 
 export function PrivacyConsent({
+  toast,
+  version,
   content,
   failed,
   onRetry,
   ...agreement
 }: AgreementProps & {
+  toast: ReactNode;
+  version: string | undefined;
   content?: string;
   failed: boolean;
   onRetry: () => void;
 }) {
-  const loadError = (
-    <p role='alert'>
-      처리방침을 불러오지 못했어요.{' '}
-      <button type='button' className={styles.details} onClick={onRetry}>
-        다시 시도
-      </button>
-    </p>
+  const retry = (
+    <button type='button' className={styles.details} onClick={onRetry}>
+      다시 시도
+    </button>
   );
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(false);
+  const [draftVersion, setDraftVersion] = useState<string>();
+  const draftAgreed = !!version && draftVersion === version;
   return (
     <>
       <div className={styles.row}>
@@ -96,14 +103,15 @@ export function PrivacyConsent({
           aria-haspopup='dialog'
           className={styles.details}
           onClick={() => {
-            setDraft(agreement.checked);
+            setDraftVersion(agreement.checked ? version : undefined);
             setOpen(true);
           }}
         >
           보기
         </button>
+        {failed && !open && retry}
       </div>
-      {failed && !open && loadError}
+      {!open && toast}
       {open && (
         <Dialog
           isOpen
@@ -112,13 +120,14 @@ export function PrivacyConsent({
           className={styles.dialog}
           aria-describedby={undefined}
         >
+          {toast}
           <div className={styles.brand}>MOING</div>
           <Dialog.Header className={styles.heading}>
             개인정보 수집·이용 동의
           </Dialog.Header>
           <section className={styles.content} aria-label='개인정보 처리방침'>
             {failed ? (
-              loadError
+              retry
             ) : content ? (
               <PrivacyText content={content} />
             ) : (
@@ -126,15 +135,15 @@ export function PrivacyConsent({
             )}
           </section>
           <Agreement
-            checked={draft}
+            checked={draftAgreed}
             disabled={agreement.disabled}
-            onChange={setDraft}
+            onChange={(value) => setDraftVersion(value ? version : undefined)}
           />
           <Button
             variant='dark'
             size='large'
             display='block'
-            disabled={!draft || agreement.disabled}
+            disabled={!draftAgreed || agreement.disabled}
             onClick={() => {
               agreement.onChange(true);
               setOpen(false);

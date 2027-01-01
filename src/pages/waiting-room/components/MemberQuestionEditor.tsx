@@ -101,6 +101,7 @@ export function MemberQuestionEditor({
     if (
       reminded ||
       !missing ||
+      !Number.isFinite(closesAt) ||
       remainingSeconds === undefined ||
       remainingSeconds > 300 ||
       disabled ||
@@ -113,7 +114,7 @@ export function MemberQuestionEditor({
       setDialog('soon');
     }, 0);
     return () => clearTimeout(timeout);
-  }, [reminded, missing, remainingSeconds, disabled, dialog]);
+  }, [reminded, missing, closesAt, remainingSeconds, disabled, dialog]);
 
   async function save(key: string, list: QuestionDraft[]) {
     if (

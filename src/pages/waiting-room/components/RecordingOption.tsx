@@ -22,9 +22,9 @@ export function RecordingOption({ checked, onChange }: RecordingOptionProps) {
         onChange={(event) => onChange(event.target.checked)}
       />
       <span className={styles.copy}>
-        <span className={styles.label}>내 답변 녹음으로 기록하기 (선택)</span>
+        <span className={styles.label}>내 답변 녹음으로 기록하기</span>
         <span id={descriptionId} className={styles.description}>
-          면접 후 질문카드에서 내 답변을 다시 들을 수 있어요
+          면접 후 질문카드에서 내 답변을 다시 들을 수 있어요(선택)
         </span>
       </span>
     </label>
