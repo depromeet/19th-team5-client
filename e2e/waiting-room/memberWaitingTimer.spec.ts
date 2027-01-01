@@ -111,11 +111,24 @@ test.describe('시연방', () => {
     await expect(timer).toContainText('면접 시작까지 20:00');
     await page.clock.setFixedTime(new Date('2026-12-24T01:11:00.000Z'));
     await expect(timer).toContainText('면접 시작까지 19:00');
+    const status = page.getByTitle('인성면접 A룸');
     for (const width of [1920, 390, 320]) {
-      await page.setViewportSize({ width, height: 900 });
-      await expect(page.getByTitle('인성면접 A룸')).toBeInViewport({
-        ratio: 1,
+      await page.setViewportSize({
+        width,
+        height: width === 1920 ? 1080 : 900,
       });
+      await expect(status).toBeInViewport({ ratio: 1 });
+      if (width === 1920) {
+        await page.evaluate(async () => {
+          await document.fonts.ready;
+        });
+        await expect(status.getByRole('heading')).toHaveCSS(
+          'font-size',
+          '18px',
+        );
+        await expect(timer).toHaveCSS('font-size', '18px');
+        await expect(status).toHaveCSS('width', '433px');
+      }
       await expect(timer).toBeInViewport({ ratio: 1 });
     }
   });

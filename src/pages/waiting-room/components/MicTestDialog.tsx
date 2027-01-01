@@ -109,15 +109,15 @@ function MicTestSession({
         </Dialog.Description>
         <Dialog.Body className={styles.body}>
           <div className={styles.micBox} data-missing={isMissing}>
-            <Avatar
-              imageUrl={getCharacterPortrait('interviewee', 'boy')}
-              className={styles.avatar}
-              data-playback={!!playback}
-            />
             {playback ? (
               !showRecordingConsent && <MicPlayback clip={playback} />
             ) : (
               <>
+                <Avatar
+                  imageUrl={getCharacterPortrait('interviewee', 'boy')}
+                  className={styles.avatar}
+                  data-playback={false}
+                />
                 <p className={styles.status} aria-live='polite'>
                   <span
                     className={styles.statusDot}

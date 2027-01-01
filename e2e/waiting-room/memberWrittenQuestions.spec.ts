@@ -617,6 +617,7 @@ test('3초 카운트다운으로 편집기가 닫혀도 유효한 마지막 입�
 test('면접관은 자기소개서가 없을 때 포트폴리오나 공통 질문을 참고해 질문을 작성한다', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
   await disableWebGL(page);
   await mockRoomAccess(page);
   await installFakeMicrophone(page);
@@ -644,9 +645,16 @@ test('면접관은 자기소개서가 없을 때 포트폴리오나 공통 질�
   await passMicTest(page);
   await page.getByRole('button', { name: '사전질문을 작성해 주세요' }).click();
   const editor = page.getByRole('dialog', { name: '면접 준비해볼까요?' });
-  await expect(
-    editor.getByText('이력 · 포트폴리오를 바탕으로 질문을 작성해주세요.'),
-  ).toBeVisible();
+  const panel = editor.getByRole('tabpanel');
+  const guideText = panel.getByText(
+    '이력 · 포트폴리오를 바탕으로 질문을 작성해주세요.',
+  );
+  await expect(guideText).toBeVisible();
+  await expect(guideText).toHaveCSS('font-size', '16px');
+  await expect(panel.locator('strong')).toHaveCSS('font-size', '20px');
+  const icon = panel.locator('span[aria-hidden="true"]');
+  await expect(icon).toHaveCSS('height', '56px');
+  expect(Math.round((await icon.boundingBox())?.y ?? 0)).toBe(580);
   await expect(
     editor.getByRole('button', { name: '+ 서류를 읽으며 질문 만들기' }),
   ).toBeEnabled();

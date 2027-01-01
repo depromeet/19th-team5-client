@@ -23,6 +23,14 @@ export const status = style({
   boxShadow: hudShadow,
   whiteSpace: 'nowrap',
   '@media': {
+    '(min-width: 1361px)': {
+      selectors: {
+        '&:has([role="timer"])': {
+          minWidth: '433px',
+          justifyContent: 'space-between',
+        },
+      },
+    },
     [compact]: { gap: space[8], paddingLeft: space[16] },
     '(max-width: 420px)': {
       padding: space[4],
@@ -56,7 +64,7 @@ export const light = style({
 });
 
 export const statusTitle = style({
-  ...typography.title,
+  ...typography.bodyLStrong,
   margin: 0,
   display: 'inline-flex',
   alignItems: 'center',
@@ -77,7 +85,7 @@ export const infoIcon = style({
 export const timer = style({
   selectors: {
     'div&': {
-      ...typography.title,
+      ...typography.bodyLStrong,
       padding: `${space[8]} ${space[12]}`,
       background: `linear-gradient(90deg, ${color.primary[700]}, ${color.primary[500]})`,
     },

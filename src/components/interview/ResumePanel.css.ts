@@ -236,7 +236,12 @@ globalStyle(`${panel}[data-variant=interviewer] ${emptyIcon}`, {
   width: '56px',
   height: '56px',
 });
-globalStyle(
-  `${panel}[data-variant=interviewer] ${empty} strong`,
-  typography.bodyLStrong,
-);
+const interviewerEmpty = `${panel}[data-variant=interviewer] ${empty}`;
+// 프로필과 구분선이 차지한 높이를 보정해 안내를 서류 패널 중앙에 맞춘다.
+globalStyle(interviewerEmpty, {
+  flex: '1 0 auto',
+  paddingBottom: '92px',
+  '@media': { [mobile]: { paddingBottom: 0 } },
+});
+globalStyle(`${interviewerEmpty} strong`, typography.title);
+globalStyle(`${interviewerEmpty} p`, typography.bodyM);

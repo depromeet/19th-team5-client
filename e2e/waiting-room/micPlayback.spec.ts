@@ -84,14 +84,22 @@ test('확인 후 방금 녹음한 소리를 재생하고, 다시 하기로 새�
   expect(hasSignal).toBe(true);
 
   const play = review.getByRole('button', { name: '목소리 재생' });
+  const portrait = review.locator('img');
+  const closed = '/images/signup/boyProfile.png';
+  await expect(portrait).toHaveAttribute('src', closed);
   await play.click();
   await expect(review.getByRole('button', { name: '재생 정지' })).toBeVisible();
+  await expect(portrait).toHaveAttribute('src', '/images/boySpeaking.png');
+  await portrait.evaluate((image: HTMLImageElement) => image.decode());
   await expect(review.getByRole('progressbar')).toHaveAttribute(
     'aria-valuenow',
     '100',
   );
+  await expect(portrait).toHaveAttribute('src', closed);
   await play.click();
+  await expect(portrait).toHaveAttribute('src', '/images/boySpeaking.png');
   await review.getByRole('button', { name: '재생 정지' }).click();
+  await expect(portrait).toHaveAttribute('src', closed);
   await expect(review.getByRole('progressbar')).toHaveAttribute(
     'aria-valuenow',
     '0',
