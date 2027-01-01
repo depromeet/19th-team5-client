@@ -327,7 +327,7 @@ export function MemberQuestionEditor({
             ? '지금 나가면 저장하지 않은 내용이 사라져요.'
             : closed
               ? '저장한 질문은 면접에서 확인할 수 있어요.'
-              : '면접 시작 전까지 다시 작성할 수 있어요.'}
+              : '면접 시작 전까지는 언제든 수정하거나 추가할 수 있어요.'}
         </Dialog.Description>
         <Dialog.Footer>
           <Button
