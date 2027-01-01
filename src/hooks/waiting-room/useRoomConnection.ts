@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { apiClient } from '@/apis/client';
 import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 
@@ -30,6 +30,7 @@ export function useRoomConnection(roomId: string, free = false) {
   const isFreeRoom = useEffectEvent(() => free);
   const [state, setState] = useState<ConnectionState>('connecting');
 
+  const reconnectNow = useRef<(() => void) | null>(null);
   const [room, setRoom] = useState(emptyRoom);
   const [channel, setChannel] = useState<WebSocket | null>(null);
 
@@ -43,11 +44,14 @@ export function useRoomConnection(roomId: string, free = false) {
     // 입장한 뒤 연결이 끊긴 시각. 이때부터 유예 시간 동안 다시 연결한다.
     let lostAt: number | null = null;
 
+    const graceExpired = () =>
+      lostAt !== null &&
+      !isFreeRoom() &&
+      Date.now() - lostAt >= rejoinGraceSeconds * 1000;
+
     function reconnect() {
       const canRetry =
-        lostAt === null
-          ? retries < entryRetryLimit
-          : isFreeRoom() || Date.now() - lostAt < rejoinGraceSeconds * 1000;
+        lostAt === null ? retries < entryRetryLimit : !graceExpired();
       if (!canRetry) {
         setState('unavailable');
         return;
@@ -56,12 +60,22 @@ export function useRoomConnection(roomId: string, free = false) {
       const delay =
         Math.min(1000 * 2 ** retries, maxRetryDelay) + Math.random() * 250;
       retries++;
+      reconnectNow.current = () => {
+        window.clearTimeout(timer);
+        void connect();
+      };
       timer = window.setTimeout(connect, delay);
     }
 
     async function connect() {
+      reconnectNow.current = null;
       const { signal } = controller;
       if (signal.aborted) return;
+      // 대기 중에 유예가 끝난 경우 수동 재시도도 새 소켓을 열지 않는다.
+      if (graceExpired()) {
+        setState('unavailable');
+        return;
+      }
       try {
         const url = new URL(
           import.meta.env.VITE_REALTIME_URL || '/ws',
@@ -171,6 +185,7 @@ export function useRoomConnection(roomId: string, free = false) {
     setState('connecting');
     void connect();
     return () => {
+      reconnectNow.current = null;
       controller.abort();
       window.clearTimeout(timer);
       if (!socket) return;
@@ -181,5 +196,10 @@ export function useRoomConnection(roomId: string, free = false) {
     };
   }, [roomId]);
 
-  return { state, room, channel: state === 'joined' ? channel : null };
+  return {
+    state,
+    room,
+    reconnectNow: () => reconnectNow.current?.(),
+    channel: state === 'joined' ? channel : null,
+  };
 }

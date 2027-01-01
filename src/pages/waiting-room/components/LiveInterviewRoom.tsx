@@ -1,7 +1,11 @@
-import { IconArrowRightLine } from '@karrotmarket/react-monochrome-icon';
+import {
+  IconArrowRightLine,
+  IconBracketLeftArrowRightLine,
+} from '@karrotmarket/react-monochrome-icon';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import interviewCompleteGif from '@/assets/gifs/interviewComplete.gif';
+import { IconButton } from '@/components/common/IconButton';
 import { Toast } from '@/components/common/Toast';
 import { InteractionPrompt } from '@/components/space/InteractionPrompt';
 import {
@@ -28,6 +32,7 @@ import {
 import { visuallyHidden } from '@/styles/a11y.css';
 import type { Participant } from '@/types/waiting-room/participant';
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
+import { IntervieweeLeaveDialog } from './IntervieweeLeaveDialog';
 import { InterviewerControls } from './InterviewerControls';
 import { InterviewerEnd } from './InterviewerEnd';
 import { InterviewerFinishDialog } from './InterviewerFinishDialog';
@@ -57,6 +62,7 @@ type LiveInterviewRoomProps = {
   participants: readonly Participant[];
   /** 내가 자리에 앉았는지. 면접이 시작되면 모두 앉은 것으로 본다. */
   isSeated: boolean;
+  disconnected: boolean;
   /** 서버가 요청을 거절했을 때의 안내 */
   notice: string;
   voice: RoomVoiceState;
@@ -106,6 +112,7 @@ export function LiveInterviewRoom({
   members,
   participants,
   isSeated,
+  disconnected,
   notice,
   voice,
   onSit,
@@ -128,13 +135,14 @@ export function LiveInterviewRoom({
     errorCount: number;
     pending: boolean;
   } | null>(null);
+  const [isLeaveDialogOpen, setIsLeaveDialogOpen] = useState(false);
   const [isFinishDialogOpen, setIsFinishDialogOpen] = useState(false);
 
   const { stage } = interview;
   const isFinished = stage === 'FINISHED';
   const isStanding = stage === 'SEATING' && !isSeated;
   // 내 자리 가까이 가야 앉을 수 있다. 3D를 쓸 수 없으면 씬이 늘 가까이 있다고 알린다.
-  const canSit = isStanding && nearby === 'seat';
+  const canSit = !disconnected && isStanding && nearby === 'seat';
   if (isStanding && !sawStanding) setSawStanding(true);
   if (
     sawStanding &&
@@ -388,7 +396,7 @@ export function LiveInterviewRoom({
       )}
       {interviewer && stage === 'INTERVIEWING' && (
         <InterviewerFinishDialog
-          isOpen={isFinishDialogOpen}
+          isOpen={isFinishDialogOpen && !disconnected}
           isEarly={isEarlyFinish}
           onContinue={() => setIsFinishDialogOpen(false)}
           onFinish={() => {
@@ -409,6 +417,28 @@ export function LiveInterviewRoom({
             navigate(interviewPaths.lobbyHome, { replace: true })
           }
         />
+      )}
+      {/* 면접이 끝나면 면접자는 종료 카드의 로비로 돌아가기로 나간다. */}
+      {!isFinished && !interviewer && (
+        <>
+          <IconButton
+            variant='filled'
+            size='large'
+            aria-label='면접 나가기'
+            className={styles.exit}
+            onClick={() => setIsLeaveDialogOpen(true)}
+          >
+            <IconBracketLeftArrowRightLine aria-hidden='true' />
+          </IconButton>
+          {/* 화면을 떠나면 연결을 닫으며 서버에 room.leave를 보낸다. */}
+          <IntervieweeLeaveDialog
+            isOpen={isLeaveDialogOpen && !disconnected}
+            onContinue={() => setIsLeaveDialogOpen(false)}
+            onLeave={() =>
+              navigate(interviewPaths.lobbyHome, { replace: true })
+            }
+          />
+        </>
       )}
     </>
   );

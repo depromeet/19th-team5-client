@@ -20,7 +20,7 @@ export function LiveInterview({
   voice,
 }: {
   room: typeof emptyRoom;
-  channel: WebSocket;
+  channel: WebSocket | null;
   roomId: string;
   capacity: number | undefined;
   free: boolean;
@@ -47,7 +47,7 @@ export function LiveInterview({
     self.role === 'INTERVIEWER' ||
     interview.seatedParticipantIds.includes(self.participantId);
   function send(type: string, payload?: object) {
-    if (channel.readyState !== WebSocket.OPEN) return false;
+    if (channel?.readyState !== WebSocket.OPEN) return false;
     channel.send(JSON.stringify({ type, payload }));
     return true;
   }
@@ -67,6 +67,7 @@ export function LiveInterview({
       members={room.participants}
       participants={participants}
       isSeated={isSeated}
+      disconnected={!channel}
       notice={room.notice}
       voice={voice}
       onSit={() => send('interview.sit')}

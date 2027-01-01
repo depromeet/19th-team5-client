@@ -79,3 +79,16 @@ export const interviewerParticipants = style([
   participants,
   { maxHeight: 'max(145px, calc(100dvh - 540px))', overflowY: 'auto' },
 ]);
+
+/** 오른쪽 위 나가기 아이콘. Figma: 48×48, 위 34px · 오른쪽 36px, 아이콘은 neutral 700 */
+export const exit = style({
+  position: 'absolute',
+  top: '34px',
+  right: '36px',
+  zIndex: 1,
+  color: color.neutral[700],
+  ':focus-visible': {
+    outline: `2px solid ${color.primary[500]}`,
+    outlineOffset: space[4],
+  },
+});

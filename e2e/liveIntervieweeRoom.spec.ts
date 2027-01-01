@@ -329,7 +329,7 @@ test('면접 도중 나가기를 누르면 확인한 뒤 로비로 나간다', a
   await expect.poll(() => received).toContain('room.leave');
 });
 
-test('자유방에서는 나가도 면접이 끝나기 전까지 다시 들어올 수 있다고 안내한다', async ({
+test('자유방에서 직접 나가면 취소와 경고를 안내하고 확정 시 방을 떠난다', async ({
   page,
 }) => {
   const { received } = await enterSeating(page, {
@@ -338,28 +338,39 @@ test('자유방에서는 나가도 면접이 끝나기 전까지 다시 들어�
   const dialog = page.getByRole('dialog', { name: '면접을 나갈까요?' });
 
   await page.getByRole('button', { name: '면접 나가기' }).click();
-  await expect(dialog).toHaveText(
-    /지금 나가도 면접이 끝나기 전까지 다시 들어올 수 있어요\./,
+  await expect(dialog).toContainText(
+    '지금 나가면 이번 면접은 모두 취소돼요.쓴 면접권은 돌아오지 않고 경고가 1회 쌓여요.',
   );
-  await expect(dialog).not.toContainText('경고');
-  await expect(dialog).not.toContainText('면접권');
-  await dialog.getByRole('button', { name: '계속하기' }).click();
-  await expect(dialog).toBeHidden();
+  await expect(dialog).not.toContainText('다시 들어올 수 있어요');
   expect(received).not.toContain('room.leave');
+  await dialog.getByRole('button', { name: '나가기', exact: true }).click();
+  await expect(page).toHaveURL('/lobby');
+  await expect.poll(() => received).toContain('room.leave');
 });
 
 test('정규방 면접 중 연결이 끊기면 5분 유예가 지난 뒤 다시 연결을 멈춘다', async ({
   page,
 }) => {
   await page.clock.install();
-  const { server } = await enterSeating(page, { refuseRejoin: true });
+  const { server, connections } = await enterSeating(page, {
+    refuseRejoin: true,
+  });
   server.close(4000);
+  const lost = page.getByRole('dialog', { name: '앗, 연결이 끊겼어요' });
+  await expect(lost.getByRole('timer')).toHaveText(/0[45]:[0-9]{2}/);
   await expect(
-    page.getByRole('status').filter({ hasText: '다시 연결하고 있어요' }),
+    lost.getByRole('button', { name: '다시 연결하기' }),
   ).toBeVisible();
-
-  await page.clock.fastForward('06:00');
-  await expect(page.getByRole('button', { name: '다시 연결' })).toBeVisible();
+  await page.clock.fastForward('04:58');
+  await expect.poll(connections).toBeGreaterThan(1);
+  await expect(lost).toBeVisible();
+  await page.clock.fastForward('00:15');
+  await expect(
+    page.getByRole('button', { name: '다시 연결', exact: true }),
+  ).toBeVisible();
+  const attempts = connections();
+  await page.clock.fastForward('05:00');
+  expect(connections()).toBe(attempts);
 });
 
 test('자유방 면접 중 연결이 끊기면 5분이 지나도 계속 다시 연결한다', async ({
@@ -371,18 +382,18 @@ test('자유방 면접 중 연결이 끊기면 5분이 지나도 계속 다시 �
     refuseRejoin: true,
   });
   server.close(4000);
-  await expect(
-    page.getByRole('status').filter({ hasText: '다시 연결하고 있어요' }),
-  ).toBeVisible();
-
+  const lost = page.getByRole('dialog', { name: '앗, 연결이 끊겼어요' });
+  await expect(lost).toBeVisible();
+  await expect(lost.getByRole('timer')).toHaveCount(0);
   await page.clock.fastForward('06:00');
+  await expect.poll(connections).toBeGreaterThan(1);
   const tried = connections();
   await page.clock.fastForward('00:30');
   await expect.poll(connections).toBeGreaterThan(tried);
   await expect(
-    page.getByRole('status').filter({ hasText: '다시 연결하고 있어요' }),
+    lost.getByRole('button', { name: '다시 연결하기' }),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: '다시 연결' })).toHaveCount(0);
+  await expect(lost.getByRole('timer')).toHaveCount(0);
 });
 
 test('진행 중인 자유방에 마이크 체크 전에 들어오면, 마이크 체크를 마친 뒤에 음성에 참여한다', async ({
@@ -408,4 +419,21 @@ test('진행 중인 자유방에 마이크 체크 전에 들어오면, 마이크
     .poll(() => received.filter((type) => type === 'voice.join'))
     .toHaveLength(1);
   expect(received).toContain('room.completeMicCheck');
+});
+
+test('정규방 단절 시 면접장 위에서 직접 다시 연결하고 기존 장면을 유지한다', async ({
+  page,
+}) => {
+  await page.clock.install();
+  const { server, connections } = await enterSeating(page);
+  const scene = page.getByRole('region', { name: '3D 면접장' });
+  const original = await scene.elementHandle();
+  server.close(4000);
+  const lost = page.getByRole('dialog', { name: '앗, 연결이 끊겼어요' });
+  await expect(lost.getByRole('timer')).toHaveText(/0[45]:[0-9]{2}/);
+  await expect(lost).toHaveCSS('height', '318px');
+  await lost.getByRole('button', { name: '다시 연결하기' }).click();
+  await expect(lost).toBeHidden();
+  expect(connections()).toBe(2);
+  expect(await original.evaluate((e) => e.isConnected)).toBe(true);
 });

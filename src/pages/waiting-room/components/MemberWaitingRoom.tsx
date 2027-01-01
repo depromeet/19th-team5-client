@@ -1,4 +1,3 @@
-import { IconBracketLeftArrowRightLine } from '@karrotmarket/react-monochrome-icon';
 import { useEffect, useState } from 'react';
 import {
   Navigate,
@@ -6,21 +5,22 @@ import {
   useBlocker,
   useNavigate,
 } from 'react-router';
-import { Button } from '@/components/common/Button';
 import { Glyph } from '@/components/common/Glyph';
-import { iconButton } from '@/components/common/IconButton.css';
 import { interviewPaths, myPagePaths } from '@/constants/common/paths';
 import {
   rememberFinishedInterview,
   useMemberRoomBooking,
 } from '@/hooks/reservation/useMemberReservations';
-import { useRoomConnection } from '@/hooks/waiting-room/useRoomConnection';
+import {
+  rejoinGraceSeconds,
+  useRoomConnection,
+} from '@/hooks/waiting-room/useRoomConnection';
 import { useRoomVoice } from '@/hooks/waiting-room/useRoomVoice';
 import { useAuthStore } from '@/stores/authStore';
 import { visuallyHidden } from '@/styles/a11y.css';
 import { isOnDemand } from '@/utils/memberBooking';
+import { ConnectionLostDialog } from './ConnectionLostDialog';
 import { InterviewCanceled } from './InterviewCanceled';
-import { IntervieweeLeaveDialog } from './IntervieweeLeaveDialog';
 import { LiveInterview } from './LiveInterview';
 import { LiveWaitingRoom } from './LiveWaitingRoom';
 import * as styles from './MemberWaitingRoom.css';
@@ -28,9 +28,7 @@ import { RoomVoice } from './RoomVoice';
 import { WaitingRoomEntryState } from './WaitingRoomEntryState';
 
 const messages = {
-  connecting: '대기실에 연결하고 있어요.',
   joined: '대기실에 입장했어요.',
-  reconnecting: '대기실에 다시 연결하고 있어요.',
   unavailable: '대기실에 연결할 수 없어요.',
   forbidden: '이 면접방에 입장할 권한이 없어요.',
   replaced: '다른 탭에서 이 면접방에 접속했어요.',
@@ -64,11 +62,13 @@ function ConnectedRoom({
   const navigate = useNavigate();
   const { booking, capacity, isLoading } = useMemberRoomBooking(roomId);
   const free = !!booking && isOnDemand(booking.room);
-  const { state, room, channel } = useRoomConnection(roomId, free);
+  const { state, room, channel, reconnectNow } = useRoomConnection(
+    roomId,
+    free,
+  );
   const stage = room.interview?.stage;
   const running = stage === 'SEATING' || stage === 'INTERVIEWING';
   const [isMicChecked, setIsMicChecked] = useState(false);
-  const [isLeaveDialogOpen, setIsLeaveDialogOpen] = useState(false);
   const [hasAutoJoinedVoice, setHasAutoJoinedVoice] = useState(false);
   // 자유방은 진행 중에도 출석할 수 있다. 대기실이 닫혀도 완료 신호를 보내고 재접속 시 재전송한다.
   const attendanceChannel =
@@ -90,8 +90,7 @@ function ConnectedRoom({
       : null;
   // 면접자 면접방 HUD의 마이크 버튼도 같은 음성을 쓰도록 여기서 한 번만 연결한다.
   const voice = useRoomVoice(voiceChannel);
-  const inInterview = running || stage === 'FINISHED';
-  const hasHud = inInterview && !!self;
+
   const isInterviewee = self?.role === 'INTERVIEWEE';
   const hasSheet =
     self?.role === 'INTERVIEWER' && stage === 'INTERVIEWING' && !!channel;
@@ -174,60 +173,32 @@ function ConnectedRoom({
       />
     );
   }
+  const leave = () => navigate(interviewPaths.lobbyHome, { replace: true });
   return (
     <main className={styles.room({ finished: isFinished })}>
       <h1 className={visuallyHidden}>면접방</h1>
-      {state !== 'joined' && (
-        <p role='status' className={styles.status}>
-          {messages[state]}
-        </p>
-      )}
       <RoomVoice
         aboveSheet={hasSheet}
         voice={voice}
         channel={voiceChannel}
         participants={room.participants}
-        variant={hasHud ? 'hud' : 'controls'}
+        variant={self ? 'hud' : 'controls'}
       />
-      {channel && (
-        <LiveInterview
-          room={room}
-          channel={channel}
-          roomId={roomId}
-          capacity={capacity}
-          free={free}
-          voice={voice}
+      <LiveInterview
+        room={room}
+        channel={channel}
+        roomId={roomId}
+        capacity={capacity}
+        free={free}
+        voice={voice}
+      />
+      {running && isReconnecting && (
+        <ConnectionLostDialog
+          inInterview
+          rejoinSeconds={free ? undefined : rejoinGraceSeconds}
+          onConfirm={reconnectNow}
+          onLeave={leave}
         />
-      )}
-      {state === 'unavailable' && (
-        <Button className={styles.retry} onClick={retry}>
-          다시 연결
-        </Button>
-      )}
-      {/* 면접이 끝나면 면접자는 종료 카드의 로비로 돌아가기로 나간다. */}
-      {!isFinished && isInterviewee && (
-        <>
-          <button
-            type='button'
-            aria-label='면접 나가기'
-            className={[
-              iconButton({ variant: 'filled', size: 'large' }),
-              styles.exit,
-            ].join(' ')}
-            onClick={() => setIsLeaveDialogOpen(true)}
-          >
-            <IconBracketLeftArrowRightLine aria-hidden='true' />
-          </button>
-          {/* 화면을 떠나면 연결을 닫으며 서버에 room.leave를 보낸다. */}
-          <IntervieweeLeaveDialog
-            isOpen={isLeaveDialogOpen}
-            isOnDemandRoom={free}
-            onContinue={() => setIsLeaveDialogOpen(false)}
-            onLeave={() =>
-              navigate(interviewPaths.lobbyHome, { replace: true })
-            }
-          />
-        </>
       )}
     </main>
   );

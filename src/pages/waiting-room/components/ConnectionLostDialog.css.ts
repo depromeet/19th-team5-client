@@ -30,12 +30,25 @@ export const rejoin = style({
   color: color.neutral[600],
 });
 
-/** 보조 버튼은 글자 폭만큼, 주 버튼이 남은 폭을 채운다. (Figma: 136 + 392) */
+export const timer = style({
+  selectors: {
+    'div&': {
+      width: '75px',
+      justifyContent: 'center',
+      paddingInline: space[8],
+    },
+  },
+});
+
+/** 주 버튼이 남은 폭을 채운다. (Figma: 136 + 392) */
 export const leaveButton = style({
   selectors: {
-    'button&': { flexShrink: 0 },
+    'button&': { flexShrink: 0, width: 'min(136px,45%)' },
   },
 });
 
 /** Figma의 다이얼로그는 제목과 보조 문구를 가운데 정렬한다. */
-export const centeredText = style({ textAlign: 'center' });
+export const centeredText = style({
+  textAlign: 'center',
+  selectors: { 'p&': { lineHeight: '26px', color: color.neutral[500] } },
+});
