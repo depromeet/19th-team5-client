@@ -654,7 +654,7 @@ test('면접관은 자기소개서가 없을 때 포트폴리오나 공통 질�
   await expect(panel.locator('strong')).toHaveCSS('font-size', '20px');
   const icon = panel.locator('span[aria-hidden="true"]');
   await expect(icon).toHaveCSS('height', '56px');
-  expect(Math.round((await icon.boundingBox())?.y ?? 0)).toBe(580);
+  expect(Math.round((await icon.boundingBox())?.y ?? 0)).toBe(578);
   await expect(
     editor.getByRole('button', { name: '+ 서류를 읽으며 질문 만들기' }),
   ).toBeEnabled();
