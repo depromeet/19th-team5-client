@@ -9,7 +9,7 @@ import { gnbLabels } from '@/constants/common/gnbLabels';
 import { myPagePaths } from '@/constants/common/paths';
 import * as styles from './WaitingRoomEntryState.css';
 
-/** 역할과 대기 단계를 확인하기 전이거나 연결이 끊겼을 때의 공통 화면. */
+/** 입장이 거절되거나 자동 복구가 끝났을 때만 오류와 복구 동선을 보여 준다. */
 export function WaitingRoomEntryState({
   message,
   onRetry,

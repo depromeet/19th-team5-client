@@ -75,7 +75,8 @@ function Lobby() {
   );
   const showRetry =
     location.pathname === interviewPaths.lobbyHome && failedQueries.length > 0;
-  const nextBooking = activeMemberBookings(apiBookings.data ?? [], now)[0];
+  const bookings = activeMemberBookings(apiBookings.data ?? [], now);
+  const nextBooking = bookings[0];
   const role =
     nextBooking?.role === 'INTERVIEWER' ? 'interviewer' : 'interviewee';
   const avatar = member?.avatarId === 2 ? 'girl' : 'boy';
@@ -232,7 +233,9 @@ function Lobby() {
             )}
             {isLobbyFocused &&
               showLobbyPrompts &&
-              nearby !== 'powder' &&
+              (nearby === 'practice' ||
+                nearby === 'fallback' ||
+                (hasTouch && nearby !== 'powder')) &&
               (nearby === 'fallback' || hasTouch ? (
                 <Button
                   className={styles.practiceButton}
@@ -251,29 +254,25 @@ function Lobby() {
                   <InteractionPrompt
                     shortcut={shortcuts.interact}
                     label='면접 연습장'
-                    disabled={nearby !== 'practice'}
                     onClick={openPractice}
                   />
                 </ScreenAnchored>
               ))}
-            {isLobbyFocused &&
-              showLobbyPrompts &&
-              (hasTouch ? nearby === 'powder' : nearby !== 'practice') && (
-                <ScreenAnchored
-                  {...promptPosition('powder', doorAnchor)}
-                  fallbackClassName={styles.hiddenDoor}
-                  inset={{ top: 24, right: 24, bottom: 104, left: 24 }}
-                >
-                  <InteractionPrompt
-                    shortcut={shortcuts.interact}
-                    label='파우더룸'
-                    disabled={nearby !== 'powder'}
-                    onClick={changeRoom}
-                  />
-                </ScreenAnchored>
-              )}
+            {isLobbyFocused && showLobbyPrompts && nearby === 'powder' && (
+              <ScreenAnchored
+                {...promptPosition('powder', doorAnchor)}
+                fallbackClassName={styles.hiddenDoor}
+                inset={{ top: 24, right: 24, bottom: 104, left: 24 }}
+              >
+                <InteractionPrompt
+                  shortcut={shortcuts.interact}
+                  label='파우더룸'
+                  onClick={changeRoom}
+                />
+              </ScreenAnchored>
+            )}
             {showLobbyPrompts &&
-              (showTour || (isLobbyFocused && (!hasTouch || isNearKiosk))) && (
+              (showTour || (isLobbyFocused && isNearKiosk)) && (
                 <KioskPrompt
                   {...promptPosition('kiosk', kioskAnchor)}
                   isNear={isNearKiosk}
@@ -282,7 +281,9 @@ function Lobby() {
               )}
             <MemberInterviewFloat
               key={email ?? 'guest'}
-              booking={nextBooking}
+              booking={bookings.find(
+                (booking) => booking.status !== 'ATTENDED',
+              )}
               now={now}
               loading={!!email && apiBookings.isPending}
               failed={apiBookings.isError}

@@ -91,19 +91,6 @@ export const login = style([
   },
 ]);
 
-export const disabledLink = style([
-  menuLink,
-  {
-    selectors: {
-      'button&:disabled': {
-        padding: 0,
-        background: 'transparent',
-        color: color.neutral[300],
-      },
-    },
-  },
-]);
-
 export const actions = style({
   display: 'flex',
   alignItems: 'center',
@@ -172,6 +159,7 @@ export const ticketIcon = style({ flexShrink: 0 });
 export const ticketCount = style({ color: color.neutral[900] });
 
 export const waitingMessage = style({
+  marginLeft: 'auto',
   ...typography.bodySStrong,
   display: 'inline-flex',
   alignItems: 'center',

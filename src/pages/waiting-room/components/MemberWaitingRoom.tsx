@@ -1,7 +1,13 @@
 import { IconBracketLeftArrowRightLine } from '@karrotmarket/react-monochrome-icon';
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router';
+import {
+  Navigate,
+  useBeforeUnload,
+  useBlocker,
+  useNavigate,
+} from 'react-router';
 import { Button } from '@/components/common/Button';
+import { Glyph } from '@/components/common/Glyph';
 import { iconButton } from '@/components/common/IconButton.css';
 import { interviewPaths, myPagePaths } from '@/constants/common/paths';
 import {
@@ -90,6 +96,16 @@ function ConnectedRoom({
   const hasSheet =
     self?.role === 'INTERVIEWER' && stage === 'INTERVIEWING' && !!channel;
   const isFinished = stage === 'FINISHED';
+  const isReconnecting = state === 'reconnecting';
+  const active =
+    (state === 'joined' || isReconnecting) && (running || stage === 'WAITING');
+  useBlocker(({ historyAction }) => active && historyAction === 'POP');
+  useBeforeUnload((event) => {
+    if (!active) return;
+    event.preventDefault();
+    event.returnValue = true;
+  });
+
   if (state === 'login') return <Navigate to='/login' replace />;
   if (stage === 'CANCELED') {
     return (
@@ -115,20 +131,34 @@ function ConnectedRoom({
     setHasAutoJoinedVoice(true);
     voice.join({ muted: true });
   }
-  // 예약 종류와 내 참가자 정보가 오기 전에 면접 화면을 먼저 열지 않는다.
   if (
-    state === 'joined' &&
     !isFinished &&
-    (isLoading || (needsMicCheck && !self))
-  )
-    return <WaitingRoomEntryState message={messages.connecting} />;
-  // 다시 연결하는 동안에도 대기실을 그대로 두어 마이크와 열어 둔 화면을 지킨다.
-  const isReconnecting = state === 'reconnecting';
-  if (
-    (stage === 'WAITING' || needsMicCheck) &&
-    self &&
-    (channel || isReconnecting)
+    state !== 'joined' &&
+    !isReconnecting &&
+    state !== 'connecting'
   ) {
+    return (
+      <WaitingRoomEntryState
+        message={messages[state]}
+        onRetry={state === 'unavailable' ? retry : undefined}
+      />
+    );
+  }
+  if (
+    !stage ||
+    (!self && (stage === 'WAITING' || needsMicCheck)) ||
+    (!isFinished && isLoading)
+  ) {
+    return (
+      <main className={styles.pending} aria-busy='true'>
+        <Glyph name='microphone' color='gradient' width={64} height={64} />
+        <p role='status' className={visuallyHidden}>
+          {state === 'joined' ? messages.joined : '연결 중'}
+        </p>
+      </main>
+    );
+  }
+  if (self && (stage === 'WAITING' || needsMicCheck)) {
     return (
       <LiveWaitingRoom
         roomId={roomId}
@@ -141,14 +171,6 @@ function ConnectedRoom({
         onMicChecked={() => setIsMicChecked(true)}
         isReconnecting={isReconnecting}
         voice={voice}
-      />
-    );
-  }
-  if (!inInterview) {
-    return (
-      <WaitingRoomEntryState
-        message={messages[state]}
-        onRetry={state === 'unavailable' ? retry : undefined}
       />
     );
   }
@@ -206,18 +228,6 @@ function ConnectedRoom({
             }
           />
         </>
-      )}
-      {!isFinished && !isInterviewee && !hasSheet && (
-        <Link
-          to={myPagePaths.schedule}
-          aria-label='내 예약으로 나가기'
-          className={[
-            iconButton({ variant: 'filled', size: 'large' }),
-            styles.exit,
-          ].join(' ')}
-        >
-          <IconBracketLeftArrowRightLine aria-hidden='true' />
-        </Link>
       )}
     </main>
   );

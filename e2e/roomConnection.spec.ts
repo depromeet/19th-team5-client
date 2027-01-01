@@ -79,7 +79,10 @@ test('opens the reserved room, reconnects with a fresh ticket and leaves', async
   await page.goto('/reservations/mine');
   await page.getByRole('link', { name: '대기실 입장' }).click();
   await expect(page.getByRole('status')).toHaveText('대기실에 입장했어요.');
-  await page.getByRole('link', { name: '내 예약으로 나가기' }).click();
+  await expect(page.getByRole('link')).toHaveCount(0);
+  // 아직 대기 단계 신호를 받기 전이다. 입장 도중 취소하면 연결을 정리한다.
+  await page.goBack();
+  await expect(page).toHaveURL('/my-page/schedule');
   await expect
     .poll(() => messages)
     .toEqual(['room.join', 'room.join', 'room.leave']);
