@@ -24,6 +24,7 @@ test('opens My Page from the lobby and persists avatar changes', async ({
     .click();
   await expect(page.getByRole('dialog')).toBeHidden();
   await page.getByRole('link', { name: '면접 스케줄' }).click();
+  await expect(page).toHaveURL('/my-page/schedule');
   await page.reload();
   await expect(
     page.getByRole('heading', { name: '면접 스케줄' }),
@@ -212,16 +213,30 @@ test('locks changes at one hour and keeps the current interview on the calendar'
   reservation.status = 'ATTENDED';
   reservation.room.status = 'IN_PROGRESS';
   await page.clock.fastForward(20 * 60000);
-  await page.reload();
-  await calendar.getByRole('button', { name: /11월 27일.*진행 중/ }).click();
-  await expect(page.getByRole('link', { name: '재입장' })).toHaveAttribute(
-    'href',
-    '/interviews/501/waiting-room',
+  await page.route('**/api/v1/auth/ws-ticket', (route) =>
+    route.fulfill({ json: { ticket: 'ticket', expiresIn: 30 } }),
   );
+  await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {
+    ws.onMessage((raw) => {
+      expect(JSON.parse(String(raw))).toMatchObject({
+        type: 'room.join',
+        payload: { interviewId: '501' },
+      });
+      ws.send(
+        JSON.stringify({
+          type: 'room.joined',
+          payload: { participantId: 'me' },
+        }),
+      );
+    });
+  });
+  await page.reload();
+  await expect(page).toHaveURL('/interviews/501/waiting-room');
+  await expect(page.getByRole('status')).toHaveText('대기실에 입장했어요.');
   reservation.status = 'RESERVED';
   reservation.room.status = 'FINISHED';
   await page.clock.fastForward(25 * 60000);
-  await page.reload();
+  await page.goto('/my-page/schedule');
   await calendar.getByRole('button', { name: /11월 27일.*종료/ }).click();
   await expect(calendar.getByText('18:00 · 종료')).toBeVisible();
   reservation.status = 'ATTENDED';

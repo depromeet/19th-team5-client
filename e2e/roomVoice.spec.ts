@@ -1,6 +1,9 @@
 import { expect } from '@playwright/test';
 import { test } from './support/contract.ts';
-import { installFakeMicrophone } from './support/fakeMicrophone.ts';
+import {
+  installFakeMicrophone,
+  setFakeMicLevel,
+} from './support/fakeMicrophone.ts';
 import { mockRoomAccess, passMicTest } from './support/memberRoom.ts';
 import { disableWebGL } from './support/webgl.ts';
 
@@ -48,6 +51,9 @@ test('keeps the room available after microphone permission is denied', async ({
   await expect(
     page.getByText('브라우저에서 마이크 사용을 허용해 주세요.'),
   ).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveText(
+    '브라우저에서 마이크 사용을 허용해 주세요.',
+  );
   await expect(
     page.getByRole('button', { name: '음성 다시 연결' }),
   ).toBeVisible();
@@ -139,17 +145,9 @@ test.describe('realtime-dev audio', () => {
       const pages = await Promise.all(contexts.map((c) => c.newPage()));
       for (const [index, page] of pages.entries()) {
         await mockRoomAccess(page, index === 0 ? 'm1' : 'm3');
+        await disableWebGL(page);
+        await installFakeMicrophone(page);
         await page.addInitScript(() => {
-          // Supply a deterministic tone without depending on host microphone hardware.
-          navigator.mediaDevices.getUserMedia = async () => {
-            const audio = new AudioContext();
-            const tone = audio.createOscillator();
-            const destination = audio.createMediaStreamDestination();
-            tone.connect(destination);
-            tone.start();
-            await audio.resume();
-            return destination.stream;
-          };
           const peers: RTCPeerConnection[] = [];
           const original = window.RTCPeerConnection;
           window.RTCPeerConnection = class extends original {
@@ -161,11 +159,16 @@ test.describe('realtime-dev audio', () => {
           Object.defineProperty(window, 'voiceTestPeers', { value: peers });
         });
         await page.goto(`/interviews/${roomId}/waiting-room`);
+        await passMicTest(page);
+      }
+      for (const page of pages) {
         // 대기실 마이크와 구분해 착석 단계의 면접장 마이크를 켠다.
-        await expect(page.getByRole('heading', { name: '착석' })).toBeAttached({
+        await expect(page.getByRole('heading', { name: '착석' })).toBeVisible({
           timeout: 45_000,
         });
-        await page.getByRole('button', { name: '마이크', exact: true }).click();
+        await page
+          .getByRole('button', { name: '마이크', exact: true })
+          .click({ timeout: 45_000 });
         await expect(
           page.getByRole('button', { name: '마이크', exact: true }),
         ).toHaveAttribute('aria-pressed', 'true', {
@@ -177,16 +180,6 @@ test.describe('realtime-dev audio', () => {
           .poll(
             () =>
               page.evaluate(async () => {
-                // Supply a deterministic tone without depending on host microphone hardware.
-                navigator.mediaDevices.getUserMedia = async () => {
-                  const audio = new AudioContext();
-                  const tone = audio.createOscillator();
-                  const destination = audio.createMediaStreamDestination();
-                  tone.connect(destination);
-                  tone.start();
-                  await audio.resume();
-                  return destination.stream;
-                };
                 const peers: RTCPeerConnection[] = Reflect.get(
                   window,
                   'voiceTestPeers',
@@ -204,6 +197,7 @@ test.describe('realtime-dev audio', () => {
           .toBeGreaterThan(0);
       }
       const [one, two] = pages;
+      await setFakeMicLevel(two, 0.5);
       await two.getByRole('button', { name: '앉기' }).click();
       await expect(
         one
@@ -211,6 +205,16 @@ test.describe('realtime-dev audio', () => {
           .filter({ hasText: '면접자1' })
           .getByRole('img', { name: '말하는 중' }),
       ).toBeVisible();
+      await two.context().setOffline(true);
+      const disconnected = two.getByRole('dialog', {
+        name: '앗, 연결이 끊겼어요',
+      });
+      await expect(disconnected).toBeVisible();
+      await two.context().setOffline(false);
+      await expect(disconnected).toHaveCount(0);
+      await expect(
+        two.getByRole('button', { name: '마이크', exact: true }),
+      ).toHaveAttribute('aria-pressed', 'true');
       const interviewerMic = two
         .getByRole('region', { name: '참가자' })
         .getByRole('listitem')
@@ -231,7 +235,10 @@ test.describe('realtime-dev audio', () => {
         });
       });
       await two.getByRole('button', { name: '면접 나가기' }).click();
-      await two.getByRole('button', { name: '나가기', exact: true }).click();
+      await two
+        .getByRole('dialog', { name: '면접을 나갈까요?' })
+        .getByRole('button', { name: '나가기', exact: true })
+        .click();
       await expect(two).toHaveURL('/lobby');
       await expect
         .poll(() =>

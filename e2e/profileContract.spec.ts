@@ -46,6 +46,8 @@ test('Member profile, experience, free-text letter and PDF follow the member con
     if (path.endsWith('/reissue'))
       return route.fulfill({ json: { accessToken: 'test', expiresIn: 600 } });
     expect(request.headers().authorization).toBe('Bearer test');
+    if (path === '/api/v1/reservations' && request.method() === 'GET')
+      return route.fulfill({ json: { items: [] } });
     if (path.endsWith('/members/me')) {
       if (request.method() === 'PATCH') {
         expect(request.postDataJSON()).toEqual({

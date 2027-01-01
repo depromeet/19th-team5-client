@@ -139,11 +139,15 @@ test('Refresh contention preserves the session until the server rejects its cred
   await page.goto('/');
   await page.evaluate(() => localStorage.setItem('moing:session', 'session-a'));
   await page.reload();
-  await expect(page.getByRole('alert')).toBeVisible();
+  const toast = page.getByRole('alert');
+  await expect(toast).toBeVisible();
+  await expect(toast).toContainText('로그인 상태를 확인하지 못했어요.');
+  await expect(toast).toHaveCSS('position', 'fixed');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('moing:session'))).toBe(
     'session-a',
   );
-  await page.getByRole('button', { name: '다시 시도' }).click();
+  await toast.getByRole('button', { name: '다시 시도' }).click();
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('moing:session')))
     .toBeNull();

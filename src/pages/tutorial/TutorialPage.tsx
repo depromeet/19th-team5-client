@@ -34,9 +34,10 @@ export function TutorialPage() {
 function Tutorial({ owner }: { owner: TutorialOwner }) {
   const navigate = useNavigate();
   const { state } = useLocation();
-  const { stage, setStage } = useOutletContext<{
+  const { stage, setStage, requestLobbyTour } = useOutletContext<{
     stage: TutorialStage;
     setStage: (stage: TutorialStage) => void;
+    requestLobbyTour: () => void;
   }>();
   const [completed, setCompleted] = useState(() => readCompletedRole(owner));
   function updateProgress(role: InterviewRole | null) {
@@ -72,14 +73,13 @@ function Tutorial({ owner }: { owner: TutorialOwner }) {
         fromPracticeRoom={state?.fromPracticeRoom === true}
         onRestart={() => updateProgress(null)}
         onStart={() => setStage('toWaiting')}
-        onExit={() =>
+        onExit={() => {
+          if (!state?.fromPracticeRoom) requestLobbyTour();
           navigate(interviewPaths.lobbyHome, {
             replace: true,
-            state: state?.fromPracticeRoom
-              ? { fromPracticeRoom: true }
-              : { lobbyTutorial: true },
-          })
-        }
+            state: state?.fromPracticeRoom ? { fromPracticeRoom: true } : null,
+          });
+        }}
       />
     );
   }
