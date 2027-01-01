@@ -4,42 +4,47 @@ import { Toast } from '@/components/common/Toast';
 import { gnbLabels } from '@/constants/common/gnbLabels';
 import * as styles from './AuthLayout.css';
 
-export function AuthToast({
-  message,
-  error = false,
-}: {
-  message: string;
-  error?: boolean;
-}) {
-  const [visible, setVisible] = useState(true);
+type Notice = { message: string; error?: boolean };
+
+export function useAuthToast(initial?: Notice) {
+  const [notice, setNotice] = useState(initial);
   useEffect(() => {
-    const timer = window.setTimeout(() => setVisible(false), 2500);
+    if (!notice) return;
+    const timer = window.setTimeout(() => {
+      setNotice((current) => (current === notice ? undefined : current));
+    }, 2500);
     return () => window.clearTimeout(timer);
-  }, []);
-  return (
-    visible && (
-      <Toast
-        showsCheck
-        className={styles.toast}
-        role={error ? 'alert' : 'status'}
-      >
-        {message}
-      </Toast>
-    )
+  }, [notice]);
+
+  const toast = notice && (
+    <Toast
+      showsCheck
+      className={styles.toast}
+      role={notice.error ? 'alert' : 'status'}
+    >
+      {notice.message}
+    </Toast>
   );
+  return { toast, setNotice };
+}
+
+export function AuthToast(props: Notice) {
+  return useAuthToast(props).toast;
 }
 
 export function AuthLayout({
+  screen = 'reset',
   title,
   description,
   children,
 }: {
+  screen?: 'login' | 'loginError' | 'signup' | 'reset';
   title: string;
   description: string;
   children: ReactNode;
 }) {
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-screen={screen}>
       <GNB
         variant='landing'
         labels={gnbLabels.landing}

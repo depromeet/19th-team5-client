@@ -21,6 +21,7 @@ export type TextFieldProps = Omit<
   helperText?: ReactNode;
   error?: boolean;
   showCount?: boolean;
+  showPasswordToggle?: boolean;
 };
 
 export const TextField = ({
@@ -28,6 +29,7 @@ export const TextField = ({
   helperText,
   error = false,
   showCount = true,
+  showPasswordToggle = true,
   className,
   id,
   ref,
@@ -48,6 +50,7 @@ export const TextField = ({
   const [uncontrolledLength, setUncontrolledLength] = useState(0);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const isPassword = type === 'password';
+  const canTogglePassword = isPassword && showPasswordToggle;
   const VisibilityIcon = passwordVisible ? IconEyeSlashLine : IconEyeLine;
   const length =
     value === undefined ? uncontrolledLength : String(value).length;
@@ -81,7 +84,7 @@ export const TextField = ({
       )}
       <div className={styles.box}>
         <input
-          type={isPassword && passwordVisible ? 'text' : type}
+          type={canTogglePassword && passwordVisible ? 'text' : type}
           spellCheck={isPassword ? false : undefined}
           autoCapitalize={isPassword ? 'none' : undefined}
           autoCorrect={isPassword ? 'off' : undefined}
@@ -105,7 +108,7 @@ export const TextField = ({
             {length} / {maxLength}
           </span>
         )}
-        {isPassword && (
+        {canTogglePassword && (
           <button
             type='button'
             className={styles.visibilityButton}
