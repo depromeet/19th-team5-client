@@ -13,7 +13,7 @@ export const status = style({
   display: 'inline-flex',
   width: 'max-content',
   alignItems: 'center',
-  gap: space[12],
+  gap: space[8],
   margin: 0,
   paddingBlock: `calc(${space[12]} - 2px)`,
   paddingInline: `calc(${space[24]} - 2px) calc(${space[12]} - 2px)`,
@@ -31,7 +31,7 @@ export const status = style({
         },
       },
     },
-    [compact]: { gap: space[8], paddingLeft: space[16] },
+    [compact]: { paddingLeft: space[16] },
     '(max-width: 420px)': {
       padding: space[4],
       paddingLeft: space[8],
