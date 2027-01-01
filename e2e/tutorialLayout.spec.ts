@@ -34,8 +34,12 @@ test('대기실 크기가 바뀌어도 타이머와 참가자 목록 위에 안�
   await coach.getByRole('button', { name: '다음' }).click();
   await expect(coach).toContainText('등록한 서류로 면접을 준비해요');
   await coach.getByRole('button', { name: '다음' }).click();
+  // 김대리 말 걸기 안내는 위치만 보여 주고 코치마크의 ‘다음’으로 넘어간다.
+  await expect(coach).toContainText('김대리에게 말을 걸어보세요');
+  await expect(coach.getByRole('button', { name: '다음' })).toBeEnabled();
   const talk = page.getByRole('button', { name: /김대리에게 말 걸기/ });
-  await expect(talk).toBeEnabled();
+  await expect(talk).toBeVisible();
+  await expect(talk.locator('xpath=ancestor::*[@inert]')).toHaveCount(1);
   await expectSeparate(timer, talk);
   await expectSeparate(people, coach);
   await page.setViewportSize({ width: 1920, height: 1080 });

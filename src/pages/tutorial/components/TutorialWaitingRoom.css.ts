@@ -6,8 +6,6 @@ import * as preview from '@/pages/waiting-room/components/InterviewerQuestionPee
 import * as panel from '@/pages/waiting-room/components/LiveParticipantsPanel.css';
 import { color, space, typography } from '@/styles/token';
 
-export const timer = style({ alignSelf: 'center' });
-
 export const status = style({
   position: 'absolute',
   left: '50%',

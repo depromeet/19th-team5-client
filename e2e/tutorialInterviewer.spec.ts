@@ -19,10 +19,8 @@ async function openSecondQuestion(
   await button('면접자 시작하기').click();
   await next.click();
   await next.click();
-  await page.getByRole('button', { name: /김대리에게 말 걸기/ }).click();
-  await button('연습하기').click();
-  await button('연습 끝내기').click();
-  await button('종료하기').click();
+  // 김대리에게 말 걸기 안내는 ‘다음’으로 넘어간다.
+  await next.click();
   await button('Space 앉기').click();
   await next.click();
   await mic.click();
@@ -123,7 +121,7 @@ test('질문 2에서 음소거 후 대상 선택 전에 건너뛰면 확인 창�
   await expect(sheet).toHaveCount(0);
 });
 
-test('마이크를 끈 뒤 현재 카드 문장을 눌러 면접자 지정, 자유 질문 작성 및 전송을 진행한다', async ({
+test('마이크를 끈 뒤 탭과 면접자를 골라 준비된 질문을 그대로 전송한다', async ({
   page,
 }) => {
   const { sheet, mic, send, whale, button } = await openSecondQuestion(
@@ -132,25 +130,20 @@ test('마이크를 끈 뒤 현재 카드 문장을 눌러 면접자 지정, 자�
     false,
   );
   const notice = page.getByRole('status');
-  const question = sheet.getByRole('textbox', { name: '질문', exact: true });
+  const common = sheet.getByRole('tab', { name: '공통 질문 5' });
   await expect(mic).toHaveAttribute('aria-pressed', 'true');
   await mic.click();
   await expect(mic).toHaveAttribute('aria-pressed', 'false');
   await expect(notice).toHaveText('이번에는 직접 질문해보세요');
   await expect(send).toBeDisabled();
-  await expect(question).toHaveAttribute('readonly', '');
-  const originalQuestion = await question.inputValue();
-  await question.click();
-  await expect(question).toHaveValue(originalQuestion);
+  // 실제 면접실처럼 질문 문장은 고칠 수 없다.
+  await expect(
+    sheet.getByRole('textbox', { name: '질문', exact: true }),
+  ).toHaveCount(0);
+  await common.click();
   await expect(notice).toHaveText('상단 면접자 이름을 눌러주세요');
   await expect(send).toBeDisabled();
   await whale.click();
-  await expect(question).toBeEditable();
-  await expect(notice).toHaveText('질문 문장 클릭 → 수정 → 질문 보내기');
-  await question.fill('');
-  await expect(notice).toHaveText('질문 문장에 내용을 입력하세요');
-  await expect(send).toBeDisabled();
-  await question.fill('최근에 해결하기 어려웠던 문제는 무엇인가요?');
   await expect(notice).toHaveText('아래 ‘질문 보내기’를 누르세요');
   await expect(send).toBeEnabled();
   await expect(mic).toHaveAttribute('aria-pressed', 'false');
@@ -168,17 +161,15 @@ test('직접 질문을 읽는 동안 타이머가 지나도 메모를 계속 쓰
     false,
   );
   const notice = page.getByRole('status');
-  const question = sheet.getByRole('textbox', { name: '질문', exact: true });
   const memo = sheet.getByRole('textbox', { name: '면접 메모' });
   const finish = button('면접 종료하기');
   await expect(mic).toHaveAttribute('aria-pressed', 'true');
   await expect(
     sheet.locator('[inert]').locator('textarea[aria-label="면접 메모"]'),
   ).toHaveCount(1);
-  await question.click();
+  await sheet.getByRole('tab', { name: '공통 질문 5' }).click();
   await whale.click();
   await expect(memo).toBeEditable();
-  await question.fill('어려웠던 협업 경험을 말해주세요.');
   await page.clock.install();
   await send.click();
   await expect(notice).toHaveText('질문을 읽고 마이크를 끄세요');

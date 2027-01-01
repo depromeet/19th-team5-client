@@ -11,24 +11,18 @@ import { getCharacterPortrait } from '@/constants/space/characterModels';
 import { shortcuts } from '@/constants/space/shortcuts';
 import { usePracticeCountdown } from '@/hooks/waiting-room/usePracticeCountdown';
 import { customQuestions } from '@/mocks/interview-room/questions';
-import { npcQuestions } from '@/mocks/waiting-room/npc';
 import { InterviewerQuestionPeek } from '@/pages/waiting-room/components/InterviewerQuestionPeek';
 import { InterviewerWaitingRoomScene } from '@/pages/waiting-room/components/InterviewerWaitingRoomScene';
 import * as panel from '@/pages/waiting-room/components/LiveParticipantsPanel.css';
 import { MicDock } from '@/pages/waiting-room/components/MicDock';
 import { MyResumeOverlay } from '@/pages/waiting-room/components/MyResumeOverlay';
-import { NpcPracticeSheet } from '@/pages/waiting-room/components/NpcPracticeSheet';
 import { ResumePeek } from '@/pages/waiting-room/components/ResumePeek';
 import { RoomStatus } from '@/pages/waiting-room/components/RoomStatus';
-import {
-  type WaitingRoomInteractable,
-  WaitingRoomScene,
-} from '@/pages/waiting-room/components/WaitingRoomScene';
+import { WaitingRoomScene } from '@/pages/waiting-room/components/WaitingRoomScene';
 import type { InterviewRole } from '@/types/interview/interview';
 import type { Participant } from '@/types/waiting-room/participant';
 import { createScreenAnchor } from '@/utils/space/screenAnchor';
 import {
-  practiceNpc,
   practiceResume,
   tutorialCandidates,
   tutorialParticipants,
@@ -39,17 +33,20 @@ import { prompt } from './PracticePrompt.css';
 import { TutorialBar } from './TutorialBar';
 import * as styles from './TutorialWaitingRoom.css';
 
-type Step = 'document' | 'detail' | 'npc' | 'practice';
+type Step = 'document' | 'detail' | 'npc';
 // 대기실의 사전 질문 카드에는 시안의 예시 닉네임을 쓴다.
 const ownerLabels = ['웃긴 수달', '깔끔한 코끼리'];
 const questionOwners = tutorialCandidates.map((candidate, index) => ({
   ...candidate,
   label: ownerLabels[index] ?? candidate.label,
 }));
+// 튜토리얼에서는 김대리와 대화하지 않으므로 상호작용 범위를 쓰지 않는다.
+function ignoreNearby() {
+  return;
+}
 const counts = Object.fromEntries(
   tutorialCandidates.map(({ id }) => [id, customQuestions[id].length]),
 );
-const practiceQuestions = npcQuestions.slice(1, 2);
 
 function WaitingParticipants({ people }: { people: Participant[] }) {
   return (
@@ -99,9 +96,8 @@ export function TutorialWaitingRoom({
   const [resumeKey, setResumeKey] = useState(0);
   const [micOn, setMicOn] = useState(true);
   const [anchor] = useState(createScreenAnchor);
-  const [nearby, setNearby] = useState<WaitingRoomInteractable | null>(null);
   const [participants] = useState(() => tutorialParticipants(role));
-  const remaining = usePracticeCountdown(10 * 60, step === 'practice');
+  const remaining = usePracticeCountdown(10 * 60);
   const openDetail = () => setStep('detail');
   const closeDetail = () => (interviewee ? setStep('npc') : onEnter());
   function advanceGuide() {
@@ -125,8 +121,8 @@ export function TutorialWaitingRoom({
           interviewee ? (
             <WaitingRoomScene
               participants={participants}
-              canMove={step === 'npc'}
-              onNearbyChange={setNearby}
+              canMove={false}
+              onNearbyChange={ignoreNearby}
               npcAnchor={anchor}
             />
           ) : (
@@ -138,89 +134,80 @@ export function TutorialWaitingRoom({
         }
       >
         <WaitingParticipants people={participants} />
-        {step !== 'practice' && (
-          <>
-            <CoachMark
-              open={step === 'document' && interviewee && !expanded}
-              interviewRole={role}
-              placement='timer'
-              onNext={advanceGuide}
-              step={1}
-              title='면접 시작 전 대기실로 이동해요'
-              description={
-                '대기실은 예약 시각부터 10분 동안\n입장할 수 있고, 면접은 예약 20분 후에 시작돼요.\n예) 10시 예약: 10:00~10:10 입장, 10:20 시작'
-              }
-            >
-              <RoomStatus
-                className={
-                  expanded
-                    ? styles.statusWithDocument
-                    : step === 'npc'
-                      ? styles.statusWithPrompt
-                      : styles.status
-                }
-                title='연습 대기실'
-                remainingSeconds={remaining}
-              />
-            </CoachMark>
-            <MicDock
-              className={styles.mic}
-              isMicOn={micOn}
-              onToggleMic={() => setMicOn(!micOn)}
-            />
-            <div className={styles.document}>
-              <CoachMark
-                open={step === 'document' && (!interviewee || expanded)}
-                interviewRole={role}
-                placement='document'
-                onNext={advanceGuide}
-                step={interviewee ? 2 : 1}
-                total={interviewee ? 3 : 1}
-                title={
-                  interviewee
-                    ? '등록한 서류로 면접을 준비해요'
-                    : '사전 질문을 작성해요'
-                }
-                description={
-                  interviewee
-                    ? '면접관이 보는 자기소개서와 경험을\n다시 확인하면서 면접을 준비해주세요.'
-                    : '면접 전 면접자마다 질문을 대기실에서 작성해요.\n튜토리얼에서는 미리 써두었으니 위치만 확인해요.'
-                }
-              >
-                <div>
-                  {interviewee ? (
-                    <ResumePeek
-                      key={resumeKey}
-                      resume={practiceResume}
-                      variant='tutorial'
-                      defaultExpanded={expanded}
-                      onExpandedChange={(open) => {
-                        setExpanded(open);
-                        if (open) setStep('document');
-                      }}
-                      onOpenDetail={openDetail}
-                    />
-                  ) : (
-                    <InterviewerQuestionPeek
-                      defaultExpanded
-                      candidates={questionOwners}
-                      counts={counts}
-                      onExpandedChange={setExpanded}
-                      onOpen={openDetail}
-                    />
-                  )}
-                </div>
-              </CoachMark>
-            </div>
-          </>
-        )}
-        {step === 'npc' && (
-          <PracticePrompt
-            kind='npc'
-            anchor={anchor}
-            nearby={nearby === 'npc'}
-            onInteract={() => setStep('practice')}
+        <CoachMark
+          open={step === 'document' && interviewee && !expanded}
+          interviewRole={role}
+          placement='timer'
+          onNext={advanceGuide}
+          step={1}
+          title='면접 시작 전 대기실로 이동해요'
+          description={
+            '대기실은 예약 시각부터 10분 동안\n입장할 수 있고, 면접은 예약 20분 후에 시작돼요.\n예) 10시 예약: 10:00~10:10 입장, 10:20 시작'
+          }
+        >
+          <RoomStatus
+            className={
+              expanded
+                ? styles.statusWithDocument
+                : step === 'npc'
+                  ? styles.statusWithPrompt
+                  : styles.status
+            }
+            title='연습 대기실'
+            remainingSeconds={remaining}
           />
+        </CoachMark>
+        <MicDock
+          className={styles.mic}
+          isMicOn={micOn}
+          onToggleMic={() => setMicOn(!micOn)}
+        />
+        <div className={styles.document}>
+          <CoachMark
+            open={step === 'document' && (!interviewee || expanded)}
+            interviewRole={role}
+            placement='document'
+            onNext={advanceGuide}
+            step={interviewee ? 2 : 1}
+            total={interviewee ? 3 : 1}
+            title={
+              interviewee
+                ? '등록한 서류로 면접을 준비해요'
+                : '사전 질문을 작성해요'
+            }
+            description={
+              interviewee
+                ? '면접관이 보는 자기소개서와 경험을\n다시 확인하면서 면접을 준비해주세요.'
+                : '면접 전 면접자마다 질문을 대기실에서 작성해요.\n튜토리얼에서는 미리 써두었으니 위치만 확인해요.'
+            }
+          >
+            <div>
+              {interviewee ? (
+                <ResumePeek
+                  key={resumeKey}
+                  resume={practiceResume}
+                  variant='tutorial'
+                  defaultExpanded={expanded}
+                  onExpandedChange={(open) => {
+                    setExpanded(open);
+                    if (open) setStep('document');
+                  }}
+                  onOpenDetail={openDetail}
+                />
+              ) : (
+                <InterviewerQuestionPeek
+                  defaultExpanded
+                  candidates={questionOwners}
+                  counts={counts}
+                  onExpandedChange={setExpanded}
+                  onOpen={openDetail}
+                />
+              )}
+            </div>
+          </CoachMark>
+        </div>
+        {step === 'npc' && (
+          <PracticePrompt kind='npc' anchor={anchor} onInteract={onEnter} />
         )}
         {!interviewee && (
           <div className={`${prompt} ${styles.previewPrompt}`} inert>
@@ -256,19 +243,6 @@ export function TutorialWaitingRoom({
             />
           )}
         </div>
-      )}
-      {step === 'practice' && (
-        <NpcPracticeSheet
-          isOpen
-          npc={practiceNpc}
-          questions={practiceQuestions}
-          timedPractice={{
-            timerClassName: styles.timer,
-            endDescription: '김대리와 연습을 마치면 면접장으로 이동해요.',
-            onFinish: onEnter,
-          }}
-          onClose={() => setStep('npc')}
-        />
       )}
     </>
   );

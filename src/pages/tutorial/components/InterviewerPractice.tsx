@@ -85,7 +85,6 @@ export function InterviewerPractice({
   const [target, setTarget] = useState<string | null>(null);
   const [source, setSource] = useState<Source>('common');
   const [index, setIndex] = useState(0);
-  const [edits, setEdits] = useState<Record<string, string>>({});
   const [memoTab, setMemoTab] = useState(false);
   const [memos, setMemos] = useState<Record<string, CandidateMemos>>({});
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
@@ -102,8 +101,6 @@ export function InterviewerPractice({
   const customCount = target ? customQuestions[target].length : custom.length;
   const card = source === 'common' ? common[index] : custom[index];
   const total = source === 'common' ? common.length : custom.length;
-  const questionKey = `${target}:${source}:${card.id}`;
-  const text = edits[questionKey] ?? card.text;
   const history = Object.values(target ? (memos[target] ?? {}) : {});
   const part = memoTab ? 'free' : source;
   const questionNumber =
@@ -117,7 +114,8 @@ export function InterviewerPractice({
   const canSave = !!draft.trim() && draft.trim() !== saved;
   const canChoose = !guided || !!target;
   const canTarget = guided || !choosing;
-  const ready = step === 'send' && !!target && !!text.trim() && !memoTab;
+  // 실제 면접실처럼 준비된 질문 문장은 고칠 수 없고 그대로 보낸다.
+  const ready = step === 'send' && !!target && !memoTab;
   // 첫 질문도 먼저 보낸 뒤 마이크를 켜고 읽는다.
   const canSend = ready && !mic.busy;
 
@@ -249,10 +247,7 @@ export function InterviewerPractice({
       return individual
         ? `상단 ‘${individual.owner.name}’를 눌러주세요`
         : '상단 면접자 이름을 눌러주세요';
-    if (!text.trim()) return '질문 문장에 내용을 입력하세요';
-    return text === card.text
-      ? '질문 문장 클릭 → 수정 → 질문 보내기'
-      : '아래 ‘질문 보내기’를 누르세요';
+    return '아래 ‘질문 보내기’를 누르세요';
   }
 
   const sheet = (
@@ -369,33 +364,7 @@ export function InterviewerPractice({
                 ) : (
                   <>
                     <div className={controls.row}>
-                      <textarea
-                        rows={1}
-                        className={controls.question}
-                        aria-label='질문'
-                        maxLength={2000}
-                        disabled={!canChoose}
-                        readOnly={!target}
-                        title={
-                          target
-                            ? '질문 문장을 눌러 직접 수정할 수 있어요'
-                            : '질문 문장을 눌러 카드를 선택하세요'
-                        }
-                        placeholder='보낼 질문을 입력하세요'
-                        value={text}
-                        onFocus={() => {
-                          if (choosing) selectCard(source);
-                        }}
-                        onClick={() => {
-                          if (choosing) selectCard(source);
-                        }}
-                        onChange={(event) =>
-                          setEdits({
-                            ...edits,
-                            [questionKey]: event.target.value,
-                          })
-                        }
-                      />
+                      <p className={controls.question}>{card.text}</p>
                       <span>
                         {individual && target
                           ? `${individual.number} / ${customCount}`

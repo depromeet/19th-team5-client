@@ -20,17 +20,18 @@ const npcInset = {
 export function PracticePrompt({
   kind,
   anchor,
-  nearby,
+  nearby = false,
   onInteract,
 }: {
   kind: 'npc' | 'seat';
   anchor: ScreenAnchor;
-  nearby: boolean;
+  nearby?: boolean;
+  /** 앉기: 자리에 앉는다. 김대리: 코치마크의 다음 버튼으로 면접장에 간다. */
   onInteract: () => void;
 }) {
   const touch = navigator.maxTouchPoints > 0;
   const npc = kind === 'npc';
-  const ready = nearby || touch;
+  const ready = !npc && (nearby || touch);
   const label = npc ? '김대리에게 말 걸기' : '앉기';
   const hint = npc
     ? '김대리에게 말을 걸어보세요'
@@ -53,23 +54,27 @@ export function PracticePrompt({
       step={npc ? 3 : 1}
       title={hint}
       description={instruction}
+      onNext={npc ? onInteract : undefined}
     >
-      {touch ? (
+      {npc ? (
+        // 튜토리얼에서는 김대리와 대화하지 않는다. 말 걸기 위치만 보여 준다.
+        <div className={styles.actions} inert>
+          <InteractionPrompt label={label} shortcut={shortcuts.interact} />
+        </div>
+      ) : touch ? (
         <Button variant='dark' size='large' onClick={onInteract}>
-          {npc ? label : '바로 앉기'}
+          바로 앉기
         </Button>
       ) : (
         <div className={styles.actions}>
-          {!npc && (
-            <InteractionPrompt
-              className={styles.otherSeat}
-              aria-label='위쪽 의자에 앉기'
-              label={label}
-              shortcut={shortcuts.interact}
-              disabled={!nearby}
-              onClick={onInteract}
-            />
-          )}
+          <InteractionPrompt
+            className={styles.otherSeat}
+            aria-label='위쪽 의자에 앉기'
+            label={label}
+            shortcut={shortcuts.interact}
+            disabled={!nearby}
+            onClick={onInteract}
+          />
           <InteractionPrompt
             ref={prompt}
             label={label}

@@ -12,12 +12,6 @@ export const portraits = {
 };
 
 export const practiceResume = myResume;
-export const practiceNpc = {
-  ...npc,
-  greeting:
-    '마이크 없이 소리 내어 연습해요. 30초가 지나면 면접장으로 이동해요.',
-};
-
 // 역할을 바꿔도 참가자의 순서와 사전 질문지의 면접자 ID를 유지한다.
 const members = getRoomParticipants('interviewee', true);
 const applicants = members

@@ -78,7 +78,8 @@ globalStyle(`.${coach} p`, {
   textWrap: 'pretty',
   '@media': { [compact]: { ...typography.bodyS } },
 });
-globalStyle(`aside.${coach}[data-placement=timer]`, {
+const lowCoach = `aside.${coach}:is([data-placement=timer], [data-placement=npc])`;
+globalStyle(lowCoach, {
   '@media': {
     '(min-width: 500px) and (max-height: 360px)': {
       width: 'calc(100% - 144px)',
@@ -86,7 +87,7 @@ globalStyle(`aside.${coach}[data-placement=timer]`, {
   },
 });
 // 아주 낮은 화면에서는 시안의 줄바꿈 대신 카드 폭에 맞춰 흘려 세 줄을 넘기지 않는다.
-globalStyle(`aside.${coach}[data-placement=timer] p`, {
+globalStyle(`${lowCoach} p`, {
   '@media': { '(max-height: 360px)': { whiteSpace: 'normal' } },
 });
 
