@@ -59,6 +59,9 @@ async function setup(
   const sockets: WebSocketRoute[] = [];
   const tickets: string[] = [];
   await page.route('**/api/v1/auth/ws-ticket', (route) => {
+    // 로비 실시간 연결도 같은 티켓 API를 쓴다. 면접방 연결 티켓만 센다.
+    if (!new URL(page.url()).pathname.startsWith(roomPath))
+      return route.fulfill({ json: { ticket: 'lobby', expiresIn: 30 } });
     const ticket = `room-${tickets.length + 1}`;
     tickets.push(ticket);
     return route.fulfill({ json: { ticket, expiresIn: 30 } });
