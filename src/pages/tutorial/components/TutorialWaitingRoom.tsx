@@ -83,10 +83,13 @@ function WaitingParticipants({ people }: { people: Participant[] }) {
 
 export function TutorialWaitingRoom({
   role,
+  paused,
   onSkip,
   onEnter,
 }: {
   role: InterviewRole;
+  /** 건너뛰기 확인창이 열린 동안은 카운트다운을 멈춘다. */
+  paused: boolean;
   onSkip: () => void;
   onEnter: () => void;
 }) {
@@ -97,7 +100,7 @@ export function TutorialWaitingRoom({
   const [micOn, setMicOn] = useState(true);
   const [anchor] = useState(createScreenAnchor);
   const [participants] = useState(() => tutorialParticipants(role));
-  const remaining = usePracticeCountdown(10 * 60);
+  const remaining = usePracticeCountdown(10 * 60, paused);
   const openDetail = () => setStep('detail');
   const closeDetail = () => (interviewee ? setStep('npc') : onEnter());
   function advanceGuide() {

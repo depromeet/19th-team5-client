@@ -106,6 +106,7 @@ function Tutorial({ owner }: { owner: TutorialOwner }) {
       <>
         <TutorialWaitingRoom
           role={role}
+          paused={confirmSkip}
           onSkip={() => setConfirmSkip(true)}
           onEnter={() => setStage('toInterview')}
         />

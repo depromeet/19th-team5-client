@@ -170,6 +170,23 @@ test('출입증 첫 입장에만 튜토리얼이 열리고 건너뛰면 로비�
   await expectLobby(page);
 });
 
+test('대기실에서 건너뛰기 확인창이 열린 동안에는 남은 시간이 줄지 않는다', async ({
+  page,
+}) => {
+  await disableWebGL(page);
+  await page.clock.install();
+  await page.goto('/tutorial');
+  await button(page, '면접자 시작하기').click();
+  const timer = page.getByRole('timer');
+  await expect(timer).toContainText('면접 시작까지');
+  const skip = await openSkipFromBar(page);
+  await page.clock.fastForward(60_000);
+  await skip.getByRole('button', { name: '튜토리얼 계속 진행하기' }).click();
+  await expect(skip).toBeHidden();
+  // 확인창에 머문 1분은 빼고, 대기실에 들어온 뒤 흐른 몇 초만 줄어든다.
+  await expect(timer).toContainText(/10:00|09:5\d/);
+});
+
 test('회원의 첫 직접 로비 입장에는 로비 안내가 열리고 완료 후 재입장에는 열리지 않는다', async ({
   page,
 }) => {
