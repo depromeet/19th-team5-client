@@ -104,6 +104,9 @@ export const feed = style({
 });
 export const pinned = style({
   ...typography.bodySStrong,
+  position: 'sticky',
+  top: 0,
+  zIndex: 1,
   display: 'flex',
   alignItems: 'center',
   gap: 8,
@@ -122,7 +125,7 @@ export const messages = style({
 export const message = style({
   display: 'flex',
   gap: 8,
-  alignItems: 'center',
+  alignItems: 'flex-start',
   color: color.neutral[100],
   ...typography.bodyM,
   overflowWrap: 'anywhere',

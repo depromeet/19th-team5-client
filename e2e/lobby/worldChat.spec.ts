@@ -53,6 +53,62 @@ const maintenance = {
   createdAt: '2026-11-20T03:00:00Z',
 };
 
+test('메시지를 스크롤해도 공지 배너와 아바타의 상단 정렬을 유지한다', async ({
+  page,
+}) => {
+  const browserErrors: string[] = [];
+  page.on('pageerror', (error) => browserErrors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error' || message.type() === 'warning')
+      browserErrors.push(message.text());
+  });
+  page.on('response', (response) => {
+    if (response.status() >= 400) browserErrors.push(response.url());
+  });
+  await disableWebGL(page);
+  await mockRoomAccess(page);
+  await mockLobby(page, {
+    ticket: false,
+    banner: maintenance,
+    history: Array.from({ length: 30 }, (_, index) =>
+      chat(String(index + 1), '조용한 고래', `메시지 ${index + 1}`),
+    ),
+  });
+  await page.goto('/lobby');
+  await page.getByRole('button', { name: '월드 채팅과 공지 펼치기' }).click();
+
+  const panel = page.getByRole('region', { name: '월드 채팅' });
+  const dialog = page.getByRole('dialog', { name: '월드 채팅과 공지' });
+  for (const chatView of [panel, dialog]) {
+    const rows = chatView.getByRole('listitem');
+    await expect(rows).toHaveCount(30);
+    const banner = chatView.getByText(maintenance.title);
+    const feed = banner.locator('..');
+
+    await feed.evaluate((element) => {
+      element.scrollTop = 0;
+    });
+    await expect(rows.first()).toBeInViewport();
+    const bannerTop = (await banner.boundingBox())?.y;
+
+    await feed.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    await expect(rows.first()).not.toBeInViewport();
+    await expect(rows.last()).toBeInViewport();
+    await expect(banner).toBeInViewport();
+    expect((await banner.boundingBox())?.y).toBe(bannerTop);
+    const lastRow = rows.last();
+    expect((await lastRow.locator('img').boundingBox())?.y).toBe(
+      (await lastRow.boundingBox())?.y,
+    );
+
+    if (chatView === panel)
+      await panel.getByRole('button', { name: '전체 보기' }).click();
+  }
+  expect(browserErrors).toEqual([]);
+});
+
 test('회원은 3D 로비 없이도 월드 채팅을 주고받고 끊긴 동안의 메시지를 다시 받는다', async ({
   page,
 }) => {
