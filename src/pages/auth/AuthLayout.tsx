@@ -30,16 +30,18 @@ export function AuthToast({
 }
 
 export function AuthLayout({
+  screen = 'reset',
   title,
   description,
   children,
 }: {
+  screen?: 'login' | 'loginError' | 'signup' | 'reset';
   title: string;
   description: string;
   children: ReactNode;
 }) {
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-screen={screen}>
       <GNB
         variant='landing'
         labels={gnbLabels.landing}

@@ -11,7 +11,6 @@ import { useNow } from '@/hooks/common/useNow';
 import { emailPattern } from '@/utils/authPassword';
 import { formatTime } from '@/utils/formatTime';
 import { secondsBetween } from '@/utils/time';
-import { AuthToast } from '../AuthLayout';
 import * as styles from './EmailVerification.css';
 
 const ttl = 300;
@@ -27,6 +26,7 @@ export function EmailVerification({
   verification: Verification | null;
   onVerified: (value: Verification | null) => void;
 }) {
+  const signup = purpose === 'SIGNUP';
   const [email, setEmail] = useState('');
   const [valid, setValid] = useState(false);
   const [sentAt, setSentAt] = useState<number>();
@@ -94,7 +94,9 @@ export function EmailVerification({
       if (result.status === 'limited') {
         setLimited(true);
         setEmailError(
-          '오늘 인증번호 발송 한도 5회를 모두 사용했어요. 내일 다시 시도해 주세요.',
+          signup
+            ? '오늘은 인증번호를 더 보낼 수 없어요 (하루 5회).'
+            : '오늘 인증번호 발송 한도 5회를 모두 사용했어요. 내일 다시 시도해 주세요.',
         );
         return;
       }
@@ -131,7 +133,9 @@ export function EmailVerification({
         setMistakes(mistakes + 1);
         if (mistakes + 1 >= maxMistakes) setCode('');
         setCodeError(
-          `인증번호가 일치하지 않아요. (${mistakes + 1}/${maxMistakes})`,
+          signup
+            ? `인증번호가 맞지 않아요 (${mistakes + 1}/${maxMistakes})`
+            : `인증번호가 일치하지 않아요. (${mistakes + 1}/${maxMistakes})`,
         );
       } else if (result === 'EMAIL_CODE_EXPIRED') {
         setSentAt(Date.now() - ttl * 1000);
@@ -156,29 +160,46 @@ export function EmailVerification({
     : emailError ||
       (sent ? (
         <span className={styles.sent}>
-          인증번호를 보냈어요.{wait > 0 && ` ${wait}초 후 다시 보낼 수 있어요.`}
+          인증번호를 보냈어요.
+          {wait > 0 && ` ${wait}초 후 다시 보낼 수 있어요${signup ? '' : '.'}`}
         </span>
-      ) : purpose === 'SIGNUP' && !verification ? (
-        '인증하기를 누르면 인증번호를 보내드려요.'
+      ) : signup && !verification ? (
+        '인증하기를 누르면 인증번호를 보내드려요'
       ) : undefined);
-  const codeHelp = limited
-    ? '내일 새 인증번호를 받아 주세요.'
-    : locked
-      ? '인증번호를 5회 잘못 입력했어요. 다시 받아 주세요.'
-      : expired
-        ? '인증 시간이 만료됐어요. 인증번호를 다시 받아 주세요.'
-        : codeError ||
-          (elapsed >= 120 ? (
-            <>
-              메일이 오지 않았다면 스팸함과 이메일 주소를 확인해 주세요.
-              <br />
-              {purpose === 'SIGNUP'
-                ? '이미 가입했다면 로그인해 주세요.'
-                : '가입할 때 사용한 이메일을 입력해 주세요.'}
-            </>
-          ) : (
-            '메일로 받은 인증번호 6자리를 입력해 주세요.'
-          ));
+
+  function codeHelp() {
+    if (limited)
+      return signup
+        ? '인증번호를 받을 수 없어 인증을 진행할 수 없어요'
+        : '내일 새 인증번호를 받아 주세요.';
+    if (locked)
+      return signup
+        ? '5번 틀려서 인증번호가 무효가 됐어요. 재전송으로 다시 받아 주세요'
+        : '인증번호를 5회 잘못 입력했어요. 다시 받아 주세요.';
+    if (expired)
+      return signup
+        ? '인증 시간이 지났어요. 인증번호를 다시 받아 주세요'
+        : '인증 시간이 만료됐어요. 인증번호를 다시 받아 주세요.';
+    if (codeError) return codeError;
+    if (elapsed < 120)
+      return signup
+        ? '메일로 전송된 인증번호 6자리를 입력해 주세요'
+        : '메일로 받은 인증번호 6자리를 입력해 주세요.';
+    return signup ? (
+      <span className={styles.delayed}>
+        메일이 오지 않았나요? 스팸함을 확인해 주세요.
+        <br />
+        이미 가입한 이메일이라면 로그인이나 비밀번호 찾기를 이용해 주세요.
+      </span>
+    ) : (
+      <>
+        메일이 오지 않았다면 스팸함과 이메일 주소를 확인해 주세요.
+        <br />
+        가입할 때 사용한 이메일을 입력해 주세요.
+      </>
+    );
+  }
+
   return (
     <>
       <div className={styles.field}>
@@ -188,12 +209,18 @@ export function EmailVerification({
           type='email'
           autoComplete='username'
           required
-          placeholder='name@email.com'
+          placeholder={signup ? '이메일을 입력해 주세요' : 'name@email.com'}
           value={email}
           pattern={emailPattern.source}
           readOnly={!!verification || busy}
-          error={invalid || !!emailError}
-          helperText={emailHelp}
+          error={invalid || (!!emailError && !(signup && limited))}
+          helperText={
+            signup && limited ? (
+              <span className={styles.expired}>{emailHelp}</span>
+            ) : (
+              emailHelp
+            )
+          }
           onChange={(event) => {
             setEmail(event.target.value);
             setValid(event.target.validity.valid);
@@ -228,12 +255,12 @@ export function EmailVerification({
             label='인증번호'
             inputMode='numeric'
             autoComplete='one-time-code'
-            placeholder='숫자 6자리'
+            placeholder={signup ? '인증번호 6자리' : '숫자 6자리'}
             required
             value={expired || locked ? '' : code}
             readOnly={locked || expired || busy}
             error={locked || expired || !!codeError}
-            helperText={codeHelp}
+            helperText={codeHelp()}
             onChange={(event) => {
               setCode(event.target.value.replace(/\D/g, '').slice(0, 6));
               setCodeError('');
@@ -266,7 +293,6 @@ export function EmailVerification({
           </div>
         </div>
       )}
-      {verification && <AuthToast message='이메일 인증이 완료되었습니다.' />}
     </>
   );
 }

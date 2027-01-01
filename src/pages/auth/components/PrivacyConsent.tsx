@@ -59,9 +59,14 @@ function PrivacyText({ content }: { content: string }) {
         </table>
       );
     }
+    const text = block
+      .replace(/^(?:#{1,6}|>) /gm, '')
+      .replace(/`([^`]+)`/g, '$1');
+    const title = /^#{1,6} /.test(head) ? text.split(/\r?\n/, 1)[0] : '';
     return (
       <p key={block}>
-        {block.replace(/^(?:#{1,6}|>) /gm, '').replace(/`([^`]+)`/g, '$1')}
+        {title && <strong>{title}</strong>}
+        {text.slice(title.length)}
       </p>
     );
   });

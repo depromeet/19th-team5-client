@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { authApi, getPrivacyTerms } from '@/apis/authApi';
 import type { Purpose, Verification } from '@/apis/emailVerificationApi';
 import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 import { Button } from '@/components/common/Button';
 import { useAuthForm } from '@/hooks/auth/useAuthForm';
 import { queryClient } from '@/queries/queryClient';
+import { AuthToast } from '../AuthLayout';
 import * as styles from '../AuthLayout.css';
 import { EmailVerification } from './EmailVerification';
 import { NewPasswordFields } from './NewPasswordFields';
@@ -25,11 +26,16 @@ export function VerifiedPasswordForm({ purpose }: { purpose: Purpose }) {
   );
   const [agreedVersion, setAgreedVersion] = useState<string>();
   const [verification, setVerification] = useState<Verification | null>(null);
+  const [showVerifiedNotice, setShowVerifiedNotice] = useState(false);
+  const handleVerified = useCallback((result: Verification | null) => {
+    setVerification(result);
+    setShowVerifiedNotice(!!result);
+  }, []);
   const [passwordsValid, setPasswordsValid] = useState(false);
   const version =
     terms.isSuccess && !terms.isFetching ? terms.data.version : undefined;
   const agreed = !!version && agreedVersion === version;
-  const { pending, error, onSubmit, clearFailure } = useAuthForm(
+  const { pending, error, failure, onSubmit, clearFailure } = useAuthForm(
     async (credentials, signal) => {
       if (!verification) return 'invalid-verification';
       const { verificationToken } = verification;
@@ -39,6 +45,7 @@ export function VerifiedPasswordForm({ purpose }: { purpose: Purpose }) {
             { verificationToken, newPassword: credentials.password },
             signal,
           );
+        setShowVerifiedNotice(false);
         if (!version || !agreed) return 'terms-changed';
         return await authApi.signup(
           {
@@ -51,7 +58,7 @@ export function VerifiedPasswordForm({ purpose }: { purpose: Purpose }) {
       } catch (error) {
         const { code } = getApiErrorInfo(error);
         if (code === 'VERIFICATION_TOKEN_INVALID') {
-          setVerification(null);
+          handleVerified(null);
           return 'invalid-verification';
         }
         if (code === 'TERMS_VERSION_MISMATCH') {
@@ -77,7 +84,7 @@ export function VerifiedPasswordForm({ purpose }: { purpose: Purpose }) {
         <EmailVerification
           purpose={purpose}
           verification={verification}
-          onVerified={setVerification}
+          onVerified={handleVerified}
         />
         <fieldset
           className={styles.passwords}
@@ -86,7 +93,7 @@ export function VerifiedPasswordForm({ purpose }: { purpose: Purpose }) {
             setPasswordsValid(event.currentTarget.matches(':valid'))
           }
         >
-          <NewPasswordFields label={signup ? '비밀번호' : '새 비밀번호'} />
+          <NewPasswordFields purpose={purpose} />
         </fieldset>
       </div>
       {signup && (
@@ -118,11 +125,23 @@ export function VerifiedPasswordForm({ purpose }: { purpose: Purpose }) {
             ? '변경 중…'
             : '비밀번호 바꾸기'}
       </Button>
-      {error && (
-        <p role='alert' className={styles.error}>
-          {error}
-        </p>
+      {showVerifiedNotice && (
+        <AuthToast
+          message={
+            signup
+              ? '이메일 인증이 완료되었습니다'
+              : '이메일 인증이 완료되었습니다.'
+          }
+        />
       )}
+      {error &&
+        (signup && failure === 'duplicate-email' ? (
+          <AuthToast message={error} error />
+        ) : (
+          <p role='alert' className={styles.error}>
+            {error}
+          </p>
+        ))}
     </form>
   );
 }

@@ -7,48 +7,36 @@ import {
   verifyEmail,
 } from './support/signup.ts';
 
-test('로그인과 회원가입의 비밀번호를 필드별로 표시하고 다시 가릴 수 있다', async ({
+test('로그인과 회원가입에서 비밀번호를 항상 가리고 표시 버튼을 제공하지 않는다', async ({
   page,
 }) => {
   await page.goto('/login');
-  const loginPassword = page.getByPlaceholder('비밀번호를 입력해 주세요');
-  const toggle = page.getByRole('button', {
-    name: '비밀번호 표시',
-    exact: true,
-  });
-  await expect(loginPassword).toHaveAttribute('type', 'password');
+  const main = page.getByRole('main');
+  const email = main.getByPlaceholder('이메일을 입력해 주세요');
+  const toggle = main.getByRole('button', { name: /비밀번호.*표시/ });
+  await expect(main.getByText('로그인 정보를 입력해주세요.')).toBeVisible();
+  await email.fill('tester@example.com');
+  const loginPassword = main.getByPlaceholder('비밀번호를 입력해 주세요');
   await loginPassword.fill('Example123');
-  await loginPassword.press('Tab');
-  await expect(toggle).toBeFocused();
-  await toggle.press('Space');
-  await expect(loginPassword).toHaveAttribute('type', 'text');
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  await toggle.press('Enter');
   await expect(loginPassword).toHaveAttribute('type', 'password');
-  await expect(loginPassword).toHaveValue('Example123');
+  await expect(toggle).toHaveCount(0);
+  await loginPassword.press('Tab');
+  await expect(main.getByRole('button', { name: '로그인' })).toBeFocused();
 
-  await page.getByRole('link', { name: '회원가입' }).click();
-  const password = page.getByPlaceholder('8~64자, 영문과 숫자 포함');
-  const confirmation = page.getByPlaceholder('비밀번호를 다시 입력해 주세요');
-  const confirmToggle = page.getByRole('button', {
-    name: '비밀번호 확인 표시',
-  });
+  await main.getByRole('link', { name: '회원가입' }).click();
+  await expect(email).toBeVisible();
+  const password = main.getByPlaceholder('8~64자, 영문과 숫자 포함');
+  const confirmation = main.getByPlaceholder(
+    '비밀번호를 한 번 더 입력해 주세요',
+  );
   await password.fill('Example123');
   await confirmation.fill('Example321');
-  await toggle.click();
-  await expect(password).toHaveAttribute('type', 'text');
-  await expect(confirmation).toHaveAttribute('type', 'password');
-  await confirmToggle.click();
-  await expect(confirmation).toHaveAttribute('type', 'text');
-  await expect(confirmation).toHaveAccessibleDescription(
-    '비밀번호가 서로 달라요',
-  );
-  await toggle.click();
   await expect(password).toHaveAttribute('type', 'password');
-  await expect(confirmation).toHaveAttribute('type', 'text');
-  await confirmToggle.click();
   await expect(confirmation).toHaveAttribute('type', 'password');
-  await expect(confirmation).toHaveValue('Example321');
+  await expect(toggle).toHaveCount(0);
+  await expect(confirmation).toHaveAccessibleDescription(
+    '비밀번호가 일치하지 않아요',
+  );
 });
 
 test('모바일에서 로그인 화면을 거쳐 가입하고 첫 오류부터 수정해 아바타 단계로 이동한다', async ({
@@ -72,6 +60,7 @@ test('모바일에서 로그인 화면을 거쳐 가입하고 첫 오류부터 �
   await expect(main.getByRole('alert')).toContainText(
     '이메일 또는 비밀번호를 확인',
   );
+  await expect(main.getByText('이메일로 로그인해 주세요.')).toBeVisible();
   await page.clock.fastForward(2501);
   await expect(main.getByRole('alert')).toHaveCount(0);
   await expect(email).toHaveAttribute('aria-invalid', 'true');
@@ -80,14 +69,16 @@ test('모바일에서 로그인 화면을 거쳐 가입하고 첫 오류부터 �
 
   await verifyEmail(page, 'tester@example.com');
   const password = main.getByPlaceholder('8~64자, 영문과 숫자 포함');
-  const confirmation = main.getByPlaceholder('비밀번호를 다시 입력해 주세요');
+  const confirmation = main.getByPlaceholder(
+    '비밀번호를 한 번 더 입력해 주세요',
+  );
   const next = main.getByRole('button', { name: '다음' });
   await password.fill('Example123');
   await confirmation.fill('Example321');
   await expect(next).toBeDisabled();
   await expect(confirmation).toBeFocused();
   await expect(confirmation).toHaveAccessibleDescription(
-    '비밀번호가 서로 달라요',
+    '비밀번호가 일치하지 않아요',
   );
 
   await password.fill('Example321');
@@ -126,13 +117,13 @@ test('출입증을 발급받은 계정은 새 탭에서 다시 로그인하면 �
     .fill(address.toUpperCase());
   await tab.getByPlaceholder('8~64자, 영문과 숫자 포함').fill('Different123');
   await tab
-    .getByPlaceholder('비밀번호를 다시 입력해 주세요')
+    .getByPlaceholder('비밀번호를 한 번 더 입력해 주세요')
     .fill('Different123');
   await tab.getByRole('checkbox').check();
   await tab.getByRole('button', { name: '인증하기' }).click();
   await tab.getByRole('textbox', { name: '인증번호' }).fill('123456');
   await tab.getByRole('button', { name: '확인', exact: true }).click();
-  await expect(tab.getByText(/인증번호가 일치하지 않아요/)).toBeVisible();
+  await expect(tab.getByText('인증번호가 맞지 않아요 (1/5)')).toBeVisible();
   await expect(tab.getByRole('button', { name: '다음' })).toBeDisabled();
   await expect(tab.getByText(/이미 가입한 이메일/)).toHaveCount(0);
   await tab.getByRole('link', { name: '로그인', exact: true }).click();

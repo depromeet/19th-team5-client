@@ -25,6 +25,10 @@ test('6자리 확인, 5회 오류, 재전송 대기와 5분 만료를 처리한�
   await send.click();
   await expect(resend).toBeDisabled();
   await expect(page.getByRole('timer')).toHaveText('05:00');
+  await expect(code).toHaveAttribute('placeholder', '인증번호 6자리');
+  await expect(code).toHaveAccessibleDescription(
+    '메일로 전송된 인증번호 6자리를 입력해 주세요',
+  );
   await code.fill('abc01234');
   await expect(code).toHaveValue('01234');
   await expect(confirm).toBeDisabled();
@@ -35,6 +39,9 @@ test('6자리 확인, 5회 오류, 재전송 대기와 5분 만료를 처리한�
       await expect(code).toHaveAccessibleDescription(new RegExp(`${count}/5`));
   }
   await expect(code).toBeEmpty();
+  await expect(code).toHaveAccessibleDescription(
+    '5번 틀려서 인증번호가 무효가 됐어요. 재전송으로 다시 받아 주세요',
+  );
   await expect(confirm).toBeDisabled();
   await expect(page.getByRole('timer')).toHaveCount(0);
   await page.clock.fastForward(61000);
@@ -45,6 +52,9 @@ test('6자리 확인, 5회 오류, 재전송 대기와 5분 만료를 처리한�
   await code.fill('123456');
   await page.clock.fastForward(180000);
   await expect(page.getByRole('timer')).toHaveText('00:00');
+  await expect(code).toHaveAccessibleDescription(
+    '인증 시간이 지났어요. 인증번호를 다시 받아 주세요',
+  );
   await expect(code).toBeEmpty();
   await expect(confirm).toBeDisabled();
   await resend.click();
@@ -63,7 +73,9 @@ test('약관 확인 전 취소하면 동의가 반영되지 않고 확인 후에
   const confirm = dialog.getByRole('button', { name: '확인' });
   const next = page.getByRole('button', { name: '다음' });
   const password = page.getByPlaceholder('8~64자, 영문과 숫자 포함');
-  const confirmation = page.getByPlaceholder('비밀번호를 다시 입력해 주세요');
+  const confirmation = page.getByPlaceholder(
+    '비밀번호를 한 번 더 입력해 주세요',
+  );
   const value = `${'a'.repeat(63)}1`;
   await password.fill(value);
   await confirmation.fill(value);
@@ -115,7 +127,9 @@ test('하루 5회 발송 후 한국 시간 자정에 다시 요청할 수 있다
     await resend.click();
     expect((await response).status()).toBe(n === 4 ? 429 : 204);
   }
-  await expect(page.getByText(/발송 한도/)).toBeVisible();
+  await expect(
+    page.getByText('오늘은 인증번호를 더 보낼 수 없어요 (하루 5회).'),
+  ).toBeVisible();
   await expect(resend).toBeDisabled();
   await page.clock.fastForward(310000);
   await send.click();

@@ -23,4 +23,5 @@ export const actions = style({
 });
 export const action = style({ minWidth: 73 });
 export const sent = style({ color: color.primary[500] });
+export const delayed = style({ display: 'block', paddingTop: space[4] });
 export const expired = style({ color: color.danger[500] });
