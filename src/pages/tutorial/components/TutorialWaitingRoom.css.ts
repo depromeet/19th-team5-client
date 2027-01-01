@@ -51,7 +51,7 @@ export const participants = style([
   {
     position: 'absolute',
     left: 'clamp(24px, 5.625vw, 108px)',
-    top: '78px',
+    top: '106px',
     '@media': {
       '(max-width: 1180px), (max-width: 1440px) and (max-height: 720px)': {
         display: 'none',
@@ -60,8 +60,8 @@ export const participants = style([
   },
 ]);
 globalStyle(`${participants} .${panel.avatar}`, { background: 'transparent' });
-globalStyle(`${participants} .${panel.text}`, { gap: space[4] });
-globalStyle(`${participants} .${panel.list}`, { gap: space[8] });
+globalStyle(`${participants} .${panel.text}`, { gap: 0 });
+globalStyle(`${participants} .${panel.list}`, { gap: space[4] });
 globalStyle(`${participants} .${panel.avatar} img`, {
   transform: 'scale(1.06)',
 });

@@ -16,7 +16,7 @@ async function openSecondQuestion(
   const send = button('질문 보내기');
   const next = button('다음');
 
-  await button('시작하기').click();
+  await button('면접자 시작하기').click();
   await next.click();
   await next.click();
   await page.getByRole('button', { name: /김대리에게 말 걸기/ }).click();
@@ -26,12 +26,12 @@ async function openSecondQuestion(
   await button('Space 앉기').click();
   await next.click();
   await mic.click();
-  await expect(page.getByText('이번엔 직접 답해보세요')).toBeVisible();
+  await expect(page.getByText('이번엔 직접 면접을 진행해보세요')).toBeVisible();
   await mic.click();
   await expect(mic).toHaveAttribute('aria-pressed', 'true');
   await mic.click();
 
-  await button('시작하기').click();
+  await button('면접관 시작하기').click();
   await button('상세보기').click();
   await button('조용한 고래로 변경').click();
   await button('확인하고 면접장으로 이동').click();
@@ -46,9 +46,7 @@ async function openSecondQuestion(
   await mic.click();
   await send.click();
   if (muteFirst) await mic.click();
-  await expect(
-    page.getByText('질문 카드 문장이나 탭을 눌러주세요'),
-  ).toBeVisible();
+  await expect(page.getByText('이번에는 직접 질문해보세요')).toBeVisible();
   if (chooseCustom) await custom.click();
   return { sheet, otter, whale, mic, send, button };
 }
@@ -100,7 +98,7 @@ test('질문 2에서 개별 질문의 실제 선택과 전송 가능 상태를 �
   await expect(page.getByText('튜토리얼을 모두 마쳤어요!')).toBeVisible();
 });
 
-test('질문 2에서 음소거 후 대상 선택 전에도 건너뛰면 즉시 허브로 돌아간다', async ({
+test('질문 2에서 음소거 후 대상 선택 전에 건너뛰면 확인 창을 거쳐 이어가거나 로비로 나간다', async ({
   page,
 }) => {
   const { sheet, mic, send, button } = await openSecondQuestion(page, false);
@@ -111,12 +109,18 @@ test('질문 2에서 음소거 후 대상 선택 전에도 건너뛰면 즉시 �
   await expect(send).toBeDisabled();
   await expect(button('면접 종료하기')).toBeDisabled();
   await button('건너뛰기').click();
-  await expect(page.getByText('다음은 면접관이에요')).toBeVisible({
-    timeout: 2000,
+  const dialog = page.getByRole('dialog', {
+    name: '튜토리얼을 모두 건너뛸까요?',
   });
+  await expect(dialog).toBeVisible({ timeout: 2000 });
+  await dialog.getByRole('button', { name: '튜토리얼 계속 진행하기' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(sheet).toBeVisible();
+  await expect(page.getByRole('status')).toContainText('차분한 수달');
+  await button('건너뛰기').click();
+  await dialog.getByRole('button', { name: '건너뛰기', exact: true }).click();
+  await expect(page).toHaveURL('/lobby');
   await expect(sheet).toHaveCount(0);
-  await expect(page.getByText('미완료', { exact: true })).toHaveCount(1);
-  await expect(button('시작하기')).toBeFocused();
 });
 
 test('마이크를 끈 뒤 현재 카드 문장을 눌러 면접자 지정, 자유 질문 작성 및 전송을 진행한다', async ({
@@ -132,7 +136,7 @@ test('마이크를 끈 뒤 현재 카드 문장을 눌러 면접자 지정, 자�
   await expect(mic).toHaveAttribute('aria-pressed', 'true');
   await mic.click();
   await expect(mic).toHaveAttribute('aria-pressed', 'false');
-  await expect(notice).toHaveText('질문 카드 문장이나 탭을 눌러주세요');
+  await expect(notice).toHaveText('이번에는 직접 질문해보세요');
   await expect(send).toBeDisabled();
   await expect(question).toHaveAttribute('readonly', '');
   const originalQuestion = await question.inputValue();

@@ -88,7 +88,8 @@ export const description = style({
     'dialog p&': {
       color: color.neutral[500],
       lineHeight: '26px',
-      marginTop: space[12],
+      marginTop: space[8],
+      whiteSpace: 'pre-line',
     },
   },
   '@media': {
@@ -117,6 +118,8 @@ export const flow = style({
       background: color.primary[50],
       boxShadow: `inset 0 0 0 1.5px ${color.primary[300]}`,
     },
+    // 진행 중에는 지금 할 플로우만 또렷하게 보여준다.
+    '&[data-dimmed=true]': { opacity: 0.4 },
   },
   '@media': {
     '(max-width: 540px)': { gap: space[8], padding: space[12] },
@@ -137,10 +140,9 @@ export const detail = style({
   ...typography.bodyS,
   flex: 1,
   display: 'grid',
-  gap: space[4],
   lineHeight: '22px',
   color: color.neutral[500],
-  '@media': { [short]: { gap: 0, lineHeight: typography.bodyS.lineHeight } },
+  '@media': { [short]: { lineHeight: typography.bodyS.lineHeight } },
 });
 
 export const title = style({

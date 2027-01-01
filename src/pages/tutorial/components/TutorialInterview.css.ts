@@ -12,7 +12,7 @@ export const interviewerScene = style({
 
 export const participants = style({
   position: 'absolute',
-  top: '6px',
+  top: '34px',
   left: '36px',
   '@media': {
     '(max-width: 1500px)': { top: space[16], left: space[16] },
@@ -65,8 +65,8 @@ export const seatDock = style({
   '@media': { '(max-height: 600px)': { display: 'none' } },
 });
 
-globalStyle(`${participants} .${panel.text}`, { gap: space[4] });
-globalStyle(`${participants} .${panel.list}`, { gap: space[8] });
+globalStyle(`${participants} .${panel.text}`, { gap: 0 });
+globalStyle(`${participants} .${panel.list}`, { gap: space[4] });
 globalStyle(`${participants} .${panel.mic}`, {
   width: space[16],
   height: space[16],

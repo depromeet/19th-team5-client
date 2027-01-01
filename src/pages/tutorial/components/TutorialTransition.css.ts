@@ -34,9 +34,6 @@ export const content = style({
         '&[data-role=interviewer][data-stage=toInterview]': {
           translate: '-26px 0',
         },
-        '&[data-role=interviewer][data-stage=complete]': {
-          translate: '0 -42px',
-        },
       },
     },
     '(prefers-reduced-motion: no-preference)': {

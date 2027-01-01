@@ -62,6 +62,7 @@ export const next = style({
   },
 });
 globalStyle(`.${coach} h2`, {
+  whiteSpace: 'pre-line',
   wordBreak: 'keep-all',
   textWrap: 'balance',
   '@media': {
@@ -83,6 +84,10 @@ globalStyle(`aside.${coach}[data-placement=timer]`, {
       width: 'calc(100% - 144px)',
     },
   },
+});
+// 아주 낮은 화면에서는 시안의 줄바꿈 대신 카드 폭에 맞춰 흘려 세 줄을 넘기지 않는다.
+globalStyle(`aside.${coach}[data-placement=timer] p`, {
+  '@media': { '(max-height: 360px)': { whiteSpace: 'normal' } },
 });
 
 const message = `.${highlight.message}:has(.${coach})`;

@@ -33,11 +33,12 @@ export function PracticePrompt({
   const ready = nearby || touch;
   const label = npc ? '김대리에게 말 걸기' : '앉기';
   const hint = npc
-    ? '김대리와 예상 질문을 연습해주세요'
-    : '먼저 자리에 앉아주세요';
+    ? '김대리에게 말을 걸어보세요'
+    : '이동해서 자리에 앉아주세요';
+  const key = touch ? '버튼을' : '스페이스 바를';
   const instruction = npc
-    ? `김대리에게 다가가 ${touch ? '버튼을' : 'Space를'} 눌러주세요. 예상 질문을 받으면 30초 동안 답해주세요.`
-    : `1분이 지나면 자동으로 앉아요.\n의자 가까이에서 ${touch ? '버튼을' : 'Space를'} 눌러주세요.`;
+    ? `김대리에게 다가가 ${key} 눌러주세요.\n예상 질문을 받으며 긴장을 풀어요.`
+    : `1분동안 자리에 앉지 않으면 자동으로 앉아요.\n의자 가까이에서 ${key} 눌러주세요.`;
   useKeyboardShortcut(shortcuts.interact, onInteract, ready);
   const prompt = useRef<HTMLButtonElement>(null);
   useEffect(() => {

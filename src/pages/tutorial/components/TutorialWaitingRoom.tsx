@@ -40,9 +40,11 @@ import { TutorialBar } from './TutorialBar';
 import * as styles from './TutorialWaitingRoom.css';
 
 type Step = 'document' | 'detail' | 'npc' | 'practice';
-const questionOwners = tutorialCandidates.map((candidate) => ({
+// 대기실의 사전 질문 카드에는 시안의 예시 닉네임을 쓴다.
+const ownerLabels = ['웃긴 수달', '깔끔한 코끼리'];
+const questionOwners = tutorialCandidates.map((candidate, index) => ({
   ...candidate,
-  label: `면접자 ${candidate.id}`,
+  label: ownerLabels[index] ?? candidate.label,
 }));
 const counts = Object.fromEntries(
   tutorialCandidates.map(({ id }) => [id, customQuestions[id].length]),
@@ -144,8 +146,10 @@ export function TutorialWaitingRoom({
               placement='timer'
               onNext={advanceGuide}
               step={1}
-              title='남은 시간을 확인해주세요'
-              description='화면 위 타이머에서 면접 시작까지 남은 시간을 확인해주세요. 기다리는 동안 김대리와 답변을 연습할 수 있어요.'
+              title='면접 시작 전 대기실로 이동해요'
+              description={
+                '대기실은 예약 시각부터 10분 동안\n입장할 수 있고, 면접은 예약 20분 후에 시작돼요.\n예) 10시 예약: 10:00~10:10 입장, 10:20 시작'
+              }
             >
               <RoomStatus
                 className={
@@ -174,13 +178,13 @@ export function TutorialWaitingRoom({
                 total={interviewee ? 3 : 1}
                 title={
                   interviewee
-                    ? '내 서류를 확인해주세요'
-                    : '사전 질문을 확인해주세요'
+                    ? '등록한 서류로 면접을 준비해요'
+                    : '사전 질문을 작성해요'
                 }
                 description={
                   interviewee
-                    ? '면접관이 보는 자기소개서와 경험을 여기서 다시 확인해주세요.'
-                    : '면접자마다 질문을 3개까지 써둘 수 있어요. 튜토리얼에선 미리 써뒀으니 확인해주세요.'
+                    ? '면접관이 보는 자기소개서와 경험을\n다시 확인하면서 면접을 준비해주세요.'
+                    : '면접 전 면접자마다 질문을 대기실에서 작성해요.\n튜토리얼에서는 미리 써두었으니 위치만 확인해요.'
                 }
               >
                 <div>

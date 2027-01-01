@@ -118,8 +118,8 @@ export function InterviewerPractice({
   const canChoose = !guided || !!target;
   const canTarget = guided || !choosing;
   const ready = step === 'send' && !!target && !!text.trim() && !memoTab;
-  const needsMic = ready && guided && !mic.on;
-  const canSend = ready && !needsMic && !mic.busy;
+  // 첫 질문도 먼저 보낸 뒤 마이크를 켜고 읽는다.
+  const canSend = ready && !mic.busy;
 
   // 낮은 화면에서는 시트 안에서 다음 조작 대상이 보이는 만큼만 스크롤한다.
   useEffect(() => {
@@ -236,13 +236,14 @@ export function InterviewerPractice({
     card === example && !memoEnabled ? example.number : questionNumber;
   const showAction = !paused && !mic.busy;
   const choosingCard = guided && !!target && choosing && showAction;
-  const sending = guided && ready && showAction;
+  // 보낸 뒤 카드가 떠 있는 동안에도 마이크를 켜고 읽으라는 안내를 남긴다.
+  const sending = guided && showAction && (ready || step === 'reply');
 
   function practiceNotice() {
     if (readingQuestion) return '질문을 읽고 마이크를 끄세요';
     if (step === 'reply') return '면접자가 답변 중이에요';
     if (step === 'finishMemo') return '메모를 저장하거나 지워주세요';
-    if (choosing) return '질문 카드 문장이나 탭을 눌러주세요';
+    if (choosing) return '이번에는 직접 질문해보세요';
     if (memoTab) return '공통·개별 질문 탭을 눌러주세요';
     if (!target)
       return individual
@@ -269,7 +270,9 @@ export function InterviewerPractice({
           placement='candidates'
           step={1}
           title='질문할 면접자를 골라주세요'
-          description='면접자가 두 명이면 질문할 면접자를 먼저 선택해주세요.'
+          description={
+            '면접자가 2명일 경우 질문할 면접자를\n먼저 선택해주세요.'
+          }
         >
           <BottomSheet.CandidateTabs
             candidates={interviewees.map((person) => ({
@@ -290,7 +293,7 @@ export function InterviewerPractice({
           step={1}
           total={1}
           title='면접 종료 버튼을 눌러주세요'
-          description='종료하면 모든 참가자의 면접이 함께 끝나요. 연습을 마치려면 강조된 종료 버튼을 눌러주세요.'
+          description='종료하면 모든 참가자의 면접이 함께 끝나요.'
         >
           <IconButton
             aria-label='면접 종료하기'
@@ -329,7 +332,7 @@ export function InterviewerPractice({
           placement='questions'
           step={2}
           title='질문 카드를 골라주세요'
-          description='공통·개별 질문 카드나 탭을 고르세요. 자유 질문은 질문 문장을 눌러 직접 수정해요.'
+          description='공통 질문,내가 쓴 개별 질문 중 하나를 골라주세요.'
         >
           <div className={styles.questions}>
             <div ref={tabsRef} inert={busy}>
@@ -425,8 +428,10 @@ export function InterviewerPractice({
                   interviewRole='interviewer'
                   placement={mic.on ? 'read' : 'send'}
                   step={3}
-                  title='마이크를 켜고 질문을 보내주세요'
-                  description='질문 보내기를 누르면 면접자 화면에 카드가 3초 동안 떠요. 마이크를 켜고 질문을 읽어주세요.'
+                  title={'질문을 보낸 다음\n마이크를 켜고 읽어주세요'}
+                  description={
+                    '질문 보내기를 누르면 면접자 화면에 카드가 3초\n동안 떠요. 이 때 마이크를 켜고 질문을 읽어주세요.'
+                  }
                 >
                   <PracticeDock
                     mic={mic}
