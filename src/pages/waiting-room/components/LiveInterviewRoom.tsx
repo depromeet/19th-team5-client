@@ -180,12 +180,12 @@ export function LiveInterviewRoom({
   const isSending = sent?.pending ?? false;
   const isReadAloudToastShown =
     sent !== null && now - sent.at < readAloudToastDuration;
-  // 면접 종료 시각은 시작 시각 + 30분으로 고정이므로, 남은 시간이 15분보다 많으면 15분이 지나지 않은 것이다.
-  // 자유방은 늘 일반 종료 확인창을 띄운다.
+  // 진행 중 처음 접속해 착석 신호가 없을 때만 INT-07의 고정 30분을 기준으로 역산한다.
+  const startedAt =
+    interview.seatingStartedAt ??
+    (interview.endsAt === null ? null : interview.endsAt - interviewDuration);
   const isEarlyFinish =
-    !free &&
-    interview.endsAt !== null &&
-    interview.endsAt - now > interviewDuration - earlyFinishWindow;
+    startedAt === null || now - startedAt < earlyFinishWindow;
   const sendQuestion = (id: string, text: string) => {
     if (isSending || !onQuestion(id, text)) return;
     setSent({
@@ -201,8 +201,10 @@ export function LiveInterviewRoom({
   const interviewEndsAt =
     stage === 'INTERVIEWING'
       ? interview.endsAt
-      : stage === 'SEATING' && !interviewer && interview.startedAt !== null
-        ? interview.startedAt + interviewDuration
+      : stage === 'SEATING' &&
+          !interviewer &&
+          interview.seatingStartedAt !== null
+        ? interview.seatingStartedAt + interviewDuration
         : null;
   const remainingSeconds =
     interviewEndsAt !== null

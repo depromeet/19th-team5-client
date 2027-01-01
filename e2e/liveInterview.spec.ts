@@ -31,7 +31,17 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER']) {
         },
       ];
       const stage = (stage: string, extra: object = {}) =>
-        send('interview.state', { stage, seatedParticipantIds: [], ...extra });
+        send('interview.state', {
+          stage,
+          seatedParticipantIds: [],
+          ...(stage === 'INTERVIEWING'
+            ? {
+                serverTime: new Date().toISOString(),
+                stageEndTime: new Date(Date.now() + 14 * 60_000).toISOString(),
+              }
+            : {}),
+          ...extra,
+        });
       finishWaiting = () =>
         stage(role === 'INTERVIEWER' ? 'INTERVIEWING' : 'SEATING');
       ws.onMessage((raw) => {
@@ -97,7 +107,7 @@ for (const role of ['INTERVIEWEE', 'INTERVIEWER']) {
   });
 }
 
-test('uses the realtime-dev interview stage for questions and completion', async ({
+test('checks questions and the early finish restriction in realtime-dev', async ({
   browser,
   baseURL,
 }) => {
@@ -146,10 +156,19 @@ test('uses the realtime-dev interview stage for questions and completion', async
       }),
     ).toBeVisible();
     await interviewer.getByRole('button', { name: '면접 종료하기' }).click();
-    await interviewer.getByRole('button', { name: /^(예|종료하기)$/ }).click();
+    const early = interviewer.getByRole('dialog', {
+      name: '면접 시작 후 15분이 지나지 않았어요',
+    });
     await expect(
-      interviewer.getByRole('link', { name: '평가표 작성하기' }),
-    ).toHaveAttribute('href', `/write-review?roomId=${roomId}`);
+      early.getByRole('button', { name: '종료하기' }),
+    ).toBeDisabled();
+    await early.getByRole('button', { name: '계속 진행하기' }).click();
+    await expect(
+      interviewer.getByRole('button', { name: '질문 보내기' }),
+    ).toBeVisible();
+    await expect(
+      candidates[0].getByRole('button', { name: '면접 종료하기' }),
+    ).toHaveCount(0);
     expect(errors).toEqual([]);
   } finally {
     await Promise.all(contexts.map((context) => context.close()));

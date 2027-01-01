@@ -217,6 +217,12 @@ test('면접자는 자리에 앉아 질문을 받고, 면접이 끝나면 로비
   sendStage(server.send, 'FINISHED');
   const dialog = page.getByRole('dialog', { name: '수고했어요, 면접 끝!' });
   await expect(dialog).toBeVisible();
+  const illustration = dialog.locator('img');
+  await expect(illustration).toHaveAttribute(
+    'src',
+    /\/interviewComplete-[\w-]+\.gif$/,
+  );
+  await expect(illustration).toHaveJSProperty('naturalWidth', 654);
   await expect(page.getByRole('region', { name: '3D 면접장' })).toHaveCount(0);
   await expect(
     dialog.getByRole('button', { name: '면접관 평가하기' }),

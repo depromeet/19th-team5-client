@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { space } from '@/styles/token';
+import { color, space } from '@/styles/token';
 
 /**
  * 아바타는 머리부터 허리까지만 보이게 자른다.
@@ -21,11 +21,18 @@ export const avatarImage = style({
   height: 'auto',
 });
 
-/** 면접 완료 그림(480×316)을 Figma의 312×205 칸에 맞춰 가운데에 둔다. */
+/* 원본 GIF의 상하 여백을 잘라 캐릭터와 꽃가루를 시안 위치에 맞춘다. */
 export const illustration = style({
   display: 'block',
-  width: '312px',
+  width: '370px',
+  maxWidth: '100%',
   height: '205px',
   marginInline: 'auto',
-  objectFit: 'contain',
+  objectFit: 'cover',
+  objectPosition: 'center 62%',
+});
+
+export const resultDescription = style({
+  textAlign: 'center',
+  selectors: { 'p&': { color: color.neutral[500], lineHeight: '26px' } },
 });

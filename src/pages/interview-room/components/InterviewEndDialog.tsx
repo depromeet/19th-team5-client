@@ -8,7 +8,7 @@ import * as styles from './InterviewEndDialog.css';
 type InterviewEndDialogProps = {
   /** 내 아바타 전신 이미지, 또는 illustration일 때 보여줄 그림 */
   avatarImageUrl: string;
-  /** avatar: 전신 이미지를 머리부터 허리까지 자른다. illustration: 그림 전체를 312×205 칸에 맞춘다. */
+  /** avatar: 전신 이미지를 머리부터 허리까지 자른다. illustration: 면접 완료 애니메이션을 표시한다. */
   imageFit?: 'avatar' | 'illustration';
 } & (
   | {
@@ -52,7 +52,7 @@ export function InterviewEndDialog(props: InterviewEndDialogProps) {
       </Dialog.Header>
       {props.myRole === 'interviewee' ? (
         <>
-          <Dialog.Description className={centeredText}>
+          <Dialog.Description className={styles.resultDescription}>
             면접결과는 면접관 피드백 이후 알림으로 전송돼요.
             {props.onEvaluateInterviewers && (
               <>
