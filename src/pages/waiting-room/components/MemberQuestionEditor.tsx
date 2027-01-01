@@ -294,14 +294,6 @@ export function MemberQuestionEditor({
                     다시 저장
                   </Button>
                 )}
-                <Button
-                  variant='secondary'
-                  size='large'
-                  disabled={saving}
-                  onClick={() => void requestClose()}
-                >
-                  대기실로 돌아가기
-                </Button>
                 {next && candidates.length > 1 && (
                   <Button
                     variant='dark'
@@ -310,7 +302,7 @@ export function MemberQuestionEditor({
                     onClick={() => void selectCandidate(next.id)}
                   >
                     <CandidateAvatar avatar={next.avatar} />
-                    {next.label} 질문 작성하기
+                    {next.label}님 질문 작성하기
                   </Button>
                 )}
               </>
@@ -360,7 +352,7 @@ export function MemberQuestionEditor({
           곧 면접이 시작돼요
         </Dialog.Header>
         <Dialog.Description className={styles.centeredText}>
-          {missing?.label} 질문을 작성해주세요.
+          {missing?.label}님 질문을 작성해주세요.
         </Dialog.Description>
         <Dialog.Footer>
           <Button
@@ -379,7 +371,7 @@ export function MemberQuestionEditor({
             disabled={saving || disabled}
             onClick={() => void selectCandidate(missing?.id)}
           >
-            {missing?.label} 질문 작성하기
+            {missing?.label}님 질문 작성하기
           </Button>
         </Dialog.Footer>
       </Dialog>

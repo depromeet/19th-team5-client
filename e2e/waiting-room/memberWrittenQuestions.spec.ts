@@ -250,7 +250,7 @@ test('실시간 면접관 대기실에서 작성한 질문지와 면접자 서�
     });
     await expect(
       editor.getByRole('heading', {
-        name: '단단한 곰에게 물어볼 질문을 작성해주세요',
+        name: '단단한 곰님에게 물어볼 질문을 작성해주세요',
       }),
     ).toBeVisible();
     await expect(
@@ -265,7 +265,7 @@ test('실시간 면접관 대기실에서 작성한 질문지와 면접자 서�
       editor.getByRole('complementary', { name: '추천 질문' }),
     ).toHaveCount(0);
     await editor
-      .getByRole('button', { name: '차분한 수달 질문 작성하기' })
+      .getByRole('button', { name: '차분한 수달님 질문 작성하기' })
       .click();
     await expectPortraits(editor, otter, bear);
     await interviewer.keyboard.press('Escape');
@@ -354,11 +354,11 @@ test('사전질문 작성은 대기실에서만 열리고 서버 자동 저장, 
   await notice.click();
   const editor = page.getByRole('dialog', { name: '면접 준비해볼까요?' });
   await expect(editor).toBeVisible();
-  await expect(editor.getByRole('button', { name: '마이크' })).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  );
-  await editor.getByRole('button', { name: '단단한 곰 질문 작성하기' }).click();
+  // 편집 화면에는 마이크 토글이 없다. 마이크는 3D 대기실에서만 조작한다.
+  await expect(editor.getByRole('button', { name: '마이크' })).toHaveCount(0);
+  await editor
+    .getByRole('button', { name: '단단한 곰님 질문 작성하기' })
+    .click();
   await expect(editor.getByText('1/2명 완료')).toBeVisible();
   await expect(
     editor.getByRole('region', { name: '차분한 수달 서류' }),
@@ -448,10 +448,10 @@ test('면접 시작 5분 전 미작성 면접자 알림을 띄우고 시작 시 
   await notice.press('Enter');
   const soon = page.getByRole('dialog', { name: '곧 면접이 시작돼요' });
   await expect(soon).toBeVisible();
-  await soon.getByRole('button', { name: '단단한 곰 질문 작성하기' }).click();
+  await soon.getByRole('button', { name: '단단한 곰님 질문 작성하기' }).click();
   await expect(
     page.getByRole('heading', {
-      name: '단단한 곰에게 물어볼 질문을 작성해주세요',
+      name: '단단한 곰님에게 물어볼 질문을 작성해주세요',
     }),
   ).toBeVisible();
 });
@@ -660,7 +660,7 @@ test('면접관은 자기소개서가 없을 때 포트폴리오나 공통 질�
   ).toBeEnabled();
   await editor.getByRole('tab', { name: '이력 · 포트폴리오' }).click();
   await expect(editor.getByText('portfolio.pdf')).toBeVisible();
-  await editor.getByRole('button', { name: '코뿔소 질문 작성하기' }).click();
+  await editor.getByRole('button', { name: '코뿔소님 질문 작성하기' }).click();
   await expect(
     editor.getByText('코뿔소님이 자기소개서를 등록하지 않았어요'),
   ).toBeVisible();
