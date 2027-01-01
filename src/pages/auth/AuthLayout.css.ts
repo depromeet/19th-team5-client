@@ -1,4 +1,5 @@
 import { globalStyle, style } from '@vanilla-extract/css';
+import { logo } from '@/components/common/GNB.css';
 import { color, radius, space, typography } from '@/styles/token';
 
 const mobile = '(max-width: 640px)';
@@ -14,8 +15,15 @@ export const page = style({
     color.neutral[0],
   ].join(', '),
   backgroundBlendMode: 'multiply',
+  selectors: {
+    '&[data-screen="loginError"]': { background: color.neutral[100] },
+  },
 });
 
+globalStyle(
+  `${page}:is([data-screen^="login"], [data-screen="signup"]) ${logo}`,
+  { transform: 'translateY(5px)' },
+);
 globalStyle(`${page} nav`, {
   '@media': {
     '(min-width: 300px) and (max-width: 640px)': {
@@ -57,6 +65,15 @@ export const card = style({
   borderRadius: radius[24],
   backgroundColor: color.neutral[0],
   boxShadow: '0 20px 56px rgb(18 23 28 / 16%)',
+  selectors: {
+    [`${page}:not([data-screen="reset"]) &`]: {
+      WebkitFontSmoothing: 'antialiased',
+    },
+    // A-02의 636px 카드에서 링크 행 아래 여백은 38px이다.
+    [`${page}[data-screen^="login"] &`]: {
+      '@media': { '(min-width: 641px)': { paddingBottom: 38 } },
+    },
+  },
   '@media': {
     [mobile]: { padding: space[24] },
     '(max-width: 360px)': { paddingInline: space[16] },
@@ -71,6 +88,9 @@ export const title = style({ ...typography.h3, margin: 0 });
 export const brand = style([title, { marginBottom: space[24] }]);
 export const description = style({
   ...typography.bodyM,
+  selectors: {
+    [`${page}:not([data-screen="reset"]) &`]: { lineHeight: '26px' },
+  },
   color: color.neutral[500],
   margin: `${space[8]} 0 ${space[24]}`,
 });
@@ -130,7 +150,7 @@ export const expired = style({
 });
 globalStyle(`${expired} p`, { lineHeight: '26px', color: color.neutral[500] });
 
-export const signupFields = style([fields, { gap: space[12], paddingTop: 2 }]);
+export const signupFields = style([fields, { gap: space[12] }]);
 export const passwords = style({
   display: 'grid',
   gridTemplateColumns: 'minmax(0,1fr)',

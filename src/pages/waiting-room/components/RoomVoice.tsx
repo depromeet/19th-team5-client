@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/common/Button';
+import { Toast } from '@/components/common/Toast';
+import { multiline } from '@/components/common/Toast.css';
 import type { RoomParticipant } from '@/hooks/waiting-room/roomSnapshot';
 import type { useRoomVoice } from '@/hooks/waiting-room/useRoomVoice';
 import * as styles from './RoomVoice.css';
@@ -66,6 +68,8 @@ export function RoomVoice({
   variant?: 'controls' | 'hud' | 'inline';
 }) {
   if (!channel) return null;
+  const failed =
+    voice.enabled && (voice.state === 'failed' || voice.state === 'denied');
   const notice = voice.enabled
     ? voice.state !== 'connected' && notices[voice.state]
     : '마이크 버튼을 누르면 음성에 참여해요.';
@@ -81,12 +85,18 @@ export function RoomVoice({
             : undefined
       }
     >
+      {failed && (
+        <Toast role='alert' className={multiline}>
+          {notices[voice.state]}
+        </Toast>
+      )}
       {variant === 'controls' &&
         (voice.enabled ? (
           <>
-            <p>{notices[voice.state]}</p>
-            {(voice.state === 'failed' || voice.state === 'denied') && (
+            {failed ? (
               <Button onClick={() => voice.join()}>음성 다시 연결</Button>
+            ) : (
+              <p>{notices[voice.state]}</p>
             )}
             {voice.state === 'connected' && (
               <Button aria-pressed={voice.muted} onClick={voice.toggleMute}>
@@ -103,7 +113,7 @@ export function RoomVoice({
         participants
           .filter((p) => voice.remoteMuted[p.participantId])
           .map((p) => <p key={p.participantId}>{p.nickname} · 음소거</p>)}
-      {variant !== 'controls' && notice && (
+      {variant !== 'controls' && !failed && notice && (
         <p className={styles.notice} role='status'>
           {notice}
         </p>

@@ -4,10 +4,10 @@ import { ease, playWhenVisible, track } from '../LandingMotion.css';
 
 export const panel = style({
   position: 'absolute',
-  top: '76px',
+  top: '77px',
   left: '29px',
   width: '542px',
-  height: '233px',
+  height: '234px',
   borderRadius: radius[24],
   background: color.neutral[25],
 });
@@ -196,9 +196,22 @@ const bars = [
   ],
 ] as const;
 export const recordedBars = 12;
-export const barMotion = bars.map(([height, scales]) =>
+const stillHeights = [
+  6, 10, 18, 28, 14, 36, 22, 40, 26, 16, 30, 12, 24, 8, 18, 32, 20, 10, 26, 14,
+  6,
+];
+export const barMotion = bars.map(([height, scales], index) =>
   style([
-    { height: `${height}px`, scale: `1 ${scales[0]}` },
+    {
+      height: `${height}px`,
+      scale: `1 ${scales[0]}`,
+      '@media': {
+        '(prefers-reduced-motion: reduce)': {
+          height: `${stillHeights[index]}px`,
+          scale: 'none',
+        },
+      },
+    },
     playWhenVisible(
       track(
         barTimes,
@@ -212,10 +225,10 @@ export const barMotion = bars.map(([height, scales]) =>
 export const recorder = style({
   position: 'absolute',
   top: '119px',
-  left: '203px',
+  left: '203.5px',
   display: 'flex',
   alignItems: 'center',
-  gap: '17px',
+  gap: space[16],
 });
 export const stopButton = style({
   display: 'grid',
@@ -226,14 +239,15 @@ export const stopButton = style({
   background: color.danger[500],
   '::after': {
     content: '""',
-    width: space[16],
-    height: space[16],
+    width: '18px',
+    height: '18px',
     borderRadius: radius[4],
     background: color.neutral[0],
   },
 });
 export const recordingLabel = style({
-  ...typography.bodyS,
+  ...typography.caption,
+  marginBottom: space[4],
   color: color.danger[500],
 });
 export const elapsed = style({ ...typography.h3 });

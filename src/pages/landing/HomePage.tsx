@@ -34,9 +34,9 @@ function LandingPage() {
         <InterviewFeatures />
         <LandingFaq />
         <section className={styles.lastInvitation}>
-          <h2 className={styles.title}>매일 아침 8시, 면접장에서 만나요</h2>
+          <h2 className={styles.title}>면접장에서 만나요</h2>
           <p className={styles.invitationDescription}>
-            매일 오전 8시에 새로운 면접장이 열려요
+            매일 자정, 새로운 면접방이 열려요
             <span className={styles.divider} aria-hidden='true' />
             가입하면 면접권 2장을 드려요
           </p>

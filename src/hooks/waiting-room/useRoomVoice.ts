@@ -1,4 +1,10 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 type VoiceState =
   | 'requesting'
@@ -7,7 +13,16 @@ type VoiceState =
   | 'denied'
   | 'failed';
 
-export function useRoomVoice(channel: WebSocket | null) {
+export function useRoomVoice(
+  channel: WebSocket | null,
+  participantId: string | null,
+  ready: boolean,
+) {
+  // 같은 탭의 일시 단절에서는 RTCPeerConnection을 유지하고 시그널링 소켓만 교체한다.
+  const socket = useRef<WebSocket | null>(null);
+  const receive = useRef<(event: MessageEvent) => void>(() => {});
+  const active = useRef(false);
+  const syncVoice = useRef<() => void>(() => {});
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<VoiceState>('requesting');
   const [muted, setMuted] = useState(false);
@@ -16,11 +31,20 @@ export function useRoomVoice(channel: WebSocket | null) {
   const microphone = useRef<MediaStream | null>(null);
   const readMuted = useEffectEvent(() => muted);
 
+  useLayoutEffect(() => {
+    const forward = (event: MessageEvent) => receive.current(event);
+    socket.current = channel;
+    // 참가자 정보와 단계가 모두 복구되기 전에는 신호만 받고 마이크는 끈다.
+    active.current = !!channel && !!participantId && ready;
+    channel?.addEventListener('message', forward);
+    syncVoice.current();
+    return () => channel?.removeEventListener('message', forward);
+  }, [channel, participantId, ready]);
+
   useEffect(() => {
     setStreams([]);
     setRemoteMuted({});
-    if (!attempt || !channel) return;
-    const ws = channel;
+    if (!attempt || !participantId) return;
     let disposed = false;
     let joined = false;
     let peer: RTCPeerConnection | undefined;
@@ -29,7 +53,8 @@ export function useRoomVoice(channel: WebSocket | null) {
     setState('requesting');
 
     function send(type: string, payload?: object) {
-      if (ws.readyState === WebSocket.OPEN)
+      const ws = socket.current;
+      if (ws?.readyState === WebSocket.OPEN)
         ws.send(JSON.stringify({ type, payload }));
     }
     function release() {
@@ -102,12 +127,25 @@ export function useRoomVoice(channel: WebSocket | null) {
         }));
       } else if (message?.type === 'voice.error') fail();
     }
+    let acquiring = false;
     async function start() {
+      if (
+        !active.current ||
+        acquiring ||
+        disposed ||
+        socket.current?.readyState !== WebSocket.OPEN
+      )
+        return;
+      acquiring = true;
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: true,
         });
-        if (disposed || ws.readyState !== WebSocket.OPEN) {
+        if (
+          disposed ||
+          !active.current ||
+          socket.current?.readyState !== WebSocket.OPEN
+        ) {
           for (const track of stream.getTracks()) track.stop();
           return;
         }
@@ -148,7 +186,7 @@ export function useRoomVoice(channel: WebSocket | null) {
             connection.connectionState === 'disconnected'
           ) {
             setState('connecting');
-            if (iceTimeout === undefined) {
+            if (active.current && iceTimeout === undefined) {
               send('voice.restartIce');
               iceTimeout = window.setTimeout(fail, 10_000);
             }
@@ -164,19 +202,45 @@ export function useRoomVoice(channel: WebSocket | null) {
         fail();
         if (error instanceof DOMException && error.name === 'NotAllowedError')
           setState('denied');
+      } finally {
+        acquiring = false;
       }
     }
-    ws.addEventListener('message', onMessage);
+    receive.current = onMessage;
+    syncVoice.current = () => {
+      for (const track of microphone.current?.getAudioTracks() ?? [])
+        track.enabled = active.current && !readMuted();
+      if (!active.current) {
+        // 신호를 받을 수 없는 동안 ICE 타임아웃으로 같은 탭의 음성을 폐기하지 않는다.
+        window.clearTimeout(iceTimeout);
+        iceTimeout = undefined;
+        return;
+      }
+      if (!peer) {
+        void start();
+        return;
+      }
+      if (peer.connectionState !== 'connected' && iceTimeout === undefined) {
+        send('voice.restartIce');
+        iceTimeout = window.setTimeout(fail, 10_000);
+      }
+    };
     void start();
     return () => {
       disposed = true;
-      ws.removeEventListener('message', onMessage);
+      receive.current = () => {};
+      syncVoice.current = () => {};
       release();
     };
-  }, [channel, attempt]);
+  }, [participantId, attempt]);
 
   function toggleMute() {
-    if (!microphone.current || channel?.readyState !== WebSocket.OPEN) return;
+    if (
+      !active.current ||
+      !microphone.current ||
+      channel?.readyState !== WebSocket.OPEN
+    )
+      return;
     const next = !muted;
     for (const track of microphone.current.getAudioTracks())
       track.enabled = !next;

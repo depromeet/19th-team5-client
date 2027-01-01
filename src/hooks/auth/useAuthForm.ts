@@ -10,7 +10,7 @@ import type { AuthOperation } from '@/types/auth';
 type AuthMode = 'login' | 'signup' | 'reset';
 
 const messages = {
-  'duplicate-email': '가입을 완료하지 못했어요. 이메일을 확인해 주세요.',
+  'duplicate-email': '이미 가입된 이메일입니다.',
   'invalid-verification': '이메일 인증이 만료됐어요. 다시 인증해 주세요.',
   'invalid-password': '비밀번호는 8~64자로 영문과 숫자를 포함해야 해요.',
   'terms-changed':

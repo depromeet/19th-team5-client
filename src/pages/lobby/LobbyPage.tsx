@@ -1,8 +1,9 @@
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { Button } from '@/components/common/Button';
-import { Dialog } from '@/components/common/Dialog';
 import { GNB } from '@/components/common/GNB';
+import { RetryToast } from '@/components/common/RetryToast';
+import { Toast } from '@/components/common/Toast';
 import { InteractionPrompt } from '@/components/space/InteractionPrompt';
 import { ScreenAnchored } from '@/components/space/ScreenAnchored';
 import { SpaceShell } from '@/components/space/SpaceShell';
@@ -50,17 +51,36 @@ import {
 export function LobbyPage() {
   const { pathname } = useLocation();
   const [stage, setStage] = useState<TutorialStage>('hub');
+  // 튜토리얼과 로비가 공유하는 일회성 요청은 뒤로가기 기록에 남기지 않는다.
+  const [tourRequested, setTourRequested] = useState(false);
   if (pathname !== interviewPaths.tutorial && stage !== 'hub') setStage('hub');
 
   return (
     <>
-      {stage === 'hub' && <Lobby />}
-      <Outlet context={{ stage, setStage }} />
+      {stage === 'hub' && (
+        <Lobby
+          tourRequested={tourRequested}
+          onTourEnd={() => setTourRequested(false)}
+        />
+      )}
+      <Outlet
+        context={{
+          stage,
+          setStage,
+          requestLobbyTour: () => setTourRequested(true),
+        }}
+      />
     </>
   );
 }
 
-function Lobby() {
+function Lobby({
+  tourRequested,
+  onTourEnd,
+}: {
+  tourRequested: boolean;
+  onTourEnd: () => void;
+}) {
   const navigate = useNavigate();
   const location = useLocation();
   const email = useAuthStore((state) => state.email);
@@ -70,13 +90,14 @@ function Lobby() {
   const nickname = member?.nickname;
   const balance = member?.ticketBalance;
   const apiBookings = useMemberReservations(true);
-  // 재시도 중에도 팝업을 유지하고, 이전 조회 결과가 있으면 캐릭터를 그대로 둔다.
+  // 최초 조회와 갱신 실패를 한 번만 알리고, 이전 조회 결과가 있으면 그대로 둔다.
   const failedQueries = [memberQuery, apiBookings].filter(
-    (query) => query.isFetched && query.data === undefined,
+    (query) => query.isError || (query.isFetched && query.data === undefined),
   );
   const showRetry =
     location.pathname === interviewPaths.lobbyHome && failedQueries.length > 0;
-  const nextBooking = activeMemberBookings(apiBookings.data ?? [], now)[0];
+  const bookings = activeMemberBookings(apiBookings.data ?? [], now);
+  const nextBooking = bookings[0];
   const role =
     nextBooking?.role === 'INTERVIEWER' ? 'interviewer' : 'interviewee';
   const avatar = member?.avatarId === 2 ? 'girl' : 'boy';
@@ -84,6 +105,7 @@ function Lobby() {
     email && (!member || !apiBookings.data)
       ? null
       : characterKinds[role][avatar];
+  const missingCharacter = showRetry && !playerKind;
   const [nearby, setNearby] = useState<LobbyInteractable | null>(null);
   // 이동 중에는 로비를 다시 렌더링하지 않고 이름표와 안내의 화면 좌표만 갱신한다.
   const [playerAnchor] = useState(createScreenAnchor);
@@ -119,17 +141,14 @@ function Lobby() {
     !!email &&
     location.pathname === interviewPaths.lobbyHome &&
     !location.state?.fromPracticeRoom &&
-    completedTourEmail !== email &&
-    (location.state?.lobbyTutorial === true ||
-      !hasCompletedLobbyTutorial(email));
-  const returnToLobby = () =>
-    navigate('/lobby', { replace: true, state: null });
+    (tourRequested ||
+      (completedTourEmail !== email && !hasCompletedLobbyTutorial(email)));
   const finishLobbyTutorial = () => {
     if (email) {
       setCompletedTourEmail(email);
       markLobbyTutorialCompleted(email);
     }
-    returnToLobby();
+    onTourEnd();
   };
   const openRooms = () => navigate(reservationPaths.booking);
   // 3D 장면과 따로 로비에 연결해, 장면을 그리지 못해도 채팅은 쓸 수 있다.
@@ -137,7 +156,7 @@ function Lobby() {
   const connection = useLobbyConnection(online);
   // 팝업이나 튜토리얼이 떠 있는 동안에는 로비 이동과 상호작용을 막는다.
   const isLobbyFocused =
-    !showRetry &&
+    !missingCharacter &&
     !showTour &&
     !bookingOpen &&
     location.pathname !== interviewPaths.tutorial;
@@ -213,6 +232,11 @@ function Lobby() {
           />
         }
       >
+        {nearby === 'fallback' && !showRetry && (
+          <Toast role='status' className={styles.sceneError}>
+            3D 로비를 표시할 수 없어요. 면접방 예약은 계속 이용할 수 있어요.
+          </Toast>
+        )}
         {!preview && (
           <>
             <h1 className={visuallyHidden}>{inPowder ? '파우더룸' : '로비'}</h1>
@@ -234,7 +258,9 @@ function Lobby() {
             )}
             {isLobbyFocused &&
               showLobbyPrompts &&
-              nearby !== 'powder' &&
+              (nearby === 'practice' ||
+                nearby === 'fallback' ||
+                (hasTouch && nearby !== 'powder')) &&
               (nearby === 'fallback' || hasTouch ? (
                 <Button
                   className={styles.practiceButton}
@@ -253,44 +279,42 @@ function Lobby() {
                   <InteractionPrompt
                     shortcut={shortcuts.interact}
                     label='면접 연습장'
-                    disabled={nearby !== 'practice'}
                     onClick={openPractice}
                   />
                 </ScreenAnchored>
               ))}
-            {isLobbyFocused &&
-              showLobbyPrompts &&
-              (hasTouch ? nearby === 'powder' : nearby !== 'practice') && (
-                <ScreenAnchored
-                  {...promptPosition('powder', doorAnchor)}
-                  fallbackClassName={styles.hiddenDoor}
-                  inset={{ top: 24, right: 24, bottom: 104, left: 24 }}
-                >
-                  <InteractionPrompt
-                    shortcut={shortcuts.interact}
-                    label='파우더룸'
-                    disabled={nearby !== 'powder'}
-                    onClick={changeRoom}
-                  />
-                </ScreenAnchored>
-              )}
+            {isLobbyFocused && showLobbyPrompts && nearby === 'powder' && (
+              <ScreenAnchored
+                {...promptPosition('powder', doorAnchor)}
+                fallbackClassName={styles.hiddenDoor}
+                inset={{ top: 24, right: 24, bottom: 104, left: 24 }}
+              >
+                <InteractionPrompt
+                  shortcut={shortcuts.interact}
+                  label='파우더룸'
+                  onClick={changeRoom}
+                />
+              </ScreenAnchored>
+            )}
             {showLobbyPrompts &&
-              (showTour || (isLobbyFocused && (!hasTouch || isNearKiosk))) && (
+              (showTour || (isLobbyFocused && isNearKiosk)) && (
                 <KioskPrompt
                   {...promptPosition('kiosk', kioskAnchor)}
                   isNear={isNearKiosk}
                   onUse={openRooms}
                 />
               )}
-            <MemberInterviewFloat
-              key={email ?? 'guest'}
-              booking={nextBooking}
-              now={now}
-              loading={!!email && apiBookings.isPending}
-              failed={apiBookings.isError}
-              retry={() => void apiBookings.refetch()}
-              book={openRooms}
-            />
+            {!missingCharacter && (
+              <MemberInterviewFloat
+                key={email ?? 'guest'}
+                booking={bookings.find(
+                  (booking) => booking.status !== 'ATTENDED',
+                )}
+                now={now}
+                loading={!!email && apiBookings.isPending}
+                book={openRooms}
+              />
+            )}
             {!inPowder && (
               <WorldChatBar
                 className={styles.worldChat}
@@ -302,26 +326,16 @@ function Lobby() {
         )}
       </SpaceShell>
       {showRetry ? (
-        <Dialog isOpen>
-          <Dialog.Header>캐릭터를 불러오지 못했어요</Dialog.Header>
-          <Dialog.Description>
-            회원 정보나 예약 내역을 확인할 수 없어요. 잠시 후 다시 시도해
-            주세요.
-          </Dialog.Description>
-          <Dialog.Footer>
-            <Button
-              variant='dark'
-              size='large'
-              display='block'
-              disabled={failedQueries.some((query) => query.isFetching)}
-              onClick={() => {
-                for (const query of failedQueries) void query.refetch();
-              }}
-            >
-              다시 시도
-            </Button>
-          </Dialog.Footer>
-        </Dialog>
+        <RetryToast
+          message={
+            missingCharacter
+              ? '캐릭터를 불러오지 못했어요.'
+              : '회원 정보나 예약 내역을 확인할 수 없어요.'
+          }
+          onRetry={() =>
+            Promise.all(failedQueries.map((query) => query.refetch()))
+          }
+        />
       ) : (
         showTour && <LobbyTutorial close={finishLobbyTutorial} />
       )}

@@ -21,7 +21,10 @@ export function LoginPage() {
   return (
     <AuthLayout
       title='출입증 확인할게요'
-      description='이메일로 로그인해 주세요.'
+      screen={rejected ? 'loginError' : 'login'}
+      description={
+        rejected ? '이메일로 로그인해 주세요.' : '로그인 정보를 입력해주세요.'
+      }
     >
       <form
         method='post'
@@ -39,7 +42,7 @@ export function LoginPage() {
             name='email'
             type='email'
             autoComplete='username'
-            placeholder='name@email.com'
+            placeholder='이메일을 입력해 주세요'
             pattern={emailPattern.source}
             required
             readOnly={pending}
@@ -49,7 +52,7 @@ export function LoginPage() {
                 !event.target.validity.valid && !!event.target.value,
               )
             }
-            helperText={
+            aria-description={
               invalidEmail ? '이메일 형식을 확인해 주세요.' : undefined
             }
           />
@@ -58,6 +61,7 @@ export function LoginPage() {
             name='password'
             type='password'
             autoComplete='current-password'
+            showPasswordToggle={false}
             placeholder='비밀번호를 입력해 주세요'
             required
             readOnly={pending}
@@ -70,7 +74,7 @@ export function LoginPage() {
           size='large'
           display='block'
         >
-          {pending ? '로그인 중…' : '로그인'}
+          로그인
         </Button>
         {resetNotice && (
           <AuthToast message='비밀번호를 변경했어요. 다시 로그인해 주세요.' />

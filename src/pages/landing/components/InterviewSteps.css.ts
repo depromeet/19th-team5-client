@@ -1,16 +1,23 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { color, space, typography } from '@/styles/token';
 import {
+  accent,
   container,
+  divider,
   mobile,
-  sectionTop,
+  sectionPadding,
   tablet,
   threeColumns,
 } from '../HomePage.css';
 
-export const steps = style([
-  container,
-  { paddingBlock: `${sectionTop} ${space[48]}` },
+export const steps = style([container, { paddingBlock: sectionPadding }]);
+export const duration = style([
+  accent,
+  {
+    display: 'inline-block',
+    width: '2.15em', // 시안의 40px 글자 크기에서 86px
+    marginInlineEnd: space[4],
+  },
 ]);
 export const stepGrid = style([
   threeColumns,
@@ -30,6 +37,12 @@ export const stepTitle = style({
 });
 export const stepDescription = style({
   ...typography.bodyM,
-  marginTop: '6px',
+  marginTop: space[4],
+  lineHeight: '26px',
   color: color.neutral[500],
 });
+// 시안에서 STEP과 제목, 설명의 글자 기준선이 브라우저보다 1px 아래에 있다.
+globalStyle(`${stepGrid} > li > :is(p, h3)`, {
+  '@media': { '(min-width: 1272px)': { translate: '0 1px' } },
+});
+globalStyle(`${stepDescription} ${divider}`, { height: '13px' });

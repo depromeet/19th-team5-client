@@ -1,30 +1,26 @@
-import {
-  IconReviewDelivery,
-  IconReviewExample,
-  IconReviewImprovement,
-} from '@/assets/icons';
+import { Glyph } from '@/components/common/Glyph';
 import { Tag } from '@/components/common/Tag';
 import * as card from './FeatureCard.css';
 import * as styles from './FeedbackIllustration.css';
 
 const keywords = [
-  { label: '구체적인 사례', Icon: IconReviewExample, positive: true, count: 2 },
-  { label: '명확한 전달', Icon: IconReviewDelivery, positive: true, count: 2 },
+  { label: '구체적인 사례', icon: 'example', positive: true, count: 2 },
+  { label: '명확한 전달', icon: 'delivery', positive: true, count: 2 },
   {
     label: '근거가 부족해요',
-    Icon: IconReviewImprovement,
+    icon: 'insufficientEvidence',
     positive: false,
     count: 1,
   },
-];
+] as const;
 
 export function FeedbackIllustration({ label }: { label: string }) {
   return (
     <div className={card.frame} role='img' aria-label={label}>
-      <div className={card.doubleScene} aria-hidden='true'>
+      <div className={card.scene} aria-hidden='true'>
         <p className={styles.title}>면접 결과</p>
         <div className={styles.keywords}>
-          {keywords.map(({ label, Icon, positive, count }, index) => (
+          {keywords.map(({ label, icon, positive, count }, index) => (
             <div key={label} className={styles.keywordMotion[index]}>
               <Tag
                 className={styles.keywordTag}
@@ -33,7 +29,7 @@ export function FeedbackIllustration({ label }: { label: string }) {
                 {positive ? '좋았던 점' : '아쉬운 점'}
               </Tag>
               <span className={positive ? styles.iconBox : styles.iconBoxWeak}>
-                <Icon />
+                <Glyph name={icon} color={positive ? 'gradient' : 'neutral'} />
               </span>
               <p className={styles.keywordName}>{label}</p>
               <p className={styles.keywordNote}>

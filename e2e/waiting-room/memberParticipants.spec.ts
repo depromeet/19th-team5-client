@@ -13,7 +13,7 @@ test('대기실 참가자 목록은 모든 역할을 보여 주고, 상태 배�
 }) => {
   await disableWebGL(page);
   await mockRoomAccess(page);
-  await mockReservationSeats(page, 2, 2);
+  await mockReservationSeats(page, 2, 2, 'INTERVIEWEE', 'RESERVED');
   await installFakeMicrophone(page);
   await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {
     const send = (type: string, payload: object) =>
@@ -98,7 +98,13 @@ for (const [interviewees, interviewers, role] of [
   }) => {
     await disableWebGL(page);
     await mockRoomAccess(page);
-    await mockReservationSeats(page, interviewees, interviewers, role);
+    await mockReservationSeats(
+      page,
+      interviewees,
+      interviewers,
+      role,
+      'RESERVED',
+    );
     await installFakeMicrophone(page);
     let advance: () => void = () => {};
     await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {

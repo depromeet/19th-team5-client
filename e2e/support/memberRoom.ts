@@ -46,6 +46,7 @@ export async function mockReservationSeats(
   interviewees: number,
   interviewers: number,
   role = 'INTERVIEWEE',
+  status: 'ATTENDED' | 'RESERVED' = 'ATTENDED',
 ) {
   await page.route('**/api/v1/reservations', (route) =>
     route.fulfill({
@@ -54,7 +55,7 @@ export async function mockReservationSeats(
           {
             id: 501,
             role,
-            status: 'ATTENDED',
+            status,
             room: {
               id: 31,
               title: '면접',
