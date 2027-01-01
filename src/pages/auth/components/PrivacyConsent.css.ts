@@ -46,7 +46,8 @@ globalStyle(`dialog${dialog}[open]`, { visibility: 'visible' });
 export const brand = style({ ...typography.h3, color: color.neutral[900] });
 export const heading = style({ selectors: { 'h2&': { margin: 0 } } });
 export const content = style({
-  ...typography.bodySStrong,
+  ...typography.bodyS,
+  lineHeight: '22px',
   whiteSpace: 'pre-wrap',
   overflowWrap: 'anywhere',
   overflowY: 'auto',
@@ -54,13 +55,17 @@ export const content = style({
   minHeight: 100,
   padding: '20px 28px 20px 20px',
   borderRadius: radius[12],
-  color: color.neutral[900],
+  color: color.neutral[500],
   background: color.neutral[25],
   scrollbarWidth: 'thin',
   scrollbarColor: `${color.neutral[300]} transparent`,
 });
 
 globalStyle(`${content} :where(p)`, { margin: 0 });
+globalStyle(`${content} :is(strong, th)`, {
+  ...typography.bodySStrong,
+  color: color.neutral[900],
+});
 globalStyle(`${content} > * + *`, { marginTop: space[20] });
 globalStyle(`${content} table`, {
   width: '100%',

@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { color, gradient, radius, space, typography } from '@/styles/token';
 import {
   container,
@@ -15,7 +15,7 @@ export const intro = style([
     gridTemplateColumns: 'minmax(0, 15fr) minmax(0, 14fr)',
     alignItems: 'center',
     gap: space[64],
-    paddingBlock: space[8],
+    paddingBlock: `${space[8]} ${space[32]}`,
     '@media': {
       [tablet]: { gap: space[24] },
       [mobile]: { gridTemplateColumns: '1fr', paddingBlockStart: sectionTop },
@@ -25,8 +25,18 @@ export const intro = style([
 export const roles = style({
   background: gradient.background.lavenderMist,
   paddingBlock: `${space[64]} 60px`,
-  '@media': { [mobile]: { paddingBlock: space[32] } },
+  '@media': {
+    '(min-width: 641px)': {
+      selectors: {
+        '&:has([role="tab"]:last-child[aria-selected="true"])': {
+          paddingBlockEnd: space[64],
+        },
+      },
+    },
+    [mobile]: { paddingBlock: space[32] },
+  },
 });
+globalStyle(`${roles} [role="tab"]`, { minWidth: '100px' });
 export const benefits = style([
   threeColumns,
   {

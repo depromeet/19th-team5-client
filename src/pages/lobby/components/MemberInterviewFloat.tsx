@@ -20,19 +20,10 @@ type Props = {
   booking?: MemberReservation;
   now: number;
   loading: boolean;
-  failed: boolean;
-  retry: () => void;
   book: () => void;
 };
 
-export function MemberInterviewFloat({
-  booking,
-  now,
-  loading,
-  failed,
-  retry,
-  book,
-}: Props) {
+export function MemberInterviewFloat({ booking, now, loading, book }: Props) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const state = booking ? memberBookingState(booking, now) : undefined;
@@ -49,7 +40,7 @@ export function MemberInterviewFloat({
     : 'empty';
   const [lastAction, setLastAction] = useState<string | null>(null);
   const [unread, setUnread] = useState(false);
-  if (!loading && !failed && lastAction !== action) {
+  if (!loading && lastAction !== action) {
     setLastAction(action);
     setUnread(lastAction !== null && !open);
   }
@@ -73,14 +64,9 @@ export function MemberInterviewFloat({
             setOpen(true);
           }}
         />
-      ) : failed || loading ? (
+      ) : loading ? (
         <div className={styles.status}>
-          <p role='status'>
-            {failed
-              ? '예약 일정을 불러오지 못했어요.'
-              : '예약 일정을 확인하고 있어요.'}
-          </p>
-          {failed && <Button onClick={retry}>다시 시도</Button>}
+          <p role='status'>예약 일정을 확인하고 있어요.</p>
           <Button variant='ghost' onClick={() => setOpen(false)}>
             닫기
           </Button>
@@ -104,7 +90,7 @@ export function MemberInterviewFloat({
           summary={
             entry
               ? state?.inProgress
-                ? '면접이 진행 중이에요.'
+                ? '지금 면접방에 입장 가능합니다'
                 : '지금 대기실로 입장 가능합니다'
               : booking.role === 'INTERVIEWER'
                 ? '면접관으로 참여합니다'

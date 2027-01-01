@@ -34,12 +34,16 @@ export function ResumePanel({
   const coverLetterTabId = `${id}-cover-letter`;
   const historyTabId = `${id}-history`;
   const panelId = `${id}-panel`;
-  const hasHistory =
+  const canViewHistory =
     variant === 'interviewer' ||
     candidate.experiences !== undefined ||
     candidate.portfolios !== undefined;
   const [tab, setTab] = useState<'cover-letter' | 'history'>('cover-letter');
-  const isHistory = hasHistory && tab === 'history';
+  const isHistory = canViewHistory && tab === 'history';
+  const hasHistoryContent = !!(
+    candidate.experiences?.length || candidate.portfolios?.length
+  );
+  const empty = isHistory ? !hasHistoryContent : !candidate.resume.length;
 
   return (
     <section
@@ -64,8 +68,8 @@ export function ResumePanel({
           id={historyTabId}
           className={styles.tab}
           selected={isHistory}
-          disabled={!hasHistory}
-          aria-controls={hasHistory ? panelId : undefined}
+          disabled={!canViewHistory}
+          aria-controls={canViewHistory ? panelId : undefined}
           onClick={() => {
             setTab('history');
             onTabChange?.(true);
@@ -90,23 +94,38 @@ export function ResumePanel({
         </div>
         <hr className={styles.divider} />
         <div className={styles.content}>
-          {isHistory ? (
-            <History
-              candidate={candidate}
-              preview={variant !== 'default'}
-              isOwn={variant === 'interviewee'}
-            />
-          ) : candidate.resume.length === 0 ? (
+          {empty ? (
             <div className={styles.empty}>
-              <strong>
-                {variant === 'interviewee'
-                  ? '등록한 자기소개서가 없어요'
-                  : `${candidate.label}가 자기소개서를 등록하지 않았어요`}
-              </strong>
-              {variant !== 'interviewee' && (
-                <p>공통 질문을 바탕으로 질문을 작성해주세요.</p>
+              {(isHistory || variant === 'interviewer') && (
+                <span className={styles.emptyIcon} aria-hidden='true'>
+                  <IconPaperclipLine size={24} />
+                </span>
+              )}
+              {variant === 'interviewee' ? (
+                <strong>
+                  {isHistory
+                    ? '등록한 이력 · 포트폴리오가 없어요'
+                    : '등록한 자기소개서가 없어요'}
+                </strong>
+              ) : (
+                <>
+                  <strong>
+                    {candidate.label}님이{' '}
+                    {isHistory ? '이력서, 포트폴리오를' : '자기소개서를'}{' '}
+                    등록하지 않았어요
+                  </strong>
+                  <p>
+                    {candidate.resume.length
+                      ? '자소서를 바탕으로 질문을 작성해주세요.'
+                      : hasHistoryContent
+                        ? '이력 · 포트폴리오를 바탕으로 질문을 작성해주세요.'
+                        : '공통 질문 위주로 준비해주세요.'}
+                  </p>
+                </>
               )}
             </div>
+          ) : isHistory ? (
+            <History candidate={candidate} preview={variant !== 'default'} />
           ) : (
             <dl className={styles.answers}>
               {candidate.resume.map(({ question, answer }, index) => (
@@ -123,7 +142,7 @@ export function ResumePanel({
           )}
         </div>
       </div>
-      {footer}
+      {!empty && footer}
     </section>
   );
 }
@@ -131,11 +150,9 @@ export function ResumePanel({
 function History({
   candidate,
   preview,
-  isOwn,
 }: {
   candidate: Candidate;
   preview: boolean;
-  isOwn: boolean;
 }) {
   const experiences = candidate.experiences ?? [];
   // 타인의 서류에는 파일 ID가 없다. 같은 이름의 파일을 구분하고 갱신된 임시 주소를 사용한다.
@@ -148,20 +165,6 @@ function History({
   }));
   const [openedKey, setOpenedKey] = useState<string>();
   const openedFile = portfolios.find(({ key }) => key === openedKey)?.file;
-  if (experiences.length === 0 && portfolios.length === 0)
-    return (
-      <div className={styles.empty}>
-        <span className={styles.emptyIcon} aria-hidden='true'>
-          <IconPaperclipLine size={24} />
-        </span>
-        <strong>
-          {isOwn
-            ? '등록한 이력 · 포트폴리오가 없어요'
-            : `${candidate.label}가 이력서,포트폴리오를 등록하지 않았어요`}
-        </strong>
-        {!isOwn && <p>자소서를 바탕으로 질문을 작성해주세요.</p>}
-      </div>
-    );
   return (
     <div className={styles.answers}>
       <section className={styles.answer}>

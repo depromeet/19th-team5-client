@@ -2,7 +2,7 @@ import { Chip } from '@/components/common/Chip';
 import * as pageStyles from '../HomePage.css';
 import * as styles from './DebriefIllustration.css';
 
-const answerLineWidths = ['100%', '89%', '71%'];
+const answerLineWidths = [224, 200, 160];
 
 export function DebriefIllustration({ label }: { label: string }) {
   return (

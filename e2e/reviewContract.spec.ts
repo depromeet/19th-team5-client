@@ -27,6 +27,9 @@ test('Member retries pending results and reads room evaluation status', async ({
       },
     }),
   );
+  await page.route('**/api/v1/reservations', (route) =>
+    route.fulfill({ json: { items: [] } }),
+  );
   let ready = false;
   await page.route('**/api/v1/reservations/112/result', (route) =>
     ready

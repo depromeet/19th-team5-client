@@ -9,25 +9,25 @@ const steps = [
   {
     Illustration: BookingIllustration,
     alt: '오전 10시 인성면접 A룸 예약 상세보기 예시',
-    title: '시간 맞춰 예약',
-    description: '매일 오전 8시, 오늘의 면접방이 열려요',
+    title: '원하는 시간에 예약',
+    description: '매일 자정, 오늘의 면접방 9개가 새로 열려요.',
   },
   {
     Illustration: WaitingRoomIllustration,
     alt: '아바타 네 명이 모두 준비를 마친 대기실 예시',
-    title: '아바타로 입장',
-    description: '30분간 실제 사람들과 면접 연습해요',
+    title: '아바타로 면접장 입잔',
+    description: '최대 30분간 실제 사람들과 면접을 연습해요.',
   },
   {
     Illustration: DebriefIllustration,
     alt: '공통 질문과 받은 키워드, 내 답변이 함께 있는 복기 화면 예시',
-    title: '가볍게 돌아보기',
+    title: '나의 면접스킬 돌아보기',
     description: (
       <>
         질문
         <span className={pageStyles.divider} />내 답변
         <span className={pageStyles.divider} />
-        키워드가 남아요
+        면접 키워드를 통해 회고해요.
       </>
     ),
   },
@@ -39,7 +39,7 @@ export function InterviewSteps() {
   return (
     <section ref={sectionRef} className={styles.steps}>
       <h2 className={pageStyles.title}>
-        <span className={pageStyles.accent}>30분</span>만 투자하고 면접 준비 끝!
+        <span className={styles.duration}>30분</span>만 투자하고 면접 준비 끝!
       </h2>
       <ol className={styles.stepGrid}>
         {steps.map(({ Illustration, ...step }, index) => (

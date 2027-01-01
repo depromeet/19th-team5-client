@@ -1,5 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import * as gnb from '@/components/common/GNB.css';
+import { multiline } from '@/components/common/Toast.css';
 import { color, gradient, radius, space, typography } from '@/styles/token';
 
 /** HUD 위치는 Figma(1920×1080, GNB 80px 아래 기준) 값을 따른다. */
@@ -59,17 +60,15 @@ export const status = style({
   background: 'white',
   borderRadius: 16,
 });
-export const sceneError = style({
-  position: 'absolute',
-  left: 16,
-  top: 16,
-  maxWidth: 'min(360px, 85vw)',
-  background: 'white',
-  borderRadius: 12,
-  padding: 12,
-  color: color.neutral[700],
-  '@media': { [mobile]: { top: space[64] } },
-});
+export const sceneError = style([
+  multiline,
+  {
+    position: 'absolute',
+    left: space[16],
+    top: space[16],
+    '@media': { [mobile]: { top: space[64] } },
+  },
+]);
 
 export const memberHeader = style({ color: color.neutral[900] });
 globalStyle(`${memberHeader} ${gnb.ticket}`, {

@@ -253,7 +253,7 @@ export function MemberWrittenQuestions({
           ) : (
             <p role='status'>
               {data
-                ? '아직 대기실에서 확인할 면접자 서류가 없어요.'
+                ? '아직 질문을 작성할 면접자가 없어요.'
                 : '작성한 질문지를 불러오고 있어요.'}
             </p>
           )}

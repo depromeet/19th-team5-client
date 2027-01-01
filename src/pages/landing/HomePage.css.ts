@@ -12,6 +12,7 @@ const sectionSpace = 'clamp(64px, 10vw, 120px)';
 export const sectionPadding = `${sectionTop} ${sectionSpace}`;
 
 export const page = style({
+  WebkitFontSmoothing: 'antialiased',
   color: color.neutral[900],
   background: color.neutral[0],
   wordBreak: 'keep-all',
@@ -77,26 +78,27 @@ export const threeColumns = style({
 export const divider = style({
   display: 'inline-block',
   width: 1,
-  height: '0.7em',
+  height: '11px',
+  verticalAlign: 'middle',
   background: 'currentColor',
   marginInline: space[8],
 });
 
-// Figma CTA 프레임 높이(402px)에 맞춘다.
+// CTA는 상단 여백 120px을 포함해 높이 378px이다.
 export const lastInvitation = style({
-  minHeight: '402px',
+  minHeight: '378px',
   display: 'flex',
   flexDirection: 'column',
-  justifyContent: 'center',
   alignItems: 'center',
   textAlign: 'center',
-  padding: `${space[64]} ${gutter}`,
+  padding: `${sectionTop} ${gutter} ${space[64]}`,
   color: color.neutral[0],
   background: color.neutral[900],
 });
 export const invitationDescription = style({
   ...typography.bodyM,
-  marginTop: '6px',
+  marginTop: space[8],
+  lineHeight: '26px',
   color: color.neutral[400],
   textWrap: 'balance',
   '@media': {
@@ -104,14 +106,17 @@ export const invitationDescription = style({
   },
 });
 globalStyle(`${invitationDescription} ${divider}`, {
-  height: '11px',
   '@media': { [mobile]: { display: 'block', height: 0 } },
+});
+// Pretendard 16px / 26px 본문의 기준선을 피그마의 데스크톱 프레임에 맞춘다.
+globalStyle(`${description}, ${invitationDescription}`, {
+  '@media': { '(min-width: 1272px)': { translate: '0 1px' } },
 });
 export const invitationLink = style([
   button({ size: 'large' }),
   {
     selectors: {
-      'a&': { marginTop: space[24], paddingInline: space[48] },
+      'a&': { marginTop: space[24], width: '183px', paddingInline: space[48] },
     },
   },
 ]);

@@ -1,3 +1,3 @@
-// 진행 방식 일러스트는 Figma 카드(795×640 @2x) 크기로 배치한다.
-export const stageWidth = 397.5;
+// Figma의 1224px 행을 간격 16px으로 삼등분한다.
+export const stageWidth = (1224 - 16 * 2) / 3;
 export const stageHeight = 320;

@@ -26,8 +26,8 @@ type InterviewSnapshot = {
     text: string;
     askTime?: string;
   };
-  /** 지금 단계가 시작된 시각(이 기기 시계 기준 ms) */
-  startedAt: number | null;
+  /** 착석 시작 시각을 면접 중에도 유지한다. 면접 진행 중 처음 접속하면 null이다. */
+  seatingStartedAt: number | null;
   /** 지금 단계가 끝나는 시각(이 기기 시계 기준 ms) */
   endsAt: number | null;
   /** 착석 시간 1분이 지나 아직 앉지 않은 면접자를 서버가 앉혔는지 */
@@ -170,7 +170,12 @@ export function roomSnapshot(
           stage,
           seatedParticipantIds: seatedParticipantIds ?? [],
           currentQuestion: question,
-          startedAt: toLocalTime(stageStartTime),
+          seatingStartedAt:
+            stage === 'SEATING'
+              ? toLocalTime(stageStartTime)
+              : stage === 'INTERVIEWING'
+                ? (room.interview?.seatingStartedAt ?? null)
+                : null,
           endsAt: toLocalTime(stageEndTime),
           autoSeated: autoSeated === true,
           cancelReason:

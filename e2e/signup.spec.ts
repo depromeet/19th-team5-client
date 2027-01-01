@@ -18,17 +18,19 @@ test('가입 정보를 검증한 뒤 아바타로 이동하고 뒤로 가면 가
   await verifyEmail(page, 'tester@example.com');
   const password = page.getByPlaceholder('8~64자, 영문과 숫자 포함');
   await password.fill('short');
-  await page.getByPlaceholder('비밀번호를 다시 입력해 주세요').fill('short');
+  await page
+    .getByPlaceholder('비밀번호를 한 번 더 입력해 주세요')
+    .fill('short');
   const next = page.getByRole('button', { name: '다음' });
   await expect(next).toBeDisabled();
   await expect(password).toHaveAttribute('aria-invalid', 'true');
   await password.fill('Example123');
   await page.getByRole('checkbox').check();
   await expect(next).toBeDisabled();
-  await expect(page.getByText('비밀번호가 서로 달라요')).toBeVisible();
+  await expect(page.getByText('비밀번호가 일치하지 않아요')).toBeVisible();
 
   await page
-    .getByPlaceholder('비밀번호를 다시 입력해 주세요')
+    .getByPlaceholder('비밀번호를 한 번 더 입력해 주세요')
     .fill('Example123');
   await page.getByRole('checkbox').uncheck();
   await expect(next).toBeDisabled();
@@ -83,11 +85,16 @@ test('닉네임은 공백 포함 6자까지 허용하고 아바타를 선택해�
   await page.getByRole('button', { name: '이력서 작성하기' }).click();
   await expect(page).toHaveURL('/signup/resume');
   await expect(page.getByRole('textbox', { name: '경험 제목' })).toBeVisible();
+  await page.getByRole('textbox', { name: '경험 제목' }).click();
   await page.goBack();
   const leave = page.getByRole('dialog', { name: '여기까지만 작성할까요?' });
   await expect(leave).toBeVisible();
   await leave.getByRole('button', { name: '확인' }).click();
   await expect(page).toHaveURL('/signup/resume-guide');
+  // 뒤로가기는 예약 조회가 끝나기 전에 주소부터 바뀐다.
+  await expect(
+    page.getByRole('button', { name: '이력서 작성하기' }),
+  ).toBeVisible();
   await page.goBack();
   await expect(nickname).toHaveValue('차분한 수달');
   await expect(page.getByRole('radio', { name: '남자 아바타' })).toBeChecked();
@@ -161,11 +168,15 @@ test('가입 정보가 없는 직접 접근을 처리하고 모바일에서 랜�
   await expect(
     page.getByRole('heading', { name: '경험을 쓸수록 질문이 날카로워져요' }),
   ).toBeVisible();
+  await page.getByRole('textbox', { name: '경험 제목' }).click();
   await page.goBack();
   const leave = page.getByRole('dialog', { name: '여기까지만 작성할까요?' });
   await expect(leave).toBeVisible();
   await leave.getByRole('button', { name: '확인' }).click();
   await expect(page).toHaveURL('/signup/resume-guide');
+  await expect(
+    page.getByRole('button', { name: '이력서 작성하기' }),
+  ).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('radio', { name: '여자 아바타' })).toBeChecked();
   await expect(rotate).toBeVisible();

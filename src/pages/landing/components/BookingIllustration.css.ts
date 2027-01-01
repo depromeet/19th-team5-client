@@ -1,5 +1,6 @@
 import { style } from '@vanilla-extract/css';
-import { color, radius, space, typography } from '@/styles/token';
+import { color, gradient, radius, space, typography } from '@/styles/token';
+import { softBackground } from '../HomePage.css';
 import {
   ease,
   playWhenVisible,
@@ -11,26 +12,38 @@ import { stageHeight, stageWidth } from './stepStage';
 
 export const frame = style([
   stageFrame(stageWidth, stageHeight),
-  { borderRadius: radius[24], background: color.neutral[100] },
+  { borderRadius: radius[24], background: color.neutral[25] },
 ]);
-export const scene = style(stage(stageWidth, stageHeight));
+export const scene = style([
+  stage(stageWidth, stageHeight),
+  {
+    '::after': {
+      content: '""',
+      position: 'absolute',
+      inset: '0 0 0 333px',
+      background: `linear-gradient(to right, ${color.neutral[100]}00 12.31%, ${color.neutral[25]})`,
+      opacity: 0.61,
+    },
+  },
+]);
 
-export const card = style({
-  position: 'absolute',
-  top: '53px',
-  left: '53px',
-  width: '360px',
-  height: '214px',
-  padding: `${space[24]} ${space[16]} 0 ${space[24]}`,
-  borderRadius: radius[12],
-  background: `linear-gradient(135deg, ${color.sky[50]}, ${color.periwinkle[50]})`,
-  // 카드 오른쪽은 무대 밖으로 이어지며 흐려진다.
-  maskImage: 'linear-gradient(to right, #000 72%, transparent 98%)',
-});
+export const card = style([
+  softBackground,
+  {
+    position: 'absolute',
+    top: '53px',
+    left: '53px',
+    width: `${stageWidth - 24}px`,
+    height: '214px',
+    padding: space[24],
+    border: `1px solid ${color.neutral[25]}`,
+    borderRadius: radius[16],
+  },
+]);
 export const time = style({
   ...typography.h2,
   width: 'fit-content',
-  backgroundImage: `linear-gradient(to right, ${color.neutral[900]}, ${color.primary[700]})`,
+  backgroundImage: gradient.surface.deepInk,
   backgroundClip: 'text',
   color: 'transparent',
 });
@@ -41,23 +54,29 @@ export const room = style({
   marginTop: space[12],
 });
 export const roomName = style({ ...typography.h3 });
-export const seats = style({ ...typography.bodyS, color: color.neutral[500] });
-export const seatsLeft = style({
+export const seats = style({
   ...typography.bodySStrong,
-  marginInlineStart: space[8],
-  color: color.primary[400],
+  color: color.neutral[500],
 });
-export const seatsTotal = style({ color: color.neutral[300] });
+export const seatsLeft = style({
+  marginInlineStart: space[8],
+  color: color.primary[500],
+});
+export const seatsTotal = style({
+  ...typography.bodyS,
+  lineHeight: '22px',
+  color: color.neutral[300],
+});
 
 export const actions = style({
   position: 'relative',
   height: '56px',
-  marginTop: space[12],
+  marginTop: space[20],
 });
 
 // Figma Button: 커서가 누르면 살짝 눌렸다가 사라진다.
 export const bookButton = style([
-  { position: 'absolute', inset: 0 },
+  { position: 'absolute', inset: 0, opacity: 0 },
   playWhenVisible(
     track(
       [0, 0.2417, 0.275, 0.8833, 0.9333, 1],
@@ -77,10 +96,8 @@ export const bookedButton = style([
   {
     position: 'absolute',
     inset: 0,
-    opacity: 0,
     selectors: {
       'button&': {
-        border: `1px solid ${color.neutral[200]}`,
         background: color.neutral[100],
         color: color.neutral[500],
       },
@@ -105,13 +122,12 @@ const cursorPath = [0, 0.0667, 0.2, 0.9832, 0.9833, 1];
 export const cursor = style([
   {
     position: 'absolute',
-    top: '221px',
-    left: '261px',
+    top: '220px',
+    left: '262px',
     width: '22px',
     height: '26px',
     color: color.neutral[900],
-    opacity: 0,
-    filter: `drop-shadow(0 1px 2px ${color.neutral[900]}40)`,
+    filter: 'drop-shadow(0 2px 6px rgba(0, 0, 0, 0.2))',
   },
   playWhenVisible(
     track(

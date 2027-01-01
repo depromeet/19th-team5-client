@@ -35,9 +35,10 @@ export function TutorialPage() {
 function Tutorial({ owner }: { owner: TutorialOwner }) {
   const navigate = useNavigate();
   const { state } = useLocation();
-  const { stage, setStage } = useOutletContext<{
+  const { stage, setStage, requestLobbyTour } = useOutletContext<{
     stage: TutorialStage;
     setStage: (stage: TutorialStage) => void;
+    requestLobbyTour: () => void;
   }>();
   const [completed, setCompleted] = useState(() => readCompletedRole(owner));
   function updateProgress(role: InterviewRole | null) {
@@ -62,11 +63,10 @@ function Tutorial({ owner }: { owner: TutorialOwner }) {
     setStage('hub');
   };
   function exit() {
+    if (!state?.fromPracticeRoom) requestLobbyTour();
     navigate(interviewPaths.lobbyHome, {
       replace: true,
-      state: state?.fromPracticeRoom
-        ? { fromPracticeRoom: true }
-        : { lobbyTutorial: true },
+      state: state?.fromPracticeRoom ? { fromPracticeRoom: true } : null,
     });
   }
   // 진행 바의 건너뛰기는 연습 화면 위에 확인 창을 띄우고, 계속하면 하던 단계로 돌아간다.

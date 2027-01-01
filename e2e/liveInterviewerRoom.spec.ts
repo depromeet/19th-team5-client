@@ -247,7 +247,7 @@ test('참가자 목록은 면접자, 면접관 순서로 두고 나는 내 역�
   ]);
 });
 
-test('면접 시작 후 15분 전에 나가기를 누르면 종료를 확인하고, 종료하면 면접을 끝낸다', async ({
+test('면접 시작 후 15분 전에는 취소 경고를 보여 주고 정상 종료를 차단한다', async ({
   page,
 }) => {
   const { sentOf } = await enterInterview(page, { remainingMs: 20 * 60_000 });
@@ -261,9 +261,12 @@ test('면접 시작 후 15분 전에 나가기를 누르면 종료를 확인하�
     name: '면접 시작 후 15분이 지나지 않았어요',
   });
   await expect(dialog).toContainText(
-    '모든 참가자의 면접이 끝나고 피드백을 작성합니다.',
+    '지금 종료하면 면접 취소로 처리돼요.면접권은 돌아오지 않고 경고가 1회 쌓여요.',
   );
-  await expect(dialog).not.toContainText(/취소로 처리|면접권|경고/);
+  const finish = dialog.getByRole('button', { name: '종료하기' });
+  await expect(finish).toBeDisabled();
+  await finish.press('Enter');
+  await expect(dialog).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   expect(sentOf('interview.advanceStage')).toEqual([]);
@@ -271,14 +274,7 @@ test('면접 시작 후 15분 전에 나가기를 누르면 종료를 확인하�
   await dialog.getByRole('button', { name: '계속 진행하기' }).click();
   await expect(dialog).toHaveCount(0);
   expect(sentOf('interview.advanceStage')).toEqual([]);
-  await exit.click();
-  await dialog.getByRole('button', { name: '종료하기' }).click();
-  await expect
-    .poll(() => sentOf('interview.advanceStage').map((m) => m.payload))
-    .toEqual([{ expectedStage: 'INTERVIEWING' }]);
-  await expect(
-    page.getByRole('dialog', { name: '수고했어요, 면접 끝!' }),
-  ).toBeVisible();
+  await expect(exit).toBeVisible();
 });
 
 test('면접 시작 후 15분이 지나면 일반 종료 확인창을 띄운다', async ({
@@ -326,11 +322,11 @@ test('정규방 종료 카드는 당일 마감과 면접권 안내를 보이고 
   ).toHaveAttribute('href', '/write-review?roomId=31');
 });
 
-test('자유방은 15분 전이어도 일반 종료 확인창을 띄우고 종료 카드에 면접권 안내를 두지 않는다', async ({
+test('자유방은 15분이 지나면 정상 종료할 수 있고 종료 카드에 면접권 안내를 두지 않는다', async ({
   page,
 }) => {
   const { sentOf } = await enterInterview(page, {
-    remainingMs: 25 * 60_000,
+    remainingMs: 14 * 60_000,
     reservations: [onDemandReservation],
   });
   await page.getByRole('button', { name: '면접 종료하기' }).click();
@@ -344,4 +340,52 @@ test('자유방은 15분 전이어도 일반 종료 확인창을 띄우고 종�
     '면접 당일 23:59까지 마이페이지에서 피드백을 이어서 작성할 수 있어요.',
   );
   await expect(end).not.toContainText('면접권');
+});
+
+test('자유방에서 14분 59초와 15분 정각에 정상 종료 가능 여부가 바뀐다', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date());
+  const { stage, sentOf } = await enterInterview(page, {
+    remainingMs: 18 * 60000,
+    reservations: [onDemandReservation],
+  });
+  const now = Date.now();
+  const elapsed = (seconds: number) =>
+    stage('INTERVIEWING', {
+      serverTime: new Date(now).toISOString(),
+      stageEndTime: new Date(now + (1800 - seconds) * 1000).toISOString(),
+    });
+  await page.getByRole('button', { name: '면접 종료하기' }).click();
+  const early = page.getByRole('dialog', {
+    name: '면접 시작 후 15분이 지나지 않았어요',
+  });
+  await expect(early).toContainText('지금 종료하면 면접 취소로 처리돼요.');
+  elapsed(899);
+  await expect(early.getByRole('button', { name: '종료하기' })).toBeDisabled();
+  expect(sentOf('interview.advanceStage')).toHaveLength(0);
+  elapsed(900);
+  await page
+    .getByRole('dialog', { name: '면접을 종료할까요?' })
+    .getByRole('button', { name: '예', exact: true })
+    .click();
+  await expect.poll(() => sentOf('interview.advanceStage')).toHaveLength(1);
+});
+
+test('개발용 16분 방도 착석부터 15분이 지나기 전에는 정상 종료할 수 없다', async ({
+  page,
+}) => {
+  const { stage } = await enterInterview(page, { remainingMs: 4 * 60000 });
+  const now = Date.now();
+  stage('SEATING', {
+    stageStartTime: new Date(now - 12 * 60000).toISOString(),
+  });
+  await expect(page.getByRole('heading', { name: '착석' })).toBeAttached();
+  stage('INTERVIEWING');
+  await page.getByRole('button', { name: '면접 종료하기' }).click();
+  await expect(
+    page
+      .getByRole('dialog', { name: '면접 시작 후 15분이 지나지 않았어요' })
+      .getByRole('button', { name: '종료하기' }),
+  ).toBeDisabled();
 });
