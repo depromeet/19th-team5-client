@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router';
 import {
   confirmEmailCode,
   type Purpose,
@@ -27,6 +28,7 @@ export function EmailVerification({
   onVerified: (value: Verification | null) => void;
 }) {
   const signup = purpose === 'SIGNUP';
+  const { state } = useLocation();
   const [email, setEmail] = useState('');
   const [valid, setValid] = useState(false);
   const [sentAt, setSentAt] = useState<number>();
@@ -39,6 +41,7 @@ export function EmailVerification({
   const active = useRef<AbortController | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const sent = sentAt !== undefined;
+  const showCode = sent || (signup && limited);
   const now = useNow(sent && !limited);
   const elapsed = sent ? secondsBetween(sentAt, now) : 0;
   const remaining = Math.max(0, ttl - elapsed);
@@ -155,8 +158,11 @@ export function EmailVerification({
   }
 
   const invalid = email.length > 0 && !valid;
+  const invalidEmailMessage = '이메일 형식을 확인해 주세요.';
   const emailHelp = invalid
-    ? '이메일 형식을 확인해 주세요.'
+    ? signup
+      ? undefined
+      : invalidEmailMessage
     : emailError ||
       (sent ? (
         <span className={styles.sent}>
@@ -189,8 +195,15 @@ export function EmailVerification({
       <span className={styles.delayed}>
         메일이 오지 않았나요? 스팸함을 확인해 주세요.
         <br />
-        이미 가입한 이메일이라면 <strong>로그인</strong>이나{' '}
-        <strong>비밀번호 찾기</strong>를 이용해 주세요.
+        이미 가입한 이메일이라면{' '}
+        <Link to='/login' state={state}>
+          로그인
+        </Link>
+        이나{' '}
+        <Link to='/forgot-password' state={state}>
+          비밀번호 찾기
+        </Link>
+        를 이용해 주세요.
       </span>
     ) : (
       <>
@@ -215,6 +228,7 @@ export function EmailVerification({
           pattern={emailPattern.source}
           readOnly={!!verification || busy}
           error={invalid || (!!emailError && !(signup && limited))}
+          aria-description={signup && invalid ? invalidEmailMessage : undefined}
           helperText={
             signup && limited ? (
               <span className={styles.expired}>{emailHelp}</span>
@@ -241,15 +255,15 @@ export function EmailVerification({
           <Button
             className={styles.action}
             size='small'
-            variant={sent ? 'outline' : 'dark'}
+            variant={showCode ? 'outline' : 'dark'}
             disabled={!canSend}
             onClick={send}
           >
-            {verification ? '인증 완료' : sent ? '재전송' : '인증하기'}
+            {verification ? '인증 완료' : showCode ? '재전송' : '인증하기'}
           </Button>
         </div>
       </div>
-      {sent && (
+      {showCode && (
         <div className={styles.field}>
           <TextField
             ref={input}

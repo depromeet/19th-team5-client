@@ -64,6 +64,54 @@ test('6자리 확인, 5회 오류, 재전송 대기와 5분 만료를 처리한�
   await expect(send).toBeEnabled();
 });
 
+for (const [name, path] of [
+  ['로그인', '/login'],
+  ['비밀번호 찾기', '/forgot-password'],
+]) {
+  test(`인증 메일 미수신 안내에서 ${name} 화면으로 이동한다`, async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.goto('/signup');
+    const main = page.getByRole('main');
+    const link = main.getByRole('link', { name, exact: true });
+    await main
+      .getByRole('textbox', { name: '이메일' })
+      .fill('mail@example.com');
+    await main.getByRole('button', { name: '인증하기' }).click();
+    await expect(main.getByRole('timer')).toBeVisible();
+    await page.clock.fastForward(61000);
+    await expect(main.getByRole('button', { name: '재전송' })).toBeEnabled();
+    await expect(link).toHaveCount(0);
+    await page.clock.fastForward(60000);
+    await link.click();
+    await expect(page).toHaveURL(path);
+  });
+}
+
+test('첫 요청에서 하루 한도를 초과해도 재전송과 확인이 잠긴다', async ({
+  page,
+}) => {
+  await page.route('**/api/v1/auth/email-verifications', (route) =>
+    route.fulfill({ status: 429, json: { code: 'EMAIL_CODE_DAILY_LIMIT' } }),
+  );
+  await page.goto('/signup');
+  const email = page.getByRole('textbox', { name: '이메일' });
+  await email.fill('limited@example.com');
+  await page.getByRole('button', { name: '인증하기' }).click();
+  await expect(page.getByRole('button', { name: '재전송' })).toBeDisabled();
+  const code = page.getByRole('textbox', { name: '인증번호' });
+  await expect(code).toHaveAttribute('readonly', '');
+  await expect(code).toHaveAccessibleDescription(
+    '인증번호를 받을 수 없어 인증을 진행할 수 없어요',
+  );
+  await expect(page.getByRole('timer')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '확인' })).toBeDisabled();
+  await email.fill('other@example.com');
+  await expect(code).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '인증하기' })).toBeEnabled();
+});
+
 test('약관 확인 전 취소하면 동의가 반영되지 않고 확인 후에만 가입할 수 있다', async ({
   page,
 }) => {

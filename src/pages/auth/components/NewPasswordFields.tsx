@@ -38,11 +38,12 @@ export function NewPasswordFields({ purpose }: { purpose: Purpose }) {
         name='password'
         autoComplete='new-password'
         placeholder={passwordHint}
-        title={passwordHint}
+        title={signup ? undefined : passwordHint}
+        aria-description={signup ? passwordHint : undefined}
         pattern={passwordPattern.source}
         required
         error={passwordInvalid}
-        helperText={passwordInvalid ? passwordHint : undefined}
+        helperText={!signup && passwordInvalid ? passwordHint : undefined}
         onBlur={showPasswordError}
         onInvalid={showPasswordError}
         onChange={(event) => {

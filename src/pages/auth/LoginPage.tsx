@@ -52,7 +52,7 @@ export function LoginPage() {
                 !event.target.validity.valid && !!event.target.value,
               )
             }
-            helperText={
+            aria-description={
               invalidEmail ? '이메일 형식을 확인해 주세요.' : undefined
             }
           />
@@ -74,7 +74,7 @@ export function LoginPage() {
           size='large'
           display='block'
         >
-          {pending ? '로그인 중…' : '로그인'}
+          로그인
         </Button>
         {resetNotice && (
           <AuthToast message='비밀번호를 변경했어요. 다시 로그인해 주세요.' />

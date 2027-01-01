@@ -117,13 +117,7 @@ export function VerifiedPasswordForm({ purpose }: { purpose: Purpose }) {
         variant='dark'
         disabled={pending || !ready}
       >
-        {signup
-          ? pending
-            ? '가입 중…'
-            : '다음'
-          : pending
-            ? '변경 중…'
-            : '비밀번호 바꾸기'}
+        {signup ? '다음' : pending ? '변경 중…' : '비밀번호 바꾸기'}
       </Button>
       {showVerifiedNotice && (
         <AuthToast
