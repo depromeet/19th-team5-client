@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { color, radius, space, typography } from '@/styles/token';
+import { color, space, typography } from '@/styles/token';
 
 export const countDown = style({
   display: 'inline-flex',
@@ -10,21 +10,23 @@ export const countDown = style({
 
 export const circle = style({
   ...typography.display,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
+  position: 'relative',
+  display: 'grid',
+  placeItems: 'center',
   width: '180px',
   height: '180px',
-  borderRadius: radius.full,
-  background: color.neutral[0],
-  color: color.neutral[900],
+  color: color.neutral[0],
   filter: 'drop-shadow(0 20px 28px rgba(18, 23, 28, 0.16))',
-  fontVariantNumeric: 'tabular-nums',
-  transition: 'background-color 0.3s ease, color 0.3s ease',
-  selectors: {
-    '&[data-last="true"]': {
-      background: color.danger[500],
-      color: color.neutral[0],
+});
+
+export const digit = style({
+  position: 'absolute',
+  inset: 0,
+  opacity: 0,
+  selectors: { '&[data-active=true]': { opacity: 1 } },
+  '@media': {
+    '(prefers-reduced-motion: no-preference)': {
+      transition: 'opacity 150ms ease-out',
     },
   },
 });

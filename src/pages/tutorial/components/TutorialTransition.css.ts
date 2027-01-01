@@ -40,7 +40,9 @@ export const content = style({
       },
     },
     '(prefers-reduced-motion: no-preference)': {
-      animation: `${fade} 1500ms ease-in-out`,
+      selectors: {
+        '&[data-timed=true]': { animation: `${fade} 1500ms ease-in-out` },
+      },
     },
   },
 });

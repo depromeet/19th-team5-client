@@ -12,6 +12,12 @@ export const scene = style({
   zIndex: 0,
 });
 
+export const loading = style({
+  position: 'absolute',
+  inset: 0,
+  zIndex: 2,
+});
+
 export const participants = style({
   position: 'absolute',
   top: '34px',

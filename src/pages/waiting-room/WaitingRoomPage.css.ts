@@ -45,7 +45,8 @@ export const startCountdown = style({
   inset: 0,
   display: 'grid',
   placeItems: 'center',
-  background: 'rgb(18 23 28 / 40%)',
+  background: color.neutral[900],
+  paddingBottom: space[8],
 });
 
 export const dock = style({

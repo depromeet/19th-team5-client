@@ -95,7 +95,6 @@ export function WaitingRoomSpace({
     <InteractionPrompt
       shortcut={shortcuts.interact}
       label='김대리에게 말 걸기'
-      disabled={!canTalkToNpc}
       onClick={openNpc}
     />
   );
@@ -139,14 +138,17 @@ export function WaitingRoomSpace({
           capacity={capacity}
         />
       )}
-      <RoomStatus
-        className={styles.status}
-        title={title}
-        remainingSeconds={remainingSeconds}
-      />
+      {!countdown && (
+        <RoomStatus
+          className={styles.status}
+          title={title}
+          remainingSeconds={remainingSeconds}
+        />
+      )}
       {/* 넓은 화면은 김대리 머리 위, 좁은 화면은 참가자 목록 아래에 안내한다.
             가까이 가야 누를 수 있고 면접관 대기실에는 김대리가 없다. */}
       {isRoomFocused &&
+        canTalkToNpc &&
         !isInterviewer &&
         (compactRoom ? (
           <div className={styles.npcPrompt}>{npcPrompt}</div>

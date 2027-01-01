@@ -1,0 +1,17 @@
+<svg width="180" height="180" viewBox="40 40 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+<circle cx="130" cy="130" r="90" fill="white"/>
+<path d="M115.5 111C118.5 105.5 124 103 130 103C139 103 145 108.5 145 115.5C145 123 138 128 129 128C139 128 147 133.5 147 142.5C147 151 139.5 157 130 157C123 157 117 154 114 149" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" stroke="url(#digit)"/>
+<path d="M130.301 48C152.048 48 172.905 56.6393 188.283 72.0172C203.661 87.3952 212.301 108.252 212.301 130C212.301 151.748 203.661 172.605 188.283 187.983C172.905 203.361 152.048 212 130.301 212C108.553 212.08 87.6642 203.517 72.2299 188.195C56.7957 172.873 48.0801 152.048 48.0005 130.3C47.921 108.552 56.4839 87.6636 71.8057 72.2294C87.1274 56.7951 107.953 48.0796 129.701 48" stroke-width="5" stroke-linecap="round" stroke="url(#ring)"/>
+<defs>
+<linearGradient id="digit" x1="128.548" y1="103.383" x2="138.758" y2="155.378" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#8E7CF0"/>
+<stop offset="0.5" stop-color="#6A56E6"/>
+<stop offset="1" stop-color="#5743D1"/>
+</linearGradient>
+<linearGradient id="ring" x1="71.4715" y1="71.4287" x2="188.615" y2="188.786" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#B7A9F6"/>
+<stop offset="0.5" stop-color="#8E7CF0"/>
+<stop offset="1" stop-color="#5743D1"/>
+</linearGradient>
+</defs>
+</svg>

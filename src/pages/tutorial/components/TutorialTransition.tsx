@@ -11,7 +11,7 @@ export function TutorialTransition({
 }: {
   role: InterviewRole;
   stage: 'toWaiting' | 'toInterview' | 'complete';
-  onComplete: () => void;
+  onComplete?: () => void;
 }) {
   const interviewee = role === 'interviewee';
   const transitions = {
@@ -31,11 +31,13 @@ export function TutorialTransition({
     },
   } as const;
   const { icon, text } = transitions[stage];
-  useTutorialTimer(1500, onComplete);
+  useTutorialTimer(onComplete ? 1500 : null, () => onComplete?.());
+  const Root = onComplete ? 'main' : 'div';
   return (
-    <main className={styles.transition}>
+    <Root className={styles.transition}>
       <div
         className={styles.content}
+        data-timed={!!onComplete}
         data-role={role}
         data-stage={stage}
         role='status'
@@ -43,6 +45,6 @@ export function TutorialTransition({
         <Glyph name={icon} color='gradient' width={64} height={64} />
         {text}
       </div>
-    </main>
+    </Root>
   );
 }

@@ -436,3 +436,28 @@ test('정규방 조기 종료 후 예약 응답이 진행 중이어도 로비와
   await expect(page.getByRole('link', { name: '재입장' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /진행 완료/ })).toBeVisible();
 });
+
+test('자유방은 대기 중 착석 신호를 받으면 한 번만 카운트다운한다', async ({
+  page,
+}) => {
+  const room = await enterMemberRoom(page, 'ON_DEMAND', 'WAITING', 'RESERVED');
+  await passMicTest(page);
+  await expect(page.getByRole('link')).toHaveCount(0);
+  room.advance('SEATING');
+  const sit = page.getByRole('button', { name: '앉기' });
+  for (const seconds of [3, 2, 1]) {
+    const timer = page.getByRole('timer', {
+      name: `면접 시작까지 ${seconds}초`,
+    });
+    await expect(timer).toBeVisible();
+    await expect(timer).toHaveText(
+      seconds === 1
+        ? '곧 면접이 시작됩니다.'
+        : `${seconds}초뒤 면접이 시작됩니다.`,
+    );
+    await expect(sit).toHaveCount(0);
+    room.advance('SEATING');
+  }
+  await expect(sit).toBeVisible();
+  await expect(page.getByText('곧 면접이 시작됩니다.')).toHaveCount(0);
+});

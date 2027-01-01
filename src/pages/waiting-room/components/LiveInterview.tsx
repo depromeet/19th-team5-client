@@ -14,6 +14,7 @@ const stages: Record<string, string> = {
 export function LiveInterview({
   room,
   channel,
+  countingDown,
   roomId,
   capacity,
   free,
@@ -21,6 +22,7 @@ export function LiveInterview({
 }: {
   room: typeof emptyRoom;
   channel: WebSocket | null;
+  countingDown: boolean;
   roomId: string;
   capacity: number | undefined;
   free: boolean;
@@ -68,6 +70,7 @@ export function LiveInterview({
       participants={participants}
       isSeated={isSeated}
       disconnected={!channel}
+      countingDown={countingDown}
       notice={room.notice}
       voice={voice}
       onSit={() => send('interview.sit')}

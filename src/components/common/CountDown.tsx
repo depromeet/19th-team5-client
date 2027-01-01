@@ -5,6 +5,9 @@ import {
   useRef,
   useState,
 } from 'react';
+import countdownOne from '@/assets/icons/countdownOne.svg';
+import countdownThree from '@/assets/icons/countdownThree.svg';
+import countdownTwo from '@/assets/icons/countdownTwo.svg';
 import * as styles from './CountDown.css';
 
 export type CountDownProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
@@ -12,6 +15,8 @@ export type CountDownProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
   description?: (remaining: number) => ReactNode;
   onComplete?: () => void;
 };
+
+const digits = [countdownOne, countdownTwo, countdownThree];
 
 const defaultDescription = (remaining: number) =>
   remaining === 1
@@ -55,11 +60,21 @@ export const CountDown = ({
   return (
     <div
       role='timer'
+      aria-label={`면접 시작까지 ${remaining}초`}
       className={[styles.countDown, className].filter(Boolean).join(' ')}
       {...props}
     >
-      <div className={styles.circle} data-last={remaining === 1} aria-hidden>
-        {remaining}
+      <div className={styles.circle} aria-hidden>
+        {remaining > digits.length && remaining}
+        {digits.map((src, index) => (
+          <img
+            key={src}
+            className={styles.digit}
+            data-active={remaining === index + 1}
+            src={src}
+            alt=''
+          />
+        ))}
       </div>
       <p className={styles.description} aria-live='polite'>
         {description(remaining)}
