@@ -96,12 +96,11 @@ test('질문 2에서 개별 질문의 실제 선택과 전송 가능 상태를 �
   await expect(page.getByText('튜토리얼을 모두 마쳤어요!')).toBeVisible();
 });
 
-test('질문 2에서 음소거 후 대상 선택 전에 건너뛰면 확인 창을 거쳐 이어가거나 로비로 나간다', async ({
+test('질문 2에서 대상 선택 전에 건너뛰면 확인 창을 거쳐 이어가거나 로비로 나간다', async ({
   page,
 }) => {
   const { sheet, mic, send, button } = await openSecondQuestion(page, false);
-  await expect(mic).toHaveAttribute('aria-pressed', 'true');
-  await mic.click();
+  // 질문 1에서 켠 마이크는 질문 2로 넘어오면 처음 상태로 꺼진다.
   await expect(mic).toHaveAttribute('aria-pressed', 'false');
   await expect(mic).toBeDisabled();
   await expect(send).toBeDisabled();
@@ -121,7 +120,7 @@ test('질문 2에서 음소거 후 대상 선택 전에 건너뛰면 확인 창�
   await expect(sheet).toHaveCount(0);
 });
 
-test('마이크를 끈 뒤 탭과 면접자를 골라 준비된 질문을 그대로 전송한다', async ({
+test('질문 2에서 탭과 면접자를 골라 준비된 질문을 그대로 전송한다', async ({
   page,
 }) => {
   const { sheet, mic, send, whale, button } = await openSecondQuestion(
@@ -131,9 +130,8 @@ test('마이크를 끈 뒤 탭과 면접자를 골라 준비된 질문을 그대
   );
   const notice = page.getByRole('status');
   const common = sheet.getByRole('tab', { name: '공통 질문 5' });
-  await expect(mic).toHaveAttribute('aria-pressed', 'true');
-  await mic.click();
   await expect(mic).toHaveAttribute('aria-pressed', 'false');
+  await expect(mic).toBeDisabled();
   await expect(notice).toHaveText('이번에는 직접 질문해보세요');
   await expect(send).toBeDisabled();
   // 실제 면접실처럼 질문 문장은 고칠 수 없다.
@@ -163,13 +161,15 @@ test('직접 질문을 읽는 동안 타이머가 지나도 메모를 계속 쓰
   const notice = page.getByRole('status');
   const memo = sheet.getByRole('textbox', { name: '면접 메모' });
   const finish = button('면접 종료하기');
-  await expect(mic).toHaveAttribute('aria-pressed', 'true');
+  await expect(mic).toHaveAttribute('aria-pressed', 'false');
   await expect(
     sheet.locator('[inert]').locator('textarea[aria-label="면접 메모"]'),
   ).toHaveCount(1);
   await sheet.getByRole('tab', { name: '공통 질문 5' }).click();
   await whale.click();
   await expect(memo).toBeEditable();
+  await mic.click();
+  await expect(mic).toHaveAttribute('aria-pressed', 'true');
   await page.clock.install();
   await send.click();
   await expect(notice).toHaveText('질문을 읽고 마이크를 끄세요');

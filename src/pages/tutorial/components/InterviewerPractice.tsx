@@ -208,6 +208,8 @@ export function InterviewerPractice({
       setStep('end');
       return;
     }
+    // 질문 2는 마이크를 끈 처음 상태에서 면접자와 질문을 다시 고른다.
+    mic.stop();
     setTarget(null);
     setSource('common');
     setIndex(0);

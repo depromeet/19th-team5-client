@@ -636,6 +636,11 @@ test('면접자 연습부터 면접관 질문 전송과 종료까지 진행한�
   await expect(sheet.getByRole('radio', { name: '조용한 고래' })).toBeChecked();
   await expect(sheet.getByText('남은 시간')).toBeVisible();
   await expect(mic).toHaveAttribute('aria-pressed', 'false');
+  // 질문 2에서 켰다가 음소거한 마이크가 끊기면 음소거로 계속할 수 있다.
+  await mic.click();
+  await expect(mic).toHaveAttribute('aria-pressed', 'true');
+  await mic.click();
+  await expect(mic).toHaveAttribute('aria-pressed', 'false');
   await disconnectFakeMicrophone(page);
   await button(page, '음소거로 계속하기').click();
   await expect(role).toBeVisible();
@@ -919,6 +924,12 @@ test.describe('터치 기기', () => {
     await sheet.getByRole('tab', { name: '공통 질문 5' }).tap();
     await sheet.getByText('조용한 고래').tap();
     await expectAction(button(page, '질문 보내기'));
+    // 질문 2로 넘어오면 마이크가 꺼지므로 다시 켜고 읽는다.
+    await expect(button(page, '마이크')).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    await button(page, '마이크').tap();
     await button(page, '질문 보내기').tap();
     await expectGuide('질문을 읽고 마이크를 끄세요');
     await button(page, '마이크').tap();
