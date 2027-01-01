@@ -323,9 +323,15 @@ async function enterMemberRoom(
   );
   const sent: string[] = [];
   let advance = (_stage: string) => {};
+  let disconnect = () => {};
+  let rejoining = false;
   await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {
     const send = (type: string, payload: object) =>
       ws.send(JSON.stringify({ type, payload }));
+    disconnect = () => {
+      rejoining = true;
+      ws.close({ code: 4000 });
+    };
     advance = (stage) =>
       send('interview.state', {
         stage,
@@ -337,11 +343,12 @@ async function enterMemberRoom(
       if (type !== 'room.join') return;
       send('room.joined', { participantId: 'self' });
       send('room.participants', { participants: [self] });
-      advance(initialStage);
+      if (!rejoining) advance(initialStage);
     });
   });
   expect((await page.goto('/interviews/31/waiting-room'))?.status()).toBe(200);
   return {
+    disconnect: () => disconnect(),
     advance: (stage: string) => advance(stage),
     checkCount: () =>
       sent.filter((type) => type === 'room.completeMicCheck').length,
@@ -460,4 +467,22 @@ test('자유방은 대기 중 착석 신호를 받으면 한 번만 카운트다
   }
   await expect(sit).toBeVisible();
   await expect(page.getByText('곧 면접이 시작됩니다.')).toHaveCount(0);
+});
+
+test('자유방 단절 중 착석으로 바뀌면 복귀 시 카운트다운을 건너뛴다', async ({
+  page,
+}) => {
+  const room = await enterMemberRoom(page, 'ON_DEMAND', 'WAITING', 'RESERVED');
+  await passMicTest(page);
+  await expect.poll(room.checkCount).toBe(1);
+  room.disconnect();
+  // 같은 ID로 재입장한 뒤 기존 WAITING 화면에서 출석을 재전송할 때까지 기다린다.
+  await expect.poll(room.checkCount).toBe(2);
+  room.advance('SEATING');
+  await expect(page.getByRole('heading', { name: '착석' })).toBeAttached();
+  await expect(page.getByRole('timer', { name: /면접 시작까지/ })).toHaveCount(
+    0,
+    { timeout: 1000 },
+  );
+  await expect(page.getByRole('button', { name: '앉기' })).toBeVisible();
 });

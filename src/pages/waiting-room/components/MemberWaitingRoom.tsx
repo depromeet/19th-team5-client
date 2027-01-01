@@ -111,10 +111,12 @@ function ConnectedRoom({
   // 자유방은 WAITING에서 직접 전환한 경우에만 센다. 진행 중 입장·재접속은 바로 복귀한다.
   const [previousStage, setPreviousStage] = useState(stage);
   const [countingDown, setCountingDown] = useState(false);
-  const connectedStage = isReconnecting ? undefined : stage;
+  // 재접속 후 첫 interview.state 전까지 화면에 남겨 둔 단계는 전환으로 세지 않는다.
+  const connectedStage =
+    !isReconnecting && room.stageSynced ? stage : undefined;
   if (previousStage !== connectedStage) {
     setPreviousStage(connectedStage);
-    if (!running) setCountingDown(false);
+    if (!connectedStage || !running) setCountingDown(false);
     else if (
       previousStage === 'WAITING' &&
       free &&
