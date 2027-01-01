@@ -25,17 +25,21 @@ test('대기실 크기가 바뀌어도 타이머와 참가자 목록 위에 안�
 }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/tutorial');
-  await page.getByRole('button', { name: '시작하기' }).click();
+  await page.getByRole('button', { name: '면접자 시작하기' }).click();
   const timer = page.getByRole('timer');
   const coach = page.getByRole('complementary', { name: '면접자 연습 안내' });
   const people = page.getByRole('region', { name: '참가자' });
   await expectSeparate(people, coach);
   await expectSeparate(timer, coach);
   await coach.getByRole('button', { name: '다음' }).click();
-  await expect(coach).toContainText('내 서류를 확인해주세요');
+  await expect(coach).toContainText('등록한 서류로 면접을 준비해요');
   await coach.getByRole('button', { name: '다음' }).click();
+  // 김대리 말 걸기 안내는 위치만 보여 주고 코치마크의 ‘다음’으로 넘어간다.
+  await expect(coach).toContainText('김대리에게 말을 걸어보세요');
+  await expect(coach.getByRole('button', { name: '다음' })).toBeEnabled();
   const talk = page.getByRole('button', { name: /김대리에게 말 걸기/ });
-  await expect(talk).toBeEnabled();
+  await expect(talk).toBeVisible();
+  await expect(talk.locator('xpath=ancestor::*[@inert]')).toHaveCount(1);
   await expectSeparate(timer, talk);
   await expectSeparate(people, coach);
   await page.setViewportSize({ width: 1920, height: 1080 });
@@ -99,7 +103,7 @@ test('튜토리얼 허브 첫 자동 포커스와 키보드 이동에 포커스 
   await disableWebGL(page);
   await page.goto('/tutorial');
   const dialog = page.getByRole('dialog');
-  const start = dialog.getByRole('button', { name: '시작하기' });
+  const start = dialog.getByRole('button', { name: '면접자 시작하기' });
   const skip = dialog.getByRole('button', { name: '건너뛰기' });
   await expect(start).toBeFocused();
   await expect(start).toHaveCSS('outline-style', 'solid');

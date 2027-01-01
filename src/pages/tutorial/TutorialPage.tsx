@@ -6,6 +6,7 @@ import { useAuthStore } from '@/stores/authStore';
 import type { InterviewRole } from '@/types/interview/interview';
 import { TutorialHub } from './components/TutorialHub';
 import { TutorialInterview } from './components/TutorialInterview';
+import { TutorialSkipDialog } from './components/TutorialSkipDialog';
 import { TutorialTransition } from './components/TutorialTransition';
 import { TutorialWaitingRoom } from './components/TutorialWaitingRoom';
 import {
@@ -56,7 +57,26 @@ function Tutorial({ owner }: { owner: TutorialOwner }) {
       markTutorialEntered(owner);
   }, [passIssuedAt, owner]);
 
-  const backToHub = () => setStage('hub');
+  const [confirmSkip, setConfirmSkip] = useState(false);
+  const backToHub = () => {
+    setConfirmSkip(false);
+    setStage('hub');
+  };
+  function exit() {
+    if (!state?.fromPracticeRoom) requestLobbyTour();
+    navigate(interviewPaths.lobbyHome, {
+      replace: true,
+      state: state?.fromPracticeRoom ? { fromPracticeRoom: true } : null,
+    });
+  }
+  // 진행 바의 건너뛰기는 연습 화면 위에 확인 창을 띄우고, 계속하면 하던 단계로 돌아간다.
+  const skipDialog = (
+    <TutorialSkipDialog
+      isOpen={confirmSkip}
+      onContinue={() => setConfirmSkip(false)}
+      onSkip={exit}
+    />
+  );
   if (typeof stage === 'object') {
     return (
       <TutorialTransition
@@ -71,47 +91,57 @@ function Tutorial({ owner }: { owner: TutorialOwner }) {
       <TutorialHub
         role={role}
         fromPracticeRoom={state?.fromPracticeRoom === true}
-        onRestart={() => updateProgress(null)}
         onStart={() => setStage('toWaiting')}
-        onExit={() => {
-          if (!state?.fromPracticeRoom) requestLobbyTour();
-          navigate(interviewPaths.lobbyHome, {
-            replace: true,
-            state: state?.fromPracticeRoom ? { fromPracticeRoom: true } : null,
-          });
+        // 모두 마친 뒤 로비로 나가면 다음 연습장 입장은 처음부터 시작한다.
+        onComplete={() => {
+          saveCompletedRole(null, owner);
+          exit();
         }}
+        onExit={exit}
       />
     );
   }
   if (stage === 'waiting') {
     return (
-      <TutorialWaitingRoom
-        role={role}
-        onSkip={backToHub}
-        onEnter={() => setStage('toInterview')}
-      />
+      <>
+        <TutorialWaitingRoom
+          role={role}
+          paused={confirmSkip}
+          onSkip={() => setConfirmSkip(true)}
+          onEnter={() => setStage('toInterview')}
+        />
+        {skipDialog}
+      </>
     );
   }
   if (stage === 'interview') {
     return (
-      <TutorialInterview
-        role={role}
-        onSkip={backToHub}
-        onFinish={() => {
-          updateProgress(role);
-          setStage({ completed: role });
-        }}
-      />
+      <>
+        <TutorialInterview
+          role={role}
+          paused={confirmSkip}
+          onSkip={() => setConfirmSkip(true)}
+          onQuit={backToHub}
+          onFinish={() => {
+            updateProgress(role);
+            setStage({ completed: role });
+          }}
+        />
+        {skipDialog}
+      </>
     );
   }
 
   return (
-    <TutorialTransition
-      role={role}
-      stage={stage}
-      onComplete={() => {
-        setStage(stage === 'toWaiting' ? 'waiting' : 'interview');
-      }}
-    />
+    <>
+      <TutorialTransition
+        role={role}
+        stage={stage}
+        onComplete={() => {
+          setStage(stage === 'toWaiting' ? 'waiting' : 'interview');
+        }}
+      />
+      {skipDialog}
+    </>
   );
 }

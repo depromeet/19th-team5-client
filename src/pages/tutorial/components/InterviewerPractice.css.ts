@@ -150,10 +150,6 @@ export const content = style({
 });
 globalStyle(`${content} .${controls.question}`, {
   ...typography.title,
-  fieldSizing: 'content',
-  padding: 0,
-  minHeight: '28px',
-  maxHeight: '88px',
   color: color.neutral[900],
   '@media': { '(max-width: 960px)': { ...typography.bodyMStrong } },
 });
@@ -163,7 +159,7 @@ globalStyle(`${content} .${controls.row}`, {
     '(max-width: 767px)': { flexWrap: 'wrap', justifyContent: 'flex-end' },
   },
 });
-globalStyle(`${content} .${controls.row} textarea`, {
+globalStyle(`${content} .${controls.row} > p`, {
   '@media': { '(max-width: 767px)': { flexBasis: '100%' } },
 });
 export const intent = style({

@@ -85,8 +85,8 @@ export function InterviewerPractice({
   const [target, setTarget] = useState<string | null>(null);
   const [source, setSource] = useState<Source>('common');
   const [index, setIndex] = useState(0);
-  const [edits, setEdits] = useState<Record<string, string>>({});
   const [memoTab, setMemoTab] = useState(false);
+  const [micBeforeSend, setMicBeforeSend] = useState(false);
   const [memos, setMemos] = useState<Record<string, CandidateMemos>>({});
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -102,8 +102,6 @@ export function InterviewerPractice({
   const customCount = target ? customQuestions[target].length : custom.length;
   const card = source === 'common' ? common[index] : custom[index];
   const total = source === 'common' ? common.length : custom.length;
-  const questionKey = `${target}:${source}:${card.id}`;
-  const text = edits[questionKey] ?? card.text;
   const history = Object.values(target ? (memos[target] ?? {}) : {});
   const part = memoTab ? 'free' : source;
   const questionNumber =
@@ -117,9 +115,10 @@ export function InterviewerPractice({
   const canSave = !!draft.trim() && draft.trim() !== saved;
   const canChoose = !guided || !!target;
   const canTarget = guided || !choosing;
-  const ready = step === 'send' && !!target && !!text.trim() && !memoTab;
-  const needsMic = ready && guided && !mic.on;
-  const canSend = ready && !needsMic && !mic.busy;
+  // 실제 면접실처럼 준비된 질문 문장은 고칠 수 없고 그대로 보낸다.
+  const ready = step === 'send' && !!target && !memoTab;
+  // 첫 질문도 먼저 보낸 뒤 마이크를 켜고 읽는다.
+  const canSend = ready && !mic.busy;
 
   // 낮은 화면에서는 시트 안에서 다음 조작 대상이 보이는 만큼만 스크롤한다.
   useEffect(() => {
@@ -198,6 +197,7 @@ export function InterviewerPractice({
 
   function send() {
     if (!canSend) return;
+    setMicBeforeSend(mic.on);
     setStep('reply');
     if (guided) onRespond(target);
   }
@@ -208,6 +208,8 @@ export function InterviewerPractice({
       setStep('end');
       return;
     }
+    // 질문 2는 마이크를 끈 처음 상태에서 면접자와 질문을 다시 고른다.
+    mic.stop();
     setTarget(null);
     setSource('common');
     setIndex(0);
@@ -215,14 +217,14 @@ export function InterviewerPractice({
     onSecond();
   }
 
-  // 직접 질문을 읽는 동안에는 면접자 답변과 메모 정리 타이머를 시작하지 않는다.
-  const readingQuestion = step === 'reply' && !guided && mic.on;
+  // 직접 질문은 보낸 뒤 마이크를 켜고 읽어야 면접자가 답하고 답변 타이머가 돈다.
+  const waitingMic = step === 'reply' && !guided && !mic.on;
   useEffect(() => {
-    if (!guided && step === 'reply') onRespond(readingQuestion ? null : target);
-  }, [guided, step, readingQuestion, target, onRespond]);
+    if (!guided && step === 'reply') onRespond(waitingMic ? null : target);
+  }, [guided, step, waitingMic, target, onRespond]);
 
   useTutorialTimer(
-    step === 'reply' && !readingQuestion ? questionDisplayMs : null,
+    step === 'reply' && !waitingMic ? questionDisplayMs : null,
     () => {
       onRespond(null);
       if (!guided) mic.stop();
@@ -236,22 +238,24 @@ export function InterviewerPractice({
     card === example && !memoEnabled ? example.number : questionNumber;
   const showAction = !paused && !mic.busy;
   const choosingCard = guided && !!target && choosing && showAction;
-  const sending = guided && ready && showAction;
+  // 보낸 뒤 마이크를 켤 때까지 안내를 남기고, 켜면 닫는다.
+  const sending =
+    guided && showAction && (ready || (step === 'reply' && !mic.on));
+  // 보낸 뒤 켠 마이크로 닫힐 때는 제자리에서 사라지도록 위치를 바꾸지 않는다.
+  const sendPlacement =
+    mic.on && (step !== 'reply' || micBeforeSend) ? 'read' : 'send';
 
   function practiceNotice() {
-    if (readingQuestion) return '질문을 읽고 마이크를 끄세요';
+    if (waitingMic) return '마이크를 켜고 질문을 읽어주세요';
     if (step === 'reply') return '면접자가 답변 중이에요';
     if (step === 'finishMemo') return '메모를 저장하거나 지워주세요';
-    if (choosing) return '질문 카드 문장이나 탭을 눌러주세요';
+    if (choosing) return '이번에는 직접 질문해보세요';
     if (memoTab) return '공통·개별 질문 탭을 눌러주세요';
     if (!target)
       return individual
         ? `상단 ‘${individual.owner.name}’를 눌러주세요`
         : '상단 면접자 이름을 눌러주세요';
-    if (!text.trim()) return '질문 문장에 내용을 입력하세요';
-    return text === card.text
-      ? '질문 문장 클릭 → 수정 → 질문 보내기'
-      : '아래 ‘질문 보내기’를 누르세요';
+    return '아래 ‘질문 보내기’를 누르세요';
   }
 
   const sheet = (
@@ -269,7 +273,9 @@ export function InterviewerPractice({
           placement='candidates'
           step={1}
           title='질문할 면접자를 골라주세요'
-          description='면접자가 두 명이면 질문할 면접자를 먼저 선택해주세요.'
+          description={
+            '면접자가 2명일 경우 질문할 면접자를\n먼저 선택해주세요.'
+          }
         >
           <BottomSheet.CandidateTabs
             candidates={interviewees.map((person) => ({
@@ -290,7 +296,7 @@ export function InterviewerPractice({
           step={1}
           total={1}
           title='면접 종료 버튼을 눌러주세요'
-          description='종료하면 모든 참가자의 면접이 함께 끝나요. 연습을 마치려면 강조된 종료 버튼을 눌러주세요.'
+          description='종료하면 모든 참가자의 면접이 함께 끝나요.'
         >
           <IconButton
             aria-label='면접 종료하기'
@@ -329,7 +335,7 @@ export function InterviewerPractice({
           placement='questions'
           step={2}
           title='질문 카드를 골라주세요'
-          description='공통·개별 질문 카드나 탭을 고르세요. 자유 질문은 질문 문장을 눌러 직접 수정해요.'
+          description='공통 질문,내가 쓴 개별 질문 중 하나를 골라주세요.'
         >
           <div className={styles.questions}>
             <div ref={tabsRef} inert={busy}>
@@ -366,33 +372,7 @@ export function InterviewerPractice({
                 ) : (
                   <>
                     <div className={controls.row}>
-                      <textarea
-                        rows={1}
-                        className={controls.question}
-                        aria-label='질문'
-                        maxLength={2000}
-                        disabled={!canChoose}
-                        readOnly={!target}
-                        title={
-                          target
-                            ? '질문 문장을 눌러 직접 수정할 수 있어요'
-                            : '질문 문장을 눌러 카드를 선택하세요'
-                        }
-                        placeholder='보낼 질문을 입력하세요'
-                        value={text}
-                        onFocus={() => {
-                          if (choosing) selectCard(source);
-                        }}
-                        onClick={() => {
-                          if (choosing) selectCard(source);
-                        }}
-                        onChange={(event) =>
-                          setEdits({
-                            ...edits,
-                            [questionKey]: event.target.value,
-                          })
-                        }
-                      />
+                      <p className={controls.question}>{card.text}</p>
                       <span>
                         {individual && target
                           ? `${individual.number} / ${customCount}`
@@ -423,10 +403,12 @@ export function InterviewerPractice({
                 <CoachMark
                   open={sending}
                   interviewRole='interviewer'
-                  placement={mic.on ? 'read' : 'send'}
+                  placement={sendPlacement}
                   step={3}
-                  title='마이크를 켜고 질문을 보내주세요'
-                  description='질문 보내기를 누르면 면접자 화면에 카드가 3초 동안 떠요. 마이크를 켜고 질문을 읽어주세요.'
+                  title={'질문을 보낸 다음\n마이크를 켜고 읽어주세요'}
+                  description={
+                    '질문 보내기를 누르면 면접자 화면에 카드가 3초\n동안 떠요. 이 때 마이크를 켜고 질문을 읽어주세요.'
+                  }
                 >
                   <PracticeDock
                     mic={mic}
