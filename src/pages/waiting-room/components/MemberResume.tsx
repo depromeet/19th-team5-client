@@ -1,9 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQueries } from '@tanstack/react-query';
 import { useState } from 'react';
 import { experiences, letters, listFiles } from '@/apis/profileApi';
-import { Button } from '@/components/common/Button';
+import { FloatingError } from '@/components/common/ReadError';
 import { DocumentOverlay } from '@/components/interview/DocumentOverlay';
-import { queryClient } from '@/queries/queryClient';
+import { failedReads, queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import type { Candidate } from '@/types/question-sheet/candidate';
 import type { Avatar } from '@/types/signup';
@@ -29,46 +29,58 @@ export function MemberResume({
 }) {
   const email = useAuthStore((s) => s.email);
   const [expanded, setExpanded] = useState(false);
-  const query = useQuery(
+  const enabled = !!email && (expanded || isOpen);
+  const [answers, history, files] = useQueries(
     {
-      queryKey: ['waiting-room', email, 'my-documents'],
-      enabled: !!email && (expanded || isOpen),
-      queryFn: async ({ signal }) => {
-        const [answers, history, files] = await Promise.all([
-          letters.list(signal),
-          experiences.list(signal),
-          listFiles(signal),
-        ]);
-        return {
-          resume: answers.map(({ content }) => ({ answer: content })),
-          experiences: history,
-          portfolios: files.map(({ id, fileName }) => ({
-            memberFileId: id,
-            fileName,
-          })),
-        };
-      },
-      retry: false,
-      gcTime: 0,
+      queries: [
+        {
+          queryKey: ['waiting-room', email, 'letters'],
+          queryFn: ({ signal }) => letters.list(signal),
+          enabled,
+          gcTime: 0,
+        },
+        {
+          queryKey: ['waiting-room', email, 'experiences'],
+          queryFn: ({ signal }) => experiences.list(signal),
+          enabled,
+          gcTime: 0,
+        },
+        {
+          queryKey: ['waiting-room', email, 'portfolios'],
+          queryFn: ({ signal }) => listFiles(signal),
+          enabled,
+          gcTime: 0,
+        },
+      ],
     },
     queryClient,
   );
-  const resume: Candidate | undefined = query.isSuccess
-    ? {
-        id: 'me',
-        label: `${nickname} (나)`,
-        avatar,
-        summary: '면접자',
-        ...query.data,
-      }
-    : undefined;
+  const failures = failedReads(answers, history, files);
+  const failure = failures.length ? (
+    <FloatingError queries={failures} title='서류를 불러오지 못했어요.' />
+  ) : undefined;
+  const resume: Candidate | undefined =
+    answers.data && history.data && files.data && !failure
+      ? {
+          id: 'me',
+          label: `${nickname} (나)`,
+          avatar,
+          summary: '면접자',
+          resume: answers.data.map(({ content }) => ({ answer: content })),
+          experiences: history.data,
+          portfolios: files.data.map(({ id, fileName }) => ({
+            memberFileId: id,
+            fileName,
+          })),
+        }
+      : undefined;
   return (
     <>
       <ResumePeek
         resume={resume}
         variant='member'
         isDetailOpen={isOpen}
-        failed={query.isError}
+        failure={failure}
         onExpandedChange={setExpanded}
         onOpenDetail={onOpen}
       />
@@ -89,14 +101,7 @@ export function MemberResume({
           remainingSeconds={remainingSeconds}
           onClose={onClose}
         >
-          {query.isError ? (
-            <p role='alert'>
-              서류를 불러오지 못했어요.{' '}
-              <Button onClick={() => void query.refetch()}>다시 조회</Button>
-            </p>
-          ) : (
-            <p role='status'>서류를 불러오고 있어요.</p>
-          )}
+          {failure ?? <p role='status'>서류를 불러오고 있어요.</p>}
         </DocumentOverlay>
       )}
     </>

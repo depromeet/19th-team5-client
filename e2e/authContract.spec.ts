@@ -142,28 +142,29 @@ test('Refresh contention preserves the session until the server rejects its cred
   await page.goto('/');
   await page.evaluate(() => localStorage.setItem('moing:session', 'session-a'));
   await page.reload();
-  const toast = page.getByRole('alert');
-  await expect(toast).toBeVisible();
-  await expect(toast).toContainText('로그인 상태를 확인하지 못했어요.');
-  await expect(toast).toHaveCSS('position', 'fixed');
+  const failure = page.getByRole('alert');
+  await expect(failure).toBeVisible();
+  await expect(failure).toContainText('로그인 상태를 확인하지 못했어요.');
+  await expect(page.getByRole('navigation')).toHaveCount(0);
+  await expect(failure.getByRole('heading')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('moing:session'))).toBe(
     'session-a',
   );
-  await toast.getByRole('button', { name: '다시 시도' }).click();
+  await failure.getByRole('button', { name: '다시 시도' }).click();
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('moing:session')))
     .toBeNull();
   expect(attempts).toBe(3);
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toBeVisible();
-  await expect(dialog).toHaveAccessibleName('다시 로그인해 주세요.');
-  await expect(dialog).toHaveAccessibleDescription(
+  await expect(
+    failure.getByRole('heading', { name: '다시 로그인해 주세요.' }),
+  ).toBeVisible();
+  await expect(failure).toContainText(
     '로그인한 지 14일이 지났거나, 다른 기기에서 비밀번호가 바뀌었어요.',
   );
-  await dialog.getByRole('button', { name: '확인' }).click();
+  await failure.getByRole('button', { name: '로그인하러 가기' }).click();
   await expect(page).toHaveURL('/login');
-  await expect(dialog).toHaveCount(0);
+  await expect(failure).toHaveCount(0);
 });
 
 test('A held refresh lock times out and manual recovery works after release', async ({

@@ -4,6 +4,7 @@ import {
   experiences,
   letters,
   listFiles,
+  matchesDocument,
   matchesFile,
   uploadFile,
 } from './profileApi';
@@ -20,13 +21,7 @@ async function saveMissing<T extends object>(
   checkSession();
   const existing = await api.list();
   for (const draft of drafts) {
-    // Match only submitted fields; the server also returns IDs and timestamps.
-    const match = existing.findIndex((saved) => {
-      for (const field in draft) {
-        if (draft[field] !== saved[field]) return false;
-      }
-      return true;
-    });
+    const match = existing.findIndex((saved) => matchesDocument(saved, draft));
     if (match >= 0) existing.splice(match, 1);
     else {
       checkSession();

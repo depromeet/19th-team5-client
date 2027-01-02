@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import { Button } from '@/components/common/Button';
+import { ErrorToast } from '@/components/common/ErrorToast';
 import { PageHeading } from '@/components/review/PageHeading';
 import * as styles from '@/components/review/ReviewLayout.css';
 import type { FeedbackApi, InterviewFeedback } from '@/types/review';
@@ -71,14 +72,14 @@ export function FeedbackEditor({
                 ? '제출 완료'
                 : '제출하기'}
           </Button>
-          {notice && (
-            <p
-              role={notice.tone === 'error' ? 'alert' : 'status'}
-              className={notice.tone === 'error' ? styles.error : styles.status}
-            >
-              {notice.text}
-            </p>
-          )}
+          {notice &&
+            (notice.tone === 'error' ? (
+              <ErrorToast>{notice.text}</ErrorToast>
+            ) : (
+              <p role='status' className={styles.status}>
+                {notice.text}
+              </p>
+            ))}
         </div>
       </aside>
       {(editor.showExpired || editor.leaveRequested) && (

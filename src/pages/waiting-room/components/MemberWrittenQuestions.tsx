@@ -6,10 +6,11 @@ import {
   getCandidates,
   getQuestions,
 } from '@/apis/preparationApi';
-import { Button } from '@/components/common/Button';
+import { ErrorToast } from '@/components/common/ErrorToast';
+import { FloatingError } from '@/components/common/ReadError';
 import { DocumentOverlay } from '@/components/interview/DocumentOverlay';
 import { WrittenQuestionsOverlay } from '@/components/question-sheet/WrittenQuestionsOverlay';
-import { queryClient } from '@/queries/queryClient';
+import { failedReads, queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import type { Candidate } from '@/types/question-sheet/candidate';
 
@@ -125,7 +126,7 @@ export function MemberWrittenQuestions({
         }
         return result;
       },
-      retry: false,
+
       refetchOnWindowFocus: false,
       refetchOnReconnect: false,
     },
@@ -138,6 +139,7 @@ export function MemberWrittenQuestions({
     isEditing,
     isReconnecting,
   });
+  const [refreshError, setRefreshError] = useState(false);
   const { refetch, isFetching } = sheet;
   useEffect(() => {
     if (isReady && isFetching) return;
@@ -149,8 +151,14 @@ export function MemberWrittenQuestions({
       last.isReconnecting ||
       (isOpen && !last.isOpen) ||
       (isEditing && !last.isEditing)
-    )
-      void refetch();
+    ) {
+      const manual = (isOpen && !last.isOpen) || (isEditing && !last.isEditing);
+      setRefreshError(false);
+      void refetch().then((result) => {
+        if (manual && result.isRefetchError && !failedReads(result).length)
+          setRefreshError(true);
+      });
+    }
   }, [
     intervieweeIds,
     isOpen,
@@ -162,21 +170,18 @@ export function MemberWrittenQuestions({
     refetch,
   ]);
 
-  const { code, status } = getApiErrorInfo(sheet.error);
+  const { code } = getApiErrorInfo(sheet.error);
   const errorMessage =
     code === 'DOCUMENTS_NOT_OPEN'
       ? '서류 열람 시간이 아니에요.'
       : code === 'FORBIDDEN'
         ? '서류를 열람할 권한이 없어요.'
         : '작성한 질문지를 불러오지 못했어요.';
-  // 일시적인 통신 장애에는 초안을 유지하고, 열람 권한이나 대상이 사라지면 이전 서류를 숨긴다.
-  const data =
-    status === 401 ||
-    status === 403 ||
-    status === 404 ||
-    code === 'DOCUMENTS_NOT_OPEN'
-      ? undefined
-      : sheet.data;
+  const failures = failedReads(sheet);
+  const failure = failures.length ? (
+    <FloatingError queries={failures} title={errorMessage} />
+  ) : undefined;
+  const data = failure ? undefined : sheet.data;
   function onSaved(candidateId: string, rows: QuestionDraft[]) {
     savedDuringFetch.current[candidateId] = rows;
     queryClient.setQueryData<Awaited<ReturnType<typeof getWrittenQuestions>>>(
@@ -194,6 +199,11 @@ export function MemberWrittenQuestions({
   if (!isReady) return null;
   return (
     <>
+      {refreshError && (isOpen || isEditing) && (
+        <ErrorToast>
+          질문지를 갱신하지 못했어요. 기존 내용을 표시해요.
+        </ErrorToast>
+      )}
       {!starting && (
         <InterviewerQuestionPeek
           realWaitingRoom
@@ -204,13 +214,8 @@ export function MemberWrittenQuestions({
               ([id, questions]) => [id, questions.length],
             ),
           )}
-          status={
-            sheet.isError
-              ? errorMessage
-              : !data
-                ? '작성한 질문지를 불러오고 있어요.'
-                : undefined
-          }
+          failure={failure}
+          status={!data ? '작성한 질문지를 불러오고 있어요.' : undefined}
           onEdit={
             !closed && data?.candidates.length
               ? () => startEditing()
@@ -245,12 +250,7 @@ export function MemberWrittenQuestions({
           remainingSeconds={remainingSeconds}
           onClose={onClose}
         >
-          {sheet.isError ? (
-            <div role='alert'>
-              <p>{errorMessage}</p>
-              <Button onClick={() => void sheet.refetch()}>다시 조회</Button>
-            </div>
-          ) : (
+          {failure ?? (
             <p role='status'>
               {data
                 ? '아직 질문을 작성할 면접자가 없어요.'

@@ -1,11 +1,7 @@
 import { Link } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { button } from '@/components/common/Button.css';
-import { GNB } from '@/components/common/GNB';
-import { Toast } from '@/components/common/Toast';
-import { withActions } from '@/components/common/Toast.css';
-import { SpaceShell } from '@/components/space/SpaceShell';
-import { gnbLabels } from '@/constants/common/gnbLabels';
+import { FullError } from '@/components/common/ErrorView';
 import { myPagePaths } from '@/constants/common/paths';
 import { allowScheduleExit } from '@/utils/interviewRoomMiddleware';
 
@@ -18,25 +14,24 @@ export function WaitingRoomEntryState({
   onRetry?: () => void;
 }) {
   return (
-    <SpaceShell
-      header={<GNB variant='waiting' labels={gnbLabels.waiting} />}
-      scene={null}
+    <FullError
+      title={
+        onRetry ? '대기실 연결에 실패했어요.' : '대기실에 입장할 수 없어요.'
+      }
+      description={message}
     >
-      <Toast className={withActions}>
-        <span role='status'>{message}</span>
-        <Link
-          to={myPagePaths.schedule}
-          onClick={allowScheduleExit}
-          className={button({ variant: 'secondary', size: 'small' })}
-        >
-          내 예약으로 나가기
-        </Link>
-        {onRetry && (
-          <Button variant='secondary' size='small' onClick={onRetry}>
-            다시 연결
-          </Button>
-        )}
-      </Toast>
-    </SpaceShell>
+      <Link
+        to={myPagePaths.schedule}
+        onClick={allowScheduleExit}
+        className={button({ variant: 'secondary', size: 'large' })}
+      >
+        내 예약 보기
+      </Link>
+      {onRetry && (
+        <Button size='large' onClick={onRetry}>
+          다시 연결
+        </Button>
+      )}
+    </FullError>
   );
 }

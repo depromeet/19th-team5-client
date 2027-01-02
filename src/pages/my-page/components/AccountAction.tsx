@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { authApi } from '@/apis/authApi';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
+import { ErrorToast } from '@/components/common/ErrorToast';
 import * as styles from '../MyPage.css';
 
 export function AccountAction({ action }: { action: 'logout' | 'withdraw' }) {
@@ -67,9 +68,7 @@ export function AccountAction({ action }: { action: 'logout' | 'withdraw' }) {
           )}
         </Dialog.Description>
         {status === 'error' && (
-          <Dialog.Body role='alert' className={styles.error}>
-            {label}에 실패했어요. 다시 시도해 주세요.
-          </Dialog.Body>
+          <ErrorToast>{label}에 실패했어요. 다시 시도해 주세요.</ErrorToast>
         )}
         <Dialog.Footer>
           <Button

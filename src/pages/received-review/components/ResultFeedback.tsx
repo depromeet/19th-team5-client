@@ -6,6 +6,7 @@ import { useState } from 'react';
 import type { ResultInterviewer } from '@/apis/reviewApi';
 import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/common/Button';
+import { ErrorToast } from '@/components/common/ErrorToast';
 import { Tabs } from '@/components/common/Tabs';
 import * as styles from '@/components/review/ReviewLayout.css';
 import { useTabNavigation } from '@/hooks/common/useTabNavigation';
@@ -158,11 +159,11 @@ function InterviewerReview({
         {comment && <p className={resultStyles.comment}>{comment}</p>}
       </div>
       {(likeStatus === 'send-error' || likeStatus === 'remove-error') && (
-        <p className={styles.error} role='alert'>
+        <ErrorToast>
           {likeStatus === 'remove-error'
             ? '좋아요를 거두지 못했어요. 다시 시도해 주세요.'
             : '좋아요를 보내지 못했어요. 다시 시도해 주세요.'}
-        </p>
+        </ErrorToast>
       )}
     </section>
   );

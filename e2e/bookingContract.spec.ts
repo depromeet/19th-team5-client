@@ -104,7 +104,8 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
   await expect(
     page.getByRole('link', { name: '작성하러 가기' }),
   ).toHaveAttribute('href', '/my-page');
-  await page.getByRole('dialog').getByRole('button', { name: '닫기' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await expect(page.getByRole('alert')).toHaveCSS('position', 'fixed');
   await book.click();
   await confirm.click();
   await expect(page.getByRole('dialog').last()).toContainText(

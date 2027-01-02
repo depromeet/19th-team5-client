@@ -6,6 +6,7 @@ import { button } from '@/components/common/Button.css';
 import { Dialog } from '@/components/common/Dialog';
 import { centeredText } from '@/components/common/Dialog.css';
 import { GNB } from '@/components/common/GNB';
+import { FloatingError } from '@/components/common/ReadError';
 import { InterviewSummary } from '@/components/interview/InterviewSummary';
 import { gnbLabels } from '@/constants/common/gnbLabels';
 import { interviewPaths } from '@/constants/common/paths';
@@ -13,7 +14,7 @@ import type {
   InterviewCancelReason,
   RoomParticipant,
 } from '@/hooks/waiting-room/roomSnapshot';
-import { queryClient } from '@/queries/queryClient';
+import { failedReads, queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import { allowLobbyExit } from '@/utils/interviewRoomMiddleware';
 import { isOnDemand } from '@/utils/memberBooking';
@@ -60,6 +61,7 @@ export function InterviewCanceled({
           balance: (await getMember(signal)).ticketBalance,
         };
       },
+
       retry: false,
       refetchInterval: (query) =>
         !query.state.data?.confirmed &&
@@ -69,6 +71,7 @@ export function InterviewCanceled({
     },
     queryClient,
   );
+  const failures = failedReads(result);
   const refunded = result.data?.refunded === true;
   const title =
     reason === 'INSUFFICIENT_PARTICIPANTS'
@@ -99,28 +102,35 @@ export function InterviewCanceled({
         </Dialog.Description>
         {role !== 'INTERVIEWER' && !result.data?.free && (
           <Dialog.Body>
-            <InterviewSummary
-              rows={[
-                {
-                  label: '돌려받은 면접권',
-                  tone: refunded ? 'returned' : 'reward',
-                  value: refunded
-                    ? '+1장'
-                    : result.data?.confirmed
-                      ? '0장'
-                      : result.isFetching
-                        ? '확인 중'
+            {failures.length ? (
+              <FloatingError
+                queries={failures}
+                title='면접 취소 내역을 불러오지 못했어요.'
+              />
+            ) : (
+              <InterviewSummary
+                rows={[
+                  {
+                    label: '돌려받은 면접권',
+                    tone: refunded ? 'returned' : 'reward',
+                    value: refunded
+                      ? '+1장'
+                      : result.data?.confirmed
+                        ? '0장'
+                        : result.isFetching
+                          ? '확인 중'
+                          : '로비에서 확인',
+                  },
+                  {
+                    label: '잔여 면접권',
+                    value:
+                      result.data?.balance !== undefined
+                        ? `${result.data.balance}장`
                         : '로비에서 확인',
-                },
-                {
-                  label: '잔여 면접권',
-                  value:
-                    result.data?.balance !== undefined
-                      ? `${result.data.balance}장`
-                      : '로비에서 확인',
-                },
-              ]}
-            />
+                  },
+                ]}
+              />
+            )}
           </Dialog.Body>
         )}
         <Dialog.Footer>

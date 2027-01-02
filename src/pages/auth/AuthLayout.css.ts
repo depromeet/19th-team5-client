@@ -143,13 +143,6 @@ export const toast = style({
   maxWidth: 'calc(100% - 32px)',
   selectors: { 'p&': { whiteSpace: 'normal', wordBreak: 'keep-all' } },
 });
-export const expired = style({
-  textAlign: 'center',
-  wordBreak: 'keep-all',
-  selectors: { 'dialog&::backdrop': { background: `${color.neutral[900]}73` } },
-});
-globalStyle(`${expired} p`, { lineHeight: '26px', color: color.neutral[500] });
-
 export const signupFields = style([fields, { gap: space[12] }]);
 export const passwords = style({
   display: 'grid',

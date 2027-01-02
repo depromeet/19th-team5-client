@@ -1,3 +1,4 @@
+import { retryDelay, retryRead } from '@/queries/retryRead';
 import { useAuthStore } from '@/stores/authStore';
 import {
   deleteSignupProgress,
@@ -53,7 +54,18 @@ export async function restoreAuth() {
   if (!localStorage.getItem(sessionKey)) return;
   try {
     await refreshSession();
-    await loadMember();
+    // 재발급은 반복하지 않고 회원 정보 조회만 재시도한다.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await loadMember();
+        break;
+      } catch (error) {
+        if (!retryRead(attempt, error)) throw error;
+        await new Promise((resolve) =>
+          setTimeout(resolve, retryDelay(attempt)),
+        );
+      }
+    }
   } catch (error) {
     // refreshSession clears an invalid session; any remaining session can still recover.
     if (localStorage.getItem(sessionKey)) throw error;

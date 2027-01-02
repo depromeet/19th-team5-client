@@ -8,12 +8,15 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import {
   cancelReservation,
+  listReservations,
   type MemberReservation,
   reservationError,
 } from '@/apis/reservationApi';
 import { Button } from '@/components/common/Button';
 import { button } from '@/components/common/Button.css';
 import { Dialog } from '@/components/common/Dialog';
+import { ErrorToast } from '@/components/common/ErrorToast';
+import { ReadError } from '@/components/common/ReadError';
 import {
   interviewPaths,
   myPagePaths,
@@ -25,7 +28,7 @@ import {
   refreshBooking,
   useMemberReservations,
 } from '@/hooks/reservation/useMemberReservations';
-import { queryClient } from '@/queries/queryClient';
+import { failedReads, queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import type { InterviewRole } from '@/types/interview/interview';
 import {
@@ -128,7 +131,15 @@ export function SchedulePage() {
     {
       mutationFn: async (item: ScheduleItem) => {
         if (!canCancel(item, Date.now())) throw new Error('locked');
-        return cancelReservation(Number(item.id));
+        const booking = (await listReservations()).find(
+          (b) => b.id === Number(item.id),
+        );
+        if (useAuthStore.getState().email !== email)
+          throw new Error('계정 변경');
+        if (!booking || booking.status === 'CANCELED') return;
+        if (!canCancel(memberItem(booking), Date.now()))
+          throw new Error('locked');
+        return cancelReservation(booking.id);
       },
       onSuccess: () => select(null),
       onSettled: () => refreshBooking(email),
@@ -141,21 +152,15 @@ export function SchedulePage() {
   }
   const dayItems = (date: number) =>
     items.filter((item) => seoulDayStart(item.startsAt) === date);
-  const ready = apiBookings.isSuccess;
+  const failures = failedReads(apiBookings);
+  if (failures.length) return <ReadError queries={failures} />;
+  const ready = apiBookings.data !== undefined;
   return (
     <div className={styles.split}>
       <section className={styles.schedulePanel}>
         <h1>면접 스케줄</h1>
         {apiBookings.isPending && (
           <p role='status'>예약 일정을 확인하고 있어요.</p>
-        )}
-        {apiBookings.isError && (
-          <div role='alert'>
-            예약 일정을 불러오지 못했어요.{' '}
-            <Button onClick={() => void apiBookings.refetch()}>
-              다시 시도
-            </Button>
-          </div>
         )}
         {cancellation.isSuccess && <p role='status'>예약을 취소했어요.</p>}
         {ready && !upcoming.length && (
@@ -369,10 +374,9 @@ export function SchedulePage() {
             예약 취소 가능 시간이 지났어요.
           </Dialog.Body>
         ) : (
+          selected &&
           cancellation.isError && (
-            <Dialog.Body role='alert'>
-              {reservationError(cancellation.error)}
-            </Dialog.Body>
+            <ErrorToast>{reservationError(cancellation.error)}</ErrorToast>
           )
         )}
         <Dialog.Footer>

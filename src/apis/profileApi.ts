@@ -56,15 +56,33 @@ export const editProfile = async (
     )
   ).data;
 
-function documents<T>(path: string) {
+export function matchesDocument<T extends object>(saved: T, draft: T) {
+  for (const field in draft) {
+    if (draft[field] !== saved[field]) return false;
+  }
+  return true;
+}
+
+function documents<T extends object>(path: string) {
   const url = `${me}/${path}`;
+  const list = async (signal?: AbortSignal) =>
+    (await apiClient.get<{ items: Saved<T>[] }>(url, { signal })).data.items;
   return {
-    list: async (signal?: AbortSignal) =>
-      (await apiClient.get<{ items: Saved<T>[] }>(url, { signal })).data.items,
-    save: async (id: number | undefined, data: T) =>
-      id === undefined
-        ? (await apiClient.post<Saved<T>>(url, data)).data
-        : (await apiClient.patch<Saved<T>>(`${url}/${id}`, data)).data,
+    list,
+    save: async (id: number | undefined, data: T, before?: number[]) => {
+      if (id !== undefined)
+        return (await apiClient.patch<Saved<T>>(`${url}/${id}`, data)).data;
+      if (before) {
+        const session = localStorage.getItem(sessionKey);
+        const saved = (await list()).find(
+          (item) => !before.includes(item.id) && matchesDocument(item, data),
+        );
+        if (session !== localStorage.getItem(sessionKey))
+          throw new Error('Session changed');
+        if (saved) return saved;
+      }
+      return (await apiClient.post<Saved<T>>(url, data)).data;
+    },
     remove: async (id: number) => {
       await apiClient.delete(`${url}/${id}`);
     },
@@ -80,6 +98,7 @@ export async function uploadFile(
   file: File,
   progress: (percent: number) => void,
   signal?: AbortSignal,
+  onCompleting?: (id: number) => void,
 ) {
   const session = localStorage.getItem(sessionKey);
   const {
@@ -115,6 +134,7 @@ export async function uploadFile(
   }
   if (session !== localStorage.getItem(sessionKey))
     throw new Error('Session changed');
+  onCompleting?.(id);
   return (
     await apiClient.post<Portfolio>(`${portfolios}/${id}/complete`, undefined, {
       signal,

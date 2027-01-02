@@ -258,7 +258,7 @@ test('유예 시간이 끝나면 자동 연결을 중지하되 노쇼·취소를
   await lost(page).getByRole('button', { name: '다시 연결하기' }).click();
   await expect.poll(() => room.sockets.length).toBe(2);
   await room.drop(4010);
-  await expect(page.getByRole('status')).toContainText('입장 가능 시간이');
+  await expect(page.getByRole('alert')).toContainText('입장 가능 시간이');
   expect(room.problems).toEqual([]);
 });
 
@@ -291,10 +291,10 @@ for (const [code, reason] of [
   }) => {
     const room = await setup(page);
     await room.drop(code);
-    await expect(page.getByRole('status')).toContainText(reason);
+    await expect(page.getByRole('alert')).toContainText(reason);
     await expect(lost(page)).toHaveCount(0);
     await page.clock.fastForward(12000);
-    await page.getByRole('link', { name: '내 예약으로 나가기' }).click();
+    await page.getByRole('link', { name: '내 예약 보기' }).click();
     await expect(page).toHaveURL(schedule);
     await page.reload();
     await expect(

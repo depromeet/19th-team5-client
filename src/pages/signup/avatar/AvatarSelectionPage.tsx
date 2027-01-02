@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { signupApi } from '@/apis/signupApi';
 import { Button } from '@/components/common/Button';
+import { ErrorToast } from '@/components/common/ErrorToast';
 import { signupPaths } from '@/constants/common/paths';
 import { useSignupContext } from '@/hooks/signup/useSignupContext';
 import type { Avatar } from '@/types/signup';
@@ -101,9 +102,9 @@ export function AvatarSelectionPage() {
           </Button>
         </div>
         {nicknameSuggestion.isError && (
-          <p className={styles.helper} role='alert'>
+          <ErrorToast>
             닉네임을 불러오지 못했어요. 다시 시도해 주세요.
-          </p>
+          </ErrorToast>
         )}
         {count > 0 && (
           <p

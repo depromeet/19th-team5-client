@@ -343,13 +343,14 @@ test('미제출 평가표만 마감 전까지 보여 주고 현황 조회 실패
     });
   });
   await page.goto('/my-page/records');
-  const retry = page.getByRole('button', { name: '제출 현황 다시 조회' });
+  const retry = page.getByRole('button', { name: '다시 시도' });
   await expect(retry).toBeVisible();
-  await expect(page.getByRole('link', { name: /면접방 34/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /면접방 34/ })).toHaveCount(0);
   const resume = page.getByRole('link', { name: '피드백 이어 쓰기' });
   await expect(resume).toHaveCount(0);
   fail = false;
   await retry.click();
+  await expect(page.getByRole('link', { name: /면접방 34/ })).toBeVisible();
   await expect(resume).toHaveAttribute('href', '/write-review?roomId=31');
   expect([...queried].sort()).toEqual(['31', '32', '33']);
   await page.clock.fastForward(60_000);

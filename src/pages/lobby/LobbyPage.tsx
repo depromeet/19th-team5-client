@@ -2,7 +2,6 @@ import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { GNB } from '@/components/common/GNB';
-import { RetryToast } from '@/components/common/RetryToast';
 import { Toast } from '@/components/common/Toast';
 import { InteractionPrompt } from '@/components/space/InteractionPrompt';
 import { ScreenAnchored } from '@/components/space/ScreenAnchored';
@@ -24,6 +23,7 @@ import {
 } from '@/hooks/reservation/useMemberReservations';
 import { useKeyboardShortcut } from '@/hooks/space/useKeyboardShortcut';
 import type { TutorialStage } from '@/pages/tutorial/TutorialPage';
+import { failedReads } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import { visuallyHidden } from '@/styles/a11y.css';
 import { activeMemberBookings } from '@/utils/memberBooking';
@@ -86,23 +86,25 @@ function Lobby({
   const email = useAuthStore((state) => state.email);
   const now = useNow();
   const memberQuery = useCurrentMemberQuery();
-  const member = memberQuery.data;
+
+  const apiBookings = useMemberReservations(true);
+  const failures = failedReads(memberQuery, apiBookings);
+  const member = failures.includes(memberQuery) ? undefined : memberQuery.data;
   const nickname = member?.nickname;
   const balance = member?.ticketBalance;
-  const apiBookings = useMemberReservations(true);
-  // 최초 조회와 갱신 실패를 한 번만 알리고, 이전 조회 결과가 있으면 그대로 둔다.
-  const failedQueries = [memberQuery, apiBookings].filter(
-    (query) => query.isError || (query.isFetched && query.data === undefined),
-  );
+
   const showRetry =
-    location.pathname === interviewPaths.lobbyHome && failedQueries.length > 0;
-  const bookings = activeMemberBookings(apiBookings.data ?? [], now);
+    failures.length > 0 && location.pathname === interviewPaths.lobbyHome;
+  const bookings = activeMemberBookings(
+    failures.includes(apiBookings) ? [] : (apiBookings.data ?? []),
+    now,
+  );
   const nextBooking = bookings[0];
   const role =
     nextBooking?.role === 'INTERVIEWER' ? 'interviewer' : 'interviewee';
   const avatar = member?.avatarId === 2 ? 'girl' : 'boy';
   const playerKind =
-    email && (!member || !apiBookings.data)
+    email && (failures.length || !member || !apiBookings.data)
       ? null
       : characterKinds[role][avatar];
   const missingCharacter = showRetry && !playerKind;
@@ -304,17 +306,16 @@ function Lobby({
                   onUse={openRooms}
                 />
               )}
-            {!missingCharacter && (
-              <MemberInterviewFloat
-                key={email ?? 'guest'}
-                booking={bookings.find(
-                  (booking) => booking.status !== 'ATTENDED',
-                )}
-                now={now}
-                loading={!!email && apiBookings.isPending}
-                book={openRooms}
-              />
-            )}
+            <MemberInterviewFloat
+              failures={failures}
+              key={email ?? 'guest'}
+              booking={bookings.find(
+                (booking) => booking.status !== 'ATTENDED',
+              )}
+              now={now}
+              loading={!!email && apiBookings.isPending}
+              book={openRooms}
+            />
             {!inPowder && (
               <WorldChatBar
                 className={styles.worldChat}
@@ -325,20 +326,7 @@ function Lobby({
           </>
         )}
       </SpaceShell>
-      {showRetry ? (
-        <RetryToast
-          message={
-            missingCharacter
-              ? '캐릭터를 불러오지 못했어요.'
-              : '회원 정보나 예약 내역을 확인할 수 없어요.'
-          }
-          onRetry={() =>
-            Promise.all(failedQueries.map((query) => query.refetch()))
-          }
-        />
-      ) : (
-        showTour && <LobbyTutorial close={finishLobbyTutorial} />
-      )}
+      {!showRetry && showTour && <LobbyTutorial close={finishLobbyTutorial} />}
     </>
   );
 }

@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
+import { sessionKey } from '@/apis/client';
 import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 import {
   deleteFile,
@@ -8,12 +9,14 @@ import {
   experiences,
   letters,
   listFiles,
+  matchesFile,
   openFile,
   uploadFile,
 } from '@/apis/profileApi';
 import { AddButton } from '@/components/common/AddButton';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
+import { ErrorToast } from '@/components/common/ErrorToast';
 import { PdfDrop } from '@/pages/signup/resume/components/PortfolioAttachments';
 import {
   ExperienceCard,
@@ -32,7 +35,44 @@ import {
   validateAttachments,
 } from '@/utils/signup/resumeDraft';
 
-type EditorProps = { email: string; onSaved: (message: string) => void };
+export function useMemberLetter(email: string) {
+  const key = ['my-page', email, 'letters'];
+  const list = useQuery(
+    {
+      queryKey: key,
+      enabled: !!email,
+      queryFn: ({ signal }) => letters.list(signal),
+    },
+    queryClient,
+  );
+  return { key, list };
+}
+export function useMemberExperiences(email: string) {
+  const key = ['my-page', email, 'experiences'];
+  const list = useQuery(
+    {
+      queryKey: key,
+      enabled: !!email,
+      queryFn: ({ signal }) => experiences.list(signal),
+    },
+    queryClient,
+  );
+  return { key, list };
+}
+export function useMemberPortfolios(email: string) {
+  const key = ['my-page', email, 'portfolios'];
+  const files = useQuery(
+    {
+      queryKey: key,
+      enabled: !!email,
+      queryFn: ({ signal }) => listFiles(signal),
+    },
+    queryClient,
+  );
+
+  return { key, files };
+}
+type EditorProps = { onSaved: (message: string) => void };
 type Draft = { id?: number; value: ResumeExperience };
 function asDraft(item: Experience): ResumeExperience {
   return {
@@ -44,16 +84,10 @@ function asDraft(item: Experience): ResumeExperience {
   };
 }
 
-export function MemberLetter({ email, onSaved }: EditorProps) {
-  const key = ['my-page', email, 'letters'];
-  const list = useQuery(
-    {
-      queryKey: key,
-      queryFn: ({ signal }) => letters.list(signal),
-      retry: false,
-    },
-    queryClient,
-  );
+export function MemberLetter({
+  query: { key, list },
+  onSaved,
+}: { query: ReturnType<typeof useMemberLetter> } & EditorProps) {
   const [selected, select] = useState<number>();
   const [draft, setDraft] = useState<{ id?: number; text: string } | null>(
     null,
@@ -66,14 +100,19 @@ export function MemberLetter({ email, onSaved }: EditorProps) {
   const letter = draft
     ? items.find((item) => item.id === draft.id)
     : items[index];
+  const before = useRef<number[] | undefined>(undefined);
   const change = useMutation(
     {
       mutationFn: async (action: 'save' | 'delete') => {
         if (action === 'delete' && letter) await letters.remove(letter.id);
-        if (action === 'save' && draft)
-          await letters.save(draft.id, { content: draft.text });
+        if (action === 'save' && draft) {
+          const previous = before.current;
+          before.current ??= items.map((item) => item.id);
+          await letters.save(draft.id, { content: draft.text }, previous);
+        }
       },
       onSuccess: async (_, action) => {
+        before.current = undefined;
         await queryClient.invalidateQueries({ queryKey: key });
         setDraft(null);
         if (action === 'delete') select(undefined);
@@ -90,59 +129,57 @@ export function MemberLetter({ email, onSaved }: EditorProps) {
         index={index}
         items={items}
         select={(next) => {
+          before.current = undefined;
           setDraft(null);
           change.reset();
           select(items[next].id);
         }}
-        disabled={!list.isSuccess || change.isPending}
+        disabled={!list.data || change.isPending}
         change={(text) => setDraft({ id: letter?.id, text })}
         clear={() => {
           if (letter) change.mutate('delete');
           else {
+            before.current = undefined;
             setDraft(null);
             change.reset();
           }
         }}
         save={() => change.mutate('save')}
       />
-      {list.isError && (
-        <p role='alert'>
-          자기소개서를 불러오지 못했어요.{' '}
-          <Button onClick={() => void list.refetch()}>다시 시도</Button>
-        </p>
-      )}
       {change.isError && (
-        <p role='alert'>변경하지 못했어요. 다시 시도해 주세요.</p>
+        <ErrorToast>변경하지 못했어요. 다시 시도해 주세요.</ErrorToast>
       )}
     </>
   );
 }
 
-export function MemberExperiences({ email, onSaved }: EditorProps) {
-  const key = ['my-page', email, 'experiences'];
-  const list = useQuery(
-    {
-      queryKey: key,
-      queryFn: ({ signal }) => experiences.list(signal),
-      retry: false,
-    },
-    queryClient,
-  );
+export function MemberExperiences({
+  query: { key, list },
+  onSaved,
+}: { query: ReturnType<typeof useMemberExperiences> } & EditorProps) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [deleting, setDeleting] = useState<number | 'draft' | null>(null);
   const [dismissed, setDismissed] = useState(false);
+  const before = useRef<number[] | undefined>(undefined);
   const change = useMutation(
     {
       mutationFn: async () => {
         if (typeof deleting === 'number') return experiences.remove(deleting);
         if (!draft) return;
-        await experiences.save(draft.id, experiencePayload(draft.value));
+        const previous = before.current;
+        before.current ??= list.data?.map((item) => item.id);
+        await experiences.save(
+          draft.id,
+          experiencePayload(draft.value),
+          previous,
+        );
       },
       onError: () => list.refetch().then(() => undefined),
       onSuccess: async () => {
         onSaved(deleting === null ? '저장했어요.' : '삭제했어요.');
         setDraft(null);
         setDeleting(null);
+        before.current = undefined;
         await queryClient.invalidateQueries({ queryKey: key });
       },
     },
@@ -151,7 +188,7 @@ export function MemberExperiences({ email, onSaved }: EditorProps) {
   const items = list.data ?? [];
   const editor =
     draft ??
-    (list.isSuccess && !items.length && !dismissed
+    (list.data && !items.length && !dismissed
       ? { value: emptyExperience }
       : null);
   const creating =
@@ -159,6 +196,7 @@ export function MemberExperiences({ email, onSaved }: EditorProps) {
     draft.id === undefined &&
     Object.values(draft.value).some(Boolean);
   function cancel() {
+    before.current = undefined;
     setDraft(null);
     setDismissed(true);
     change.reset();
@@ -166,34 +204,28 @@ export function MemberExperiences({ email, onSaved }: EditorProps) {
   return (
     <ResumeSection
       title='경험 · 경력'
-      count={list.isSuccess ? `${items.length + Number(creating)}개` : ''}
+      count={list.data ? `${items.length + Number(creating)}개` : ''}
     >
       <div className={resume.entries}>
         {list.isPending && <p role='status'>불러오는 중이에요.</p>}
-        {list.isError && (
-          <p role='alert'>
-            목록을 불러오지 못했어요.{' '}
-            <Button onClick={() => void list.refetch()}>다시 시도</Button>
-          </p>
-        )}
-        {list.isSuccess &&
-          list.data
-            .filter((item) => item.id !== draft?.id)
-            .map((item) => (
-              <ExperienceCard
-                key={item.id}
-                saved={asDraft(item)}
-                disabled={!!draft || change.isPending}
-                edit={() => {
-                  change.reset();
-                  setDraft({ id: item.id, value: asDraft(item) });
-                }}
-                remove={() => {
-                  change.reset();
-                  setDeleting(item.id);
-                }}
-              />
-            ))}
+
+        {list.data
+          ?.filter((item) => item.id !== draft?.id)
+          .map((item) => (
+            <ExperienceCard
+              key={item.id}
+              saved={asDraft(item)}
+              disabled={!!draft || change.isPending}
+              edit={() => {
+                change.reset();
+                setDraft({ id: item.id, value: asDraft(item) });
+              }}
+              remove={() => {
+                change.reset();
+                setDeleting(item.id);
+              }}
+            />
+          ))}
         {editor && (
           <ExperienceEditor
             index={
@@ -206,7 +238,7 @@ export function MemberExperiences({ email, onSaved }: EditorProps) {
               setDraft({ ...editor, value: { ...editor.value, ...change } })
             }
             cancel={cancel}
-            disabled={!list.isSuccess || change.isPending}
+            disabled={!list.data || change.isPending}
             save={() => change.mutate()}
             remove={
               creating || editor.id !== undefined
@@ -220,7 +252,7 @@ export function MemberExperiences({ email, onSaved }: EditorProps) {
         )}
         {!editor && (
           <AddButton
-            disabled={!list.isSuccess || change.isPending}
+            disabled={!list.data || change.isPending}
             onClick={() => {
               change.reset();
               setDraft({ value: emptyExperience });
@@ -231,13 +263,18 @@ export function MemberExperiences({ email, onSaved }: EditorProps) {
         )}
       </div>
       {change.isError && deleting === null && (
-        <p role='alert'>입력 내용과 목록을 확인한 뒤 다시 저장해 주세요.</p>
+        <ErrorToast>
+          입력 내용과 목록을 확인한 뒤 다시 저장해 주세요.
+        </ErrorToast>
       )}
       <DeleteDialog
         open={deleting !== null}
         pending={change.isPending}
-        failed={change.isError}
-        close={() => setDeleting(null)}
+        failed={change.isError && deleting !== null}
+        close={() => {
+          change.reset();
+          setDeleting(null);
+        }}
         title='경험을 삭제할까요?'
         confirm={() => {
           if (deleting === 'draft') {
@@ -269,10 +306,8 @@ function DeleteDialog({
     <Dialog isOpen={open} onCancel={() => !pending && close()}>
       <Dialog.Header>{title}</Dialog.Header>
       <Dialog.Description>삭제하면 복구할 수 없어요.</Dialog.Description>
-      {failed && (
-        <Dialog.Body role='alert'>
-          삭제하지 못했어요. 다시 시도해 주세요.
-        </Dialog.Body>
+      {open && failed && (
+        <ErrorToast>삭제하지 못했어요. 다시 시도해 주세요.</ErrorToast>
       )}
       <Dialog.Footer>
         <Button disabled={pending} onClick={close}>
@@ -286,18 +321,19 @@ function DeleteDialog({
   );
 }
 
-export function MemberPortfolios({ email }: { email: string }) {
-  const key = ['my-page', email, 'portfolios'];
-  const files = useQuery(
-    { queryKey: key, queryFn: ({ signal }) => listFiles(signal), retry: false },
-    queryClient,
-  );
-
+export function MemberPortfolios({
+  query: { key, files },
+}: {
+  query: ReturnType<typeof useMemberPortfolios>;
+}) {
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
   const [percent, setPercent] = useState(0);
   const [deleting, setDeleting] = useState<number | null>(null);
   const [message, setMessage] = useState('');
+  const completing = useRef<{ id: number; name: string; size: number } | null>(
+    null,
+  );
   const upload = useMutation(
     {
       mutationFn: async (file: File) => {
@@ -306,9 +342,31 @@ export function MemberPortfolios({ email }: { email: string }) {
           !hasPdfHeader(await file.slice(0, 1024).arrayBuffer())
         )
           throw new Error('PDF_ONLY');
-        await uploadFile(file, setPercent, controller.current?.signal);
+        const session = localStorage.getItem(sessionKey);
+        const previous = completing.current;
+        const signal = controller.current?.signal;
+        if (
+          previous &&
+          previous.name === file.name &&
+          previous.size === file.size
+        ) {
+          const current = await listFiles(signal);
+          if (
+            current.some((item) => item.id === previous.id) &&
+            (await matchesFile(previous.id, file))
+          )
+            return;
+        }
+        if (signal?.aborted || session !== localStorage.getItem(sessionKey))
+          throw new Error('Session changed');
+        await uploadFile(file, setPercent, signal, (id) => {
+          completing.current = { id, name: file.name, size: file.size };
+        });
       },
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
+      onSuccess: () => {
+        completing.current = null;
+        return queryClient.invalidateQueries({ queryKey: key });
+      },
       onError: async (error) => {
         if (controller.current?.signal.aborted) {
           setMessage('업로드를 중단했어요. 첨부파일 목록을 확인해 주세요.');
@@ -349,7 +407,7 @@ export function MemberPortfolios({ email }: { email: string }) {
     if (
       !selected?.length ||
       upload.isPending ||
-      !files.isSuccess ||
+      !files.data ||
       files.data.length >= resumeLimits.attachments
     )
       return;
@@ -366,52 +424,46 @@ export function MemberPortfolios({ email }: { email: string }) {
     <ResumeSection
       title='포트폴리오 · 첨부파일'
       count={
-        files.isSuccess
+        files.data
           ? `${files.data.length + Number(upload.isPending)} / ${resumeLimits.attachments}`
           : ''
       }
     >
       <div className={resume.uploads}>
         {files.isPending && <p role='status'>불러오는 중이에요.</p>}
-        {files.isError && (
-          <p role='alert'>
-            첨부파일을 불러오지 못했어요.{' '}
-            <Button onClick={() => void files.refetch()}>다시 시도</Button>
-          </p>
-        )}
-        {files.isSuccess &&
-          files.data.map((file) => (
-            <div key={file.id} className={resume.file}>
-              <span>
-                {file.fileName} · {formatFileSize(file.sizeBytes)}
-              </span>
-              <Button
-                variant='outline'
-                size='small'
-                className={resume.removeFile}
-                disabled={download.isPending}
-                onClick={() => download.mutate(file.id)}
-              >
-                다운로드
-              </Button>
-              <Button
-                variant='ghost'
-                size='small'
-                disabled={remove.isPending}
-                onClick={() => {
-                  remove.reset();
-                  setDeleting(file.id);
-                }}
-              >
-                삭제
-              </Button>
-            </div>
-          ))}
+
+        {files.data?.map((file) => (
+          <div key={file.id} className={resume.file}>
+            <span>
+              {file.fileName} · {formatFileSize(file.sizeBytes)}
+            </span>
+            <Button
+              variant='outline'
+              size='small'
+              className={resume.removeFile}
+              disabled={download.isPending}
+              onClick={() => download.mutate(file.id)}
+            >
+              다운로드
+            </Button>
+            <Button
+              variant='ghost'
+              size='small'
+              disabled={remove.isPending}
+              onClick={() => {
+                remove.reset();
+                setDeleting(file.id);
+              }}
+            >
+              삭제
+            </Button>
+          </div>
+        ))}
         <PdfDrop
           attach={attach}
           error={!!message}
           visible={
-            files.isSuccess &&
+            !!files.data &&
             files.data.length < resumeLimits.attachments &&
             !upload.isPending
           }
@@ -439,13 +491,11 @@ export function MemberPortfolios({ email }: { email: string }) {
             </Button>
           </div>
         )}
-        {message && (
-          <p role='alert' className={resume.error}>
-            {message}
-          </p>
-        )}
+        {message && <ErrorToast key={message}>{message}</ErrorToast>}
       </div>
-      {download.isError && <p role='alert'>다운로드 링크를 받지 못했어요.</p>}
+      {download.isError && (
+        <ErrorToast>다운로드 링크를 받지 못했어요.</ErrorToast>
+      )}
       <DeleteDialog
         open={deleting !== null}
         pending={remove.isPending}

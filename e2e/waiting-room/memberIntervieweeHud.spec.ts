@@ -185,7 +185,7 @@ test('마이크 권한을 다시 허용해 입장하고 실패한 내 서류 조
     '서류를 불러오지 못했어요',
   );
   failed = false;
-  await sheet.getByRole('button', { name: '다시 조회' }).click();
+  await sheet.getByRole('button', { name: '다시 시도' }).click();
   await expect(sheet).toContainText('다시 읽은 서류');
 });
 

@@ -2,7 +2,11 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { restoreAuth } from '@/apis/authApi';
 import { sessionKey } from '@/apis/client';
-import { RetryToast } from '@/components/common/RetryToast';
+import {
+  FullError,
+  RetryButton,
+  RouteError,
+} from '@/components/common/ErrorView';
 import '@/styles/global.css';
 
 const rootElement = document.getElementById('root');
@@ -20,16 +24,22 @@ async function start() {
     await restoreAuth();
   } catch {
     root.render(
-      <RetryToast message='로그인 상태를 확인하지 못했어요.' onRetry={start} />,
+      <FullError title='로그인 상태를 확인하지 못했어요.'>
+        <RetryButton retry={start} />
+      </FullError>,
     );
     return;
   }
   // 라우터의 첫 미들웨어가 실행되기 전에 로그인 정보를 복구한다.
-  const { App } = await import('@/App');
-  root.render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
-  );
+  try {
+    const { App } = await import('@/App');
+    root.render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+  } catch {
+    root.render(<RouteError />);
+  }
 }
 void start();

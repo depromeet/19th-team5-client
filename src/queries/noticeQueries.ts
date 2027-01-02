@@ -5,7 +5,6 @@ import { getNoticeBanner, getNotices } from '@/apis/noticeApi';
 export const noticeBannerQuery = queryOptions({
   queryKey: ['notice-banner'],
   queryFn: ({ signal }) => getNoticeBanner(signal),
-  retry: false,
 });
 
 /** 공지 탭 목록. 로그인 회원만 볼 수 있다. */
@@ -14,5 +13,4 @@ export const noticesQuery = (email: string | null) =>
     queryKey: ['notices', email],
     queryFn: ({ signal }) => getNotices(signal),
     enabled: !!email,
-    retry: false,
   });

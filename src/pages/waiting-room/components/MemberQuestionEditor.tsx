@@ -9,6 +9,7 @@ import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 import { putQuestions } from '@/apis/preparationApi';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
+import { ErrorToast } from '@/components/common/ErrorToast';
 import { CandidateAvatar } from '@/components/interview/CandidateAvatar';
 import { DocumentOverlay } from '@/components/interview/DocumentOverlay';
 import { ResumePanel } from '@/components/interview/ResumePanel';
@@ -284,7 +285,7 @@ export function MemberQuestionEditor({
                     면접이 시작되어 사전 질문 작성이 마감됐어요.
                   </p>
                 )}
-                {error && <p role='alert'>{error}</p>}
+                {error && <ErrorToast>{error}</ErrorToast>}
                 {!disabled && !saving && !!error && dirty && valid(rows) && (
                   <Button
                     variant='secondary'

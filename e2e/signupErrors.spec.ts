@@ -115,7 +115,7 @@ for (const [status, code, message] of [
   });
 }
 
-test('처리방침 조회 실패는 폼과 동의 창에서 토스트로 알리고 재시도할 수 있다', async ({
+test('처리방침 최초 조회 실패는 가입 본문에서 재시도하며 입력값을 유지한다', async ({
   page,
 }) => {
   await page.clock.install();
@@ -123,19 +123,47 @@ test('처리방침 조회 실패는 폼과 동의 창에서 토스트로 알리�
   await page.route(
     '**/api/v1/terms/privacy',
     (route) => route.fulfill({ status: 503 }),
-    { times: 2 },
+    { times: 3 },
   );
   await page.goto('/signup');
-  const message = '처리방침을 불러오지 못했어요.';
-  await expectErrorToast(page, message);
+  const email = page.locator('input[name=email]');
+  await email.fill('member@example.test');
+  await expect(
+    page.getByRole('heading', { name: '처리방침을 불러오지 못했어요.' }),
+  ).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: '다시 시도' }).click();
+  await expect(email).toHaveValue('member@example.test');
   await page.getByRole('button', { name: '보기' }).click();
   const dialog = page.getByRole('dialog');
-  const retry = dialog.getByRole('button', { name: '다시 시도' });
-  await expect(dialog.getByRole('alert')).toHaveCount(0);
-  await retry.click();
-  await expect(dialog.getByRole('alert')).toBeVisible();
-  await expectErrorToast(page, message);
-  await retry.click();
+  await expect(dialog).toContainText('개인정보 수집·이용 본문');
+  await expect(dialog.getByRole('checkbox')).not.toBeChecked();
+});
+
+test('처리방침을 읽는 도중 연 모달은 본문에서 복구하고 동의 상태를 유지한다', async ({
+  page,
+}) => {
+  let finish: () => void = () => {};
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  await page.route(
+    '**/api/v1/terms/privacy',
+    async (route) => {
+      await pending;
+      await route.fulfill({ status: 403 });
+    },
+    { times: 1 },
+  );
+  await page.goto('/signup');
+  await page.getByRole('button', { name: '보기' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('처리방침을 불러오고 있어요.');
+  finish();
+  await expect(dialog.getByRole('alert')).toContainText(
+    '처리방침을 불러오지 못했어요.',
+  );
+  await dialog.getByRole('button', { name: '다시 시도' }).click();
   await expect(dialog).toContainText('개인정보 수집·이용 본문');
   await expect(dialog.getByRole('checkbox')).not.toBeChecked();
 });

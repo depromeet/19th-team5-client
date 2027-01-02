@@ -8,7 +8,8 @@ import {
 } from 'react-router';
 import { Glyph } from '@/components/common/Glyph';
 import { iconButton } from '@/components/common/IconButton.css';
-import { interviewPaths, myPagePaths } from '@/constants/common/paths';
+import { FloatingError } from '@/components/common/ReadError';
+import { interviewPaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
 import {
   rememberFinishedInterview,
@@ -55,8 +56,6 @@ export function MemberWaitingRoom({ roomId }: { roomId: string }) {
   const [attempt, setAttempt] = useState(0);
   const email = useAuthStore((session) => session.email);
   if (!email) return <Navigate to='/login' replace />;
-  if (!/^[1-9]\d*$/.test(roomId))
-    return <Navigate to={myPagePaths.schedule} replace />;
   return (
     <ConnectedRoom
       key={`${roomId}:${email}:${attempt}`}
@@ -74,7 +73,8 @@ function ConnectedRoom({
   retry: () => void;
 }) {
   const navigate = useNavigate();
-  const { booking, capacity, isLoading } = useMemberRoomBooking(roomId);
+  const { booking, capacity, isLoading, failures } =
+    useMemberRoomBooking(roomId);
   const free = !!booking && isOnDemand(booking.room);
   const plannedStart = booking
     ? memberBookingState(booking, Date.now()).interviewStart
@@ -191,6 +191,12 @@ function ConnectedRoom({
   }
   const confirmOpen =
     !isConnectionLost && (exitRequested || blocker.state === 'blocked');
+  const bookingError =
+    failures.length && !isFinished ? (
+      <div className={styles.bookingError}>
+        <FloatingError queries={failures} title='예약을 확인하지 못했어요.' />
+      </div>
+    ) : null;
   const dialog =
     active &&
     (isConnectionLost ? (
@@ -280,6 +286,7 @@ function ConnectedRoom({
           onExit={() => setExitRequested(true)}
           voice={voice}
         />
+        {bookingError}
         {dialog}
       </>
     );
@@ -321,6 +328,7 @@ function ConnectedRoom({
           <IconBracketLeftArrowRightLine aria-hidden='true' />
         </button>
       )}
+      {bookingError}
       {dialog}
     </main>
   );

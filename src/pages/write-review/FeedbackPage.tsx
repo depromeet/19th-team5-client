@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router';
+import { ReadError } from '@/components/common/ReadError';
 import { ReviewLayout } from '@/components/review/ReviewLayout';
 import * as styles from '@/components/review/ReviewLayout.css';
 import { FeedbackEditor } from './components/FeedbackEditor';
@@ -15,11 +16,13 @@ export function FeedbackPage() {
 function MemberFeedbackPage() {
   const [params] = useSearchParams();
   const roomId = params.get('roomId') ?? '';
-  const { sheet, api, notice, email } = useMemberFeedback(roomId);
-  if (notice || !sheet)
+  const { sheet, api, notice, email, failures } = useMemberFeedback(roomId);
+  if (notice || !sheet || failures.length)
     return (
       <main className={styles.layout}>
-        <section>{notice}</section>
+        <section>
+          {failures.length ? <ReadError queries={failures} /> : notice}
+        </section>
       </main>
     );
   // 계정이나 면접방이 바뀌면 새 평가표로 시작한다.

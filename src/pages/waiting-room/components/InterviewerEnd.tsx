@@ -5,12 +5,13 @@ import interviewCompleteGif from '@/assets/gifs/interviewComplete.gif';
 import { button } from '@/components/common/Button.css';
 import { Dialog } from '@/components/common/Dialog';
 import { centeredText } from '@/components/common/Dialog.css';
+import { FloatingError } from '@/components/common/ReadError';
 import { InterviewSummary } from '@/components/interview/InterviewSummary';
 import { interviewPaths, myPagePaths } from '@/constants/common/paths';
 import { isDemoRoom } from '@/constants/demoRoom';
 import { useNow } from '@/hooks/common/useNow';
 import * as styles from '@/pages/interview-room/components/InterviewEndDialog.css';
-import { queryClient } from '@/queries/queryClient';
+import { failedReads, queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import { formatCountdown } from '@/utils/formatTime';
 import * as endStyles from './InterviewerEnd.css';
@@ -28,11 +29,12 @@ export function InterviewerEnd({
     {
       queryKey: ['review', email, 'evaluations', roomId],
       enabled: !demo && !!email,
-      retry: false,
+
       queryFn: ({ signal }) => getEvaluationStatus(roomId, signal),
     },
     queryClient,
   );
+  const failures = failedReads(status);
   const now = useNow();
   const end = Date.parse(status.data?.deadline ?? '');
   return (
@@ -59,22 +61,31 @@ export function InterviewerEnd({
       </Dialog.Description>
       {!demo && (
         <Dialog.Body>
-          <InterviewSummary
-            rows={[
-              {
-                label: '평가표 마감',
-                tone: 'deadline',
-                value: Number.isFinite(end)
-                  ? formatCountdown(Math.max(0, Math.ceil((end - now) / 1000)))
-                  : status.isPending
-                    ? '확인 중'
-                    : '평가 화면에서 확인',
-              },
-              ...(free
-                ? []
-                : [{ label: '면접권', value: '평가표를 내면 +1장' }]),
-            ]}
-          />
+          {failures.length ? (
+            <FloatingError
+              queries={failures}
+              title='평가표 마감을 확인하지 못했어요.'
+            />
+          ) : (
+            <InterviewSummary
+              rows={[
+                {
+                  label: '평가표 마감',
+                  tone: 'deadline',
+                  value: Number.isFinite(end)
+                    ? formatCountdown(
+                        Math.max(0, Math.ceil((end - now) / 1000)),
+                      )
+                    : status.isPending
+                      ? '확인 중'
+                      : '평가 화면에서 확인',
+                },
+                ...(free
+                  ? []
+                  : [{ label: '면접권', value: '평가표를 내면 +1장' }]),
+              ]}
+            />
+          )}
         </Dialog.Body>
       )}
       <Dialog.Footer>

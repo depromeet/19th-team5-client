@@ -285,12 +285,14 @@ test('실시간 면접관 대기실에서 작성한 질문지와 면접자 서�
     await closed.goto('/interviews/31/waiting-room');
     await passMicTest(closed);
     await closed.getByRole('button', { name: '내 사전 질문 펼치기' }).click();
-    await closed.getByRole('button', { name: '상세보기' }).click();
+    await expect(closed.getByRole('button', { name: '상세보기' })).toHaveCount(
+      0,
+    );
     await expect(closed.getByRole('alert')).toContainText(
       '서류 열람 시간이 아니에요.',
     );
     await expect(
-      closed.getByRole('button', { name: '다시 조회' }),
+      closed.getByRole('button', { name: '다시 시도' }),
     ).toBeVisible();
 
     // 면접자에게는 작성한 질문지가 없다.

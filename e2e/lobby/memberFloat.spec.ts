@@ -18,7 +18,7 @@ const upcomingInterview = {
   },
 };
 
-test('로비 캐릭터 조회 실패 시 토스트를 유지하고 실패한 요청만 다시 보낸다', async ({
+test('로비 캐릭터 조회 실패 시 플로팅으로 안내하고 실패한 요청만 다시 보낸다', async ({
   page,
 }) => {
   await disableWebGL(page);
@@ -38,36 +38,43 @@ test('로비 캐릭터 조회 실패 시 토스트를 유지하고 실패한 요
     // 미들웨어에 캐시가 남지 않도록 첫 조회에서 권한 오류를 반환하고, 로비 조회는 일시 실패시킨다.
     bookings++;
     if (bookings === 1) return route.fulfill({ status: 403, json: {} });
-    if (bookings === 2) return route.fulfill({ status: 503, json: {} });
+    if (bookings <= 4) return route.fulfill({ status: 503, json: {} });
     await retry;
     return route.fallback();
   });
   await page.goto('/lobby');
-  const toast = page.getByRole('alert');
-  await expect(toast).toContainText('캐릭터를 불러오지 못했어요.');
-  await expect(toast).toHaveCSS('position', 'fixed');
-  await expect(toast).toBeInViewport({ ratio: 1 });
+  const toggle = page.getByRole('button', {
+    name: '예약된 면접 펼치기 · 조회 실패',
+  });
+  await expect(toggle).toContainText('!');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await toggle.click();
+  const failure = page.getByRole('alert');
+  await expect(failure).toContainText(
+    '회원 정보나 예약 내역을 확인할 수 없어요.',
+  );
+  await expect(failure).toBeInViewport({ ratio: 1 });
   const sceneNotice = page.getByText(/3D 로비를 표시할 수 없어요/);
   await expect(sceneNotice).toHaveCount(0);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.mouse.click(5, 5);
-  await expect(toast.getByRole('button')).toHaveCount(1);
+  await expect(failure.getByRole('button')).toHaveCount(1);
   const before = members;
-  const button = toast.getByRole('button', { name: '다시 시도' });
+  const button = failure.getByRole('button', { name: '다시 시도' });
   try {
     await button.click();
     await expect(button).toBeDisabled();
   } finally {
     resume?.();
   }
-  await expect(toast).toHaveCount(0);
+  await expect(failure).toHaveCount(0);
   await expect(sceneNotice).toBeVisible();
-  expect(bookings).toBe(3);
+  expect(bookings).toBe(5);
   expect(members).toBe(before);
 });
 
-test('예약 갱신이 실패해도 기존 예약을 유지하고 토스트에서 다시 조회한다', async ({
+test('예약 갱신이 실패해도 기존 예약을 유지하고 토스트를 띄우지 않는다', async ({
   page,
 }) => {
   await disableWebGL(page);
@@ -76,21 +83,15 @@ test('예약 갱신이 실패해도 기존 예약을 유지하고 토스트에�
   let bookings = 0;
   await page.route('**/api/v1/reservations', (route) => {
     bookings++;
-    if (bookings === 2) return route.fulfill({ status: 503, json: {} });
-    if (bookings > 2) return route.fallback();
+    if (bookings > 1) return route.fulfill({ status: 503, json: {} });
     return route.fulfill({ json: { items: [upcomingInterview] } });
   });
   await page.goto('/lobby');
-  const toast = page.getByRole('alert');
-  await expect(toast).toContainText(
-    '회원 정보나 예약 내역을 확인할 수 없어요.',
-  );
+  await expect.poll(() => bookings).toBe(4);
   await page.getByRole('button', { name: '예약된 면접 펼치기' }).click();
   await expect(page.getByText('면접관으로 참여합니다')).toBeVisible();
-  await toast.getByRole('button', { name: '다시 시도' }).click();
-  await expect(toast).toHaveCount(0);
-  await expect(page.getByText('예약된 면접이 없습니다')).toBeVisible();
-  expect(bookings).toBe(3);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByText('예약된 면접이 없습니다')).toHaveCount(0);
 });
 
 test('shows the next start time, acknowledges the changed action, and opens the waiting room', async ({

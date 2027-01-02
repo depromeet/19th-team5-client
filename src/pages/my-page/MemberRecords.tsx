@@ -8,10 +8,11 @@ import { getEvaluationStatus } from '@/apis/reviewApi';
 import { Button } from '@/components/common/Button';
 import { button } from '@/components/common/Button.css';
 import { Glyph } from '@/components/common/Glyph';
+import { ReadError } from '@/components/common/ReadError';
 import { interviewPaths, myPagePaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
 import { applyFinishedInterviews } from '@/hooks/reservation/useMemberReservations';
-import { queryClient } from '@/queries/queryClient';
+import { failedReads, queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import { isLegacyDemo, isOnDemand, roomTimestamp } from '@/utils/memberBooking';
 import {
@@ -43,7 +44,6 @@ function usePendingFeedback(attendance: Attendance[], now: number) {
         queryKey: ['review', email, 'evaluations', String(room.id)],
         queryFn: ({ signal }: { signal: AbortSignal }) =>
           getEvaluationStatus(String(room.id), signal),
-        retry: false,
       })),
     },
     queryClient,
@@ -51,18 +51,21 @@ function usePendingFeedback(attendance: Attendance[], now: number) {
   const feedback = candidates.flatMap(({ room }, index) => {
     const status = statuses[index];
     const deadline = roomTimestamp(status.data?.deadline);
-    if (status.isFetching) return [];
+
     if (
-      status.isError ||
-      (deadline !== undefined &&
-        now < deadline &&
-        status.data?.interviewees.some((person) => !person.submitted))
+      deadline !== undefined &&
+      now < deadline &&
+      status.data?.interviewees.some((person) => !person.submitted)
     ) {
-      return [{ room, status }];
+      return [{ room }];
     }
     return [];
   });
-  return { feedback, checking: statuses.some((status) => status.isFetching) };
+  return {
+    feedback,
+    failures: failedReads(...statuses),
+    checking: statuses.some((status) => status.isPending),
+  };
 }
 
 export function MemberRecords() {
@@ -81,7 +84,6 @@ export function MemberRecords() {
           })
         ).data.items,
       select: applyFinishedInterviews,
-      retry: false,
     },
     queryClient,
   );
@@ -105,20 +107,12 @@ export function MemberRecords() {
         : [{ id: String(id), title: room.title, startsAt }];
     })
     .sort((a, b) => b.startsAt - a.startsAt);
-  if (!records.isSuccess)
+  const failures = failedReads(records);
+  if (failures.length)
     return (
-      <section className={styles.panel}>
-        <h1>면접 기록</h1>
-        {records.isPending ? (
-          <p role='status'>기록을 불러오고 있어요.</p>
-        ) : (
-          <div role='alert'>
-            면접 기록을 불러오지 못했어요.{' '}
-            <Button onClick={() => void records.refetch()}>다시 조회</Button>
-          </div>
-        )}
-      </section>
+      <ReadError queries={failures} title='면접 기록을 불러오지 못했어요.' />
     );
+  if (!records.data) return <p role='status'>기록을 불러오고 있어요.</p>;
   return <RecordList now={now} items={items ?? []} attendance={records.data} />;
 }
 type RoomInfo = { title: string; startsAt: number };
@@ -135,7 +129,8 @@ function RecordList({
   attendance: Attendance[];
 }) {
   const [months, setMonths] = useState(3);
-  const { feedback, checking } = usePendingFeedback(attendance, now);
+  const { feedback, checking, failures } = usePendingFeedback(attendance, now);
+  if (failures.length) return <ReadError queries={failures} />;
   const start = periodStart(now, months);
   const groups = new Map<string, HistoryItem[]>();
   for (const item of items) {
@@ -156,27 +151,17 @@ function RecordList({
       {checking && !groups.size && (
         <p role='status'>제출 현황을 확인하고 있어요.</p>
       )}
-      {feedback.map(({ room, status }) => (
+      {feedback.map(({ room }) => (
         <div className={styles.banner} key={room.id}>
           <div className={styles.row}>
             <strong>{room.title}</strong>
-            {status.isError ? (
-              <Button
-                variant='outline'
-                size='small'
-                onClick={() => void status.refetch()}
-              >
-                제출 현황 다시 조회
-              </Button>
-            ) : (
-              <Link
-                className={button({ size: 'small' })}
-                aria-label={`${room.title} 피드백 이어 쓰기`}
-                to={`${interviewPaths.writeReview}?roomId=${room.id}`}
-              >
-                피드백 이어 쓰기
-              </Link>
-            )}
+            <Link
+              className={button({ size: 'small' })}
+              aria-label={`${room.title} 피드백 이어 쓰기`}
+              to={`${interviewPaths.writeReview}?roomId=${room.id}`}
+            >
+              피드백 이어 쓰기
+            </Link>
           </div>
         </div>
       ))}

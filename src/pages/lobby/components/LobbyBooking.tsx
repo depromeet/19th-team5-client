@@ -4,12 +4,14 @@ import { useNavigate } from 'react-router';
 import type { RoomRole } from '@/apis/roomApi';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
+import { ReadError } from '@/components/common/ReadError';
 import { interviewPaths } from '@/constants/common/paths';
-import { useCurrentMember } from '@/hooks/reservation/useMemberReservations';
+import { useCurrentMemberQuery } from '@/hooks/reservation/useMemberReservations';
 import { TicketImage } from '@/pages/reservation/components/BookingTicket';
 import * as ticket from '@/pages/reservation/components/BookingTicket.css';
 import { MemberRoomList } from '@/pages/reservation/components/MemberRooms';
 import * as roles from '@/pages/reservation/RoleSelectionPage.css';
+import { failedReads } from '@/queries/queryClient';
 import * as s from './LobbyBooking.css';
 
 const choices = {
@@ -33,7 +35,9 @@ export function LobbyBooking() {
   const navigate = useNavigate();
   const close = () => navigate(interviewPaths.lobbyHome, { replace: true });
   const [role, setRole] = useState<RoomRole>('INTERVIEWEE');
-  const member = useCurrentMember();
+  const account = useCurrentMemberQuery();
+  const member = account.data;
+  const failures = failedReads(account);
   const [prompt, setPrompt] = useState<'tickets' | 'interviewer' | null>(null);
   function confirmRole() {
     if (role === 'INTERVIEWER') setPrompt('interviewer');
@@ -61,7 +65,12 @@ export function LobbyBooking() {
           : '어느 역할로 참여해볼까요?'}
       </Dialog.Header>
       <Dialog.Body>
-        {confirmed ? (
+        {failures.length && !confirmed ? (
+          <ReadError
+            queries={failures}
+            title='회원 정보를 불러오지 못했어요.'
+          />
+        ) : confirmed ? (
           <MemberRoomList selectedRole={role} />
         ) : (
           <div className={s.layout}>
@@ -96,7 +105,12 @@ export function LobbyBooking() {
                 {role === 'INTERVIEWEE' ? '면접자로' : '면접관으로'} 참여할게요
               </h3>
               <p>{choices[role].detail}</p>
-              <Button size='large' variant='dark' onClick={confirmRole}>
+              <Button
+                size='large'
+                variant='dark'
+                disabled={!member}
+                onClick={confirmRole}
+              >
                 역할 선택 완료
               </Button>
               <Button size='large' variant='outline' onClick={close}>

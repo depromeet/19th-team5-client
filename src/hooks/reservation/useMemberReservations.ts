@@ -4,7 +4,7 @@ import {
   listReservations,
   type MemberReservation,
 } from '@/apis/reservationApi';
-import { queryClient } from '@/queries/queryClient';
+import { failedReads, queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import {
   isLegacyDemo,
@@ -74,7 +74,7 @@ export function useMemberReservations(watchLive = false) {
       enabled: !!email,
       queryFn: ({ signal }) => listReservations(signal),
       select: applyFinishedInterviews,
-      retry: false,
+
       refetchInterval: watchLive
         ? (query) =>
             applyFinishedInterviews(query.state.data ?? []).some((item) => {
@@ -91,18 +91,26 @@ export function useMemberReservations(watchLive = false) {
 /** 예약 응답의 역할별 정원을 사용한다. 조회 전에는 실제 정원을 단정하지 않는다. */
 export function useMemberRoomBooking(roomId: string) {
   const reservations = useMemberReservations();
-  const booking = reservations.data?.find(
-    (item) =>
-      item.room.id === Number(roomId) &&
-      (item.status === 'RESERVED' || item.status === 'ATTENDED'),
-  );
+  const failures = failedReads(reservations);
+  const booking = failures.length
+    ? undefined
+    : reservations.data?.find(
+        (item) =>
+          item.room.id === Number(roomId) &&
+          (item.status === 'RESERVED' || item.status === 'ATTENDED'),
+      );
   const intervieweeSeats = booking?.room.intervieweeSeats?.total;
   const interviewerSeats = booking?.room.interviewerSeats?.total;
   const capacity =
     intervieweeSeats !== undefined && interviewerSeats !== undefined
       ? intervieweeSeats + interviewerSeats
       : undefined;
-  return { booking, capacity, isLoading: reservations.isLoading };
+  return {
+    booking,
+    capacity,
+    failures,
+    isLoading: !failures.length && reservations.isLoading,
+  };
 }
 export function useCurrentMemberQuery() {
   const email = useAuthStore((s) => s.email);
@@ -111,13 +119,13 @@ export function useCurrentMemberQuery() {
       queryKey: ['ticket-balance', email],
       enabled: !!email,
       queryFn: ({ signal }) => getMember(signal),
-      retry: false,
     },
     queryClient,
   );
 }
 export function useCurrentMember() {
-  return useCurrentMemberQuery().data;
+  const member = useCurrentMemberQuery();
+  return failedReads(member).length ? undefined : member.data;
 }
 export function useTicketBalance() {
   return useCurrentMember()?.ticketBalance;
