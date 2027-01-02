@@ -19,6 +19,7 @@ export const header = style({
   alignItems: 'center',
   justifyContent: 'space-between',
   gap: space[12],
+  marginBottom: space[20],
 });
 export const heading = style({
   ...typography.bodyMStrong,
@@ -32,11 +33,6 @@ export const count = style({
   borderRadius: radius[4],
   background: color.primary[50],
   color: color.primary[600],
-});
-export const helper = style({
-  ...typography.caption,
-  margin: `${space[8]} 0 ${space[16]}`,
-  color: color.neutral[500],
 });
 export const scrollArea = style({
   display: 'flex',

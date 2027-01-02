@@ -10,7 +10,6 @@ import type { MemberReservation } from '@/apis/reservationApi';
 import { Button } from '@/components/common/Button';
 import { CountDown } from '@/components/common/CountDown';
 import { iconButton } from '@/components/common/IconButton.css';
-import { MicButton } from '@/components/common/MicButton';
 import { Toast } from '@/components/common/Toast';
 import { useNow } from '@/hooks/common/useNow';
 import {
@@ -267,20 +266,13 @@ export function LiveWaitingRoom({
           topOffset={headerHeight}
           isReconnecting={isReconnecting}
           headerAction={
-            <>
-              <RoomVoice
-                voice={voice}
-                channel={channel}
-                participants={room.participants}
-                variant='inline'
-              />
-              <MicButton
-                size='sheet'
-                on={micOn}
-                stream={micStream}
-                onClick={toggleMic}
-              />
-            </>
+            // 편집 중에는 HUD 음성이 숨겨지므로 참가자 음성 재생을 여기서 맡는다.
+            <RoomVoice
+              voice={voice}
+              channel={channel}
+              participants={room.participants}
+              variant='inline'
+            />
           }
           onEdit={() => setPanel('editor')}
           onOpen={() => setPanel('document')}

@@ -285,7 +285,6 @@ export function MemberQuestionEditor({
                   </p>
                 )}
                 {error && <p role='alert'>{error}</p>}
-                {saving && <p role='status'>저장 중…</p>}
                 {!disabled && !saving && !!error && dirty && valid(rows) && (
                   <Button
                     variant='secondary'
@@ -294,14 +293,6 @@ export function MemberQuestionEditor({
                     다시 저장
                   </Button>
                 )}
-                <Button
-                  variant='secondary'
-                  size='large'
-                  disabled={saving}
-                  onClick={() => void requestClose()}
-                >
-                  대기실로 돌아가기
-                </Button>
                 {next && candidates.length > 1 && (
                   <Button
                     variant='dark'
@@ -310,7 +301,7 @@ export function MemberQuestionEditor({
                     onClick={() => void selectCandidate(next.id)}
                   >
                     <CandidateAvatar avatar={next.avatar} />
-                    {next.label} 질문 작성하기
+                    {next.label}님 질문 작성하기
                   </Button>
                 )}
               </>
@@ -335,7 +326,7 @@ export function MemberQuestionEditor({
             ? '지금 나가면 저장하지 않은 내용이 사라져요.'
             : closed
               ? '저장한 질문은 면접에서 확인할 수 있어요.'
-              : '면접 시작 전까지 다시 작성할 수 있어요.'}
+              : '면접 시작 전까지는 언제든 수정하거나 추가할 수 있어요.'}
         </Dialog.Description>
         <Dialog.Footer>
           <Button
@@ -360,7 +351,7 @@ export function MemberQuestionEditor({
           곧 면접이 시작돼요
         </Dialog.Header>
         <Dialog.Description className={styles.centeredText}>
-          {missing?.label} 질문을 작성해주세요.
+          {missing?.label}님 질문을 작성해주세요.
         </Dialog.Description>
         <Dialog.Footer>
           <Button
@@ -379,7 +370,7 @@ export function MemberQuestionEditor({
             disabled={saving || disabled}
             onClick={() => void selectCandidate(missing?.id)}
           >
-            {missing?.label} 질문 작성하기
+            {missing?.label}님 질문 작성하기
           </Button>
         </Dialog.Footer>
       </Dialog>
