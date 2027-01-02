@@ -246,6 +246,60 @@ test('앉기를 누르지 않았는데 면접이 시작되면 자동으로 앉�
   expect(received).not.toContain('interview.sit');
 });
 
+test('질문 카드는 받은 뒤 3초에 사라지고 같은 질문 상태를 다시 받아도 유지 시간이 늘어나지 않는다', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (['warning', 'error'].includes(message.type()))
+      errors.push(message.text());
+  });
+  page.on('response', (response) => {
+    if (response.status() >= 400) errors.push(String(response.status()));
+  });
+  await page.clock.install();
+  const { server } = await enterSeating(page);
+  await page.clock.pauseAt(new Date(Date.now() + 1000));
+
+  const currentQuestion = {
+    targetParticipantId: 'self',
+    interviewerParticipantId: 'interviewer',
+    text: '지원 동기를 알려주세요.',
+    askTime: new Date().toISOString(),
+  };
+  const question = page.getByRole('heading', { name: currentQuestion.text });
+  sendStage(server.send, 'INTERVIEWING', { currentQuestion });
+  await expect(question).toBeVisible();
+
+  await page.clock.fastForward(2000);
+  const serverTime = new Date();
+  const updatedStage = {
+    serverTime: serverTime.toISOString(),
+    stageEndTime: new Date(serverTime.getTime() + 20 * 60_000).toISOString(),
+    currentQuestion,
+  };
+  sendStage(server.send, 'INTERVIEWING', updatedStage);
+  await expect(page.getByRole('timer', { name: '남은 시간' })).toHaveText(
+    /남은 시간\s*20:00/,
+  );
+  await page.clock.fastForward(999);
+  await expect(question).toBeVisible();
+  await page.clock.fastForward(1);
+  await expect(question).toHaveCount(0);
+
+  sendStage(server.send, 'INTERVIEWING', {
+    currentQuestion: {
+      ...currentQuestion,
+      askTime: new Date(serverTime.getTime() + 1000).toISOString(),
+    },
+  });
+  await expect(question).toBeVisible();
+  await page.clock.fastForward(3000);
+  await expect(question).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test('다른 면접자들이 모두 앉아 면접이 시작되면 자동 착석 안내를 띄우지 않는다', async ({
   page,
 }) => {

@@ -1,5 +1,5 @@
 import { IconArrowRightLine } from '@karrotmarket/react-monochrome-icon';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import interviewCompleteGif from '@/assets/gifs/interviewComplete.gif';
 import { Toast } from '@/components/common/Toast';
@@ -77,6 +77,9 @@ const interviewDuration = 30 * 60_000;
 
 /** 면접관이 질문을 보낸 뒤 소리 내어 읽으라는 안내를 띄워 둘 시간(ms) */
 const readAloudToastDuration = 4000;
+
+/** 면접자 화면에 받은 질문을 띄워 둘 시간(ms) */
+const questionCardDuration = 3000;
 
 /** 면접 시작 후 이 시간(ms)이 지나기 전에 끝내려 하면 시안의 「15분 전」 확인창을 띄운다. */
 const earlyFinishWindow = 15 * 60_000;
@@ -163,12 +166,29 @@ export function LiveInterviewRoom({
 
   const question =
     stage === 'INTERVIEWING' ? interview.currentQuestion : undefined;
+  const interviewer = self.role === 'INTERVIEWER';
+  const questionExpiresAt =
+    question && !interviewer
+      ? question.receivedAt + questionCardDuration
+      : null;
+  const [expiredQuestionAt, setExpiredQuestionAt] = useState<number | null>(
+    null,
+  );
+  useEffect(() => {
+    if (questionExpiresAt === null) return;
+    const timer = window.setTimeout(
+      () => setExpiredQuestionAt(questionExpiresAt),
+      Math.max(0, questionExpiresAt - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [questionExpiresAt]);
+  const isQuestionShown =
+    questionExpiresAt !== null && questionExpiresAt !== expiredQuestionAt;
   const isAutoSeatToastShown =
     autoSeatedAt !== null &&
     now - autoSeatedAt < autoSeatToastDuration &&
     !question &&
     !isFinished;
-  const interviewer = self.role === 'INTERVIEWER';
   if (sent && (!connected || stage !== 'INTERVIEWING')) {
     setSent(null);
   } else if (sent?.pending) {
@@ -268,7 +288,7 @@ export function LiveInterviewRoom({
       variant: 'notice',
       title: '면접자가 자리에 앉기를 기다리고 있어요',
     };
-  } else if (question && !interviewer) {
+  } else if (question && isQuestionShown) {
     const isForMe = question.targetParticipantId === self.participantId;
     const asker = nicknameOf(question.interviewerParticipantId);
     const target = nicknameOf(question.targetParticipantId);
