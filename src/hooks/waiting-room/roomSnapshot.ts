@@ -25,6 +25,7 @@ type InterviewSnapshot = {
     interviewerParticipantId?: string;
     text: string;
     askTime?: string;
+    receivedAt: number;
   };
   /** 착석 시작 시각을 면접 중에도 유지한다. 면접 진행 중 처음 접속하면 null이다. */
   seatingStartedAt: number | null;
@@ -146,6 +147,7 @@ export function roomSnapshot(
             : NaN;
         return Number.isFinite(local) ? local : null;
       };
+      const previousQuestion = room.interview?.currentQuestion;
       const question =
         object(currentQuestion) &&
         typeof currentQuestion.text === 'string' &&
@@ -163,13 +165,24 @@ export function roomSnapshot(
                   : undefined,
             }
           : undefined;
+      const sameQuestion =
+        question &&
+        previousQuestion &&
+        question.askTime === previousQuestion.askTime &&
+        question.targetParticipantId === previousQuestion.targetParticipantId &&
+        question.interviewerParticipantId ===
+          previousQuestion.interviewerParticipantId &&
+        question.text === previousQuestion.text;
       return {
         ...room,
         notice: '',
         interview: {
           stage,
           seatedParticipantIds: seatedParticipantIds ?? [],
-          currentQuestion: question,
+          currentQuestion: question && {
+            ...question,
+            receivedAt: sameQuestion ? previousQuestion.receivedAt : Date.now(),
+          },
           seatingStartedAt:
             stage === 'SEATING'
               ? toLocalTime(stageStartTime)
