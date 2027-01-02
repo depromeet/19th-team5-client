@@ -71,15 +71,12 @@ export function QuestionPanelContent({
     <section className={styles.panel} aria-labelledby={headingId}>
       <div className={styles.header}>
         <h2 id={headingId} className={styles.heading}>
-          {candidateLabel}에게 물어볼 질문을 작성해주세요
+          {candidateLabel}님에게 물어볼 질문을 작성해주세요
         </h2>
         <span className={styles.count}>
           {completedCount}/{candidateCount}명 완료
         </span>
       </div>
-      <p className={styles.helper}>
-        면접에 참여하는 모든 면접자에게 질문을 작성해주세요.
-      </p>
       <div className={styles.scrollArea} data-empty={isEmpty}>
         <ol
           className={styles.list}

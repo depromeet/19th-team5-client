@@ -9,6 +9,15 @@ import {
 } from '../HomePage.css';
 
 export const faq = style([container, { paddingBlock: sectionPadding }]);
+globalStyle(`${faq} [role="tablist"]`, {
+  '@media': {
+    '(min-width: 641px)': {
+      display: 'grid',
+      gridTemplateColumns: '139px 122px 156px',
+      width: 'max-content',
+    },
+  },
+});
 export const faqTitle = style([
   title,
   {
@@ -27,14 +36,13 @@ export const question = style([
     position: 'relative',
     borderRadius: radius[16],
     selectors: {
-      '&:not([open])': { background: 'none' },
-      '&:not([open]):not(:has(+ details[open]))::after': {
-        content: '""',
-        position: 'absolute',
-        insetInline: 0,
-        bottom: 0,
-        height: '1px',
-        background: color.neutral[100],
+      '&:not([open])': {
+        background: 'none',
+        borderRadius: 0,
+        borderBottom: `1px solid ${color.neutral[100]}`,
+      },
+      '&:has(+ details[open])': {
+        borderBottomColor: 'transparent',
       },
     },
   },

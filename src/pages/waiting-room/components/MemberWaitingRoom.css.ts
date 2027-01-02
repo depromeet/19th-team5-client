@@ -1,6 +1,5 @@
 import { style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
-import { toast } from '@/components/common/Toast.css';
 import { color, space } from '@/styles/token';
 
 /**
@@ -22,26 +21,6 @@ export const room = recipe({
   },
 });
 
-/** 연결 상태 안내. 다시 연결하는 동안에는 면접장 HUD 대신 이 문구만 위쪽 가운데에 뜬다. */
-export const status = style([
-  toast,
-  {
-    position: 'absolute',
-    top: '139px',
-    left: '50%',
-    zIndex: 1,
-    transform: 'translateX(-50%)',
-  },
-]);
-
-export const retry = style({
-  position: 'absolute',
-  top: '205px',
-  left: '50%',
-  zIndex: 1,
-  transform: 'translateX(-50%)',
-});
-
 /** 오른쪽 위 나가기 아이콘. Figma: 48×48, 위 34px · 오른쪽 36px, 아이콘은 neutral 700 */
 export const exit = style({
   position: 'absolute',
@@ -53,4 +32,11 @@ export const exit = style({
     outline: `2px solid ${color.primary[500]}`,
     outlineOffset: space[4],
   },
+});
+
+export const pending = style({
+  display: 'grid',
+  placeItems: 'center',
+  height: '100dvh',
+  background: color.neutral[900],
 });

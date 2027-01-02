@@ -13,6 +13,7 @@ import { worldChat } from '@/pages/lobby/LobbyPage.css';
 import type { InterviewRole } from '@/types/interview/interview';
 import { portraits } from '../tutorialData';
 import * as styles from './TutorialHub.css';
+import { TutorialSkipDialog } from './TutorialSkipDialog';
 
 const flows = [
   { role: 'interviewee', detail: '대기실 → 질문 받고 마이크로 답하기' },
@@ -24,36 +25,34 @@ const flows = [
 
 const messages = {
   interviewee: [
-    '튜토리얼을 시작합니다',
-    '면접자와 면접관을 한 번씩 해봐요. 상대는 연습용 봇이에요.',
+    '튜토리얼을 시작할게요',
+    '면접자와 면접관을 한 번씩 체험해보세요. 면접권은 사용되지 않아요.\n상대는 연습용 봇이에요!',
   ],
   interviewer: [
     '다음은 면접관이에요',
-    '면접자 플로우를 마쳤어요. 이번엔 질문하는 쪽이 되어봐요.',
+    '면접자 플로우를 마쳤어요. 이번엔 질문하는 역할이 되어봐요.',
   ],
-  complete: ['튜토리얼을 모두 마쳤어요!', '이제 진짜 면접을 예약해 볼까요?'],
-  skip: [
-    '튜토리얼을 모두 건너뛸까요?',
-    '건너뛰면 연습을 마치고 로비로 이동해요.',
+  complete: [
+    '튜토리얼을 모두 마쳤어요!',
+    '튜토리얼은 로비 면접 연습방에서 다시 할 수 있어요.',
   ],
 };
 
 export function TutorialHub({
   role,
   onStart,
-  onRestart,
+  onComplete,
   fromPracticeRoom,
   onExit,
 }: {
   role: InterviewRole | null;
   onStart: () => void;
-  onRestart: () => void;
+  onComplete: () => void;
   fromPracticeRoom: boolean;
   onExit: () => void;
 }) {
   const [confirmSkip, setConfirmSkip] = useState(false);
-  const [title, description] =
-    messages[confirmSkip ? 'skip' : (role ?? 'complete')];
+  const [title, description] = messages[role ?? 'complete'];
   return (
     <>
       {!fromPracticeRoom && (
@@ -75,18 +74,24 @@ export function TutorialHub({
           />
         </div>
       )}
-      <Dialog
-        key={title}
-        isOpen
-        className={styles.dialog}
-        closedby='closerequest'
-        onCancel={() => (role ? setConfirmSkip(!confirmSkip) : onExit())}
-      >
-        <Dialog.Header>{title}</Dialog.Header>
-        <Dialog.Description className={styles.description}>
-          {description}
-        </Dialog.Description>
-        {!confirmSkip && (
+      {confirmSkip ? (
+        <TutorialSkipDialog
+          isOpen
+          onContinue={() => setConfirmSkip(false)}
+          onSkip={onExit}
+        />
+      ) : (
+        <Dialog
+          key={title}
+          isOpen
+          className={styles.dialog}
+          closedby='closerequest'
+          onCancel={() => (role ? setConfirmSkip(true) : onComplete())}
+        >
+          <Dialog.Header>{title}</Dialog.Header>
+          <Dialog.Description className={styles.description}>
+            {description}
+          </Dialog.Description>
           <Dialog.Body className={styles.flows}>
             {flows.map((flow) => {
               const current = flow.role === role;
@@ -98,6 +103,7 @@ export function TutorialHub({
                   key={flow.role}
                   className={styles.flow}
                   aria-current={current ? 'step' : undefined}
+                  data-dimmed={!!role && !current}
                 >
                   <Avatar
                     className={styles.avatar}
@@ -119,41 +125,29 @@ export function TutorialHub({
               );
             })}
           </Dialog.Body>
-        )}
-        <Dialog.Footer>
-          {!role && (
+          <Dialog.Footer>
+            {role && (
+              <Button
+                display='block'
+                size='large'
+                variant='secondary'
+                onClick={() => setConfirmSkip(true)}
+              >
+                건너뛰기
+              </Button>
+            )}
             <Button
               display='block'
               size='large'
-              variant='secondary'
-              onClick={onRestart}
+              variant='dark'
+              ref={(button) => button?.setAttribute('autofocus', '')}
+              onClick={role ? onStart : onComplete}
             >
-              처음부터 다시 연습
+              {role ? `${roleLabels[role]} 시작하기` : '로비로 이동하기'}
             </Button>
-          )}
-          {role && (
-            <Button
-              display='block'
-              size='large'
-              variant='secondary'
-              onClick={() => setConfirmSkip(!confirmSkip)}
-            >
-              {confirmSkip ? '튜토리얼 진행하기' : '건너뛰기'}
-            </Button>
-          )}
-          <Button
-            display='block'
-            size='large'
-            variant='dark'
-            ref={(button) => {
-              if (!confirmSkip) button?.setAttribute('autofocus', '');
-            }}
-            onClick={role && !confirmSkip ? onStart : onExit}
-          >
-            {!role ? '로비 둘러보기' : confirmSkip ? '건너뛰기' : '시작하기'}
-          </Button>
-        </Dialog.Footer>
-      </Dialog>
+          </Dialog.Footer>
+        </Dialog>
+      )}
     </>
   );
 }

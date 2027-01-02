@@ -1,4 +1,5 @@
 import { test as base, expect } from '@playwright/test';
+import { mockLobby } from './lobby.ts';
 
 export const test = base.extend({
   context: async ({ context }, use) => {
@@ -90,6 +91,7 @@ export const test = base.extend({
           throw new Error(`Unexpected API request: ${req.method()} ${path}`);
       }
     });
+    await mockLobby(context);
     await use(context);
   },
 });

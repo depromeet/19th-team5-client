@@ -75,7 +75,7 @@ export function CoachMark({
             aria-label={`${roleLabels[interviewRole]} 연습 안내`}
           >
             <div className={styles.row}>
-              <Tag tone='violet'>{roleLabels[interviewRole]} 연습</Tag>
+              <Tag tone='violet'>{roleLabels[interviewRole]} 튜토리얼</Tag>
               <span aria-hidden='true'>
                 {step} / {total}
               </span>

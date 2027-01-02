@@ -24,11 +24,18 @@ import * as styles from './TutorialInterview.css';
 
 export function TutorialInterview({
   role,
+  paused,
   onSkip,
+  onQuit,
   onFinish,
 }: {
   role: InterviewRole;
+  /** 건너뛰기 확인 창이 열린 동안 연습 타이머를 멈춘다. */
+  paused: boolean;
+  /** 진행 바의 건너뛰기: 전체 건너뛰기 확인 창을 연다. */
   onSkip: () => void;
+  /** 마이크 권한 안내·질문 시트 닫기: 허브로 돌아간다. */
+  onQuit: () => void;
   onFinish: () => void;
 }) {
   const [seated, setSeated] = useState(role === 'interviewer');
@@ -46,7 +53,7 @@ export function TutorialInterview({
   const mic = useTutorialMic();
   const canContinueMuted = role === 'interviewer' && question === 2;
   const sit = () => setSeated(true);
-  useTutorialTimer(seated ? null : 60_000, sit);
+  useTutorialTimer(seated ? null : 60_000, sit, paused);
   const Practice =
     role === 'interviewee' ? IntervieweePractice : InterviewerPractice;
 
@@ -93,14 +100,14 @@ export function TutorialInterview({
             />
             <Practice
               key={role === 'interviewee' ? question : role}
-              paused={!!mic.failure}
+              paused={paused || !!mic.failure}
               mic={mic}
               question={question}
               step={interviewerStep}
               setStep={setInterviewerStep}
               onSecond={() => setQuestion(2)}
               onRespond={setResponding}
-              onSkip={onSkip}
+              onSkip={onQuit}
               onFinish={onFinish}
             />
           </>
@@ -127,7 +134,7 @@ export function TutorialInterview({
         isChecking={mic.busy}
         onRetry={mic.retry}
         skipLabel={canContinueMuted ? '음소거로 계속하기' : '건너뛰기'}
-        onSkip={canContinueMuted ? mic.stop : onSkip}
+        onSkip={canContinueMuted ? mic.stop : onQuit}
       />
     </>
   );

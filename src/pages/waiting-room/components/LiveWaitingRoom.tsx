@@ -6,20 +6,17 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Link, useNavigate } from 'react-router';
 import type { MemberReservation } from '@/apis/reservationApi';
 import { Button } from '@/components/common/Button';
 import { CountDown } from '@/components/common/CountDown';
 import { iconButton } from '@/components/common/IconButton.css';
-import { MicButton } from '@/components/common/MicButton';
-import { interviewPaths, reservationPaths } from '@/constants/common/paths';
+import { Toast } from '@/components/common/Toast';
 import { useNow } from '@/hooks/common/useNow';
 import {
   type emptyRoom,
   getRoomAvatar,
   type RoomParticipant,
 } from '@/hooks/waiting-room/roomSnapshot';
-import { rejoinGraceSeconds } from '@/hooks/waiting-room/useRoomConnection';
 import {
   type RoomMicrophone,
   useRoomMicrophone,
@@ -30,7 +27,6 @@ import type { Participant } from '@/types/waiting-room/participant';
 import { isLegacyDemo, isOnDemand, roomTimestamp } from '@/utils/memberBooking';
 import { memberWaitingRoomDuration } from '@/utils/reservation';
 import * as styles from '../WaitingRoomPage.css';
-import { ConnectionLostDialog } from './ConnectionLostDialog';
 import { MemberResume } from './MemberResume';
 import { MemberWrittenQuestions } from './MemberWrittenQuestions';
 import { MicDock } from './MicDock';
@@ -52,6 +48,8 @@ export function LiveWaitingRoom({
   isMicChecked,
   onMicChecked,
   isReconnecting,
+  confirmingExit,
+  onExit,
   voice,
 }: {
   roomId: string;
@@ -63,6 +61,8 @@ export function LiveWaitingRoom({
   isMicChecked: boolean;
   onMicChecked: () => void;
   isReconnecting: boolean;
+  confirmingExit: boolean;
+  onExit: () => void;
   voice: RoomVoiceState;
 }) {
   const isInterviewer = self.role === 'INTERVIEWER';
@@ -80,18 +80,22 @@ export function LiveWaitingRoom({
     schedule && !free && !demo && startTime !== undefined
       ? startTime + memberWaitingRoomDuration
       : undefined;
-  const startsAt =
-    room.interview?.stage === 'WAITING'
-      ? (room.interview.endsAt ?? scheduledStart)
-      : undefined;
-  const now = useNow(startsAt !== undefined);
-  const seconds =
-    startsAt !== undefined && Number.isFinite(startsAt)
-      ? Math.max(0, Math.ceil((startsAt - now) / 1000))
-      : undefined;
+  const interview = room.interview;
+  const waiting = interview?.stage === 'WAITING';
+  const startsAt = waiting ? (interview.endsAt ?? scheduledStart) : undefined;
+  // 종료 시각이 없는 방은 표시용으로만 20분을 센다. 질문 마감과 입장은 서버가 결정한다.
+  const [enteredAt] = useState(Date.now);
+  const now = useNow(waiting);
+  const displayEnd = startsAt ?? enteredAt + memberWaitingRoomDuration;
+  const seconds = waiting
+    ? Math.max(0, Math.ceil((displayEnd - now) / 1000))
+    : undefined;
   // 0초가 되어도 서버의 SEATING 신호 전까지 대기실을 다시 열지 않는다.
-  const starting = seconds !== undefined && seconds <= 3;
-  const navigate = useNavigate();
+  const starting =
+    !isReconnecting &&
+    startsAt !== undefined &&
+    seconds !== undefined &&
+    seconds <= 3;
   const [panel, setPanel] = useState<Panel>(isMicChecked ? null : 'mic');
   const headerRef = useRef<HTMLElement>(null);
   const [headerHeight, setHeaderHeight] = useState(80);
@@ -105,12 +109,8 @@ export function LiveWaitingRoom({
     observer.observe(header);
     return () => observer.disconnect();
   }, []);
-  // 확인을 누르면 이번 끊김 동안에는 끊김 안내를 다시 띄우지 않는다.
-  const [isLostNoticeClosed, setIsLostNoticeClosed] = useState(false);
-  if (!isReconnecting && isLostNoticeClosed) setIsLostNoticeClosed(false);
   // 편집기는 카운트다운에 가려져도 서버 착석 전까지 마지막 저장을 마칠 수 있게 유지한다.
   if (starting && panel !== null && panel !== 'editor') setPanel(null);
-  if (isReconnecting && panel === 'practice') setPanel(null);
   // 마이크는 입장하자마자 켜서 테스트를 바로 시작하고, 대기실에 있는 동안 유지한다. 테스트 중에만 소리를 받고
   // 테스트를 마치면 꺼진(음소거) 채로 들어와 하단 독에서 켜고 끈다.
   // 마이크 확인을 마쳤는지는 나만 안다. 서버가 다른 참가자의 상태를 보내지 않아 배지는 내 것만 띄운다.
@@ -153,7 +153,6 @@ export function LiveWaitingRoom({
         Number(a.role === 'interviewer') - Number(b.role === 'interviewer'),
     );
   const participants = roster.filter((p) => p.role === role);
-  const me = participants.find((p) => p.isMe);
   function send(type: string, payload: object) {
     if (channel?.readyState === WebSocket.OPEN)
       channel.send(JSON.stringify({ type, payload }));
@@ -169,7 +168,9 @@ export function LiveWaitingRoom({
       remainingSeconds={seconds}
       positions={room.positions}
       onMove={(move) => send('space.move', move)}
-      isRoomFocused={!starting && !isReconnecting && panel === null}
+      isRoomFocused={
+        !starting && !isReconnecting && !confirmingExit && panel === null
+      }
       openNpc={() => setPanel('practice')}
       countdown={
         starting ? (
@@ -179,13 +180,14 @@ export function LiveWaitingRoom({
         ) : undefined
       }
     >
-      <Link
+      <button
+        type='button'
         className={`${iconButton({ variant: 'filled', size: 'large' })} ${styles.memberExit}`}
-        to={reservationPaths.mine}
-        aria-label='내 예약으로 나가기'
+        onClick={onExit}
+        aria-label='면접 나가기'
       >
         <IconBracketLeftArrowRightLine />
-      </Link>
+      </button>
       {!starting && (
         <>
           <div className={styles.memberDock}>
@@ -225,10 +227,9 @@ export function LiveWaitingRoom({
               onClose={() => setPanel(null)}
             />
           )}
-          {panel === 'mic' && me && (
+          {panel === 'mic' && (
             <LocalMicTest
               roomId={roomId}
-              me={me}
               mic={mic}
               onClose={() => {
                 onMicChecked();
@@ -265,20 +266,13 @@ export function LiveWaitingRoom({
           topOffset={headerHeight}
           isReconnecting={isReconnecting}
           headerAction={
-            <>
-              <RoomVoice
-                voice={voice}
-                channel={channel}
-                participants={room.participants}
-                variant='inline'
-              />
-              <MicButton
-                size='sheet'
-                on={micOn}
-                stream={micStream}
-                onClick={toggleMic}
-              />
-            </>
+            // 편집 중에는 HUD 음성이 숨겨지므로 참가자 음성 재생을 여기서 맡는다.
+            <RoomVoice
+              voice={voice}
+              channel={channel}
+              participants={room.participants}
+              variant='inline'
+            />
           }
           onEdit={() => setPanel('editor')}
           onOpen={() => setPanel('document')}
@@ -286,16 +280,9 @@ export function LiveWaitingRoom({
         />
       )}
       {room.notice && (
-        <p className={styles.memberNotice} role='alert'>
+        <Toast className={styles.memberNotice} role='alert'>
           {room.notice}
-        </p>
-      )}
-      {isReconnecting && !isLostNoticeClosed && (
-        <ConnectionLostDialog
-          rejoinSeconds={free ? undefined : rejoinGraceSeconds}
-          onLeave={() => navigate(interviewPaths.lobbyHome)}
-          onConfirm={() => setIsLostNoticeClosed(true)}
-        />
+        </Toast>
       )}
     </WaitingRoomSpace>
   );
@@ -304,12 +291,10 @@ export function LiveWaitingRoom({
 /** 테스트 음성은 브라우저에서만 재생한다. 닫거나 서버 단계가 바뀌면 녹음을 정리한다. */
 function LocalMicTest({
   roomId,
-  me,
   mic,
   onClose,
 }: {
   roomId: string;
-  me: Participant;
   mic: RoomMicrophone;
   onClose: () => void;
 }) {
@@ -327,7 +312,6 @@ function LocalMicTest({
   ) : (
     <MicTestDialog
       isOpen
-      me={me}
       microphone={mic}
       onComplete={onClose}
       recordingSelected={recordingSelected}

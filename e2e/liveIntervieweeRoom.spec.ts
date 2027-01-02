@@ -358,14 +358,20 @@ test('정규방 면접 중 연결이 끊기면 5분 유예가 지난 뒤 다시 
   page,
 }) => {
   await page.clock.install();
-  const { server } = await enterSeating(page, { refuseRejoin: true });
+  const { server, connections } = await enterSeating(page, {
+    refuseRejoin: true,
+  });
   server.close(4000);
-  await expect(
-    page.getByRole('status').filter({ hasText: '다시 연결하고 있어요' }),
-  ).toBeVisible();
-
+  const dialog = page.getByRole('dialog', { name: '앗, 연결이 끊겼어요' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('timer')).toHaveText(/^(5:00|4:59)$/);
   await page.clock.fastForward('06:00');
-  await expect(page.getByRole('button', { name: '다시 연결' })).toBeVisible();
+  await expect(dialog.getByRole('timer')).toHaveText('0:00');
+  const tries = connections();
+  await page.clock.fastForward('00:30');
+  expect(connections()).toBe(tries);
+  await dialog.getByRole('button', { name: '다시 연결하기' }).click();
+  await expect.poll(connections).toBe(tries + 1);
 });
 
 test('자유방 면접 중 연결이 끊기면 5분이 지나도 계속 다시 연결한다', async ({
@@ -377,18 +383,19 @@ test('자유방 면접 중 연결이 끊기면 5분이 지나도 계속 다시 �
     refuseRejoin: true,
   });
   server.close(4000);
-  await expect(
-    page.getByRole('status').filter({ hasText: '다시 연결하고 있어요' }),
-  ).toBeVisible();
-
+  const dialog = page.getByRole('dialog', { name: '앗, 연결이 끊겼어요' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('timer')).toHaveCount(0);
   await page.clock.fastForward('06:00');
   const tried = connections();
   await page.clock.fastForward('00:30');
   await expect.poll(connections).toBeGreaterThan(tried);
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('timer')).toHaveCount(0);
+  await expect(dialog).not.toContainText('중도포기');
   await expect(
-    page.getByRole('status').filter({ hasText: '다시 연결하고 있어요' }),
+    dialog.getByRole('button', { name: '다시 연결하기' }),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: '다시 연결' })).toHaveCount(0);
 });
 
 test('진행 중인 자유방에 마이크 체크 전에 들어오면, 마이크 체크를 마친 뒤에 음성에 참여한다', async ({

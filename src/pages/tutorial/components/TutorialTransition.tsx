@@ -27,7 +27,7 @@ export function TutorialTransition({
     },
     complete: {
       icon: 'trophy',
-      text: `${roleLabels[role]} 플로우 완료!`,
+      text: `${roleLabels[role]} 플로우 튜토리얼 완료!`,
     },
   } as const;
   const { icon, text } = transitions[stage];

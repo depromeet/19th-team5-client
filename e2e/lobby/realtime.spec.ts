@@ -165,6 +165,10 @@ test('네 번의 재시도 후 온라인으로 돌아오면 한 번만 연결하
   });
   await page.goto('/lobby');
   await expect.poll(() => sockets.length, { timeout: 15000 }).toBe(1);
+  // 로비 연결은 3D 장면보다 먼저 열린다. 장면이 첫 프레임을 그린 뒤에 시계를 돌린다.
+  await expect(page.getByText('Member', { exact: true })).toBeVisible({
+    timeout: 20000,
+  });
   await expect
     .poll(async () => {
       await page.clock.fastForward(9000);

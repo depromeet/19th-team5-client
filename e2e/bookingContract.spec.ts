@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import { test } from './support/contract.ts';
+import { mockLobby } from './support/lobby.ts';
 
 test('Books a server room, shows the schedule, and cancels by reservation ID', async ({
   page,
@@ -75,9 +76,13 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
       deletes++;
       return route.fulfill({ status: 204 });
     }
+    if (path.endsWith('/auth/ws-ticket'))
+      return route.fulfill({ json: { ticket: 'ticket', expiresIn: 30 } });
     unexpected.push(path);
     return route.abort();
   });
+  // 로비가 따로 여는 공지·채팅 요청과 로비 WebSocket은 빈 응답으로 둔다.
+  await mockLobby(page, { ticket: false });
   await page.goto('/');
   await page.evaluate(() => {
     localStorage.setItem('moing:session', 'test');
@@ -131,14 +136,29 @@ test('Books a server room, shows the schedule, and cancels by reservation ID', a
   await expect(page.getByRole('textbox')).toHaveCount(0);
   await page.clock.setFixedTime(new Date('2026-12-13T10:00:00Z'));
   await page.goto('/reservations/mine');
+  await expect(page).toHaveURL('/my-page/schedule');
   await expect(page.getByRole('link', { name: '면접 준비' })).toHaveCount(0);
   await page.clock.setFixedTime(new Date(reservation.waitingRoomOpensAt));
-  await expect(page.getByRole('link', { name: '대기실 입장' })).toBeVisible();
+  const entry = page.getByRole('link', { name: '대기실 입장' });
+  await expect(entry).toBeVisible();
+  await expect(entry).toHaveAttribute('href', '/interviews/31/waiting-room');
+  await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {
+    ws.onMessage((raw) => {
+      expect(JSON.parse(String(raw))).toMatchObject({
+        type: 'room.join',
+        payload: { interviewId: '31' },
+      });
+      ws.send(
+        JSON.stringify({
+          type: 'room.joined',
+          payload: { participantId: 'me' },
+        }),
+      );
+    });
+  });
   await page.goto('/reservations/rooms/31/preparation');
-  await expect(page.getByRole('link', { name: '대기실 입장' })).toHaveAttribute(
-    'href',
-    '/interviews/31/waiting-room',
-  );
+  await expect(page).toHaveURL('/interviews/31/waiting-room');
+  await expect(page.getByRole('status')).toHaveText('대기실에 입장했어요.');
   await expect(page.getByRole('textbox')).toHaveCount(0);
   expect({ posts, deletes, unexpected }).toEqual({
     posts: 2,

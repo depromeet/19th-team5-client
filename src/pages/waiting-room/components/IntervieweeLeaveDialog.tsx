@@ -1,6 +1,7 @@
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
 import * as styles from '@/pages/interview-room/components/LeaveInterviewDialog.css';
+import * as shared from './RoomDialog.css';
 
 type IntervieweeLeaveDialogProps = {
   isOpen: boolean;
@@ -18,18 +19,9 @@ export function IntervieweeLeaveDialog({
   onLeave,
 }: IntervieweeLeaveDialogProps) {
   return (
-    <Dialog
-      isOpen={isOpen}
-      onCancel={(event) => {
-        // Esc는 계속하기와 같게 다룬다. 닫힘은 isOpen으로만 정한다.
-        event.preventDefault();
-        onContinue();
-      }}
-    >
-      <Dialog.Header className={styles.centeredText}>
-        면접을 나갈까요?
-      </Dialog.Header>
-      <Dialog.Description className={styles.centeredText}>
+    <Dialog isOpen={isOpen} className={shared.leaveDialog}>
+      <Dialog.Header className={shared.title}>면접을 나갈까요?</Dialog.Header>
+      <Dialog.Description className={shared.description}>
         {isOnDemandRoom ? (
           '지금 나가도 면접이 끝나기 전까지 다시 들어올 수 있어요.'
         ) : (

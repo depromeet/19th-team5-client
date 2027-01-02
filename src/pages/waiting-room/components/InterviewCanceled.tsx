@@ -15,6 +15,7 @@ import type {
 } from '@/hooks/waiting-room/roomSnapshot';
 import { queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
+import { allowLobbyExit } from '@/utils/interviewRoomMiddleware';
 import { isOnDemand } from '@/utils/memberBooking';
 import * as canceledStyles from './InterviewCanceled.css';
 import * as styles from './MemberWaitingRoom.css';
@@ -129,6 +130,7 @@ export function InterviewCanceled({
               canceledStyles.lobbyLink,
             ].join(' ')}
             to={interviewPaths.lobbyHome}
+            onClick={allowLobbyExit}
           >
             로비로 돌아가기
           </Link>

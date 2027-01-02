@@ -50,7 +50,9 @@ export async function submitSignup(
   const form = page.getByRole('region', { name: '방문 출입증부터 만들어요' });
   await verifyEmail(page, email);
   await form.getByPlaceholder('8~64자, 영문과 숫자 포함').fill(password);
-  await form.getByPlaceholder('비밀번호를 다시 입력해 주세요').fill(password);
+  await form
+    .getByPlaceholder('비밀번호를 한 번 더 입력해 주세요')
+    .fill(password);
   await form.getByRole('checkbox').check();
   await form.getByRole('button', { name: '다음' }).click();
   await expect(page).toHaveURL(/\/signup\/avatar(?:[?#].*)?$/);
@@ -78,7 +80,7 @@ export async function skipResume(page: Page) {
 
 export async function skipTutorial(page: Page) {
   await expect(page).toHaveURL('/tutorial');
-  for (const name of ['튜토리얼을 시작합니다', '튜토리얼을 모두 건너뛸까요?']) {
+  for (const name of ['튜토리얼을 시작할게요', '튜토리얼을 모두 건너뛸까요?']) {
     await page
       .getByRole('dialog', { name })
       .getByRole('button', { name: '건너뛰기', exact: true })

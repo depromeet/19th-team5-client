@@ -27,14 +27,12 @@ export const scene = style(stage(width, height));
 export const glow = style([
   {
     position: 'absolute',
-    top: '18px',
-    left: '80px',
-    width: '400px',
-    height: '400px',
+    top: '-11px',
+    left: '61px',
+    width: '442px',
+    height: '442px',
     borderRadius: radius.full,
     background: `radial-gradient(50% 50% at 50% 50%, ${color.primary[100]} 0%, ${color.neutral[0]} 100%)`,
-    opacity: 0.45,
-    scale: '0.92',
   },
   playWhenVisible(
     track(
@@ -61,7 +59,7 @@ export const glow = style([
 const card = { position: 'absolute', transformOrigin: '50% 50%' } as const;
 export const visitorCard = style([
   card,
-  { top: '81px', left: '43px', transform: 'rotate(8deg)' },
+  { top: '81.15px', left: '42.54px', transform: 'rotate(8deg)' },
   playWhenVisible(
     track(
       quarters,
@@ -80,10 +78,10 @@ export const visitorCard = style([
 export const employeeCard = style([
   card,
   {
-    top: '68px',
-    left: '280px',
+    // 빌드에서 정적 translate가 회전에 합쳐지지 않도록 첫 프레임을 기준점으로 둔다.
+    top: '57.29px',
+    left: '279.81px',
     transform: 'rotate(-7deg)',
-    translate: '0 -10px',
   },
   playWhenVisible(
     track(
@@ -96,7 +94,7 @@ export const employeeCard = style([
     track(
       quarters,
       ease.inOut,
-      [-10, 0, -10, 0, -10].map((y) => ({ translate: `0 ${y}px` })),
+      [0, 10, 0, 10, 0].map((y) => ({ translate: `0 ${y}px` })),
     ),
   ),
 ]);

@@ -46,6 +46,8 @@ test('Member profile, experience, free-text letter and PDF follow the member con
     if (path.endsWith('/reissue'))
       return route.fulfill({ json: { accessToken: 'test', expiresIn: 600 } });
     expect(request.headers().authorization).toBe('Bearer test');
+    if (path === '/api/v1/reservations' && request.method() === 'GET')
+      return route.fulfill({ json: { items: [] } });
     if (path.endsWith('/members/me')) {
       if (request.method() === 'PATCH') {
         expect(request.postDataJSON()).toEqual({
@@ -274,7 +276,9 @@ test('Member profile, experience, free-text letter and PDF follow the member con
     }),
   );
   await page.getByRole('link', { name: '면접 기록', exact: true }).click();
+  await expect(page.getByText('면접자로 참여')).toBeVisible();
   await expect(page.getByText('면접관 기록')).toHaveCount(0);
+  await expect(page.getByText('면접관으로 참여')).toHaveCount(0);
   await page.getByRole('link', { name: /참석한 디자인 면접/ }).click();
   await expect(page).toHaveURL('/my-page/records/701');
   await expect(

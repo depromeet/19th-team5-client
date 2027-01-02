@@ -44,8 +44,11 @@ test('opens the reserved room, reconnects with a fresh ticket and leaves', async
               room: {
                 id: 31,
                 title: '면접',
-                startsAt: new Date(now + 60000).toISOString(),
-                endsAt: new Date(now + 1800000).toISOString(),
+                // 자동 복귀 대상이 아닌 방에서 입장 도중 뒤로가기를 검증한다.
+                scheduleType: 'ON_DEMAND',
+                status: 'OPEN',
+                startsAt: null,
+                endsAt: null,
               },
             },
           ],
@@ -78,8 +81,11 @@ test('opens the reserved room, reconnects with a fresh ticket and leaves', async
   });
   await page.goto('/reservations/mine');
   await page.getByRole('link', { name: '대기실 입장' }).click();
+  await expect(page).toHaveURL('/interviews/31/waiting-room');
   await expect(page.getByRole('status')).toHaveText('대기실에 입장했어요.');
-  await page.getByRole('link', { name: '내 예약으로 나가기' }).click();
+  await expect(page.getByRole('link')).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL('/my-page/schedule');
   await expect
     .poll(() => messages)
     .toEqual(['room.join', 'room.join', 'room.leave']);
@@ -129,4 +135,49 @@ test('노쇼로 닫히면 다시 연결하지 않고 안내한다', async ({ pag
   // 재연결 백오프(첫 대기 1초)가 지나도 새 연결을 맺지 않아야 한다.
   await page.waitForTimeout(1500);
   expect(tickets).toHaveLength(1);
+});
+
+test('대기실에 본인 정보가 오지 않으면 토스트에서 재시도하거나 내 예약으로 돌아간다', async ({
+  page,
+}) => {
+  await mockRoomAccess(page);
+  await page.clock.install();
+  let joins = 0;
+  const messages: string[] = [];
+  await page.routeWebSocket(/\/ws\?ticket=/, (ws) => {
+    ws.onMessage((raw) => {
+      const { type } = JSON.parse(String(raw));
+      messages.push(type);
+      if (type !== 'room.join') return;
+      joins++;
+      const send = (type: string, payload: object) =>
+        ws.send(JSON.stringify({ type, payload }));
+      send('room.joined', { participantId: 'self' });
+      send('room.participants', { participants: [] });
+      send('interview.state', { stage: 'WAITING', seatedParticipantIds: [] });
+    });
+  });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/interviews/31/waiting-room');
+  const toast = page.locator('p').filter({ has: page.getByRole('status') });
+  for (const attempt of [1, 2]) {
+    await expect.poll(() => joins).toBe(attempt);
+    await expect(page.getByRole('status')).toHaveText('대기실에 입장했어요.');
+    await page.clock.fastForward(9000);
+    await expect(page.getByRole('link')).toHaveCount(0);
+    await page.clock.fastForward(1000);
+    await expect(page.getByRole('status')).toHaveText(
+      '대기실에 연결할 수 없어요.',
+    );
+    await expect(toast).toHaveCSS('position', 'fixed');
+    await expect(toast).toBeInViewport({ ratio: 1 });
+    await expect(
+      page.getByRole('heading', { name: '면접 대기실' }),
+    ).toHaveCount(0);
+    if (attempt === 1)
+      await toast.getByRole('button', { name: '다시 연결' }).click();
+  }
+  await toast.getByRole('link', { name: '내 예약으로 나가기' }).click();
+  await expect(page).toHaveURL('/my-page/schedule');
+  expect(messages).not.toContain('room.leave');
 });

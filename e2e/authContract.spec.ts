@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import { test } from './support/contract.ts';
+import { mockLobby } from './support/lobby.ts';
 import {
   chooseAvatar,
   mockVerification,
@@ -77,6 +78,8 @@ test('Guest kiosk, server onboarding, token refresh and returning member login',
     } else expect(path).toBe('/api/v1/members/me');
     return route.fulfill({ json: member });
   });
+  // 로비가 따로 여는 공지·채팅 요청과 로비 WebSocket은 빈 응답으로 둔다.
+  await mockLobby(page);
   await mockVerification(page, email);
   await page.goto('/lobby');
   await page
@@ -139,11 +142,15 @@ test('Refresh contention preserves the session until the server rejects its cred
   await page.goto('/');
   await page.evaluate(() => localStorage.setItem('moing:session', 'session-a'));
   await page.reload();
-  await expect(page.getByRole('alert')).toBeVisible();
+  const toast = page.getByRole('alert');
+  await expect(toast).toBeVisible();
+  await expect(toast).toContainText('로그인 상태를 확인하지 못했어요.');
+  await expect(toast).toHaveCSS('position', 'fixed');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('moing:session'))).toBe(
     'session-a',
   );
-  await page.getByRole('button', { name: '다시 시도' }).click();
+  await toast.getByRole('button', { name: '다시 시도' }).click();
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('moing:session')))
     .toBeNull();
@@ -339,6 +346,44 @@ test('발송 제한 응답과 유효기간 만료를 반영한다', async ({ pag
   await expect(page.getByRole('timer')).toHaveCount(0);
 });
 
+test('가입 시 중복 이메일 409는 인증 완료 안내 대신 토스트로만 알린다', async ({
+  page,
+}) => {
+  await page.clock.install();
+  const email = 'member@example.test';
+  await mockVerification(page, email);
+  await page.route('**/api/v1/auth/signup', (route) =>
+    route.fulfill({ status: 409, json: { code: 'DUPLICATE_EMAIL' } }),
+  );
+  await page.goto('/signup');
+  await page.getByPlaceholder('8~64자, 영문과 숫자 포함').fill('Example123');
+  await page
+    .getByPlaceholder('비밀번호를 한 번 더 입력해 주세요')
+    .fill('Example123');
+  await page.getByRole('checkbox').check();
+  await verifyEmail(page, email);
+  await expect(page.getByRole('status')).toBeVisible();
+  const next = page.getByRole('button', { name: '다음' });
+  const toast = page.getByRole('alert');
+  await next.click();
+  await expect(toast).toHaveText('이미 가입된 이메일입니다.');
+  await expect(page.getByRole('status')).toHaveCount(0);
+  await page.getByRole('checkbox').uncheck();
+  await expect(toast).toHaveCount(0);
+  await expect(page.getByRole('status')).toHaveCount(0);
+  await page.getByRole('checkbox').check();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await next.click();
+    await expect(toast).toHaveText('이미 가입된 이메일입니다.');
+    await expect(toast).toHaveCSS('position', 'fixed');
+    await expect(page.getByRole('status')).toHaveCount(0);
+    await expect(page).toHaveURL('/signup');
+    await page.clock.fastForward(2501);
+    await expect(toast).toHaveCount(0);
+    await expect(next).toBeEnabled();
+  }
+});
+
 test('처리방침 버전이 바뀌면 새 본문을 불러오고 다시 동의를 받는다', async ({
   page,
 }) => {
@@ -368,7 +413,7 @@ test('처리방침 버전이 바뀌면 새 본문을 불러오고 다시 동의�
   await verifyEmail(page, email);
   await page.getByPlaceholder('8~64자, 영문과 숫자 포함').fill('Example123');
   await page
-    .getByPlaceholder('비밀번호를 다시 입력해 주세요')
+    .getByPlaceholder('비밀번호를 한 번 더 입력해 주세요')
     .fill('Example123');
   await page.getByRole('checkbox').check();
   const next = page.getByRole('button', { name: '다음' });

@@ -11,7 +11,7 @@ import { stageHeight, stageWidth } from './stepStage';
 
 export const frame = style([
   stageFrame(stageWidth, stageHeight),
-  { borderRadius: radius[24], background: color.neutral[100] },
+  { borderRadius: radius[24], background: color.neutral[25] },
 ]);
 export const scene = style(stage(stageWidth, stageHeight));
 
@@ -23,10 +23,11 @@ export const card = style([
     top: '53px',
     left: '41px',
     width: '304px',
-    height: '300px',
+    height: '302px',
     padding: space[24],
     borderRadius: radius[24],
     background: color.neutral[0],
+    boxShadow: '0 8px 24px rgba(15, 23, 41, 0.06)',
   },
   playWhenVisible(
     track([0, 0.0333, 0.1167, 1], cardEases, [
@@ -44,22 +45,23 @@ export const card = style([
   ),
 ]);
 export const question = style({
-  ...typography.bodyS,
+  ...typography.caption,
   display: 'flex',
   alignItems: 'center',
   color: color.neutral[500],
 });
 export const questionText = style({
-  ...typography.bodyMStrong,
+  ...typography.bodyLStrong,
   marginTop: space[8],
 });
 export const keywordLabel = style({
-  ...typography.bodyS,
+  ...typography.caption,
   marginTop: space[16],
   color: color.neutral[500],
 });
 export const keywords = style({
   display: 'flex',
+  alignItems: 'center',
   gap: space[8],
   marginTop: space[8],
 });
@@ -67,14 +69,18 @@ export const keyword = style({
   selectors: {
     'span&': {
       ...typography.caption,
-      height: '36px',
       paddingInline: space[12],
     },
   },
 });
 export const receivedKeyword = style({
   selectors: {
-    'span&': { background: color.primary[500], color: color.neutral[0] },
+    'span&': {
+      width: '121px',
+      height: '36px',
+      background: color.primary[500],
+      color: color.neutral[0],
+    },
   },
 });
 export const otherKeyword = style({
@@ -82,7 +88,8 @@ export const otherKeyword = style({
     'span&': {
       background: color.neutral[0],
       color: color.neutral[700],
-      boxShadow: `inset 0 0 0 1px ${color.neutral[100]}`,
+      width: '103px',
+      border: `1px solid ${color.neutral[100]}`,
     },
   },
 });
@@ -93,21 +100,22 @@ export const answer = style({
   background: color.neutral[25],
 });
 export const answerLabel = style({
-  ...typography.bodyS,
-  color: color.neutral[400],
+  ...typography.caption,
+  color: color.neutral[500],
 });
 export const answerLine = style({
   height: space[8],
   marginTop: space[8],
   borderRadius: radius.full,
-  background: color.neutral[50],
+  background: color.neutral[100],
 });
 
 // 카드 아래쪽은 무대 바닥으로 흐려진다.
 export const fade = style({
   position: 'absolute',
-  insetInline: 0,
+  left: 0,
   bottom: 0,
-  height: '90px',
-  background: `linear-gradient(to bottom, ${color.neutral[50]}00, ${color.neutral[50]})`,
+  width: '384px',
+  height: '96px',
+  background: `linear-gradient(to bottom, transparent, ${color.neutral[25]})`,
 });

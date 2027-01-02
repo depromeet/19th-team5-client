@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import { test } from './support/contract.ts';
+import { mockLobby } from './support/lobby.ts';
 
 test('Member booking links and old room URLs open the lobby role picker', async ({
   page,
@@ -48,6 +49,8 @@ test('Member booking links and old room URLs open the lobby role picker', async 
     errors.push(url.pathname);
     return route.abort();
   });
+  // 로비가 따로 여는 공지·채팅 요청과 로비 WebSocket은 빈 응답으로 둔다.
+  await mockLobby(page);
   await page.goto('/lobby');
   await expect(
     page

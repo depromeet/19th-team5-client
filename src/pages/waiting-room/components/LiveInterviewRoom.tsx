@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import interviewCompleteGif from '@/assets/gifs/interviewComplete.gif';
 import { Toast } from '@/components/common/Toast';
+import { multiline } from '@/components/common/Toast.css';
 import { InteractionPrompt } from '@/components/space/InteractionPrompt';
 import {
   ScreenAnchored,
@@ -42,6 +43,10 @@ import type { RoomVoiceState } from './RoomVoice';
 type InterviewState = NonNullable<(typeof emptyRoom)['interview']>;
 
 type LiveInterviewRoomProps = {
+  connected: boolean;
+  confirmingExit: boolean;
+  onRequestExit: () => void;
+  onCancelExit: () => void;
   roomId: string;
   capacity: number | undefined;
   free: boolean;
@@ -94,6 +99,10 @@ function listOrder({ isMe, role }: LiveParticipant) {
 
 /** 회원 면접실의 3D 장면과 역할별 진행 화면. */
 export function LiveInterviewRoom({
+  connected,
+  confirmingExit,
+  onRequestExit,
+  onCancelExit,
   roomId,
   capacity,
   free,
@@ -128,13 +137,13 @@ export function LiveInterviewRoom({
     errorCount: number;
     pending: boolean;
   } | null>(null);
-  const [isFinishDialogOpen, setIsFinishDialogOpen] = useState(false);
 
   const { stage } = interview;
   const isFinished = stage === 'FINISHED';
   const isStanding = stage === 'SEATING' && !isSeated;
   // 내 자리 가까이 가야 앉을 수 있다. 3D를 쓸 수 없으면 씬이 늘 가까이 있다고 알린다.
-  const canSit = isStanding && nearby === 'seat';
+  const canMove = connected && !confirmingExit;
+  const canSit = canMove && isStanding && nearby === 'seat';
   if (isStanding && !sawStanding) setSawStanding(true);
   if (
     sawStanding &&
@@ -160,7 +169,7 @@ export function LiveInterviewRoom({
     !question &&
     !isFinished;
   const interviewer = self.role === 'INTERVIEWER';
-  if (sent && stage !== 'INTERVIEWING') {
+  if (sent && (!connected || stage !== 'INTERVIEWING')) {
     setSent(null);
   } else if (sent?.pending) {
     if (sent.errorCount !== interviewErrorCount) {
@@ -185,9 +194,11 @@ export function LiveInterviewRoom({
     interview.seatingStartedAt ??
     (interview.endsAt === null ? null : interview.endsAt - interviewDuration);
   const isEarlyFinish =
-    startedAt === null || now - startedAt < earlyFinishWindow;
+    stage !== 'INTERVIEWING' ||
+    startedAt === null ||
+    now - startedAt < earlyFinishWindow;
   const sendQuestion = (id: string, text: string) => {
-    if (isSending || !onQuestion(id, text)) return;
+    if (!connected || isSending || !onQuestion(id, text)) return;
     setSent({
       at: Date.now(),
       targetParticipantId: id,
@@ -298,6 +309,7 @@ export function LiveInterviewRoom({
       {!isFinished && (
         <section aria-label='3D 면접장' className={styles.scene}>
           <InterviewRoomScene
+            canMove={canMove}
             participants={participants}
             isSeated={isSeated}
             onNearbyChange={setNearby}
@@ -340,7 +352,11 @@ export function LiveInterviewRoom({
             1분이 지나 자동으로 앉았어요.
           </Toast>
         )}
-        {notice && <Toast role='alert'>{notice}</Toast>}
+        {notice && (
+          <Toast role='alert' className={multiline}>
+            {notice}
+          </Toast>
+        )}
       </div>
       {/* 내 자리를 찾을 수 있도록 안내는 늘 내 자리 위에 두고, 가까이 가야 누를 수 있다. */}
       {isStanding && (
@@ -364,7 +380,7 @@ export function LiveInterviewRoom({
           members={members}
           isSending={isSending}
           onQuestion={sendQuestion}
-          onExit={() => setIsFinishDialogOpen(true)}
+          onExit={onRequestExit}
           dock={(button) => (
             <LiveDock
               remainingSeconds={remainingSeconds}
@@ -388,13 +404,14 @@ export function LiveInterviewRoom({
           />
         )
       )}
-      {interviewer && stage === 'INTERVIEWING' && (
+      {interviewer && !isFinished && (
         <InterviewerFinishDialog
-          isOpen={isFinishDialogOpen}
+          isOpen={confirmingExit}
           isEarly={isEarlyFinish}
-          onContinue={() => setIsFinishDialogOpen(false)}
+          onContinue={onCancelExit}
           onFinish={() => {
-            setIsFinishDialogOpen(false);
+            if (!connected || isEarlyFinish) return;
+            onCancelExit();
             onFinish();
           }}
         />

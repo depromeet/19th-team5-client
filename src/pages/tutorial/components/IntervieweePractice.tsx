@@ -59,8 +59,8 @@ export function IntervieweePractice({
       {!first && (
         <Toast className={notice} role='status' showsCheck>
           {mic.on
-            ? '다 말하면 김대리가 연습을 마무리해요'
-            : '이번엔 직접 답해보세요'}
+            ? '다 말하면 면접관이 연습을 마무리해요'
+            : '이번엔 직접 면접을 진행해보세요'}
         </Toast>
       )}
       {reading && (
@@ -71,7 +71,9 @@ export function IntervieweePractice({
           onNext={() => setReading(false)}
           step={2}
           title='질문 카드를 잘 봐주세요'
-          description='카드는 3초 뒤 사라져요. 질문을 잘 듣고 기억해주세요.'
+          description={
+            '카드는 3초 뒤 사라져요.\n질문을 잘 경청하고 답변해주세요.'
+          }
         >
           <StageCard
             variant='question'
@@ -107,9 +109,9 @@ export function IntervieweePractice({
           interviewRole='interviewee'
           placement='mic'
           step={3}
-          title='마이크를 켜고 답해주세요'
+          title='지금 마이크를 켜고 답해보세요'
           description={
-            '마이크 버튼을 눌러주세요.\n면접관이 다음 질문으로 넘어갈 때까지 성의껏 답해주세요.'
+            '마이크 버튼을 눌러주세요.\n면접관이 다음 질문으로 넘어갈 때까지\n성의껏 답해주세요.'
           }
         >
           <PracticeDock

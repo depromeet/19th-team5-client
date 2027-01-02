@@ -7,7 +7,7 @@ import {
   characterScale,
   characterSitDrop,
 } from '@/constants/space/characterModels';
-import type { LobbyMember } from '@/hooks/lobby/useLobbyConnection';
+import type { LobbyMember } from '@/hooks/lobby/useLobbyAvatars';
 import { useCharacterModel } from '@/hooks/space/useCharacterModel';
 import { useScreenAnchorTracking } from '@/hooks/space/useScreenAnchorTracking';
 import type { CharacterKind } from '@/types/space/character';
