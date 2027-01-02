@@ -1,6 +1,6 @@
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
-import { helper } from '../../SignupLayout.css';
+import { ErrorToast } from '@/components/common/ErrorToast';
 import * as styles from './ResumeConfirmationDialog.css';
 
 type ResumeConfirmationDialogProps = {
@@ -38,9 +38,7 @@ export function ResumeConfirmationDialog({
         마이페이지에서 언제든 등록하고 수정할 수 있어요.
       </Dialog.Description>
       {failed && (
-        <Dialog.Body className={helper} role='alert'>
-          출입증을 발급하지 못했어요. 다시 시도해 주세요.
-        </Dialog.Body>
+        <ErrorToast>출입증을 발급하지 못했어요. 다시 시도해 주세요.</ErrorToast>
       )}
       <Dialog.Footer>
         <Button

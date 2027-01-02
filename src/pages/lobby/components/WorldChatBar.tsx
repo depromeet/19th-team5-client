@@ -15,6 +15,7 @@ import {
 } from 'react';
 import { Dialog } from '@/components/common/Dialog';
 import { IconButton } from '@/components/common/IconButton';
+import { FloatingError } from '@/components/common/ReadError';
 import { Tag } from '@/components/common/Tag';
 import { Toast } from '@/components/common/Toast';
 import { useNow } from '@/hooks/common/useNow';
@@ -24,7 +25,7 @@ import type {
 } from '@/hooks/lobby/lobbyConnection';
 import { useWorldChat } from '@/hooks/lobby/useWorldChat';
 import { noticeBannerQuery, noticesQuery } from '@/queries/noticeQueries';
-import { queryClient } from '@/queries/queryClient';
+import { failedReads, queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import { visuallyHidden } from '@/styles/a11y.css';
 import { avatarProfileImage } from '@/utils/avatarImage';
@@ -155,9 +156,13 @@ export function WorldChatBar({
     : chat.presence === null
       ? ''
       : `${chat.presence}명 접속`;
+  const bannerFailures = failedReads(banner);
+  const noticeFailures = failedReads(notices);
   const notice = preview
     ? '11.21 (토) 02–04시 서버 점검이 있어요'
-    : (banner.data?.title ?? emptyNotice);
+    : bannerFailures.length
+      ? '공지를 불러오지 못했어요.'
+      : (banner.data?.title ?? emptyNotice);
   const unread = preview ? '12' : chat.unread > 99 ? '99+' : chat.unread || '';
   const status = statusCopies[chat.state] ?? '월드 채팅에 연결할 수 없어요.';
 
@@ -200,10 +205,10 @@ export function WorldChatBar({
         </li>
       ))}
     </ul>
-  ) : notices.isPending ? (
+  ) : noticeFailures.length ? (
+    <FloatingError queries={noticeFailures} title='공지를 불러오지 못했어요.' />
+  ) : !notices.data ? (
     <p className={s.empty}>공지를 불러오고 있어요.</p>
-  ) : notices.isError ? (
-    <p className={s.empty}>공지를 불러오지 못했어요.</p>
   ) : notices.data.length === 0 ? (
     <p className={s.empty}>{emptyNotice}</p>
   ) : (
@@ -321,7 +326,14 @@ export function WorldChatBar({
         ) : (
           <div className={s.pinned}>
             <Tag className={s.noticeTag}>공지</Tag>
-            {notice}
+            {bannerFailures.length ? (
+              <FloatingError
+                queries={bannerFailures}
+                title='공지를 불러오지 못했어요.'
+              />
+            ) : (
+              notice
+            )}
           </div>
         )}
         {tab === 'chat' && messageList}

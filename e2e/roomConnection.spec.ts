@@ -91,7 +91,7 @@ test('opens the reserved room, reconnects with a fresh ticket and leaves', async
     .toEqual(['room.join', 'room.join', 'room.leave']);
   expect(usedTickets).toEqual(['ticket-1', 'ticket-2']);
   await page.getByRole('link', { name: '대기실 입장' }).click();
-  await expect(page.getByRole('status')).toHaveText(
+  await expect(page.getByRole('alert')).toContainText(
     '다른 탭에서 이 면접방에 접속했어요.',
   );
   await expect(page.getByRole('button', { name: '다시 연결' })).toHaveCount(0);
@@ -106,7 +106,7 @@ test('opens the reserved room, reconnects with a fresh ticket and leaves', async
   );
   await page.reload();
   await denied;
-  await expect(page.getByRole('status')).toHaveText(
+  await expect(page.getByRole('alert')).toContainText(
     '이 면접방에 입장할 권한이 없어요.',
   );
   await expect(page.getByRole('button', { name: '다시 연결' })).toHaveCount(0);
@@ -125,19 +125,17 @@ test('노쇼로 닫히면 다시 연결하지 않고 안내한다', async ({ pag
   });
   await page.goto('/interviews/31/interview-room');
   await expect(page).toHaveURL('/interviews/31/waiting-room');
-  await expect(page.getByRole('status')).toHaveText(
+  await expect(page.getByRole('alert')).toContainText(
     '입장 가능 시간이 지나 이 면접에 참여할 수 없어요.',
   );
   await expect(page.getByRole('button', { name: '다시 연결' })).toHaveCount(0);
-  await expect(
-    page.getByRole('link', { name: '내 예약으로 나가기' }),
-  ).toBeVisible();
+  await expect(page.getByRole('link', { name: '내 예약 보기' })).toBeVisible();
   // 재연결 백오프(첫 대기 1초)가 지나도 새 연결을 맺지 않아야 한다.
   await page.waitForTimeout(1500);
   expect(tickets).toHaveLength(1);
 });
 
-test('대기실에 본인 정보가 오지 않으면 토스트에서 재시도하거나 내 예약으로 돌아간다', async ({
+test('대기실에 본인 정보가 오지 않으면 전체 화면에서 재시도하거나 내 예약으로 돌아간다', async ({
   page,
 }) => {
   await mockRoomAccess(page);
@@ -159,25 +157,25 @@ test('대기실에 본인 정보가 오지 않으면 토스트에서 재시도�
   });
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/interviews/31/waiting-room');
-  const toast = page.locator('p').filter({ has: page.getByRole('status') });
+  const failure = page.getByRole('alert');
   for (const attempt of [1, 2]) {
     await expect.poll(() => joins).toBe(attempt);
     await expect(page.getByRole('status')).toHaveText('대기실에 입장했어요.');
     await page.clock.fastForward(9000);
     await expect(page.getByRole('link')).toHaveCount(0);
     await page.clock.fastForward(1000);
-    await expect(page.getByRole('status')).toHaveText(
+    await expect(page.getByRole('alert')).toContainText(
       '대기실에 연결할 수 없어요.',
     );
-    await expect(toast).toHaveCSS('position', 'fixed');
-    await expect(toast).toBeInViewport({ ratio: 1 });
+    await expect(failure.getByRole('heading')).toBeVisible();
+    await expect(failure).toBeInViewport({ ratio: 1 });
     await expect(
       page.getByRole('heading', { name: '면접 대기실' }),
     ).toHaveCount(0);
     if (attempt === 1)
-      await toast.getByRole('button', { name: '다시 연결' }).click();
+      await failure.getByRole('button', { name: '다시 연결' }).click();
   }
-  await toast.getByRole('link', { name: '내 예약으로 나가기' }).click();
+  await failure.getByRole('link', { name: '내 예약 보기' }).click();
   await expect(page).toHaveURL('/my-page/schedule');
   expect(messages).not.toContain('room.leave');
 });

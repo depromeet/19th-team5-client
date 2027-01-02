@@ -7,10 +7,10 @@ import { feedbackKeywords } from '@/constants/review/feedbackKeywords';
 import { interviewerProfileImage } from '@/constants/review/feedbackProfile';
 import { getCharacterPortrait } from '@/constants/space/characterModels';
 import {
-  useCurrentMember,
+  useCurrentMemberQuery,
   useMemberRoomBooking,
 } from '@/hooks/reservation/useMemberReservations';
-import { queryClient } from '@/queries/queryClient';
+import { failedReads, queryClient } from '@/queries/queryClient';
 import type {
   FeedbackApi,
   FeedbackMemo,
@@ -67,8 +67,10 @@ export function useMemberFeedback(roomId: string) {
     'evaluations',
     getEvaluationStatus,
   );
-  const startsAt = useMemberRoomBooking(roomId).booking?.room.startsAt;
-  const member = useCurrentMember();
+  const { booking, failures: bookingFailures } = useMemberRoomBooking(roomId);
+  const startsAt = booking?.room.startsAt;
+  const account = useCurrentMemberQuery();
+  const member = account.data;
 
   const sheet = useMemo((): InterviewFeedback | undefined => {
     const deadline = data?.deadline;
@@ -112,7 +114,8 @@ export function useMemberFeedback(roomId: string) {
         return { ticketGranted: result.ticketGranted === 1 };
       },
       async refresh() {
-        const { data } = await refetch();
+        const { data, isError } = await refetch();
+        if (isError) return undefined;
         return data
           ? new Set(
               data.interviewees
@@ -140,6 +143,7 @@ export function useMemberFeedback(roomId: string) {
     },
     api,
     // 일정처럼 마감도 자유방이 시작돼야 정해진다. 그 전에는 서버가 제출을 받지 않는다.
+    failures: [...bookingFailures, ...failedReads(account)],
     notice:
       notice ??
       (data?.deadline === null

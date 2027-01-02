@@ -49,14 +49,20 @@ export function useAuthForm(submit: AuthOperation, mode: AuthMode) {
           });
         } else if (mode === 'login' && result === 'success') {
           const returnTo: unknown = state?.myPageReturnTo;
+          const restore: unknown = state?.sessionReturnTo;
           const destination =
-            typeof returnTo === 'string' &&
-            (returnTo === myPagePaths.profile ||
-              returnTo.startsWith(`${myPagePaths.profile}/`) ||
-              returnTo.startsWith(`${myPagePaths.profile}?`) ||
-              returnTo.startsWith(`${myPagePaths.profile}#`))
-              ? returnTo
-              : interviewPaths.lobbyHome;
+            typeof restore === 'string' &&
+            /^\/(?![/\\])/.test(restore) &&
+            new URL(restore, location.origin).origin === location.origin &&
+            !restore.startsWith('/login')
+              ? restore
+              : typeof returnTo === 'string' &&
+                  (returnTo === myPagePaths.profile ||
+                    returnTo.startsWith(`${myPagePaths.profile}/`) ||
+                    returnTo.startsWith(`${myPagePaths.profile}?`) ||
+                    returnTo.startsWith(`${myPagePaths.profile}#`))
+                ? returnTo
+                : interviewPaths.lobbyHome;
           navigate(destination, { replace: true, state });
         } else
           navigate({ pathname: signupPaths.avatar, search, hash }, { state });

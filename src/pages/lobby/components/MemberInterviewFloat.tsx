@@ -1,4 +1,5 @@
 import { IconClockFill } from '@karrotmarket/react-monochrome-icon';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { MemberReservation } from '@/apis/reservationApi';
@@ -17,13 +18,20 @@ import { EmptyInterviewCard } from './EmptyInterviewCard';
 import { UpcomingInterviewCard } from './UpcomingInterviewCard';
 
 type Props = {
+  failures: UseQueryResult[];
   booking?: MemberReservation;
   now: number;
   loading: boolean;
   book: () => void;
 };
 
-export function MemberInterviewFloat({ booking, now, loading, book }: Props) {
+export function MemberInterviewFloat({
+  failures,
+  booking,
+  now,
+  loading,
+  book,
+}: Props) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const state = booking ? memberBookingState(booking, now) : undefined;
@@ -52,17 +60,31 @@ export function MemberInterviewFloat({ booking, now, loading, book }: Props) {
           tone='primary'
           icon={<IconClockFill size={44} aria-hidden='true' />}
           badge={
-            unread ||
-            (start !== undefined && start > now ? formatRoomTime(start) : false)
+            failures.length
+              ? '!'
+              : unread ||
+                (start !== undefined && start > now
+                  ? formatRoomTime(start)
+                  : false)
           }
           aria-label={
-            unread ? '예약된 면접 펼치기 · 새 동작' : '예약된 면접 펼치기'
+            failures.length
+              ? '예약된 면접 펼치기 · 조회 실패'
+              : unread
+                ? '예약된 면접 펼치기 · 새 동작'
+                : '예약된 면접 펼치기'
           }
           aria-expanded={false}
           onClick={() => {
             setUnread(false);
             setOpen(true);
           }}
+        />
+      ) : failures.length ? (
+        <EmptyInterviewCard
+          failures={failures}
+          onBook={book}
+          onClose={() => setOpen(false)}
         />
       ) : loading ? (
         <div className={styles.status}>

@@ -3,9 +3,8 @@ import { MemberProfile } from './MemberProfile';
 
 export function ProfilePage() {
   return (
-    <div>
-      <MemberProfile />
+    <MemberProfile>
       <AccountAction action='withdraw' />
-    </div>
+    </MemberProfile>
   );
 }

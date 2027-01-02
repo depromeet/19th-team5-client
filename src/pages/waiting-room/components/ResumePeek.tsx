@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { IconIdCard } from '@/assets/icons';
 import type { Candidate } from '@/types/question-sheet/candidate';
 import * as styles from '../WaitingRoomPage.css';
@@ -7,16 +8,18 @@ export function ResumePeek({
   resume,
   variant = 'offline',
   isDetailOpen = false,
+  failure,
   defaultExpanded,
-  failed,
+
   onExpandedChange,
   onOpenDetail,
 }: {
   resume?: Candidate;
   variant?: 'offline' | 'member' | 'tutorial';
   isDetailOpen?: boolean;
+  failure?: ReactNode;
   defaultExpanded?: boolean;
-  failed?: boolean;
+
   onExpandedChange?: (expanded: boolean) => void;
   onOpenDetail: () => void;
 }) {
@@ -44,6 +47,7 @@ export function ResumePeek({
   ];
   return (
     <DocumentPeek
+      failure={failure}
       defaultExpanded={defaultExpanded}
       expandOnHover={member}
       isDetailOpen={isDetailOpen}
@@ -63,9 +67,7 @@ export function ResumePeek({
           ? showsCounts
             ? `내가 제출한 서류 ${total}개`
             : `자기소개서 ${letters}문항`
-          : failed
-            ? '서류를 불러오지 못했어요'
-            : '서류를 불러오고 있어요'
+          : '서류를 불러오고 있어요'
       }
       description={
         resume

@@ -152,7 +152,7 @@ test('shows the member archive by period and recovers from a denied request', as
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByText(/Candidate A/)).toHaveCount(0);
   deny = false;
-  await page.getByRole('button', { name: '다시 조회' }).click();
+  await page.getByRole('button', { name: '다시 시도' }).click();
   await expect(page.getByText(/Candidate A/)).toBeVisible();
   expect(errors).toEqual([]);
 });

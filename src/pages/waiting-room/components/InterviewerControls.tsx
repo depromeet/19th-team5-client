@@ -8,6 +8,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
+import { FloatingError } from '@/components/common/ReadError';
 import { Tabs } from '@/components/common/Tabs';
 import { Tag } from '@/components/common/Tag';
 import { partLabels } from '@/constants/interview-room/parts';
@@ -15,7 +16,7 @@ import type { RoomParticipant } from '@/hooks/waiting-room/roomSnapshot';
 import { commonQuestions } from '@/mocks/interview-room/questions';
 import { MemoEditor } from '@/pages/interview-room/components/MemoEditor';
 import * as memoStyles from '@/pages/interview-room/components/MemoHistory.css';
-import { queryClient } from '@/queries/queryClient';
+import { failedReads, queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import {
   getMemoKey,
@@ -89,13 +90,15 @@ export function InterviewerControls({
       queryKey: ['waiting-room', email, Number(roomId), 'written-questions'],
       queryFn: ({ signal }) => getWrittenQuestions(Number(roomId), signal),
       enabled: !!person && !!email,
-      retry: false,
     },
     queryClient,
   );
   // 질문지의 면접자 ID는 예약 ID다. 두 목록에서 닉네임이 유일할 때만 연결한다.
-  const matches =
-    sheet.data?.candidates.filter((c) => c.label === person?.nickname) ?? [];
+  const failures = failedReads(sheet);
+  const matches = failures.length
+    ? []
+    : (sheet.data?.candidates.filter((c) => c.label === person?.nickname) ??
+      []);
   const candidate =
     matches.length === 1 &&
     candidates.filter((p) => p.nickname === person?.nickname).length === 1
@@ -241,11 +244,11 @@ export function InterviewerControls({
                 <p className={styles.intent}>의도 · {question.intent}</p>
               )}
             </>
-          ) : sheet.isError ? (
-            <p role='alert'>
-              질문지를 불러오지 못했어요.{' '}
-              <Button onClick={() => void sheet.refetch()}>다시 조회</Button>
-            </p>
+          ) : failures.length ? (
+            <FloatingError
+              queries={failures}
+              title='질문지를 불러오지 못했어요.'
+            />
           ) : (
             <p>
               {sheet.isFetching

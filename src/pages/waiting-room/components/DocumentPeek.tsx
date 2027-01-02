@@ -38,6 +38,7 @@ type DocumentPeekProps = {
   isDetailOpen?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
   className?: string;
+  failure?: ReactNode;
   notice?: ReactNode;
   showBadge?: boolean;
   extraAction?: ReactNode;
@@ -62,6 +63,7 @@ export function DocumentPeek({
   isDetailOpen = false,
   onExpandedChange,
   className,
+  failure,
   notice,
   showBadge = true,
   extraAction,
@@ -88,7 +90,10 @@ export function DocumentPeek({
   useEffect(() => {
     const target = focusTarget.current;
     focusTarget.current = null;
-    if (target === 'card' && isExpanded) detailButtonRef.current?.focus();
+    if (target === 'card' && isExpanded)
+      (
+        detailButtonRef.current ?? cardRef.current?.querySelector('button')
+      )?.focus();
     if (target === 'toggle' && !isExpanded) toggleRef.current?.focus();
   }, [isExpanded]);
 
@@ -181,8 +186,8 @@ export function DocumentPeek({
         ref={toggleRef}
         tone={tone}
         icon={icon}
-        badge={showBadge && !hasExpanded}
-        aria-label={`${label} 펼치기${hasExpanded || !showBadge ? '' : ' · 확인 전'}`}
+        badge={failure ? '!' : showBadge && !hasExpanded}
+        aria-label={`${label} 펼치기${failure ? ' · 조회 실패' : hasExpanded || !showBadge ? '' : ' · 확인 전'}`}
         aria-expanded={isExpanded}
         aria-controls={cardId}
         hidden={isExpanded}
@@ -193,7 +198,8 @@ export function DocumentPeek({
           ref={cardRef}
           id={cardId}
           className={styles.card}
-          aria-labelledby={titleId}
+          aria-label={failure ? label : undefined}
+          aria-labelledby={failure ? undefined : titleId}
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
               event.stopPropagation();
@@ -220,26 +226,32 @@ export function DocumentPeek({
                   <IconXmarkLine />
                 </IconButton>
               </div>
-              <div className={cardStyles.titleGroup}>
-                <h2 id={titleId} className={cardStyles.title}>
-                  {title}
-                </h2>
-                <p className={cardStyles.description}>{description}</p>
-              </div>
-              {preview}
+              {failure ?? (
+                <>
+                  <div className={cardStyles.titleGroup}>
+                    <h2 id={titleId} className={cardStyles.title}>
+                      {title}
+                    </h2>
+                    <p className={cardStyles.description}>{description}</p>
+                  </div>
+                  {preview}
+                </>
+              )}
             </div>
           </FloatingCard.Body>
-          <FloatingCard.Footer>
-            {extraAction}
-            <Button
-              ref={detailButtonRef}
-              variant='dark'
-              display='block'
-              onClick={openDetail}
-            >
-              {detailLabel}
-            </Button>
-          </FloatingCard.Footer>
+          {!failure && (
+            <FloatingCard.Footer>
+              {extraAction}
+              <Button
+                ref={detailButtonRef}
+                variant='dark'
+                display='block'
+                onClick={openDetail}
+              >
+                {detailLabel}
+              </Button>
+            </FloatingCard.Footer>
+          )}
         </FloatingCard>
       )}
     </section>

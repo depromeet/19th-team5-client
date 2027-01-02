@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
+import { ErrorToast } from '@/components/common/ErrorToast';
 import type { Avatar as AvatarChoice } from '@/types/signup';
 import * as profileStyles from '../MemberProfile.css';
 import * as styles from '../MyPage.css';
@@ -124,11 +125,7 @@ export function ProfileDialog({
             <IconChevronRightLine size={16} aria-hidden />
           </Button>
         </fieldset>
-        {error && (
-          <p role='alert' className={styles.error}>
-            {error}
-          </p>
-        )}
+        {error && <ErrorToast>{error}</ErrorToast>}
       </Dialog.Body>
       <Dialog.Footer>
         <Button

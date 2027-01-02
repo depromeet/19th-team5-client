@@ -1,11 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import type { MemberReservation } from '@/apis/reservationApi';
+import { Link } from 'react-router';
+import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
+import {
+  type MemberReservation,
+  reservationError,
+} from '@/apis/reservationApi';
 import { listRooms, type RoomRole } from '@/apis/roomApi';
-import { Button } from '@/components/common/Button';
+import { button } from '@/components/common/Button.css';
+import { ErrorToast } from '@/components/common/ErrorToast';
 import { Glyph } from '@/components/common/Glyph';
+import { ReadError } from '@/components/common/ReadError';
+import { myPagePaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
-import { queryClient } from '@/queries/queryClient';
+import { failedReads, queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import { visuallyHidden } from '@/styles/a11y.css';
 import {
@@ -49,6 +57,7 @@ export function MemberRoomList({
 }: {
   selectedRole: RoomRole;
 }) {
+  const [bookingError, setBookingError] = useState<Error>();
   const [receipt, setReceipt] = useState<MemberReservation | null>(null);
   const now = useNow();
   const date = dates.format(now);
@@ -61,6 +70,7 @@ export function MemberRoomList({
     },
     queryClient,
   );
+  const failures = failedReads(rooms);
   const filtered = rooms.data
     ?.filter((room) => canBookMemberRoom(room, now))
     .sort(
@@ -71,14 +81,31 @@ export function MemberRoomList({
     );
   return (
     <section className={styles.stack}>
+      {bookingError && (
+        <ErrorToast>
+          {reservationError(bookingError)}
+          {getApiErrorInfo(bookingError).code === 'PROFILE_INCOMPLETE' ? (
+            <Link
+              className={button({ variant: 'secondary' })}
+              to={myPagePaths.profile}
+            >
+              작성하러 가기
+            </Link>
+          ) : (
+            <Link
+              className={button({ variant: 'secondary' })}
+              to={myPagePaths.schedule}
+            >
+              내 예약 보기
+            </Link>
+          )}
+        </ErrorToast>
+      )}
       {receipt && <BookingReceipt receipt={receipt} />}
-      {rooms.isPending ? (
+      {failures.length ? (
+        <ReadError queries={failures} title='면접방을 불러오지 못했어요.' />
+      ) : rooms.isPending ? (
         <p role='status'>면접방을 불러오는 중이에요.</p>
-      ) : rooms.isError ? (
-        <div role='alert'>
-          면접방을 불러오지 못했어요.{' '}
-          <Button onClick={() => void rooms.refetch()}>다시 시도</Button>
-        </div>
       ) : (
         <div ref={watchRoomScroll} className={card.lobbyGrid}>
           <table className={card.rooms} aria-label={`${roles[role]} 면접방`}>
@@ -150,6 +177,7 @@ export function MemberRoomList({
                         room={room}
                         selectedRole={role}
                         onBooked={setReceipt}
+                        onFailure={setBookingError}
                       />
                     </td>
                   </tr>

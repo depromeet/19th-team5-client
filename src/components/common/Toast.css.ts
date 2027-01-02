@@ -31,15 +31,17 @@ export const multiline = style({
   },
 });
 
-/** 복구 동작이 있는 토스트는 사용자가 선택할 때까지 화면에 둔다. */
-export const withActions = style([
+export const failure = style([
   multiline,
   {
     position: 'fixed',
     top: `calc(${space[80]} + ${space[24]})`,
     left: '50%',
     transform: 'translateX(-50%)',
-    zIndex: 2,
+    insetInlineEnd: 'auto',
+    bottom: 'auto',
+    border: 0,
+    zIndex: 100,
     flexWrap: 'wrap',
     justifyContent: 'center',
     selectors: { 'p&': { minHeight: '50px', paddingBlock: space[8] } },

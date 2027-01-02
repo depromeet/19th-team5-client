@@ -15,24 +15,17 @@ const copy = {
   },
 };
 
-/** 제출하기를 눌렀을 때의 안내. 빈칸, 최종 확인, 일부 제출 실패를 보여 준다. */
+/** 제출하기를 눌렀을 때의 안내. 빈칸, 최종 확인를 보여 준다. */
 export function FeedbackSubmitDialog({
   dialog,
   onClose,
   onSubmit,
 }: {
-  dialog: Extract<FeedbackDialog, { type: 'blank' | 'confirm' | 'failed' }>;
+  dialog: Extract<FeedbackDialog, { type: 'blank' | 'confirm' }>;
   onClose: () => void;
   onSubmit: () => void;
 }) {
-  const { title, description } =
-    dialog.type === 'failed'
-      ? {
-          title: `${dialog.count}명의 피드백을 제출하지 못했어요`,
-          description:
-            '제출한 피드백은 그대로 전달돼요. 남은 피드백을 다시 제출해 주세요.',
-        }
-      : copy[dialog.type];
+  const { title, description } = copy[dialog.type];
   return (
     <Dialog className={styles.dialog} isOpen onCancel={onClose}>
       <Dialog.Header>{title}</Dialog.Header>
@@ -58,7 +51,7 @@ export function FeedbackSubmitDialog({
               display='block'
               onClick={onSubmit}
             >
-              {dialog.type === 'failed' ? '다시 제출하기' : '제출하기'}
+              제출하기
             </Button>
           </>
         )}

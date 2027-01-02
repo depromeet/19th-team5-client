@@ -1,12 +1,17 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import {
   createBrowserRouter,
+  isRouteErrorResponse,
   Navigate,
   type RouteObject,
   useRevalidator,
   useRouteError,
 } from 'react-router';
-import { RetryToast } from '@/components/common/RetryToast';
+import {
+  FullError,
+  RetryButton,
+  RouteError,
+} from '@/components/common/ErrorView';
 import { ReviewLoadState } from '@/components/review/ReviewLoadState';
 import {
   interviewPaths,
@@ -44,6 +49,16 @@ import {
 
 const bookingRedirect = <Navigate to={reservationPaths.booking} replace />;
 
+function validateRoom({
+  params,
+}: {
+  params: Record<string, string | undefined>;
+}) {
+  const id = params.interviewId;
+  if (!id || !/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id)))
+    throw new Response(null, { status: 404 });
+  return null;
+}
 const routes: RouteObject[] = [
   { path: '/', Component: HomePage },
   { path: '/login', Component: LoginPage },
@@ -71,6 +86,7 @@ const routes: RouteObject[] = [
   {
     path: '/interviews/:interviewId/interview-room',
     Component: InterviewRoomPage,
+    loader: validateRoom,
   },
   {
     Component: LobbyPage,
@@ -122,6 +138,7 @@ const routes: RouteObject[] = [
   {
     path: '/interviews/:interviewId/waiting-room',
     Component: WaitingRoomPage,
+    loader: validateRoom,
   },
   {
     path: '/write-review',
@@ -143,18 +160,26 @@ const routes: RouteObject[] = [
   // 등록되지 않은 경로도 미들웨어를 거친다. 대상 예약이 없으면 기존 404로 처리한다.
   {
     path: '*',
+    element: null,
     loader: () => {
       throw new Response(null, { status: 404, statusText: 'Not Found' });
     },
   },
 ];
 
-function ReservationErrorBoundary() {
+function RootErrorBoundary() {
   const error = useRouteError();
   const { revalidate } = useRevalidator();
-  if (!(error instanceof ReservationLookupError)) throw error;
+  if (!(error instanceof ReservationLookupError))
+    return (
+      <RouteError
+        code={isRouteErrorResponse(error) ? error.status : undefined}
+      />
+    );
   return (
-    <RetryToast message='예약 내역을 확인하지 못했어요.' onRetry={revalidate} />
+    <FullError title='예약 내역을 확인하지 못했어요.'>
+      <RetryButton retry={revalidate} />
+    </FullError>
   );
 }
 
@@ -162,13 +187,8 @@ export const router = createBrowserRouter([
   {
     path: '/',
     HydrateFallback: () => null,
-    // 예약 확인 이외의 오류는 기존 최상위 라우터가 처리한다.
-    children: [
-      {
-        middleware: [interviewRoomMiddleware],
-        ErrorBoundary: ReservationErrorBoundary,
-        children: routes,
-      },
-    ],
+    ErrorBoundary: RootErrorBoundary,
+    middleware: [interviewRoomMiddleware],
+    children: routes,
   },
 ]);

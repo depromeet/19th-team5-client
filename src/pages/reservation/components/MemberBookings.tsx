@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router';
 import { getApiErrorInfo } from '@/apis/getApiErrorInfo';
 import {
   bookRoom,
+  listReservations,
   type MemberReservation,
   reservationError,
 } from '@/apis/reservationApi';
@@ -11,6 +12,7 @@ import type { Room, RoomRole } from '@/apis/roomApi';
 import { Button } from '@/components/common/Button';
 import { button } from '@/components/common/Button.css';
 import { Dialog } from '@/components/common/Dialog';
+import { ErrorToast } from '@/components/common/ErrorToast';
 import { myPagePaths } from '@/constants/common/paths';
 import { useNow } from '@/hooks/common/useNow';
 import {
@@ -26,11 +28,7 @@ import {
 } from '@/utils/memberBooking';
 import { formatRoomTime } from '@/utils/reservation';
 import * as styles from '../ReservationLayout.css';
-import {
-  BookingConfirmation,
-  BookingTicket,
-  TicketImage,
-} from './BookingTicket';
+import { BookingConfirmation, BookingTicket } from './BookingTicket';
 import * as ticket from './BookingTicket.css';
 
 export function BookingReceipt({ receipt }: { receipt: MemberReservation }) {
@@ -88,25 +86,42 @@ export function RoomBooking({
   room,
   selectedRole,
   onBooked,
+  onFailure,
 }: {
   room: Room;
   selectedRole: RoomRole;
   onBooked: (saved: MemberReservation) => void;
+  onFailure: (error: Error | undefined) => void;
 }) {
   const [role, setRole] = useState<RoomRole | null>(null);
   const email = useAuthStore((s) => s.email);
   const now = useNow();
   const book = useMutation(
     {
-      mutationFn: (role: RoomRole) => bookRoom(room.id, role),
+      mutationFn: async (role: RoomRole) => {
+        const saved = (await listReservations()).find(
+          (item) =>
+            item.room.id === room.id &&
+            (item.status === 'RESERVED' || item.status === 'ATTENDED'),
+        );
+        if (useAuthStore.getState().email !== email)
+          throw new Error('계정 변경');
+        if (saved) return saved;
+        if (!canBookMemberRoom(room, Date.now())) throw new Error('예약 마감');
+        return bookRoom(room.id, role);
+      },
       onSuccess: async (saved) => {
         if (useAuthStore.getState().email !== email) return;
         setRole(null);
         await refreshBooking(email);
         if (useAuthStore.getState().email === email) onBooked(saved);
       },
-      onError: () => {
+      onError: (error) => {
+        if (useAuthStore.getState().email !== email) return;
         setRole(null);
+        // 목록 갱신으로 이 행이 사라져도 모달에서 안내를 유지한다.
+        if (getApiErrorInfo(error).code !== 'NOT_ENOUGH_TICKETS')
+          onFailure(error);
         return refreshBooking(email);
       },
     },
@@ -129,6 +144,7 @@ export function RoomBooking({
         <Button
           disabled={book.isPending || room.seats[selectedRole].remaining <= 0}
           onClick={() => {
+            onFailure(undefined);
             book.reset();
             setRole(selectedRole);
           }}
@@ -138,72 +154,21 @@ export function RoomBooking({
       ) : (
         <Button disabled>예약 마감</Button>
       )}
-      {getApiErrorInfo(book.error).code === 'NOT_ENOUGH_TICKETS' ? (
-        <Dialog
-          className={ticket.dialog}
-          isOpen
-          closedby='closerequest'
-          onCancel={() => book.reset()}
-        >
-          <TicketImage shortage />
-          <Dialog.Header>면접권이 다 떨어졌어요</Dialog.Header>
-          <Dialog.Description>
-            {room.seats.INTERVIEWER.remaining > 0 &&
-              `이 방에 면접관 자리가 ${room.seats.INTERVIEWER.remaining}개 남았어요. `}
-            면접관으로 참여할 때는 면접권을 사용하지 않아요.
-          </Dialog.Description>
-          <Dialog.Footer className={ticket.actions}>
+      {getApiErrorInfo(book.error).code === 'NOT_ENOUGH_TICKETS' && (
+        <ErrorToast>
+          {reservationError(book.error)}
+          {open && room.seats.INTERVIEWER.remaining > 0 && (
             <Button
-              size='large'
               variant='secondary'
-              onClick={() => book.reset()}
+              onClick={() => {
+                book.reset();
+                setRole('INTERVIEWER');
+              }}
             >
-              닫기
+              면접관으로 참여하기
             </Button>
-            {open && room.seats.INTERVIEWER.remaining > 0 && (
-              <Button
-                size='large'
-                variant='dark'
-                onClick={() => {
-                  book.reset();
-                  setRole('INTERVIEWER');
-                }}
-              >
-                면접관으로 참여하기
-              </Button>
-            )}
-          </Dialog.Footer>
-        </Dialog>
-      ) : getApiErrorInfo(book.error).code === 'PROFILE_INCOMPLETE' ? (
-        <Dialog isOpen onCancel={() => book.reset()}>
-          <Dialog.Header>면접 서류를 하나 이상 작성해 주세요</Dialog.Header>
-          <Dialog.Description role='alert'>
-            {reservationError(book.error)}
-          </Dialog.Description>
-          <Dialog.Footer className={styles.bookingFooter}>
-            <Button variant='secondary' onClick={() => book.reset()}>
-              닫기
-            </Button>
-            <Link
-              className={button({ variant: 'dark' })}
-              to={myPagePaths.profile}
-            >
-              작성하러 가기
-            </Link>
-          </Dialog.Footer>
-        </Dialog>
-      ) : (
-        book.isError && (
-          <p role='alert'>
-            {reservationError(book.error)}{' '}
-            <Link
-              className={button({ variant: 'secondary' })}
-              to={myPagePaths.schedule}
-            >
-              내 예약 보기
-            </Link>
-          </p>
-        )
+          )}
+        </ErrorToast>
       )}
       <Dialog
         className={ticket.dialog}

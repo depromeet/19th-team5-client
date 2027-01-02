@@ -331,7 +331,7 @@ test('면접관 뒤로가기와 나가기 아이콘은 15분을 기준으로 같
   expect(problems).toEqual([]);
 });
 
-test('예약 조회 장애가 계속되면 자동 재시도를 멈추고 토스트에서 다시 시도하면 복귀한다', async ({
+test('예약 조회 장애가 계속되면 자동 재시도를 멈추고 전체 화면에서 다시 시도하면 복귀한다', async ({
   page,
 }) => {
   const { messages } = await setup(page);
@@ -346,19 +346,20 @@ test('예약 조회 장애가 계속되면 자동 재시도를 멈추고 토스�
   );
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(schedule);
-  const toast = page.getByRole('alert');
-  await expect(toast).toContainText('예약 내역을 확인하지 못했어요.');
-  await expect(toast).toHaveCSS('position', 'fixed');
-  await expect(toast).toBeInViewport({ ratio: 1 });
+  const failure = page.getByRole('alert');
+  await expect(failure).toContainText('예약 내역을 확인하지 못했어요.');
+  await expect(page.getByRole('navigation')).toHaveCount(0);
+  await expect(failure.getByRole('heading')).toBeVisible();
+  await expect(failure).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '면접 스케줄' })).toHaveCount(
     0,
   );
   expect(failures).toBe(3);
   expect(messages).not.toContain('room.join');
-  await toast.getByRole('button', { name: '다시 시도' }).click();
+  await failure.getByRole('button', { name: '다시 시도' }).click();
   await expect(page).toHaveURL(roomPath);
-  await expect(toast).toHaveCount(0);
+  await expect(failure).toHaveCount(0);
   await expect(
     page.getByRole('heading', { name: '면접 진행 중' }),
   ).toBeAttached();

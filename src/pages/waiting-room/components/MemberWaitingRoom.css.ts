@@ -40,3 +40,13 @@ export const pending = style({
   height: '100dvh',
   background: color.neutral[900],
 });
+
+export const bookingError = style({
+  position: 'fixed',
+  top: space[80],
+  left: '50%',
+  transform: 'translateX(-50%)',
+  zIndex: 2,
+  width: 'max-content',
+  maxWidth: 'calc(100vw - 32px)',
+});

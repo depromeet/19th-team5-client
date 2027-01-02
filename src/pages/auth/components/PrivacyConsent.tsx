@@ -76,6 +76,9 @@ export function PrivacyConsent({
   toast,
   version,
   content,
+  open,
+  setOpen,
+  failure,
   failed,
   onRetry,
   ...agreement
@@ -83,6 +86,9 @@ export function PrivacyConsent({
   toast: ReactNode;
   version: string | undefined;
   content?: string;
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  failure: ReactNode;
   failed: boolean;
   onRetry: () => void;
 }) {
@@ -91,7 +97,7 @@ export function PrivacyConsent({
       다시 시도
     </button>
   );
-  const [open, setOpen] = useState(false);
+
   const [draftVersion, setDraftVersion] = useState<string>();
   const draftAgreed = !!version && draftVersion === version;
   return (
@@ -126,13 +132,14 @@ export function PrivacyConsent({
             개인정보 수집·이용 동의
           </Dialog.Header>
           <section className={styles.content} aria-label='개인정보 처리방침'>
-            {failed ? (
-              retry
-            ) : content ? (
-              <PrivacyText content={content} />
-            ) : (
-              '처리방침을 불러오고 있어요.'
-            )}
+            {failure ??
+              (failed ? (
+                retry
+              ) : content ? (
+                <PrivacyText content={content} />
+              ) : (
+                '처리방침을 불러오고 있어요.'
+              ))}
           </section>
           <Agreement
             checked={draftAgreed}

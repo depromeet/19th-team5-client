@@ -25,7 +25,6 @@ import { getSecondsRemaining, useFeedbackClock } from './useFeedbackClock';
 export type FeedbackDialog =
   | { type: 'blank' }
   | { type: 'confirm' }
-  | { type: 'failed'; count: number }
   | { type: 'complete'; ticketGranted: boolean; ticketBalance?: number };
 
 export type FeedbackCheck = {
@@ -98,6 +97,7 @@ export function useFeedbackEditor(sheet: InterviewFeedback, api: FeedbackApi) {
       ]),
     [interviewees, acceptedIds],
   );
+  const needsCheck = useRef(false);
   const [failedIds, setFailedIds] = useState<ReadonlySet<string>>(new Set());
   const [dialog, setDialog] = useState<FeedbackDialog>();
   const [notice, setNotice] = useState<FeedbackNotice>();
@@ -221,7 +221,22 @@ export function useFeedbackEditor(sheet: InterviewFeedback, api: FeedbackApi) {
     let closed = false;
     let accepted = false;
     let canceled = false;
+    if (needsCheck.current) {
+      const recorded = await api.refresh().catch(() => undefined);
+      if (!activeRef.current) return;
+      if (!recorded) {
+        setNotice({
+          tone: 'error',
+          text: '제출 현황을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.',
+        });
+        setBusy(false);
+        return;
+      }
+      for (const id of recorded) done.add(id);
+      needsCheck.current = false;
+    }
     for (const { id } of pending) {
+      if (done.has(id)) continue;
       try {
         const result = await api.submit(
           id,
@@ -256,6 +271,7 @@ export function useFeedbackEditor(sheet: InterviewFeedback, api: FeedbackApi) {
       // 응답만 잃고 서버에는 저장됐을 수 있어 제출 현황으로 다시 맞춘다.
       const recorded = await api.refresh().catch(() => undefined);
       if (!activeRef.current) return;
+      needsCheck.current = !recorded;
       for (const id of failed) {
         if (recorded?.has(id)) {
           done.add(id);
@@ -280,7 +296,11 @@ export function useFeedbackEditor(sheet: InterviewFeedback, api: FeedbackApi) {
       return;
     }
     if (failed.size > 0) {
-      setDialog({ type: 'failed', count: failed.size });
+      if (!canceled)
+        setNotice({
+          tone: 'error',
+          text: `${failed.size}명의 피드백을 제출하지 못했어요. 남은 피드백을 다시 제출해 주세요.`,
+        });
       return;
     }
     clearFeedbackDrafts(draftKey);

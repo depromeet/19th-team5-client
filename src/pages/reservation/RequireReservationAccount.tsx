@@ -1,7 +1,8 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
-import { Button } from '@/components/common/Button';
+import { ReadError } from '@/components/common/ReadError';
 import { myPagePaths } from '@/constants/common/paths';
 import { useSignupProgress } from '@/hooks/signup/useSignupProgress';
+import { failedReads } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import { getSignupResumePath } from '@/utils/signup/avatarDraft';
 import * as styles from './ReservationLayout.css';
@@ -19,18 +20,15 @@ export function RequireReservationAccount() {
     : { reservationReturnTo: target };
 
   if (!email) return <Navigate to='/login' state={state} replace />;
-  if (progress.isPending) {
+  const failures = failedReads(progress);
+  if (failures.length)
+    return (
+      <ReadError queries={failures} title='가입 상태를 확인하지 못했어요.' />
+    );
+  if (!progress.data) {
     return (
       <main className={styles.main} role='status'>
         가입 상태를 확인하는 중이에요.
-      </main>
-    );
-  }
-  if (progress.isError) {
-    return (
-      <main className={styles.main}>
-        <p role='alert'>가입 상태를 확인하지 못했어요.</p>
-        <Button onClick={() => void progress.refetch()}>다시 시도</Button>
       </main>
     );
   }

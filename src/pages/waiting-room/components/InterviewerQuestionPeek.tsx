@@ -1,4 +1,5 @@
 import { IconHorizline2VerticalChatbubbleRectangularRightFill } from '@karrotmarket/react-monochrome-icon';
+import type { ReactNode } from 'react';
 import { Button } from '@/components/common/Button';
 import type { Candidate } from '@/types/question-sheet/candidate';
 import { DocumentCounts, DocumentPeek } from './DocumentPeek';
@@ -7,6 +8,7 @@ import * as styles from './InterviewerQuestionPeek.css';
 export function InterviewerQuestionPeek({
   candidates,
   label = '내 사전 질문',
+  failure,
   defaultExpanded,
   counts,
   onOpen,
@@ -20,6 +22,7 @@ export function InterviewerQuestionPeek({
 }: {
   candidates: readonly Candidate[];
   label?: string;
+  failure?: ReactNode;
   defaultExpanded?: boolean;
   counts: Record<string, number>;
   onOpen: () => void;
@@ -34,6 +37,7 @@ export function InterviewerQuestionPeek({
   const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
   return (
     <DocumentPeek
+      failure={failure}
       defaultExpanded={defaultExpanded}
       className={[styles.root, className].filter(Boolean).join(' ')}
       tone='interviewer'

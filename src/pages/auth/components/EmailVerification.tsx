@@ -112,6 +112,7 @@ export function EmailVerification({
       const age = result.status === 'cooldown' ? cooldown - result.seconds : 0;
       setSentAt(Date.now() - age * 1000);
     } catch {
+      if (request.signal.aborted) return;
       reportEmailError('인증번호를 보내지 못했어요. 다시 시도해 주세요.');
     } finally {
       active.current = null;
@@ -155,6 +156,7 @@ export function EmailVerification({
         clearCode();
       }
     } catch {
+      if (request.signal.aborted) return;
       reportCodeError('인증번호를 확인하지 못했어요. 다시 시도해 주세요.');
     } finally {
       active.current = null;

@@ -148,7 +148,7 @@ test('Member retries pending results and reads room evaluation status', async ({
       route.fulfill({ status, json: {} }),
     );
     await page.goto(`/received-review?reservationId=${status}`);
-    await expect(page.getByRole('status')).toContainText(notice);
+    await expect(page.getByRole('alert')).toContainText(notice);
   }
 });
 
@@ -284,7 +284,13 @@ test('keeps like requests across tabs and cancels stale result refreshes', async
   expect(methods).toEqual(['PUT', 'PUT', 'DELETE']);
 });
 
-type Outcome = 'created' | 'duplicate' | 'closed' | 'partial' | 'unscheduled';
+type Outcome =
+  | 'lost'
+  | 'created'
+  | 'duplicate'
+  | 'closed'
+  | 'partial'
+  | 'unscheduled';
 
 async function openSheet(
   page: Page,
@@ -360,6 +366,8 @@ async function openSheet(
         },
       });
     expect(path).toBe('/api/v1/interview-rooms/31/evaluations');
+    if (req.method() === 'GET' && outcome === 'lost' && posts.length)
+      return route.fulfill({ status: 503 });
     if (req.method() === 'GET')
       return route.fulfill({
         json: {
@@ -373,6 +381,7 @@ async function openSheet(
       });
     const body = req.postDataJSON();
     posts.push(body);
+    if (outcome === 'lost') return route.fulfill({ status: 502 });
     if (outcome === 'closed')
       return route.fulfill({
         status: 409,
@@ -473,10 +482,12 @@ test('locks submitted interviewees and retries only the failed one', async ({
   page,
 }) => {
   const posts = await openSheet(page, 'partial');
-  const failed = page.getByRole('dialog', {
-    name: '1명의 피드백을 제출하지 못했어요',
-  });
-  await expect(failed).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(
+    page
+      .getByRole('alert')
+      .filter({ hasText: '1명의 피드백을 제출하지 못했어요' }),
+  ).toHaveCSS('position', 'fixed');
   await expect(
     page
       .getByRole('region', { name: 'Candidate', exact: true })
@@ -487,7 +498,11 @@ test('locks submitted interviewees and retries only the failed one', async ({
       .getByRole('region', { name: 'Second', exact: true })
       .getByRole('alert'),
   ).toContainText('제출하지 못했어요');
-  await failed.getByRole('button', { name: '다시 제출하기' }).click();
+  await page.getByRole('button', { name: '제출하기', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: '제출하기' })
+    .click();
   await expect(
     page.getByRole('dialog', { name: /면접권 1장을 지급합니다/ }),
   ).toBeVisible();
@@ -697,4 +712,23 @@ test('keeps my drafts and adds an empty sheet for a newly added interviewee', as
   await expect(
     first.getByLabel('구체적인 사례', { exact: true }),
   ).toBeChecked();
+});
+
+test('제출 후 현황 조회까지 실패하면 기존 평가표를 유지하고 재전송을 보류한다', async ({
+  page,
+}) => {
+  const posts = await openSheet(page, 'lost');
+  await expect(
+    page.getByText(/1명의 피드백을 제출하지 못했어요/),
+  ).toBeVisible();
+  await page.getByRole('button', { name: '제출하기', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: '제출하기' })
+    .click();
+  await expect(page.getByText(/제출 현황을 확인하지 못했어요/)).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Candidate', exact: true }),
+  ).toBeVisible();
+  expect(posts).toHaveLength(1);
 });

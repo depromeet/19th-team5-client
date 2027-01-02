@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { getFileLink } from '@/apis/profileApi';
 import { Button } from '@/components/common/Button';
 import { Dialog } from '@/components/common/Dialog';
-import { queryClient } from '@/queries/queryClient';
+import { FloatingError } from '@/components/common/ReadError';
+import { failedReads, queryClient } from '@/queries/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import type { CandidatePortfolio } from '@/types/question-sheet/candidate';
 import { isPortfolioLinkAvailable } from '@/utils/portfolioLink';
@@ -63,15 +64,18 @@ function MemberPortfolioFrame({ id, name }: { id: number; name: string }) {
       queryKey: ['portfolio-preview', email, id],
       queryFn: ({ signal }) => getFileLink(id, signal),
       enabled: !!email,
-      retry: false,
+
       gcTime: 0,
     },
     queryClient,
   );
+  const failures = failedReads(query);
+  if (failures.length)
+    return (
+      <FloatingError queries={failures} title='미리보기를 불러오지 못했어요.' />
+    );
   if (query.isPending) return <p>포트폴리오를 불러오고 있어요.</p>;
-  return (
-    <PreviewFrame name={name} link={query.isSuccess ? query.data : undefined} />
-  );
+  return <PreviewFrame name={name} link={query.data} />;
 }
 
 function PreviewFrame({
